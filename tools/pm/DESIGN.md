@@ -19,6 +19,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 13. [Slices](#13-slices)
 14. [If other people or machines use it later](#14-if-other-people-or-machines-use-it-later)
 15. [Knowledge pages](#15-knowledge-pages)
+16. [Chat](#16-chat)
 
 ## 1. Decisions in short
 
@@ -40,6 +41,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 | Comments | On each item, with mentions of users and issues. A comment of the human is the user's word; one of an agent is not |
 | Files and reports | Logs, patches and pictures lie in the service, not in git. The last message of each agent becomes its delivery report by a hook, with its cost and a short comment (4.9) |
 | Knowledge pages | The other half, as Confluence is to Jira: pages in a tree, linked with the issues in both directions, one search. Docs and design stay in git and are only shown (15) |
+| Chat | Talk in channels (sprint, delivery, issue, task, direct): the user (您), the members and the service in one screen, with threads, role badges, mentions, unread, and approvals by `--told`. The talk lies in the database, never in the export. It and the conductor replace the PM in VS Code; the language server of COBOL stays (16) |
 | Generic and special | The server knows only issues, tasks, reviews, links and sprints. 调查, 设计, 实装, 测试 and what a delivery consists of come from the files of the types |
 | State | That of a task moves by its transitions; that of an issue is worked out from its tasks. Nobody sets it |
 | More than Jira | Cost, test machines with a queue, load, productivity. The tool records, computes and warns; **the PM decides**, but for one thing: which machine a waiting test takes is said by a rule (6.3) |
@@ -567,6 +569,9 @@ Each refusal has a code, a message which says what to do, and a test. Codes are 
 | `version_missing` | A whole text is written over one that exists, without its version | `Result of T1213 exists (version 7): read it, then --version 7, or use --append.` |
 | `version_conflict` | The same field or section was changed since it was read | `Result of T1213 was changed by lin-zhou at 14:50 (version 7, yours 6).` |
 | `private_text` | A word of the private list, or a token | `Take this out first, the repository is public: "…".` |
+| `thread_only` | A top-level message in a channel which takes replies in threads only (16.6) | `#issue:T1444 takes replies in threads only: give the thread of a message you answer.` |
+| `too_fast` | Too many messages, or two too close (16.6) | `Too fast in #sprint:2027-01-02: wait 3 seconds (more than 12 messages a minute).` |
+| `too_long` | A message above the limit of 4,000 characters (16.6) | `A chat message is at most 4000 characters; this one has 4101.` |
 
 **There is no refusal because of the amount of work, of cost or of waiting tests.** These are figures with warnings (6.2 to 6.5).
 
@@ -1679,7 +1684,7 @@ When each one goes: 11.6.
 
 ## 9. Screens
 
-In Chinese; labels of states, columns, kinds and types come from `GET /api/workflow`. **The mock-up `tools/pm/mock/index.html`, which the user approved, shows how they look**; the sketches here say only what stands where. At the left the menu: 首页, 待办清单, Sprint 看板, 时间线, 报表 (成本, 测试机), 知识, 工作流. At the top the search, which opens with `/`, light and dark, and the user. There is no entry 交付: a delivery is an issue.
+In Chinese; labels of states, columns, kinds and types come from `GET /api/workflow`. **The mock-up `tools/pm/mock/index.html`, which the user approved, shows how they look**; the sketches here say only what stands where. At the left the menu: 首页, 聊天, 待办清单, Sprint 看板, 时间线, 报表 (成本, 测试机), 知识, 工作流. At the top the search, which opens with `/`, light and dark, and the user. There is no entry 交付: a delivery is an issue.
 
 - The filter and what is open stand in the address, so a view can be linked.
 - Every change goes through the same API and the same rules as a command; a refusal shows its message where the change was tried.
@@ -2390,7 +2395,7 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | 7a to 7c | Knowledge pages: search, reading, pages (15.10) | Issues and knowledge in one tool | 8.5 to 13 | 15.10 |
 | | **All** | | **45.5 to 74.5, middle about 59** | |
 
-- **Order from now on**: B-1, B-2, the yes of the user, B-3 (begun while he looks), 1e, then 1g-1 and 7a at the same time, 2a, 7b, 1g-2, 7c, 2b, and 3 to 6.
+- **Order from now on**: B-1, B-2, the yes of the user, B-3 (begun while he looks), 1e, then 1g-1 and 7a at the same time, 2a, 7b, 1g-2, 7c, 2b, and 3 to 6. The chat of the board has its two slices in 16.15, beside these.
 - Each slice is an issue of its own with the tasks of the type `tool`. Until the switch it is kept in the present ledger, and the results of its reviews in the Log of the issue.
 
 **What slice 1 has, and what comes later:**
@@ -2425,7 +2430,7 @@ The data model holds for this: users, roles, permissions and history are there. 
 | Rules between humans: who is Product Owner, who may retire whom, who changes templates, substitutes; whose comment is "the user's word" | There is one human with all rights |
 | Signs of life, tokens and test reports of agents on other machines | The server reads transcripts and report files on this disk. A small program there would have to send them |
 | Linked files, worktrees and check programs on other machines | They are read by local path; they would have to come from git |
-| Time zones of each person, other languages of the screens, messages by mail or chat | One place, Chinese |
+| Time zones of each person, other languages of the screens, messages to other machines by mail or chat | One place, Chinese; the chat of this service is inside it (16) |
 | Protection of personal data: deleting a person from the history | The only person is the user |
 | Watching and restarting the service from outside, a promise of availability | A user unit on a workstation |
 
@@ -2670,3 +2675,607 @@ New refusal: `user_lines`.
 - With slice 7c the texts of the skills and agents change where they say how a study or a case is **written**; reading at the old paths goes on.
 
 **Left out at first**, until somebody misses it: a live list or count of issues in a page; the retrospective and the delivery report filled with figures; "make a task of this"; tables of cases drawn as tables; the docs of a branch with their difference to `main` (a reviewer has the worktree); a task which cannot be handed over without its page, and "changed since the review". Together about 3 to 5 h.
+
+## 16. Chat
+
+The board has a chat screen, as LINE, Slack or Teams have one, for the user (您), the members and the service in one place. It keeps the talk about the work in channels: the running sprint, a delivery, an issue and its tasks, and direct messages; a reply to a message opens a thread. Every member speaks with the role badge of 9.13. What agents write in comments, logs and reports appears there, and what agents send each other by Claude Code's `SendMessage` is mirrored there too. A mention `@林舟` notifies the member's agent, or wakes it; the user writes in the chat and his message reaches the PM (the conductor of the server-side dispatch design, while it runs) or the member he named; he approves and decides in the chat and the service records his decision, which a later change quotes as the words of the user (`--told-from`). Unread marks, flood control, links and privacy are part of it. This chat with the conductor replaces the work of the PM in VS Code; the language server and the extension of COBOL (`cobaltite-vscode`) are another thing and stay.
+
+The model stands in 16.1 to 16.9. The code is 16.10 to 16.12: requests, order of checks, exact words, command line, screens. Tests, cases and slices are 16.13 to 16.15. Case ids `PC1`.. are rows of `selfcheck/T1444-cases.tsv` and are repeated in 16.14 with the test which holds each.
+
+### 16.1 What was taken from LINE, Slack and Teams
+
+| There | What it does | Here |
+| --- | --- | --- |
+| Channels by topic | A place where a group talks; members join | Five kinds, made by the service, no joining: **sprint** `sprint:2027-01-02`, **delivery** `delivery:B313`, **issue** `issue:T1444`, **task** `task:T1444-1`, **direct** `direct:human:pm` (16.2) |
+| Threads | A reply hangs under its message and keeps the channel quiet for the others | A reply to a chat message or to an entry of the item opens its thread; one level (16.2) |
+| Authors with avatars and titles | Who speaks, and what he does | `Author` of each message: a member with the role badge of 9.13, the human 您, the service 服务, or an unlinked agent (16.4) |
+| Direct messages | A talk of two people | 您 with 项目经理, 您 with a member, a member with a member (where `SendMessage` goes) (16.2) |
+| Mentions | `@name` tells that person | `@lin-zhou`, `@林舟`, `@java-engineer`, `@pm`, `@user`, `@T1444`: the same parser and rules as 4.7; ones of a member wake its agent (16.4, 16.5) |
+| Ask with buttons | A question or an approval answered in the channel | A message may ask (`asks`), with options and a recommendation; the user's choice is a decision message of the human, `told = 1`; a later `--told-from` quotes it (16.7) |
+| Read and unread | Counts by channel; muted channels | Per channel and per followed thread; the menu 聊天 carries the total (16.6, 16.12) |
+| Notification control | Mute, slow mode, thread-only, digests | Per-kind limits, slow seconds, thread-only channels, a digest for plain channel messages (16.6) |
+| Links | Issues, files and commits open | The same `<Text>` and `/api/resolve` as comments; no second link parser (16.12) |
+| Search | Find any message | **Not here**: the chat is not in the index of 15.5 and not in "Named in" (16.9) |
+
+**Left out, since it is one project on one machine (14):** connections to Slack, LINE, Teams, mail or other machines; push notifications, sounds and e-mails; voice and video; reactions and emoji; file upload from the chat (a file belongs to an item, 4.9; a message names it by `D####` or a path); bots, webhooks and slash commands; personal channels besides direct messages; editing a mirrored entry (its truth is the entry; edit it at the item as today); deleting a message (nothing is deleted, 4.7); login and rights between people; a rich text editor (Markdown shown by `<Text>`, 9.3); messages of agents with no link to a member and helpers of an agent (4.9 ignores those reports; so does the mirror, 16.4).
+
+### 16.2 One truth, channels and threads
+
+**One truth for each text.** A comment, log line or report of an item stays in `entry` (3.3) and is **shown** in the channel of its item, read only in the chat: no second row, no second edit. The service's notices are rows of the chat of kind `notice`; what an agent posts with `pm chat send` is a row of kind `message`; a `SendMessage` of the harness is mirrored as a row of kind `sendmessage`; the user's choice of an option is a row of kind `decision`. Chat rows live in `~/.cobaltite/pm/pm.db` only. They are never exported to `.claude/ledger` or git (16.9), never in the index of the search, and never in the page of an item.
+
+**Channels.** A channel is named by its id, which never changes; the list is never stored for items and sprints: the service works it out from the items, and a row of `chat_channel` holds only what was set and the cursors of the beginning (16.3). A read needs no row: a channel object is computed from its item (or the running day) and its rows.
+
+| Kind | Id | There for | What it shows | Closed |
+| --- | --- | --- | --- | --- |
+| `sprint` | `sprint:2027-01-02` | Every sprint date of the running and the next day (4.4) and every that has a row; old ones stay for the last 7 days in the list | Entries of the sprint item (comments) and chat messages; notices of 4.4; one channel of each day | `closed` or `cancelled` → thread-only |
+| `delivery` | `delivery:B313` | An item of kind `delivery` | Entries of B313 and chat messages; notices of 4.5; the carried issues stay in their own channels | `pushed` or `given_up` → thread-only |
+| `issue` | `issue:T1444` | An item of kind `issue` | Entries of T1444 and chat messages; notices of 4.1; its task channels are listed under it | `done`, `dropped` → thread-only |
+| `task` | `task:T1444-1` | An item of kind `task` | Entries of T1444-1 only (not the entries of its issue) and chat messages; notices | `done`, `skipped`, `unrecorded` → thread-only |
+| `direct` | `direct:a:b`, `a < b` by ids (`human`, member ids) | On its first message, and `direct:human:pm` always (16.10) | Chat messages of the two participants only; the service writes a notice there of nothing | Never closed |
+
+- **A channel is created when it is first written** (`chat::ensure`): a row of `chat_channel` with `first_chat = 0`, and for an item channel `first_entry` = the highest entry number that item had before the write. So no old comment becomes unread when chat begins. An item or sprint without a row has no unread and still lists its place. Direct channels exist as rows only; `direct:human:pm` is made when the human first reads the list.
+- **A delivery is an issue** (4.5); its channel has kind `delivery`, id `delivery:B313`. `task` channel of a carried issue is not copied to the delivery.
+- **Titles** (Chinese, from the item and the answers): sprint `Sprint 01-02 · 目标：…`; delivery `B313 交付：…`; issue `T1444 …`; task `T1444-1 设计：…`; direct `项目经理 沈砚` or the other member's name and role. The workflow labels come from `/api/workflow` (9).
+- **The list** of `GET /api/chat/channels` (16.10): 直接消息 (项目经理 first), Sprint (running, next/planned, last 7 closed), 交付 (open first, then last 7 days), 事项 (issues with unread mentions first, then with unread, then of the running sprint, in work or with a message in the last 24 hours, at most 50; `?q=` searches all items by id, title and member; `?all=1` lists all open), each issue with its task channels folded under it. A member token sees every non-direct channel and only the direct channels it is in; the human sees all, also the direct channels of two agents (16.8).
+- **Unread of a channel** counts: chat messages of kind `message`, `sendmessage`, `decision` and entries of kind `comment` and `report` (not `log`, not `notice`, not withdrawn), newer than the reader's cursor; for a reply in a thread only when the reader follows the thread, is named in it, wrote its root, or the channel is direct. Cursors: the reader's `chat_read.last_chat` and `last_entry`; without a row, `chat_channel.first_chat` and `first_entry`; no row of `chat_channel`: nothing unread. A human or a member who posts a message advances its own cursor to it (its own message is not unread). For the human, non-direct channels all count; a direct channel of two agents counts only when the human follows the thread or is named in it. A member's inbox (16.5) takes unread from the channels of its open assignments, its direct channels, threads it follows and mentions of it; other channels show no count for it. **Mentions unread** is the number of `chat_mention` rows of the reader with `read_at` empty; a channel muted for the reader (`chat_read.muted = 1`) shows no unread count and no total in it, but still its mentions.
+- **Threads.** A **root** is either a chat message (key `m77`) or an entry of the item (key `e5120`). A reply to a root is a `chat_message` with `root` = the message or `entry` = the entry, in the channel of the root. A reply to a reply joins the same root. A root in another channel, or withdrawn, refuses the reply. Entries which answer an entry (slice 2a, `entry.answers`) are shown in the thread of that entry too, so a question of a comment and `pm answer` read as a thread. A thread has one level: no thread in a thread. A thread-only channel refuses top-level messages, not replies (16.6). `chat_thread_read` keeps for each root and user the last reply read and whether it follows; a reply on a root not followed by the user is not unread for it, except when named, direct, its own root, or the user posted in the thread (then it follows, `following = 1`).
+- **Cursor of the API.** Chat messages and entries have their own numbers; an answer carries `cursor: {chat, entry}` and the screen sends both back with `after_chat` and `after_entry` (16.10). Nothing is cut without a word: `more` and `before_*` say how to read the older ones.
+- **What appears in a channel, in order**: the root messages (chat messages with `root` and `entry` empty and entries without `answers`) of the channel merged by time, with the key of each; replies are fetched by the thread (`GET /api/chat/messages/<key>`), not in the channel list, which shows their count. For an entry the API builds its view from `entry` at each read (author, kind, text, edited, withdrawn, ask of 2a); edits and withdrawals of comments show without a copy.
+- **Notices** (server, `kind = notice`): one function writes them in the same transaction as the change (16.4 table). Notices are not unread, wake nobody, and have no avatar: the author is 服务.
+
+### 16.3 Tables and migration
+
+One new SQL file at the next free number of the merged tree (next after the migrations of 1g-1, 2a and 7c when they are in it). It creates seven tables; no table of before is changed. All are listed in `schema::TABLES` with `item: None`, so the history notes every write in `change.fields` and the replay from the history gives the same rows (section 12); `ledger::side::TABLES` (the export of 11.7) is **not** changed: chat rows are not written into `pm/<id>.json`, the ledger files or git.
+
+```sql
+CREATE TABLE chat_channel (
+  id TEXT PRIMARY KEY,                     -- 'sprint:2027-01-02', 'issue:T1444', 'delivery:B313', 'task:T1444-1', 'direct:a:b'
+  kind TEXT NOT NULL CHECK (kind IN ('sprint', 'issue', 'task', 'delivery', 'direct')),
+  a TEXT NOT NULL DEFAULT '',              -- direct: the first id (sorted); else ''
+  b TEXT NOT NULL DEFAULT '',              -- direct: the second id; else ''
+  created INTEGER NOT NULL,
+  first_chat INTEGER NOT NULL DEFAULT 0,   -- highest chat number before the channel: unread starts after it
+  first_entry INTEGER NOT NULL DEFAULT 0,  -- highest entry number of the item before the channel
+  thread_only INTEGER CHECK (thread_only IN (0, 1)),   -- null: the default of 16.6
+  slow_seconds INTEGER CHECK (slow_seconds IS NULL OR slow_seconds >= 0),  -- null: the default of the kind
+  CHECK (kind <> 'direct' OR (a <> '' AND b <> '' AND a < b)),
+  CHECK (kind = 'direct' OR (a = '' AND b = ''))
+) STRICT;
+
+CREATE TABLE chat_message (
+  number INTEGER PRIMARY KEY,
+  channel TEXT REFERENCES chat_channel (id),  -- null: an unplaced mirror (sendmessage only)
+  root INTEGER REFERENCES chat_message (number), -- thread root when it is a chat message
+  entry INTEGER REFERENCES entry (number),       -- thread root when it is an entry of the item
+  at INTEGER NOT NULL,
+  user TEXT REFERENCES user (id),                 -- member id, 'human', 'server'; null for an agent not linked yet
+  agent TEXT,                                     -- Claude agent id (or 'session:<id>' of an unknown session)
+  run TEXT,
+  kind TEXT NOT NULL CHECK (kind IN ('message', 'sendmessage', 'decision', 'notice')),
+  text TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('chat', 'hook', 'server')),
+  source_ref TEXT UNIQUE,                         -- 'sendmessage:<tool_use_id>'; null otherwise
+  to_label TEXT,                                  -- mirror: whom it was sent to (member id or the raw to)
+  edited INTEGER,
+  withdrawn INTEGER,
+  version INTEGER NOT NULL DEFAULT 1,
+  asks TEXT,                                      -- JSON {"options": ["…"], "recommend": "…"}: a question to the user (16.7)
+  passed_on INTEGER,                              -- an ask for the user passed on by the PM (or asked by him or the human)
+  answers INTEGER REFERENCES chat_message (number),
+  option INTEGER,
+  told INTEGER NOT NULL DEFAULT 0,                -- 1: a decision of the human, his word
+  hidden INTEGER NOT NULL DEFAULT 0,              -- masked private words or secrets (mirrors only)
+  truncated INTEGER NOT NULL DEFAULT 0,
+  CHECK (root IS NULL OR entry IS NULL),
+  CHECK (channel IS NOT NULL OR kind = 'sendmessage'),
+  CHECK (user IS NOT NULL OR agent IS NOT NULL),
+  CHECK ((kind = 'sendmessage') = (source = 'hook')),
+  CHECK (withdrawn IS NULL OR source = 'chat'),
+  CHECK (asks IS NULL OR kind = 'message'),
+  CHECK ((kind = 'decision') = (answers IS NOT NULL)),
+  CHECK (kind <> 'decision' OR user = 'human')
+) STRICT;
+CREATE INDEX chat_message_channel ON chat_message (channel, number);
+CREATE INDEX chat_message_root ON chat_message (root, number);
+CREATE INDEX chat_message_entry ON chat_message (entry, number);
+CREATE INDEX chat_message_user ON chat_message (user, at);
+
+CREATE TABLE chat_mention (
+  number INTEGER PRIMARY KEY,
+  message INTEGER NOT NULL REFERENCES chat_message (number),
+  word TEXT NOT NULL,
+  user TEXT REFERENCES user (id),
+  role TEXT,
+  item TEXT REFERENCES item (id),
+  given_to TEXT,                                  -- member id, 'human', or null (waits for the PM)
+  by TEXT,                                        -- who gave it
+  read_at INTEGER,
+  CHECK ((user IS NOT NULL) + (role IS NOT NULL) + (item IS NOT NULL) = 1)
+) STRICT;
+CREATE INDEX chat_mention_message ON chat_mention (message);
+CREATE INDEX chat_mention_given ON chat_mention (given_to, read_at);
+
+CREATE TABLE chat_read (
+  channel TEXT NOT NULL REFERENCES chat_channel (id),
+  user TEXT NOT NULL REFERENCES user (id),
+  last_chat INTEGER,
+  last_entry INTEGER,
+  muted INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (channel, user)
+) STRICT;
+
+CREATE TABLE chat_thread_read (
+  root TEXT NOT NULL,                      -- key of the root: 'm77' or 'e5120'
+  user TEXT NOT NULL REFERENCES user (id),
+  last_read INTEGER,
+  following INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (root, user)
+) STRICT;
+
+CREATE TABLE chat_delivery (
+  number INTEGER PRIMARY KEY,
+  message INTEGER NOT NULL REFERENCES chat_message (number),
+  to_user TEXT NOT NULL REFERENCES user (id),
+  reason TEXT NOT NULL CHECK (reason IN ('direct', 'mention', 'user', 'reply', 'answer')),
+  state TEXT NOT NULL CHECK (state IN ('pending', 'claimed', 'sent', 'seen', 'failed', 'dropped')),
+  claimed_by TEXT,
+  claimed_at INTEGER,
+  sent_at INTEGER,
+  how TEXT CHECK (how IN ('session', 'sendmessage', 'wake', 'manual')),
+  seen_at INTEGER,
+  tries INTEGER NOT NULL DEFAULT 0,
+  why TEXT,
+  created INTEGER NOT NULL,
+  UNIQUE (message, to_user, reason)
+) STRICT;
+CREATE INDEX chat_delivery_open ON chat_delivery (state, to_user, number);
+
+CREATE TABLE chat_edit (
+  number INTEGER PRIMARY KEY,
+  message INTEGER NOT NULL REFERENCES chat_message (number),
+  at INTEGER NOT NULL,
+  text TEXT NOT NULL
+) STRICT;
+```
+
+- The `Requests` of 16.10 write these rows through `Tx` in the one transaction of `store::change`, so each has its row of `change` and its verb (`chat_message`, `chat_edit`, `chat_withdraw`, `chat_decide`, `chat_give`, `chat_read`, `chat_settings`, `chat_move`, `chat_delivery` for claim/sent/failed/retry, `chat_hook`). `history` replays them; the export does not (16.9). The `change.fields` carry the text of the chat rows, in the database only.
+- A comment or log on an item (also the report comment of 1g-1) makes the item's channel first (`chat::before_entry`): no row yet → a `chat_channel` row with `first_entry` = the highest entry number of that item, before the new entry is written. Entries of items of kind `page` (7c) and `group` have no channel. Imported entries make no channel row (mirror mode reads).
+- The notice of a change is inserted in the same `Tx` (16.4), so it is in the same `change` row.
+- **Not exported.** A test exports a ledger after messages, comments, notices, decisions and mirrored `SendMessage` of every kind, and asserts that no chat text, no `chat_` table and no `m77` key stands in any file of `.claude/ledger`, in `pm/` of the export or in its git commits; the "there and back" list of section 12 names the chat tables with this reason. **Not searched**: `search` sources of 15.5 get no chat table (a test searches a word of a chat message and finds nothing). Reading a channel does not write; only a change does (a `POST /api/chat/read` is a change with its row).
+
+### 16.4 Authors, mentions, SendMessage and notices
+
+**Author.** Every message of the API carries `author`, built by one function `chat::author(tx, user, agent)` from the `user` row (or, when only an agent id is known, from the run of that agent):
+
+| Kind | When | Shown | Badge |
+| --- | --- | --- | --- |
+| `member` | `user` is a member (`kind = agent`, active or left) | name, link to `/people/<id>`; left: title "…，已离开" | the role pair from `role` (`{id, label}`), drawn by `RoleBadge` of 9.13; no lookup table in the web |
+| `human` | `user = 'human'` | 您 (bold, `.of-user`) | none |
+| `server` | `user = 'server'`, kind `notice` | 服务 (muted) | none |
+| `agent` | no member: an agent id without a run, `session:<id>`, or an old word of the ledger | `agent <id>` or the word, plain (muted) | none |
+
+- The pair `{id, label}` travels in the answer beside the id of the role (T1429: the label comes only from the API pair; the web keeps no table). `MemberName` gains optional `name` and `role` props for this: when given, the chat shows that pair at once, without waiting for `/api/people`; when a member is found there, the two are the same. 您 and 服务 never get a badge; an old word stays plain (9.13 C5).
+- An agent id belongs to one member for ever (2.3, `agent_taken`); a mirror stored with `agent` and no `user` looks the run up at each read, so after `pm run link` it shows the member. A message of a member who has left keeps its author and badge, marked left.
+- **Mentions** are parsed by the one function of 4.7, `mentions::look_through` (slice 2a, `core/src/mentions.rs`): written ids (`@lin-zhou`, `@java-engineer`, `@pm`, `@user`, `@T1444`), a name typed by hand (`@林舟`, `@Java 工程师`) taken when it is one of the list and the longest that fits, code between backticks and quoted lines (`> …`) silent, an unknown name or an id that is no item refused with the words of 4.7 (`not_found`: `@nobody: Nobody is called @…`; `user_retired`), and the text stored with ids in the place of names. The same function does it for an API message (strict), an edit (strict), and a mirrored `SendMessage` (**loose**: `chat::mentions_loose` calls the same scanner with `Strictness::Ignore`; a name that is unknown or left stays plain text, no refusal, no mention row). No second parser of `@` exists in the service.
+- A `chat_mention` row is written for each target with `word`, the target column, and `given_to`:
+
+| Target | `given_to` at once | Else |
+| --- | --- | --- |
+| a member (`user` id, a role with `single = true`, a short of one) | that member, when the writer is not that member | never null for a member: a member naming itself gives nothing to itself |
+| a role with many members | null; the PM is told (`CHAT` in `pm wake`: `names a Java 工程师`) | `POST /api/chat/messages/<key>/give {to: "ye-qing"}` by the PM: the role of the member must be one named, member active; `given_to = member`, `by = pm`; a delivery reason `mention` (16.5); giving again to the same is unchanged, to another moves it (`bad_transition` once the member has read it: `#m77 was read by ye-qing: write a new message.`) |
+| `user` | `human`, when the writer is the human or the PM (4.7) | null; the PM sees `#m77 names the user`; `…/give {to: "user"}` passes it on: `given_to = human`, `by = pm` |
+| an item `@T1444` | null | — it is only a name in the text, made a link by `names.ts`; not in "Named in" (16.9) |
+
+- A mention of a member (`given_to` a member) makes a delivery reason `mention` (16.5) unless the writer is that member. Reading the channel or the thread clears `read_at` for the reader's rows; an edit that names somebody sets them unread again and deletes rows of names no longer there (as 4.7 for comments).
+
+**`SendMessage` of the harness is mirrored.** Agents still send each other messages with Claude Code's own tool `SendMessage`; nothing forces them to change. The mirror is a spool like the reports of 4.9.
+
+1. `tools/pm/hooks/pm-chat.mjs`, registered by `install.sh` as a `PostToolUse` hook with matcher `SendMessage` (and tested by `node --test tools/pm/hooks/pm-chat.test.mjs`), writes one JSON file into `~/.cobaltite/pm/chat`: `{at, tool_use_id, agent_id, session_id, to, message, summary}` — the input of the tool as Claude Code gives it (`to` and `message` of `tool_input`, the optional `summary`), nothing of the transcript. Above 64 KB the text is cut with a line that says so. It never opens a transcript, asks nobody, prints nothing, catches every error and ends with 0 (a hook which fails holds up no agent); `install.sh` makes the folder (mode 0700) and the files are 0600; another name then renamed, complete at once.
+2. The server takes the files up within a second and at its start, in the order of their times, and deletes each after its row is written (`chat::take_hook`). The same `tool_use_id` twice is one row (`source_ref = 'sendmessage:' || tool_use_id` UNIQUE); a file which cannot be read moves to `chat/bad` and `CHAT` in `pm wake` names it; the ones behind it go on.
+3. **Whose it is.** `agent_id` → the member of the run with that agent id (2.3), with its run; no run yet but a top-level agent (its `meta.json` under `subagents/` has `spawnDepth` 1, as 4.9) → stored with `agent` and no `user` (the author is `agent <id>` until a link gives it the member); no `agent_id` and `session_id` is the session the PM registered by `hello` (2.4) → the PM member; no `agent_id` and another session → stored with `agent = 'session:<first 8>'`, unplaced; no `agent_id` and no `session_id` → ignored (nothing stored, the file deleted); an agent of an agent (`spawnDepth` above 1) or one without `meta.json` → a helper, ignored (nothing stored, the file deleted).
+4. **Whom it went to** (`to`, one of a name Claude Code accepts): an agent id of a run → its member; a member id or a member's name; a short of a single role (`pm`, `wbs`, `dispatcher`, `coach`); `pm`, `team-lead`, `main`, `coordinator` → the PM member; `user`, `human` → the human (only when the sender is the PM; otherwise unplaced); else unresolved (the raw word is kept in `to_label`).
+5. **Where it goes.** Sender resolved to a member or the PM, recipient resolved to a member, the PM or the human, and the two not the same → the direct channel `direct:<a>:<b>` (a member, the human, the PM member: all are `user` ids; human is `human`); made when missing (`chat::ensure_direct`). Otherwise the row has `channel = NULL`: **unplaced** (an agent not yet linked to a member has no id for a direct channel). `pm chat move <key> <channel>` by the human or PM places it; the text and `to_label` stay.
+6. The row: kind `sendmessage`, source `hook`, `root` and `entry` null, `user` as above (PM/member) or null with `agent`, `text` cut at 16,000 characters (`truncated = 1` and a mark in the text), mentions parsed loose. **No delivery** is made for the recipient: the harness already gave it to him. A mention of another member inside the text makes a delivery reason `mention` as everywhere; a mention of the recipient makes the row of mention only (he has it in the direct channel). An unplaced row makes no delivery; `CHAT-UNPLACED` tells the PM.
+7. The mirror is never edited, withdrawn or decided in the chat (source not `chat`); `pm chat withdraw` and the API refuse. It is readable at once by the human; two agents' direct channels show in the human's list, but count no unread for him unless he wrote there, follows, or is named (16.2).
+8. A `SendMessage` mirrored and a message an agent sends with `pm chat send` are two ways: `pm chat send` records and **queues** the message (16.5), the harness message is recorded after it was delivered. An agent uses one or the other; both show in the channel with author and thread. The hook switched off in a session loses only the mirror of that session's `SendMessage` (no agent breaks, `pt` test of `install_test.py` checks the entry).
+
+**Notices.** One table in `chat::notice` (in `requests::apply` after a change succeeded, same transaction) says which change speaks in which channel and with which words; a verb not in it writes no notice. The words use the labels of `workflow.toml` and of the kinds in force; ids are linked by `<Text>` as in a comment. The actor is named as in 16.4 (`您`, the member's name, `服务`); the author of a notice is 服务.
+
+| Change | Channel | Text |
+| --- | --- | --- |
+| `Dispatch` | the task's channel | `{name}（{role label}）接手 {task} {kind label}，运行 {run}` |
+| `Move` (and `Start`, `Submit`, `Pass`, `Return`, `Reopen`, `Skip` by the same transition) | the task's channel | `{task} {kind label}：{from label} → {to label}（{actor}）`; a return adds `；第 {round} 轮：{first line of the points, 120 chars}` |
+| `SetFlag` / `TakeFlag` on an item | the item's channel (task or issue) | `{item} 受阻：{reason}（等 {for}）` / `{item} 解除受阻` |
+| `SetState` on an issue | the issue's channel | `{item} → {state label}` (with the reason when given) |
+| `StartSprint` | `sprint:<day>` | `Sprint {MM-DD} 开始，目标：{goal}` (or `（还没有目标）`) |
+| `SetGoal` | `sprint:<day>` | `Sprint {MM-DD} 目标改为：{goal}` |
+| `ChooseIssue` / `UnchooseIssue` | `sprint:<day>` | `Sprint {MM-DD} 加入 {issue}` / `Sprint {MM-DD} 移出 {issue}（{why}）` |
+| `EndSprint` / `CancelSprint` | `sprint:<day>` | `Sprint {MM-DD} 结束：{达到目标\|未达到目标}（{why}）` / `Sprint {MM-DD} 取消（{why}）` |
+| `OpenDelivery` | `delivery:<id>` | `交付 {id} 开始` |
+| `AddToDelivery` / `TakeOutOfDelivery` | the delivery's channel and the issue's channel (two rows) | `{issue} 加入交付 {delivery}` / `{issue} 移出交付 {delivery}（{red}）` |
+| `PushDelivery` | `delivery:<id>` | `交付 {delivery} 推送完成 {commit}` |
+| `GiveUpDelivery` | `delivery:<id>` | `交付 {delivery} 放弃：{why}` |
+| all other requests (fields, marks, first, claims, links, waivers, sections, persons, files, machines, prices, templates, questions) | — | no notice (a question is a comment entry, mirrored; an answer too) |
+
+A notice is written with `user = 'server'`, `source = 'server'`, kind `notice`, `channel` the channel above (made if missing); it ignores thread-only and limits (the service writes it); it is not unread, wakes nobody and makes no delivery.
+
+### 16.5 Who reaches whom: delivery, wake, digest, the conductor
+
+A message can be seen by everyone who opens the channel; a **delivery** is what must reach an agent's (or the PM's) attention. One function `chat::deliveries_for(tx, message, author)` makes the rows of `chat_delivery` at the message's creation (and at a decision's); a later change to a message (edit, `give`, move) adds what it newly owes and never twice (`UNIQUE (message, to_user, reason)`).
+
+| Message | Recipient(s) | Reason | Ready |
+| --- | --- | --- | --- |
+| Human in a direct channel | the other participant | `direct` | at once |
+| Human in a non-direct channel, naming member(s) | each named member (not the human) | `mention` | at once (one wake per member per 60 s, below) |
+| Human in a non-direct channel, naming no member | the PM | `user` | at once if it answers a message or entry of the PM (its thread root's author is `pm`); else after `digest_minutes` of the kind (10 minutes) |
+| Human naming a role | none yet; the PM is told in `pm wake` | — | after `give` to a member: reason `mention` |
+| A member or PM naming a member or PM (not himself) | that member | `mention` | at once |
+| A member or PM naming a role, or `@user` by a non-PM member | none yet; the PM is told | — | after `give`: `mention` |
+| A decision of the human on an ask | the asker (a member or the PM) | `answer` | at once |
+| A reply in a thread by a member | the author of the root, when it is a member and not himself | `reply` | at once |
+| A member's plain message in a channel | nobody (seen in unread, brief and inbox) | — | — |
+| A mirror (`sendmessage`) | nobody (the harness delivered); mentions of other members as above | `mention` for them | at once |
+| A notice | nobody | — | — |
+
+- **Direct messages of the user and a member reach that member only**; the PM is not told of them (privacy of the two). Everything else the user says in a non-direct channel without a member's name reaches the PM, as his word (4.7).
+- **One row of `chat_delivery`** per message, recipient and reason: `state` `pending` → `claimed` (`claimed_by`, `claimed_at`) → `sent` (`sent_at`, `how`, `tries + 1`) → `seen` (`seen_at`) or `failed` (`why`). `dropped` ends one the PM leaves. A recipient who is a retired member refuses at the source (`user_retired`, cannot be named); a member who leaves while a delivery waits: the next `claim` of that member marks its pending rows `failed` (`why`: `lin-zhou has left`) and answers 409 `user_retired`.
+- **Ready and digest.** `chat::outbox(tx, now)` gives the groups by `to_user`, oldest first, each with `ready`, `why_not`, the member's open run and linked agent, and its messages (at most 20; the rest stay pending for the next). A group is not ready while the oldest of a reason `user` is younger than `digest_minutes` of the channel's kind (`digest_minutes = 0` for direct), or while the member had a `wake` sent less than `wake_seconds` (60 s) ago (`sent_at` of a row with `how = 'wake'`). Every other reason is ready at once.
+- **Claim, send, fail, retry, drop.** `POST /api/chat/deliveries/claim {user, how?}` (human/PM token or the conductor in-process) takes the pending rows of that user up to 20 in one transaction: sets `claimed`, `claimed_by`, `claimed_at = now`; a second claimer gets nothing. A claim older than 300 s is free again when `pending` is asked; `sent`/`failed` on it is refused `bad_transition`: `The claim of m77 expired: claim again.` `…/sent {keys, how}` (`how`: `session`, `sendmessage`, `wake`, `manual`; the PM's manual delivery uses `manual` or `wake`) sets `sent`. `…/failed {keys, why}` sets `failed` and one try more. `…/retry {keys}` sets `pending` (the PM); after 3 failed tries the conductor leaves it failed and the PM decides (`…/drop {keys, why}` sets `dropped`).
+- **How a member is reached.** The conductor (the server-side dispatch design) is the one that delivers; the manual PM does the same when it is off. For a member with an open run linked to an agent: the conductor hands it the messages through the session as its design says (`how = session` or `sendmessage`), or the messages wait until the agent's next `pm` command, whose answer ends `N new chat messages for you: pm chat read` (16.11). For a member whose agent ended (or which is idle): the messages are a **wake**: one start or resume of the member's agent with the group as its first words, `how = wake`; if the wake cannot be made now (budget, concurrency or stuck, as the conductor's rules say) it stays pending and `pm wake` says so. Retired members are not woken. A failed wake (the run did not start) is `failed` with the words of the error; it never silently vanishes.
+- **The conductor's contract of chat** (its `server` side, one place): in-process it calls `chat::outbox`, `chat::claim`, `chat::sent`, `chat::failed`; over HTTP the same are `GET /api/chat/outbox`, `POST /api/chat/deliveries/{claim,sent,failed,retry,drop}` with a PM token. It treats a group with `ready = false` as not yet due, wakes at most once per member per 60 s, and after `sent` with `how = wake` its audit row is its own. **When the conductor is off** the manual PM does exactly the same from its session: `pm wake` shows the lines of 16.11 (`CHAT for lin-zhou …: pm resume lin-zhou`), `pm chat outbox` lists, `pm chat claim <member>`, the PM sends with `SendMessage` or `pm resume`, then `pm chat sent <keys> --how manual`, or `pm chat failed <key> "<why>"`. Until either delivers, the messages stay in the database and in `pm wake`; no message is lost by a missing conductor.
+- **Agents ask, they do not listen (7.5).** `pm chat inbox` (token) gives the unread of the member's watched channels: channels of issues and tasks of its open assignments, its direct channels, threads it follows, and messages that name it; at most 8 whole messages, then `… and N more: pm chat read`. `pm chat read [<keys>]` marks them read (`chat_read`, `chat_thread_read`, `chat_mention.read_at`, and the deliveries `seen`); without keys all of its unread. Every answer to a command with a member's token carries `chat_unread` (the count), and `pm` prints after it `N new chat messages for you: pm chat read` (as 2a does for comment mentions); `pm brief` has a section `聊天` (16.11). Nothing is marked seen by reading the channel on the screen of the human.
+- **The PM's own.** Messages to the PM are the rows with `to_user = pm`; the PM token sees them in `pm chat inbox` and `pm chat outbox`. A human message in a non-direct channel is **the user's word** (4.7): while the PM has not heard it — no message by the PM in that channel or thread afterwards, and no change by the PM touching the item of the channel — `pm wake` shows it in `CHAT`; to have read it is not enough (as for comments, `heard`). A `--told-from` of it or a PM change at the item marks it heard (`chat::heard`).
+
+### 16.6 Flood control, thread-only and limits
+
+The numbers are constants of one module, `chat::limits` (not a file to load):
+
+| Limit | Value | On whom |
+| --- | --- | --- |
+| Maximum length of a posted message | 4000 characters (Unicode scalar values) | all (`too_long` 413) |
+| Maximum length of a mirrored `SendMessage` | 16000, then `truncated = 1` and a mark | mirrors (never refused) |
+| Messages a member may post in one channel in a minute | `sprint` 12, `delivery` 20, `issue` 20, `task` 20, `direct` 30 | members (`too_fast` 429); the human not limited |
+| Messages a member may post over all channels in a minute | 60 | members (`too_fast` 429) |
+| Seconds between two messages of one member in a channel (`slow_seconds`) | `sprint` 5, others 0; a channel row overrides (`slow_seconds`) | members (`too_fast` 429); the human not |
+| Digest of a `user` delivery to the PM | 10 minutes for `sprint`, `delivery`, `issue`, `task`; 0 for `direct` | 16.5 |
+| One wake of a member | at most one in 60 seconds (`wake_seconds`); its messages are coalesced into it | 16.5 |
+| Options of an ask | at most 8, each non-empty | 16.7 |
+
+- **The rate window** is counted from the rows of `chat_message` in the database: messages by that user in that channel (or in all) whose `at` is within the last 60 seconds, of source `chat` or `hook` (mirrors count, so an agent that floods with `SendMessage` is held when it uses `pm chat send`); decisions and notices do not count. The refusal says how long to wait: `Retry-After: <seconds>` and the message of 4.3 `too_fast` (`Too fast in #sprint:2027-01-02: wait 3 seconds (more than 12 messages a minute).`, or without the parenthesis for `slow_seconds`). A member refused writes nothing and creates no delivery.
+- **A mirror is never refused** (it already went): it is stored; when a member's last minute in a channel passed its limit, `pm wake` shows one `CHAT` line `lin-zhou sent {n} messages in a minute in #{id}` until the minute has passed.
+- **Thread-only.** A channel is thread-only when its `chat_channel.thread_only = 1`, or when it is null and the channel is closed (16.2 table: item in a done, dropped, skipped, unrecorded, pushed, given_up, closed or cancelled state). In a thread-only channel a top-level message is refused `thread_only` 409 (4.3); replies are accepted. The human and the PM may set `thread_only` to 0 or 1, and `slow_seconds` to a number or null (`POST /api/chat/channels/<id>/settings`, `pm chat settings`): `null` takes the default of 16.2/this table again. A member may not. Notices bypass thread-only.
+- **The human is not throttled**, since he is one person at a keyboard; the length and private-word rules still bind him.
+- **Digest** is the batching of 16.5: plain `user` messages to the PM wait `digest_minutes` (and become ready at once when they answer the PM); one wake carries all pending messages of the member up to 20 and 10,000 characters (the rest stays through `… and N more`). Direct messages, mentions, answers and replies never wait for a digest. The three together — per-kind limits, thread-only closed channels, digest — are the flood control.
+
+**The `--told-from` path** and the ask of a message are 16.7; the exact requests, order and words are 16.10.
+
+### 16.7 Questions, decisions and the words of the user (`--told-from`)
+
+**An ask of a message** is a question to the user, with options and a recommendation, in the chat. It is the question of 4.6 in the ringing of a channel: an agent which asks the user goes through the PM first; the PM or the human asks at once.
+
+- `POST /api/chat/messages` may carry `ask: {options?: [string], recommend?: string}`; at most 8 options, each trimmed not empty (`bad_request`: `An option is a text.` / `At most 8 options.`); a `recommend` is one of the options or a short text, stored as given. The ask lives in `chat_message.asks`.
+- **State**, worked out from the row (one function `chat::ask_state`): `withdrawn` when the message is withdrawn; `answered` when a decision has `answers = number`; `asked` when `passed_on IS NULL` (a non-PM member wrote it; only the PM sees it and may pass it on); else `open`. The writer is the human or the PM (a member of role `pm`) → `passed_on = now` at creation.
+- **`give` to the user** (`POST /api/chat/messages/<key>/give {to: "user"}`, PM only): on an ask of a non-PM member, sets `passed_on = now` and writes a `chat_mention` row for the human (`user = human`, `given_to = human`, `by = pm`, `word = ''` — no word of the text names him), so the human sees it as naming him and its channel comes first in his list and counts unread for him even in a channel he does not otherwise watch. On a question of a comment (2a) it is `POST /api/comments/<n>/pass-on` as before; a 2a question entry is shown in the channel with its state and answered by 2a (`answer` route), not by `decide`.
+- **Decide** (`POST /api/chat/messages/<key>/decide {option?: int, words?: string}`, human only): the message must have `asks`, must not be withdrawn, must not be answered (`bad_transition`: `#m77 is answered: m80.` / `#m77 was withdrawn.`), and must be passed on (`not_allowed` 403: `#m77 waits for the PM: only the PM passes it to the user.`); `option` in `0..len`, or non-empty `words` (`bad_request`: `#m77 has 3 options: give 0 to 2, or words.` / `Choose an option or write an answer.`). It writes one row: kind `decision`, source `chat`, `user = 'human'`, `answers = n`, `option`, `told = 1`, text = the option's text when `words` is empty, else `words` (the choice is in `option`); and, in the same transaction, a delivery reason `answer` to the asker when it is a member or the PM (16.5), the asker's unread and `pm wake` for the PM when the asker is the PM. It changes no item (a decision is the user's word; the act follows by the PM, below). A second decide is `bad_transition`. The screen shows the chosen option beside the ask and disables its buttons.
+- **Withdraw of an ask**: the author may withdraw a message with an open or asked question (`chat_withdraw`), not one answered (`bad_transition`: `#m77 is answered: m80.`).
+
+**Decisions and the words of the user.** The human's decision is a message of the human (`told = 1`); a message of the human in the chat is his word as a comment of his is (4.7). `--told` stays what it is; a change may now quote the user's words by **`--told-from <key>`** (`m77` of a chat message, `e5120` of a comment; the field in the request is `told_from: Option<String>`):
+
+| Request with `told` | Field of the change which keeps the words |
+| --- | --- |
+| `SetFields` (priority) | `issue.priority_told` |
+| `SetFirst` | `issue.first` |
+| `SetGoal` | reason `told to the PM: …` of the change |
+| `CancelSprint` | reason `told to the PM: …` |
+| `Reply` (an answer to a 2a question) | `entry.told = 1`, with `told` words from the message |
+| `DecidePage` (7c, when in the tree) | `page.decided_words`, `decided_by` |
+
+1. One function, `chat::resolve_told(tx, &mut request)`, runs in `store::change` **after** `known` and `chat::prepare` and **before** `permissions::check`; `store::would` and `store::checks` (the dry runs) call it on their copy too. It returns the key when the request has `told_from`; nothing else asks this question.
+2. It looks the key up: a chat message `m<n>` of kind `message` or `decision` and `user = 'human'`, or a comment `e<n>` of kind `comment` and `user = 'human'`. Missing: 404 `There is no message {key}.` Withdrawn: 409 `bad_transition` `{key} was withdrawn: its words cannot be told.` Not of the human: 400 `bad_request` `{key} is not a message of the user.`
+3. With both `told` and `told_from`: the words of `told` (trimmed) must stand in the text of the message as one contiguous piece (trimmed); else 400 `bad_request`: `--told "{told}" is not the words of {key}: the message says "{first 120 chars}".` With `told_from` alone (or `told` empty): `told` becomes the text of the message. Then `permissions::told` and every handler see an ordinary `told`; nothing in `permissions`, `points`, `sprint`, `questions` or `pages` is changed.
+4. The answer of the change and the history row (`change.answer`) carry `told_from: "{key}"`; `pm history` prints `words from chat {key}`. The words in the field are the user's as today.
+5. `--told` without `--told-from` works as before (the PM quoting what the user said elsewhere); `--told-from` is the verifiable case. The CLI keeps `--told <words>`; `--told-from <key>` may stand alone and fills the words.
+
+### 16.8 Permissions
+
+`roles.toml` is unchanged. A chat message post needs `Permission::Comment` (every role of the list has it; the `system` set has not); the other chat actions are decided by one function `chat::may(tx, user, request)` in `permissions::check` (the chat requests return no `Permission` there), with `not_allowed` 403 and the words below.
+
+| Action | Human (browser) | PM member (role `pm`) | Other member (active) | Conductor (in-process) | `server` (hook, notices) |
+| --- | --- | --- | --- | --- | --- |
+| Read channels and messages | all | all non-direct and its own direct | all non-direct and its own direct | all (for outbox) | all (to write) |
+| Post in a non-direct channel (top-level or reply) | yes | yes | yes (`Comment`), except thread-only top level | no | notices only |
+| Post in a direct channel | yes, if a participant | yes, if a participant | yes, if a participant | no | no |
+| Start a direct with the user | yes | yes | **no** (`Only the PM writes to the user directly: ask the PM to pass it on.`) | no | no |
+| Start a direct with a member | yes | yes | yes | no | no |
+| Edit, withdraw own chat message | own, source `chat`, not answered ask | same | same | no | no |
+| Ask the user / decide | ask yes; decide an ask passed to him | ask yes | ask (goes to the PM first) | no | no |
+| `give` a mention or an ask to a member / `user` | no (the human needs not give) | yes | no | no | no |
+| Channel settings (`thread_only`, `slow_seconds`) | yes | yes | no | no | no |
+| Read `outbox`, `claim`, `sent`, `failed`, `retry`, `drop`, `move` | no | yes | no | yes (in-process) | no |
+| `--told-from` | yes, as any `told` | yes, as any `told` | as the request allows (none has told for authors) | no | no |
+| `read` / `inbox` / `unread` | the human's | the member's (PM) | the member's | no | no |
+
+- **Read of a direct channel with a member's token**: only if that member is `a` or `b`; else 403 `not_allowed`: `#direct:lin-zhou:pm is between lin-zhou and pm.` The list leaves it out. There is no login on this machine (14): the browser is the human and any GET without a token reads as the human; the filter keeps an agent from stumbling on another's talk, it is no boundary against a program that asks without a token. A test states it as it is.
+- **Refusal words**: a non-PM on an admin action: 403 `not_allowed`: `su-cheng (java-engineer) may not do "chat_give": the PM does.`; in another's direct: `#direct:lin-zhou:pm is between lin-zhou and pm.`; edit or withdraw of another's: `m77 is of lin-zhou: write your own.`; decide by a non-human: `Only the user answers a question to him.`; a member starts a direct with the user: above; a post in a channel where a retired member is the only other participant: 409 `user_retired`: `lin-zhou has left: the direct channel stays readable.`; a retired member cannot act (2.3: the token is void).
+- A member token sees the channels of its watched set in `inbox` and `unread` (16.2, 16.5); the channel list itself is every non-direct channel plus its directs.
+
+### 16.9 Privacy: what stays in the database
+
+- **The chat lives in `~/.cobaltite/pm/pm.db` and nowhere else.** It is not exported to `.claude/ledger` or git (16.3), not in the index of the search or in "Named in", not in the log of the server, not written into any file of the ledger. The hourly `VACUUM INTO` backups and the daily copy to the private bucket (11.9) carry the database, chat included. `FOREIGN` and the export do not see chat rows; a test greps the export, its commits and the search index for chat text.
+- **Private words and secrets** (3.4, 4.9) are refused in a posted or edited chat message as in a comment (`private_text` 422, with the line and without the word). A mirrored `SendMessage` cannot be refused after the fact: the same patterns mask the words with `▇▇▇` in the stored text, `hidden` counts them, and `pm wake` says `CHAT {n} mirrored messages had a private word, masked: pm chat show <key>`. The hook writes only the message text (no transcript, 16.4) into an account-only folder; the server deletes each file after its row.
+- **Nothing is deleted**: an edit keeps the earlier text in `chat_edit` and the history; a withdrawal leaves the row in its place; a direct channel stays; an old sprint channel stays; `drop` of a delivery leaves the row. The limits of 16.6 cap the text (4,000 posted, 16,000 mirrored) and the options (8). No line of a chat message is cut without the mark (`truncated`, `hidden`).
+- **On this machine** the browser is the human and reads all channels, also the direct channels of two agents; a member token reads only its own direct channels (16.8). There is no login and no proof of reading (14). Not in scope: wiping one message for good, a retention period; they wait for the login and rights of section 14.
+- **Replace the workbench in VS Code, not the extension**: the user reads and writes the PM in the chat; the conductor runs the PM without an editor; the language server and the VS Code extension of COBOL (`cobaltite-vscode`) are another product and stay.
+
+### 16.10 API
+
+Forms: `api/src/chat.rs` (`ChatChannel`, `Author`, `ChatMessage`, `AskView`, `Replies`, `Cursor`, `MessagesAnswer`, `ThreadAnswer`, `ChannelsAnswer`, `UnreadAnswer`, `InboxAnswer`, `OutboxAnswer`, `DeliveryGroup`, `ChatAsk`, `PostMessage`, `EditMessage`, `DecideMessage`, `GiveMention`, `ReadChat`, `ChatSettings`, `MoveMessage`, `DeliveryAct`, `How`), written into `web/src/api/types.ts` by `cargo test -p pm-api` (10.3) and listed in `ROUTES`; `web/src/api/chat.ts` holds the fetches and tests. Request verbs, added to `pm_api::Request`:
+
+| Verb | Request | Who |
+| --- | --- | --- |
+| `chat_message` | `PostMessage { channel?: String, to?: String, thread?: String, text: String, ask?: ChatAsk }` | human, member (`Comment`) |
+| `chat_edit` | `EditMessage { key: String, text: String, version: i64 }` | author of the message |
+| `chat_withdraw` | `WithdrawMessage { key: String, version: i64 }` | author; an ask answered is refused |
+| `chat_decide` | `DecideMessage { key: String, option?: i64, words?: String }` | human |
+| `chat_give` | `GiveMention { key: String, to: String }` (`to`: member id or `user`) | PM |
+| `chat_read` | `ReadChat { channel?: String, thread?: String, following?: bool, up_to_chat?: i64, up_to_entry?: i64, muted?: bool }` | the actor itself (human or member) |
+| `chat_settings` | `ChatSettings { channel: String, thread_only?: Option<bool>, slow_seconds?: Option<i64> }` (absent: unchanged; `null`: default) | human, PM |
+| `chat_move` | `MoveMessage { key: String, channel: String }` | PM (human) |
+| `chat_delivery` | `DeliveryAct { act: claim\|sent\|failed\|retry\|drop, user?: String, keys?: [String], how?: How, why?: String }` | PM, conductor |
+| `chat_hook` | internal: the fields of one spool file (16.4); never over HTTP | `server` |
+
+`ChatAsk { options?: [String], recommend?: String }`.
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/chat/channels?q=&all=1` | `ChannelsAnswer { head, me, unread_total, direct: [ChatChannel], sprint: [ChatChannel], delivery: [ChatChannel], issues: [{ channel, tasks: [ChatChannel] }] }` |
+| `GET /api/chat/channels/{id}` | the one `ChatChannel` (with `unread`, `mentions_unread`, `thread_only`, `muted`, `closed`) |
+| `GET /api/chat/channels/{id}/messages?after_chat=&after_entry=&before_chat=&before_entry=&limit=50` | `MessagesAnswer { head, channel, messages: [ChatMessage], cursor, more }`; `after_*`: newer than the cursors (a poll); `before_*`: older (a page); neither: the latest `limit`; `more` says when older ones stand |
+| `GET /api/chat/messages/{key}` | `ThreadAnswer { head, channel, root: ChatMessage, replies: [ChatMessage], cursor }`; the root's thread (`m<n>` or `e<n>`); replies of a message are its `root = n`, of an entry the chat rows `entry = n` and the entries `answers = n`, by time |
+| `GET /api/chat/unread` | `UnreadAnswer { total, mentions, channels: [{ id, unread, mentions_unread }] }` |
+| `GET /api/chat/inbox` (token) | `InboxAnswer { messages: [ChatMessage] (at most 8 whole, or all with all=1), count, more }`; `chat_unread` count |
+| `GET /api/chat/outbox` (PM) | `OutboxAnswer { groups: [DeliveryGroup { user: Named, agent: Option<String>, run_open: bool, task: Option<String>, ready: bool, why_not: Option<String>, oldest, count, messages: [{ key, channel, at, author, text, reason }] }] }`; at most 20 each; read only |
+| `GET /api/chat/unplaced` (PM) | `{ head, messages: [ChatMessage] }`: mirrors with `channel = NULL` |
+| `POST /api/chat/messages` | 201 `{ number, key: "m<number>", channel, thread?: "<root key>", at, change }` |
+| `POST /api/chat/messages/{key}/edit`, `…/withdraw` | `{ key, version, change }` |
+| `POST /api/chat/messages/{key}/decide` | `{ key, number, change, answers: "<ask key>" }` |
+| `POST /api/chat/messages/{key}/give` | `{ key, to, change }` |
+| `POST /api/chat/messages/{key}/move` | `{ key, channel, change }` |
+| `POST /api/chat/read` | `{ channel?, thread?, unread, change }` (0 when all read) |
+| `POST /api/chat/channels/{id}/settings` | `{ channel, thread_only, slow_seconds, change }` (the values in force afterwards) |
+| `POST /api/chat/deliveries/claim` | `{ user, claimed: [keys], messages: [DeliveryItem] }` (at most 20) |
+| `POST /api/chat/deliveries/{sent,failed,retry,drop}` | `{ keys, changed: n, change }` |
+
+`ChatMessage { key: "m77"|"e5120", number?: i64, entry?: i64, channel, root?: String, at, author: Author, kind: "message"|"comment"|"log"|"report"|"notice"|"sendmessage"|"decision", text, source: "chat"|"entry"|"hook"|"server", to_label?: String, edited?: i64, withdrawn?: i64, truncated: bool, hidden: i64, replies: { count, last_at?, last_author?, unread, following }, ask?: AskView, answers?: String, option?: i64, told: bool }`. `Author { kind: "member"|"human"|"server"|"agent", id, name, role?: Named }`. `AskView { options: [String], recommend?: String, passed_on: bool, state: "asked"|"open"|"answered"|"withdrawn", answer?: String, chosen?: i64 }`. `ChatChannel { id, kind, title, subtitle?, item?: String, with?: [Named], state?: String, state_label?: String, closed: bool, thread_only: bool, muted: bool, unread, mentions_unread, last?: { key, at, author: Author, text } }` (`text` first 120 characters and `…`). `Cursor { chat: i64, entry: i64 }`.
+
+**Order of checks for every chat change.** `store::change` (and `would`/`checks`):
+
+1. `known`: the token's user and its open run.
+2. `chat::prepare(tx, who, &mut request)`: fills the channel and the thread root of `PostMessage` and checks that they exist (400, 404, below) — **before** the permission, since `chat::may` reads the resolved channel. For a key in the URL (`edit`, `withdraw`, `decide`, `give`, `move`, `read` thread, `messages/<key>`): parse `m<n>`/`e<n>`, missing 404 `There is no message {key}.`; an edit, withdraw, decide, give or move on `e<n>` is 400 `{key} is an entry: it is not a chat message.` (`read` with `thread` and the thread view accept `e<n>`).
+3. `chat::resolve_told(tx, &mut request)`: `--told-from` (16.7), before the permission so that `told` is filled.
+4. `permissions::check`: `ChatMessage` needs `Permission::Comment`; `chat::may` decides the other chat verbs (16.8) → 403 `not_allowed`.
+5. `words::check`: private words, tokens and the secrets of 4.9 → 422 `private_text`. Exempt: `ChatHook`, which masks in `apply` (16.4, 16.9).
+6. `ledger::may_change`: in mirror mode every chat change is refused 423 `mirror` with today's words; chat **reads** work in mirror mode (they are not of the ledger).
+7. `checks::of` (none for chat).
+8. `requests::apply` → `chat` rules in this order:
+   - **`chat_message`**: (a) text trimmed non-empty, length ≤ 4000; (b) channel state: a top-level message in a thread-only channel, a direct channel whose other participant has left; (c) thread root withdrawn; (d) rate and slow seconds (members only, 16.6); (e) the ask (options, passed_on); (f) mentions (strict parser); (g) insert the message, mention rows, deliveries, the sender's cursor; notice none. Nothing is written before a refusal.
+   - **`chat_edit`**: message exists, source `chat`, author is the actor (403), not withdrawn (409), version equals (409 `version_conflict` with `current`), an answered ask is not edited (`bad_transition`), text as (a), mentions strict (new ones, removed ones), earlier text into `chat_edit`, `edited = now`, version + 1. A mirror and a decision are refused 400 `{key} is not a chat message.`; a notice too.
+   - **`chat_withdraw`**: message exists, source `chat`, author (403), not withdrawn (409), an answered ask refused (`bad_transition`: `{key} is answered: m80.`), version equals; `withdrawn = now`; mentions of it deleted; a thread root withdrawn takes no more replies (409 on reply). Nothing deleted.
+   - **`chat_decide`**: human only (403); message has `asks` (400 `{key} is not a question.`), not withdrawn, not answered (409), passed on (403); option/words (400); insert the decision; delivery `answer` to the asker when a member or the PM; wake counter.
+   - **`chat_give`**: PM only; message has a mention of a role, or of the user, or an ask waiting for the user: `to = user` only on an ask asked or a mention of `user` (`bad_request`: `{key} names no user.`); a member `to` must be active and have the role named (`bad_request`: `{key} names java-engineer: lin-zhou has none of these roles.`; `user_retired`); if already read by another member: 409; sets `given_to`/`passed_on`/`by`, makes the delivery `mention` or the human's mention row for an ask; never twice.
+   - **`chat_read`**: the actor's own rows: with `channel`, cursors to the given values (or the latest), `muted` when given; with `thread`, `chat_thread_read.last_read` to the latest reply, `following` when given (posting in a thread sets `following = 1`); without: every watched channel of the actor to the latest, all its deliveries `seen`, its mentions `read_at`. Answer `unread` after.
+   - **`chat_settings`**: human or PM; channel exists; values validated (`slow_seconds` ≥ 0; `thread_only` on/off/default); stored; answer the values in force.
+   - **`chat_move`**: PM or human; message exists, kind `sendmessage` with `channel` null (409 `{key} is in #{channel}: not unplaced.`), target channel exists (same rules as `prepare`, 404); sets `channel`; mentions of it stay unread.
+   - **`chat_delivery`**: PM or conductor; `claim` (pending rows; none → 409 `No pending delivery for lin-zhou.`; a retired member's pending rows become `failed` with `why = 'lin-zhou has left'` in the same change and the answer is 409 `user_retired`), `sent` (claimed and not older than 300 s; `how`), `failed` (`why` not empty), `retry` (state `failed`: `{key} is not failed.`), `drop` (`why`); each row a change.
+
+**The words of the refusals** (all with their code, at the place above; `su-cheng (java-engineer)` is the caller as in 4.3):
+
+| Code, status | Words |
+| --- | --- |
+| `bad_request` 400 | `The message is empty.` · `Give a channel or to whom it goes: channel or to.` · `Give a channel or to whom it goes, not both.` · `You cannot open a direct channel with yourself.` · `{key} is in #{actual}, not #{asked}.` · `{key} is not in a channel.` · `{key} is an entry: it is not a chat message.` · `An option is a text.` · `At most 8 options.` · `{key} is not a question.` · `{key} has {n} options: give 0 to {n-1}, or words.` · `Choose an option or write an answer.` · `{key} names no user.` · `{key} names java-engineer: lin-zhou has none of these roles.` · `{key} is not a message of the user.` · `--told "{words}" is not the words of {key}: the message says "{first 120}".` |
+| `not_found` 404 | `There is no chat channel #{id}.` · `There is no message {key}.` · `There is no member {to}.` |
+| `not_allowed` 403 | `#direct:lin-zhou:pm is between lin-zhou and pm.` · `su-cheng (java-engineer) may not do "chat_give": the PM does.` · `m77 is of lin-zhou: write your own.` · `Only the PM writes to the user directly: ask the PM to pass it on.` · `Only the user answers a question to him.` · `#m77 waits for the PM: only the PM passes it to the user.` |
+| `bad_transition` 409 | `#m77 was withdrawn.` · `#m77 is answered: m80.` · `#m77 was withdrawn: start a new message.` · `#m77 was read by ye-qing: write a new message.` · `No pending delivery for lin-zhou.` · `{key} is not failed.` · `The claim of {key} expired: claim again.` |
+| `user_retired` 409 | `lin-zhou has left: the direct channel stays readable.` (post in a direct with one who left) · `lin-zhou is retired.` (give to a member who left; claim of its pending deliveries) |
+| `thread_only` 409 | `#issue:T1444 takes replies in threads only: give the thread of a message you answer.` |
+| `version_conflict` 409 | `Chat message m77 was changed (version 2, yours 1).` with `current` (the text and version now) |
+| `too_long` 413 | `A chat message is at most 4000 characters; this one has 4101.` |
+| `private_text` 422 | the words of 3.4 |
+| `mirror` 423 | the words of 11.4 |
+| `too_fast` 429 | `Too fast in #{id}: wait 3 seconds (more than 12 messages a minute).` or `Too fast in #{id}: wait 3 seconds.`; header `Retry-After: 3` |
+
+`Code` gains `ThreadOnly "thread_only"`, `TooFast "too_fast"` and `TooLong "too_long"`; `Code::status` returns 409, 429 and 413; the table of 4.3 and the test of codes hold them. `to` in `PostMessage` is resolved as in 16.4 (`pm` → the PM, `user` → the human, a member id or name; a short of a single role → its member); a role of many members is 400 `Give a member or a channel: @role in a message asks the PM to give it.`; unknown 404.
+
+### 16.11 Command line
+
+`pm chat <verb>`; reading commands need no token; writing needs the token of the run (or `-t` of the PM). Channel arguments take the short forms: `T1444` → `issue:T1444`, `T1444-1` → `task:T1444-1`, `B313` → `delivery:B313`, `2027-01-02` or `sprint` (the running day) → `sprint:<day>`, `pm` → `direct:human:pm`, a member id → `direct:human:<id>`; a full id is taken as it is. Message keys: `m77`, `e5120`; `#77` is `m77`.
+
+| Command | Gives |
+| --- | --- |
+| `pm chat list [--all] [--q <words>]` | One line a channel: unread and mentions, id, title, last; the groups of 16.2; more with `--all` |
+| `pm chat show <channel\|key> [--thread <key>] [--after <key>] [--all]` | One line a message: key, time, author with role, kind tag, first 160 characters, replies count; a thread with `--thread` or when a key is given; no line cut without `… (pm chat show … --all)`; at most 40 lines |
+| `pm chat send <channel> "<text>"`; `--to <member\|pm\|user>`; `--thread <key>`; `--option "<text>"` (several), `--recommend "<text>"` | Posts; prints `m77 #issue:T1444`; `--option` makes an ask; a refusal in one line, exit 1 |
+| `pm chat reply <key> "<text>"` | `--thread <key>` |
+| `pm chat inbox [--all]` (token) | Unread of the member's watched channels: `key #channel 15:02 白桦（设计审查员）: text whole`; at most 8, then `… and N more: pm chat read`; answer carries `chat_unread` |
+| `pm chat read [<key>…]` (token; human: the screen) | Marks read and seen; prints how many were marked |
+| `pm chat edit <key> "<text>" --version <n>`; `pm chat withdraw <key> --version <n>` | Own message |
+| `pm chat give <key> <member\|user>` (PM) | Gives a role mention or passes an ask to the user |
+| `pm chat move <key> <channel>` (PM) | Places an unplaced mirror |
+| `pm chat settings <channel> --thread-only on\|off\|default [--slow <seconds\|default>]` | Human or PM |
+| `pm chat outbox` (PM) | One group a user: ready or why not, count, oldest, keys and first 120 chars of each message; run and agent |
+| `pm chat claim <member> [--how <how>]`; `pm chat sent <key>… [--how manual\|wake\|session\|sendmessage]`; `pm chat failed <key> "<why>"`; `pm chat retry <key>`; `pm chat drop <key> "<why>"` | The manual delivery of the PM (16.5) |
+| `--told-from <key>` on `pm set --told`, `pm first --told`, `pm sprint goal --told`, `pm sprint cancel --told`, `pm answer --told` (and `pm page decide --told` of 7c) | Quotes the words of the user from a chat message or a comment; alone fills `--told`; the refusal words of 16.7 |
+
+- **After every answer with a member's token** the server adds `chat_unread` (16.5) and `pm` prints `{n} new chat messages for you: pm chat read` once, when n > 0 (not for `pm chat read` itself). `pm brief` has a section `聊天` (printed) and `chat: {unread, messages}` (JSON): the unread of the watched channels, at most 8 lines as in `inbox`, then `pm chat inbox`; nothing when there is none. Both are few lines unasked (15.6).
+- **`pm wake`** gains the kinds `CHAT` and `CHAT-UNPLACED`: `CHAT for lin-zhou (2 messages since 15:02, mentioned): pm resume lin-zhou` (a member with ready deliveries; an open run: `pm chat claim lin-zhou`); `CHAT {n} from the user in #T1444: {first 80 characters}; pm chat read` (a human message not heard by the PM, 16.5); `CHAT {n} for the PM: pm chat outbox`; `CHAT-UNPLACED {n}: {first 80 characters}; pm chat move m77 <channel>`; `CHAT {n} not delivered: {why}; pm chat retry <key>`; `CHAT {n} mirrored messages had a private word, masked: pm chat show <key>`; `CHAT lin-zhou sent {n} messages in a minute in #sprint:2027-01-02`. A line goes when its condition goes (read, given, delivered, heard, retried). The kinds `MENTION` of 2a stay for comments.
+- `install.sh` copies `hooks/pm-chat.mjs`, makes `~/.cobaltite/pm/chat` (0700) and adds the `PostToolUse` entry with matcher `SendMessage` to `.claude/settings.json` as it does the report hook of 4.9; `install_test.py` checks the entry and the folder; `tools/pm/hooks/pm-chat.test.mjs` runs with `node --test`.
+- Exit codes as 8: 0 done, 1 refused with the message, 2 wrong use, 3 no answer; `--json` the answer.
+
+### 16.12 Screens
+
+In the menu `聊天`, after 首页, with the unread total in a small mark beside the link (a sibling of the link, so its accessible name stays `聊天`: `<span class="menu-chat"><Link to="/chat">聊天</Link><span class="unread" aria-label="{n} 条未读">{n}</span></span>`; `web/src/test/more.test.tsx:36` and any list of the menu in the merged tree gain `聊天` after 首页, and the fold tests of 9.12 which count the 19 links count 20). The address holds the open channel and thread: `/chat?c=issue:T1444&t=m77` (9: what is open stands in the address). `Frame` shows the mark from `/api/chat/unread` (read every 10 s; muted channels not counted, mentions always).
+
+```
+ 聊天  3                                    [搜索频道、成员（T1444、B313、林舟）]
+ 直接消息                                      #issue:T1444 ×  看板聊天画面  进行中 ↗
+   ● 项目经理 沈砚  3                         ┌──────────────────────────────────────────┐
+ 频道                                         │ 您 15:02  先做 RM 的部分…          [回复] │
+  Sprint                                      │ 评论 · 在事项中查看                        │
+   #sprint-2027-01-02  2                      │ 沈砚 ● 项目经理 15:03  好的，今晚提交 T1444-1 │
+  交付                                         │  [回复]                                    │
+   #B313  1                                   │ 林舟 ● 运行时工程师 15:05  T1444-1 已提交    │
+ 事项                                          │  第 2 轮退回：见 points…  [3 条回复] [回复] │
+  ▾ #T1444  聊天画面…  2  @1                 │ ┌ 问题 您：可以加两个钩子吗？ ─────────────┐ │
+    #T1444-1 设计                             │ │ [批准] [不批准]  建议：批准                  │ │
+  ▸ #T1445 …                                   │ └───────────────────────────────────────────┘ │
+                                               │ [写消息到 #T1444，@ 提到成员        ] [发送] │
+                                               └──────────────────────────────────────────┘
+```
+
+- **The left list** (`ChatChannels`): 直接消息 (项目经理 沈砚 always first; the human's other direct channels; for a member token its own), Sprint (running, next/planned, last 7 closed), 交付 (open, then last 7 days), 事项 (the issues of 16.2 with unread first; each folds open its task channels; `更多…` opens `?q=` search of all items and members). A row: title, unread mark (`@n` when mentions), muted: no mark, a small dot; last message's excerpt and time. A channel which is closed shows a small `只可线程回复` mark (not a tooltip only). Opening a row sets `?c=` and fetches the channel.
+- **The middle** (`ChatMessages`): header with the channel title, its state and a link to the issue/task (`↗`), the thread-only mark, and for the human/PM a settings menu (`仅线程回复` on/off/default, `慢速秒数` default or N; `POST /api/chat/channels/{id}/settings`). A day separator (今天, 昨天, date). A message (`ChatMessage`) by one component, whether chat row or entry mirror:
+  - author line by `ChatAuthor`: a member → `<span class="member-name">` with the link to `/people/<id>` and `<RoleBadge id={author.role.id} label={author.role.label} />` (the pair of the answer; `MemberName` with the `name`/`role` props of 16.4); 您: bold `.of-user` no badge; 服务: muted `服务` no badge; an unlinked agent: muted `agent <id>` plain. Then the time `HH:MM` (full date in `title`), and for a mirror the tag `评论`, `日志`, `报告`; for a chat row `私信` (sendmessage), `决定`, `通知`.
+  - text: the existing `<Text>` of `text.tsx` (Markdown without raw HTML, no picture from elsewhere, names of `links.tsx`/`names.ts` made links to `/issue/T…`, `/task/T…-1`, `/file?path=…`, `/commit/<sha>`, `@` mentions to `/people/<id>`); **no second renderer of names or links**. A mirror carries `在事项中查看` → `/issue/<issue>` (or `/task/<task>`) below; it has no edit or withdraw on the chat. Marks: `已编辑`, `已撤回` (text struck), `… 已截断（16000 字符）`, `▇▇▇` for masked words with a small `隐藏了 n 处`.
+  - ask (`AskView`): the question text, each option as a button (`批准`, …), the recommendation marked `建议`; when `passed_on` is false the buttons are grey with the reason `等项目经理转给您`; when answered the chosen option stands in a disabled mark and `您：{option}` with the decision key; when withdrawn, `已撤回`. Clicking an option or `写一个回答` opens a small field; sends `POST …/decide` with `option` or `words`. A 2a question entry shows its options; clicking answers with 2a `POST /api/comments/<n>/answer` (the answer entry then shows in the thread).
+  - footer: `回复` (opens the thread with this key and focuses its composer); `N 条回复` with last author and time (opens the thread); unread marks on messages after the read cursor are not per message (the channel count is enough).
+- **The thread** (`ChatThread`, right, 360 px, `role="complementary" aria-label="线程"`, closed with `×` aria-label `关闭线程` or Esc): the root message of the same component, then the replies in order (chat replies, entry answers of 2a with tags), the follow toggle (`关注线程`/`取消关注`, `POST /api/chat/read {thread, following}`), and its own composer `回复线程，@ 提到成员` (placeholder `只接受线程回复` is not needed: the composer posts with `thread`). Opening marks the thread read; replies while it is open mark read when they show and the tab is visible.
+- **The composer** (`ChatComposer`): `MentionArea` of `mention.tsx` with the members and roles of `useChoices(worked)` (`worked` of the issue for item channels; empty for sprint and direct), the same `@` dropdown, the same `written()` to ids at submit; Enter sends, Shift+Enter a new line; button `发送` disabled while empty, in mirror mode (reason: the grey reason of 9), when the channel is thread-only top-level (reason `只接受线程回复：点一条消息的「回复」`), and while sending; a new `Idempotency-Key` for each send, kept on a retry. A refusal stands in red (`role="alert"`) below the field with the words of the server (e.g. `Too fast in #issue:T1444: wait 3 seconds…`), the text stays in the field.
+- **Unread in the screen**: when a channel is open and the tab visible (not `document.hidden`), the newest loaded messages are marked read with `POST /api/chat/read {channel, up_to_chat, up_to_entry}` once; a message arriving while hidden stays unread until `visibilitychange` shows it. The channel list and the menu mark follow `GET /api/chat/unread` every 10 s; the open channel asks `/messages?after_chat=&after_entry=` every 2 s (no WebSocket, 10.2); changing channel clears the old poll. The screen never writes for a read when the server is in mirror mode (read refused nothing; reads work, and read marks are chat, not ledger: in mirror mode `ChatRead` is a change and is refused as all are, 16.10 — so in mirror mode the screen shows unread but does not mark read, and says `现在以台账文件为准，切换后可用` where a mark would be; a test states it).
+- **Narrow width** (≤ 900 px): one pane at a time — the list, then the channel, then the thread — each with a back button; the thread and channel do not overlap; the menu mark stays in the header row.
+- **Accessibility**: nav `频道`; rows are buttons or links with the accessible name of the title (the unread mark `aria-hidden` in the name, its `aria-label` on the span); the messages area `role="log" aria-live="polite"`; composer `aria-label="写消息"` / `"回复线程"`; buttons `回复`, `发送`, `关闭线程`; focus outline and wrap as 9.13; every icon `aria-hidden="true"`; the role badge is text (9.13).
+- **Links on other screens**: on `/issue/<id>` and `/task/<id>` a small link `聊天` leads to `/chat?c=issue:<id>` / `task:<id>` (one line in the header of 9.3); no other screen changes. `web/dev/trial.py` gains in-memory `/api/chat/channels`, `/api/chat/channels/<id>/messages`, `/api/chat/messages`, `/api/chat/messages/<key>/{decide,give,edit,withdraw}`, `/api/chat/read`, `/api/chat/unread` sample answers (one seed comment of T0001 mirrored, one ask, one thread) for Playwright; it never touches the real service.
+- **Dependence on 9.13**: `RoleBadge`, `MemberName` (with the optional `name`/`role` props) and `RoleLegend` come from the role-badge design of 9.13; the chat keeps no table from a role id to its label (T1429 P2). The chat of a member name in `pm` notices and of `Author` both use that component only.
+
+### 16.13 Tests
+
+All run on the development machine (12); the web with Vitest and Playwright against the sample of `tools/pm/web/dev/trial.py` (it never writes to the real service). Test names are the planned ones of the test task; a row of 16.14 names its test. `core/tests/chat.rs` and `server/tests/chat.rs` are new; the table runs in `cargo test -p pm-core` / `-p pm-server` with the merged tree. No `docs/` page changes: the service is in this design; the skill `pm-service` gets in chat-1 three lines on `pm chat`.
+
+| Test | What it proves | Rows |
+| --- | --- | --- |
+| `core/tests/chat.rs::the_tables_and_their_migration` | the migration from the form of `main` (and from 1g-1, 2a, 7c when merged); the seven tables, checks, indexes; `TABLES`; replay from history; no old table changed; `ledger::side::TABLES` unchanged | PC1 |
+| `core/tests/chat.rs::channels_and_their_ids` | each id, kind, title; malformed, unknown, wrong kind; the list groups, order, cap 50, `q`, `all=1`, 1,000 issues; a member's view and the human's | PC2, PC3, PC61 |
+| `core/tests/chat.rs::channels_start_at_a_fence` | lazy `chat_channel`, `first_chat`/`first_entry`, old comments not unread, new ones unread, direct made at first message, `direct:human:pm` | PC4 |
+| `core/tests/chat.rs::threads_and_their_roots` | reply to `m` and `e`, reply to a reply, another channel, withdrawn, unplaced, notice root, 2a entry answers, counts | PC5 |
+| `core/tests/chat.rs::direct_channels_and_their_two_people` | pair order, self, member to user, other's direct for post and read, list, left participant | PC6 |
+| `core/tests/chat.rs::entries_are_shown_and_not_copied` | comments/logs/reports at each item kind, old words, edits and withdrawals reflected, log not unread, file on a report | PC7 |
+| `core/tests/chat.rs::notices_of_changes` | each verb of the notice table in its channel with current labels; no notice for others; not unread; no delivery; bypasses thread-only and limits; same change row; retry none | PC8, PC49 |
+| `core/tests/chat.rs::a_message_is_posted` | human/member/PM post, fields, normalized mentions, answer, cursor of sender, idempotent key, `Comment` permission | PC9 |
+| `core/tests/chat.rs::the_length_and_the_limits_of_text` | empty, 4,000, 4,001, Unicode count, edit, nothing written | PC10 |
+| `core/tests/chat.rs::private_words_and_secrets` | each private word and secret pattern in post and edit refused; in a mirror masked and counted; hidden sign; wake line | PC11 |
+| `core/tests/chat.rs::reads_work_in_mirror_mode_and_writes_do_not` | every chat change 423 in mirror; every read works; no `chat_read` written by a read | PC12 |
+| `core/tests/chat.rs::changing_and_withdrawing_a_message` | edit/withdraw, version, `chat_edit`, mentions re-parsed, refusals, answered ask, nothing deleted | PC14, PC15 |
+| `core/tests/chat.rs::thread_only_channels` | default of closed channels of each kind, reply, explicit on/off/default, member refused, notice bypass, open item | PC16 |
+| `core/tests/chat.rs::too_fast_and_slow_seconds` | per-kind and overall limits, slow, override, human, mirror stored and told, decisions and notices not counted, `Retry-After`, nothing written | PC17 |
+| `core/tests/chat.rs::unread_and_read` | kinds counted, thread replies by follower/mention/root/direct, own message, fence, read cursors, muted, member watched set, mentions | PC18 |
+| `core/tests/chat.rs::mentions_name_as_in_a_comment` | the parse of 4.7 for every form, code and quotes, unknown, left, unknown item, item name | PC19 |
+| `core/tests/chat.rs::mentions_give_deliveries` | member mention, self, delivery, coalescing, read, edit unread | PC20 |
+| `core/tests/chat.rs::a_role_mention_goes_through_the_pm` | role null, PM line, give, wrong role, retired, twice, after read | PC21 |
+| `core/tests/chat.rs::words_for_the_user_through_the_pm` | `@user` by member/PM/human, give to user, human mention and unread, no delivery to the human, give on an ask | PC22, PC36 |
+| `core/tests/search.rs::chat_is_not_searched_or_named` | a chat word not in search, not in `pm named`, an item name only a link | PC23, PC48 |
+| `core/tests/chat.rs::a_mirror_names_loosely` | loose parser on mirror text; unknown and left plain; known rows | PC24 |
+| `core/tests/chat.rs::a_mirror_is_not_a_message_of_chat` | mirror kind/source/root, no delivery to recipient, mentions, no edit/withdraw/decide, 16,000 cut, mask | PC29 |
+| `core/tests/chat.rs::the_outbox_and_its_delivery` | ready/why_not of each reason, digest, wake 60 s, group order, 20 at a time, claim atomic and expired, sent/failed/tries/retry/drop, retired, none pending | PC31, PC41 |
+| `core/tests/chat.rs::who_the_user_reaches` | direct, mention, no mention to PM (digest, answer immediate), role, no delivery to human | PC32 |
+| `core/tests/chat.rs::who_an_agent_reaches` | mention, plain, reply, decision, PM only when named/direct/asked, human unread of directs | PC33 |
+| `core/tests/chat.rs::an_ask_and_a_decision` | ask fields, passed_on, limits, decide and its refusals, decision row, delivery, chosen, second decide, no item changed | PC34, PC35 |
+| `core/tests/chat.rs::a_question_of_a_comment_in_a_channel` | 2a question entry in channel and thread, disabled before pass-on, answer entry, edit reflected, chat reply separate | PC37 |
+| `core/tests/chat.rs::told_from_a_message_of_the_user` | resolve before permission on each request with told, chat message and comment, fills and checks, answer/history `told_from`, plain `--told`; each refusal with words and nothing changed | PC38, PC39 |
+| `core/tests/chat.rs::the_user_word_in_wake` | heard by PM reply, PM change at the item, `--told-from`, not by read; direct not a channel word | PC40 |
+| `core/tests/chat.rs::the_permissions_of_chat` | every cell of 16.8 with exact words | PC47 |
+| `core/tests/chat.rs::chat_never_leaves_the_database` | export, commit, search, `named`, log, transcript, spool, backup | PC48 |
+| `core/tests/chat.rs` (the rows `look_alike_*`) | the valid look-alikes of PC60 | PC60 |
+| `server/tests/chat.rs::who_asks` | no token, X-PM-Request, ended run, member token reading as itself | PC13 |
+| `server/tests/chat.rs::taking_up_the_mirror_files` | waiting at start, within a second, dedupe, bad file, deleted after the row | PC26 |
+| `server/tests/chat.rs::whose_mirror_and_to_whom` | sender and `to` resolution, unplaced, helper ignored, direct made, PM session | PC27, PC28 |
+| `server/tests/chat.rs::send_to_a_member_and_the_outbox` | `--to`, outbox, claim, sent, inbox, read, member to user refused | PC30 |
+| `server/tests/chat.rs::the_conductor_path` | outbox/claim/sent/failed/retry/drop over HTTP with PM and in-process; change row `how`; member 403; no member made | PC42 |
+| `server/tests/chat.rs::the_pm_delivers_by_hand` | wake lines and the manual commands with no conductor; nothing lost; retired | PC43 |
+| `server/tests/chat.rs::the_addresses_and_the_order` | each address, status and JSON of 16.10; cursors, pages, merge; each pair of the order | PC46 |
+| `hooks/pm-chat.test.mjs` (`node --test`) | the hook of 16.4: fields, 0600, 64 KB cut, always exit 0, no transcript, broken input | PC25 |
+| `cli/tests/commands.txt` (`cli/tests/commands.rs`) | each `pm chat` line, short forms, `--all`, `--json`, exit codes, `chat_unread` line, `pm brief` 聊天, `pm wake` CHAT lines, `--told-from` | PC44, PC45 |
+| `web/src/test/chat.test.tsx` | the channel list, author badges, message in both kinds, `<Text>` links, marks, ask/decision/2a, thread, composer, unread and polling, a11y, narrow, mirror mode | PC50–PC55 |
+| `web/src/test/more.test.tsx`, `screens.test.tsx`, `web/e2e/write.spec.ts` | the menu list with 聊天, issue/task `聊天` link, the other screens unchanged | PC50, PC57 |
+| `web/e2e/chat.spec.ts` | one way through `/chat` on the sample: comment, post, thread, mention, ask approve, two refusals, second tab, issue link | PC52–PC56 |
+| `tools/pm/web/dev/trial.py` (sample, run by the e2e) | sample `/api/chat/*` answers with one seed comment, one ask, one thread; never the real service | PC56 |
+| `tools/pm/install_test.py` | the hook entry, folder 0700, hook off | PC58 |
+| review of the claims of the code task | `tools/pm/core`, `tools/pm/server`, `tools/pm/cli`, `tools/pm/hooks`, `tools/pm/install.sh` beside `api` and `web` | PC59 |
+
+### 16.14 Cases
+
+Ids `PC1`.. (rows of `selfcheck/T1444-cases.tsv`, with expected and test).
+
+| Case | Situation | Expected | Test |
+| --- | --- | --- | --- |
+| PC1 | migration of a database of the merged tree (main form 5; with 1g-1, 2a, 7c when they are in it): seven chat tables, indexes, `schema::TABLES`, replay; an export after chat | `chat_channel`, `chat_message`, `chat_mention`, `chat_read`, `chat_thread_read`, `chat_delivery`, `chat_edit` exist with the columns, checks and indexes of 16.3; `TABLES` lists all seven with `item: None`; replay from `change` gives the same rows; no table of before changed; `ledger::side::TABLES` unchanged | core/tests/chat.rs::the_tables_and_their_migration |
+| PC2 | channel ids: `sprint:2027-01-02` (running, next, a sprint row), `issue:T1444`, `delivery:B313`, `task:T1444-1`, `direct:a:b`; malformed ids, unknown ids, wrong kinds | each valid id gives a `ChatChannel` with its kind and title; `sprint:2027-01-05` not running/next/row, `issue:T9999`, `issue:T1444-1`, `delivery:T1444`, `task:T1444`, `direct:human`, `direct:human:human`, `foo:1` are 404 `There is no chat channel #<id>.` | core/tests/chat.rs::channels_and_their_ids |
+| PC3 | `GET /api/chat/channels` as human, as a member token, with `q=`, `all=1`, `q` on 1,000 issues | direct has `direct:human:pm` first and the human's directs (human) or the member's own (token); sprint running/next/last 7; delivery open/last 7 days; issues unread first then running/in work/active 24 h, at most 50, each with its task channels; a member token sees all non-direct channels and no other direct; q finds an item or a member; titles carry goal and state; unread counts per 16.2 | core/tests/chat.rs::channels_and_their_ids |
+| PC4 | channel rows made on first write: an item with old comments, a new comment, a new chat message, an item never written; unread before and after | no `chat_channel` row: unread 0 but the channel stands in the list; first write makes the row with `first_chat = 0` and `first_entry` = the highest entry before; old comments are not unread; the new entry/message is unread; direct made at first message; `direct:human:pm` made when the human first reads the list | core/tests/chat.rs::channels_start_at_a_fence |
+| PC5 | threads: reply to `m77`, reply to `e5120`, reply to a reply, root in another channel, root withdrawn, unplaced root, notice as root, 2a entry answer in the thread | replies join the root (`root` or `entry`); reply to a reply stays in the same root; another channel 400 `{key} is in #{actual}, not #{asked}.`; withdrawn root 409 `{key} was withdrawn: start a new message.`; unplaced root 400 `{key} is not in a channel.`; a notice takes a thread; an entry with `answers = e5120` shows among the replies; channel list shows the reply count, not the replies | core/tests/chat.rs::threads_and_their_roots |
+| PC6 | direct channels: ordered pair, self, member to user, non-participant post and read (token), hidden from the list, retired participant | `direct:a:b` equals `direct:b:a` and is one row; self 400 `You cannot open a direct channel with yourself.`; a non-PM member opening one with the user 403 `Only the PM writes to the user directly: ask the PM to pass it on.`; posting in another's direct 403 `#direct:lin-zhou:pm is between lin-zhou and pm.`; a member token reading it 403 the same, the list leaves it out; the human sees it, unread 0; posting when the other has left 409 `user_retired`: `lin-zhou has left: the direct channel stays readable.` | core/tests/chat.rs::direct_channels_and_their_two_people |
+| PC7 | entry mirrors: comments, logs, reports of issue, task, delivery and sprint; old ledger words as author; edited and withdrawn comments; log not unread; report carries its file | an entry shows in the channel of its own item only (a task's entry not in the issue channel); key `e<n>`, kind `comment`/`log`/`report`, author from the entry's user (member with role pair, human, old word plain); an edit or withdrawal at the issue shows at once without a chat row; a log shows but is not unread; a report comment shows with `file` | core/tests/chat.rs::entries_are_shown_and_not_copied |
+| PC8 | notices: each change of the table of 16.4 and each request not in it, in a channel closed and open, with a query of the current labels | one notice (`kind = notice`, `user = server`, `source = server`) in the channel and with the words of the table, labels from `workflow.toml`; two rows for add/remove of a delivery; no notice for fields, marks, persons, links, sections, files, questions; notices are not unread, make no delivery, pass thread-only and limits; in the same `change` row as the change | core/tests/chat.rs::notices_of_changes |
+| PC9 | post top-level as human (X-PM-Request), as member (token), as PM; with `@` names; with an Idempotency-Key sent twice; own cursor | row with `user`, `run`, `agent`, `at`, text with ids of mentions, `source = chat`; answer 201 `{number, key, channel, at, change}`; the sender's `chat_read.last_chat` is at the message (its own message unread 0); sent twice with one key one message; a post in an item channel requires `Comment` (a user set without it 403 as comment) | core/tests/chat.rs::a_message_is_posted |
+| PC10 | text: empty, spaces only, 4,000 characters, 4,001 characters, a character above BMP counted once; edit uses the same | empty 400 `The message is empty.`; 4,000 accepted; 4,001 413 `too_long`: `A chat message is at most 4000 characters; this one has 4001.`; counts are Unicode scalar values; edit the same; nothing written on a refusal | core/tests/chat.rs::the_length_and_the_limits_of_text |
+| PC11 | private words and each secret pattern of 4.9 in a post, an edit, a mirrored SendMessage; each pattern | post/edit 422 `private_text` with the line and without the word, no row, no mention, no delivery; a mirror is stored with `▇▇▇`, `hidden` counts each place, `CHAT {n} mirrored messages had a private word, masked` in wake; a text with the hidden sign refused by the API as everywhere | core/tests/chat.rs::private_words_and_secrets |
+| PC12 | mirror mode: each chat change (message, edit, withdraw, decide, give, read, settings, move, delivery, hook) and each chat read (channels, messages, thread, unread, inbox, outbox, unplaced) | changes 423 `mirror` with the words of 11.4, nothing written; reads give the same answers as in service mode (read from the database, which the ledger does not rule); no `chat_read` is written by a read; a test states that the screen shows unread without marking read in mirror mode | core/tests/chat.rs::reads_work_in_mirror_mode_and_writes_do_not |
+| PC13 | no token and no X-PM-Request on a post; GET without token; token of an ended run; member token | post 401 `no_user` with the words of NO_USER; GET without token reads as the human (all channels, directs included); a void token 401; a member token reads as itself (directs filtered) | server/tests/chat.rs::who_asks |
+| PC14 | edit of an own message: text, version changed, mentions added and removed, text of before; edit by another, of a mirror, decision or notice, of a withdrawn message, of an answered ask; the mirror of an entry | text changes, `edited` set, version + 1, old text in `chat_edit`, new mention unread and delivery, removed mention deleted; version wrong 409 `version_conflict` with `current`; another member 403 `m77 is of lin-zhou: write your own.`; `e5120`, a mirror, a decision, a notice 400 `{key} is an entry: it is not a chat message.` / `m77 is not a chat message.`; withdrawn 409; answered ask 409 `m77 is answered: m80.` | core/tests/chat.rs::changing_and_withdrawing_a_message |
+| PC15 | withdraw of an own message: first, twice, by another, of an answered ask; place, text and history after; mentions gone | `withdrawn` set, row and place stay, text in `chat_edit`/history, mentions deleted; twice 409 `m77 was withdrawn.`; another 403; answered ask 409; a reply to it 409; nothing deleted from the database | core/tests/chat.rs::changing_and_withdrawing_a_message |
+| PC16 | thread-only: closed issue/task/delivery/sprint default, open item, explicit on/off/default, member setting, notice, reply | closed channels thread-only by default; a top-level post 409 `thread_only`: `#issue:T1444 takes replies in threads only: give the thread of a message you answer.`; a reply accepted; human/PM sets on/off/default, member 403; notice still top-level; an open issue is not thread-only | core/tests/chat.rs::thread_only_channels |
+| PC17 | flood: a member's messages just under and at the per-kind limits (sprint 12, others 20/30 per channel, 60 in all), slow seconds 5 in sprint, a channel override, the human, a mirror above the limit, decisions and notices; Retry-After | the message that passes the limit 429 `too_fast` with `Retry-After` and the words `Too fast in #…: wait N seconds (more than 12 messages a minute).`; slow: `wait 2 seconds.`; the human not throttled; a channel's `slow_seconds` override and back to default; mirrors stored anyway and one `CHAT` wake line; decisions and notices not counted; nothing written on 429 | core/tests/chat.rs::too_fast_and_slow_seconds |
+| PC18 | unread counts and cursors: message/sendmessage/decision/comment/report, notice/log/withdrawn, thread replies for follower/mentioned/root author/direct/other, own message, fence, read, muted, member's watched set, mentions | kind set counted as 16.2; thread reply counts only for the follower/mentioned/root author/direct and makes the follower; own message not unread; before the fence not unread; `read` clears to the given cursors; muted shows no unread and no total but mentions; a member counts watched channels only; `mentions_unread` from `chat_mention` with `read_at` null | core/tests/chat.rs::unread_and_read |
+| PC19 | `@lin-zhou`, `@林舟`, `@java-engineer`, `@Java 工程师`, `@pm`, `@user`, `@T1444`, longest fit, in backticks and `>`, unknown, left, unknown item | the same results and words as 4.7 (`mentions::look_through`); the text keeps ids; code and quoted lines name nobody; unknown 404 with the words of 4.7; left `user_retired`; `@T9999` 404; `@T1444` is a name only | core/tests/chat.rs::mentions_name_as_in_a_comment |
+| PC20 | a member mentioned by the human, by the PM, by another member, by itself; delivery, wake coalescing, read, edit unread again | `chat_mention` with `given_to` = the member unless the writer is itself (no delivery then); delivery `mention` at once, one wake per member per 60 s; the member's inbox and unread count; `read` clears `read_at`; an edit names it unread again | core/tests/chat.rs::mentions_give_deliveries |
+| PC21 | a role mentioned: given_to null, PM wake line, `give` to a member of the role, wrong role, retired member, twice, after the member read | null and `CHAT` line to the PM naming the role; `give` to an active member of the role sets `given_to`, `by`, makes one delivery; wrong role 400 `#m77 names java-engineer: lin-zhou has none of these roles.`; retired `user_retired`; giving twice unchanged; after the member read a move to another 409 `#m77 was read by ye-qing: write a new message.` | core/tests/chat.rs::a_role_mention_goes_through_the_pm |
+| PC22 | `@user` by a non-PM member, by PM, by the human; `give` to user; human unread and mention | non-PM member: `given_to` null, PM told; `give {to: user}` sets `given_to = human`, `by = pm`, writes a human mention row and the channel unread for him; PM or human writer: `given_to = human` at once; no delivery to the human ever; give of a message with no user mention/ask 400 `#m77 names no user.` | core/tests/chat.rs::words_for_the_user_through_the_pm |
+| PC23 | an item named in a chat message; search of its word; `pm named T1444` | only a link in `<Text>` (`names.ts`); not in `chat_mention`; not in search hits (15.5 has no chat source); `pm named` does not list the message; the channel list's `@` count does not count it | core/tests/search.rs::chat_is_not_searched_or_named |
+| PC24 | a mirrored SendMessage whose text holds `@nobody`, `@lin-zhou`, `@T1444` in code or a quote | loose parser: unknown or left names stay plain text, no refusal, no row; known names make mention rows as in 16.4; code/quoted names none | core/tests/chat.rs::a_mirror_names_loosely |
+| PC25 | hook `pm-chat.mjs`: the input of `PostToolUse` of `SendMessage`; no agent_id; broken JSON; text above 64 KB; folder missing or unwritable; the file it writes | one JSON file `{at, tool_use_id, agent_id, session_id, to, message, summary}`, mode 0600, atomic; text cut at 64 KB with a line; always exit 0, no output, under a second; no transcript path read or written; broken input writes nothing and exits 0 | hooks/pm-chat.test.mjs |
+| PC26 | server intake of the spool: files waiting at start, new files within a second, the same `tool_use_id` twice, a bad file before a good one, deleted after the row | taken in by time, row written, file deleted; same `tool_use_id` one row (`source_ref` UNIQUE); bad file to `chat/bad` and `CHAT` wake; rows behind it stored; at start the waiting files are read | server/tests/chat.rs::taking_up_the_mirror_files |
+| PC27 | sender of a mirror: agent id of a run; unlinked top-level agent; the PM's `hello` session; another session; a helper (`spawnDepth` 2) and an agent without `meta.json`; no agent_id and no session | linked → member with its run; unlinked top-level agent (meta spawnDepth 1) → row with `agent`, no `user`, unplaced until `pm run link` gives the member (then author member); PM session → `pm`; another session → `agent = 'session:<8>'`, unplaced; helper or no meta → ignored (nothing stored, file deleted); no agent_id and no session → ignored; no agent_id and a session → unplaced with `session:<8>` | server/tests/chat.rs::whose_mirror_and_to_whom |
+| PC28 | `to` of a mirror: agent id, member id, name, single-role short, `pm`, `team-lead`, `main`, `coordinator`, `user` from PM and from a member, unknown, itself | resolved per the table 16.4; sender a member or PM and recipient resolved and not same → direct sorted; an unlinked sender → unplaced; `user` from the PM → `direct:human:pm`; `user` from a member → unplaced; unknown → unplaced with `to_label`; itself → unplaced; nothing refused by the mirror | server/tests/chat.rs::whose_mirror_and_to_whom |
+| PC29 | the mirrored row: kind, source, root/entry, deliveries, mentions of the recipient and of another, `pm chat edit/withdraw` and `decide`, text of 16,000+, a secret | kind `sendmessage`, source `hook`, root/entry null; no delivery to the recipient; mention of the recipient a mention row only, mention of another member a delivery; edit/withdraw/decide 400/403; text cut at 16,000 with `truncated = 1` and the mark; secret masked and counted | core/tests/chat.rs::a_mirror_is_not_a_message_of_chat |
+| PC30 | `pm chat send --to lin-zhou` by the PM, `--to pm` by a member, `--to user` by a member; outbox; claim; sent; inbox and read | direct channel made, message source `chat`, delivery pending ready at once; outbox shows the group with agent/run; claim → sent; `pm chat inbox` of the member shows it whole; `pm chat read` sets `seen`; member to user 403 | server/tests/chat.rs::send_to_a_member_and_the_outbox |
+| PC31 | outbox ready rule and claim: reasons direct/mention/answer/reply/user, digest 10 min and answer-to-PM at once, wake 60 s, two claimers, claim 300 s old, sent/failed/tries, retry/drop, retired member, none pending | ready and `why_not` per 16.5; groups by user oldest first, at most 20 messages with the rest pending; one claimer gets the rows, the other none; claim older than 300 s free again and `sent` on it 409 `The claim of m77 expired: claim again.`; sent sets `how`; failed counts a try; 3 fails stay failed; retry/drop; retired fails `lin-zhou has left.`; none pending 409 `No pending delivery for lin-zhou.` | core/tests/chat.rs::the_outbox_and_its_delivery |
+| PC32 | recipient policy for human messages: direct (PM or member), non-direct with a member mention, non-direct no mention, answering the PM's message, role mention, direct with a member | direct → the other only (the PM not told of a member's direct); mention → each named member, not the PM; no mention → the PM reason `user`, digest 10 min, at once when it answers the PM (root author pm or thread of pm); role → PM line only; no `chat_delivery` to the human ever | core/tests/chat.rs::who_the_user_reaches |
+| PC33 | agent messages: member mention, plain message, reply to a thread, decision, PM mentioned, member's own direct with the PM, plain message in a channel | mention → delivery `mention` to that member; plain → no delivery; reply → `reply` to the root author if a member and not itself; decision → `answer` to the asker (member or PM); PM delivered only when named, in its direct, or asked; the human sees every non-direct channel unread, an agent's direct only when he wrote/follows/is named | core/tests/chat.rs::who_an_agent_reaches |
+| PC34 | an ask: options, recommend, by the human/PM/non-PM member, on a top-level and a reply, 8 options, 9 options, empty option, a `for` field | `asks` stored as `{options, recommend}`; passed_on now for human/PM, null for a non-PM member; reply ask allowed; 8 accepted, 9 400 `At most 8 options.`; empty 400 `An option is a text.`; unknown `for` refused 400 `bad_request`; no item changed | core/tests/chat.rs::an_ask_and_a_decision |
+| PC35 | decide: option, words, both, out of range, no option/words, not an ask, not passed on, answered, withdrawn, by a member or PM; after: decision row, delivery, chosen, second decide | human only; not passed on 403 `#m77 waits for the PM: only the PM passes it to the user.`; not an ask 400; range 400 with the number of options; writes kind `decision`, `user = human`, `answers`, `option`, `told = 1`, text the option or words; delivery `answer` to the asker; ask state `answered`, `chosen`; second 409 `#m77 is answered: m80.`; no field of any item changed | core/tests/chat.rs::an_ask_and_a_decision |
+| PC36 | `give` to user on an ask of a non-PM member, on an ask of the PM, on a plain message; PM or member asks | on an ask waiting for the user: PM only, `passed_on = now`, human mention row unread, channel unread for the human; on the PM's own ask unchanged; on a plain message without user mention 400 `#m77 names no user.`; a member 403 with the admin words; the ask then open for decide | core/tests/chat.rs::words_for_the_user_through_the_pm |
+| PC37 | 2a question entry in a channel: asked, passed on, open, answered; a comment answer and a chat reply; editing a comment question | the entry shows in the channel/thread with its state and options; before pass-on the human's buttons are disabled and `decide` refused, the PM can pass on by 2a; the human's answer goes by 2a `answer` and appears as an entry in the thread; an edit at the issue shows at once; a chat reply in its thread is a separate delivered message | core/tests/chat.rs::a_question_of_a_comment_in_a_channel |
+| PC38 | `--told-from` on each request with `told` (SetFields priority, SetFirst, SetGoal, CancelSprint, Reply, DecidePage when in the tree): chat message and comment key, with and without `told` | `resolve_told` fills `told` from the message/comment when absent and checks a given `told` as a piece of it; permission `told` passes because it is resolved before `permissions::check`; the field/reason of each request has the user's words; answer and history carry `told_from: "<key>"`, `pm history` shows `words from chat <key>`; `--told` alone unchanged | core/tests/chat.rs::told_from_a_message_of_the_user |
+| PC39 | `--told-from` refused: unknown key, key of an agent, withdrawn message, text not in the message, entry of an old user, notice key | 404 `There is no message {key}.`; 400 `{key} is not a message of the user.`; 409 `{key} was withdrawn: its words cannot be told.`; 400 `--told "…" is not the words of {key}: the message says "…".`; nothing changed, no notice, no wake | core/tests/chat.rs::told_from_a_message_of_the_user |
+| PC40 | the user's word heard: human message in a non-direct channel; PM reply same channel; PM reply in another channel; a change by the PM at the item; a human read; a `--told-from`; a direct message | non-direct human message waits in `pm wake` `CHAT {n} from the user in #…` until heard; read alone does not clear it; a PM message in the channel or thread after it, a PM change touching the item, or `--told-from` of it clears it; a direct message is delivered to the PM but not shown as the user's word of a channel | core/tests/chat.rs::the_user_word_in_wake |
+| PC41 | wake and digest timing: direct/mention/answer/reply at once; user digest 10 min and at once as an answer; a member's second wake at 59 s and 61 s; 21 messages in one wake | ready per 16.5 and 16.6; one wake per member per 60 s with the rest waiting; a wake carries at most 20 messages and 10,000 characters and says how many remain; direct kinds have 0 digest | core/tests/chat.rs::the_outbox_and_its_delivery |
+| PC42 | the conductor contract over HTTP with a PM token and in-process as `server`: outbox, claim, sent, failed, retry, drop; a member token | the same functions give the same answers; each write has a `change` row with `how`; a member 403 with the admin words; the conductor writes no token, makes no member (2.1); `audit`: change.user is `server` or the PM | server/tests/chat.rs::the_conductor_path |
+| PC43 | manual fallback with the conductor off: `pm wake` lines CHAT / CHAT-UNPLACED / not delivered / masked / too many in a minute; `pm chat outbox/claim/sent/failed/retry/drop`; a member with no open run and one with an open run; a retired member | each wake line appears when its condition holds and goes when it ends; the PM delivers by hand in the same states; pending messages stay visible and are not lost; a retired member is not woken and fails with its name | server/tests/chat.rs::the_pm_delivers_by_hand |
+| PC44 | an agent's inbox and brief: 9 unread messages, watched channels, read one, read all, every pm answer with its token, `pm brief`, nothing unread | `inbox` gives 8 whole messages then `… and N more: pm chat read`; only watched channels; nothing marked until `read`; `pm chat read` marks read/seen; every answer with a member token has `chat_unread` and `pm` prints `N new chat messages for you: pm chat read` once (not for `pm chat read`); `pm brief` JSON `chat` and printed `## 聊天` at most 8; nothing when none | cli/tests/commands.txt |
+| PC45 | `pm chat` commands and short channel forms; refusals; `--all`, `--json`; exit codes; `--told-from` on the commands with `--told` | each line of 16.11 exactly; short forms resolve as the table; refusal exit 1 with the server words; wrong use 2; no answer 3; `--all` leaves nothing out and says no more; `--json` the answer; `--told-from` accepted alone and with `--told` | cli/tests/commands.txt |
+| PC46 | API shapes and order of checks: channels, messages (after/before/limit/more), thread, unread, inbox, outbox, unplaced; unknown channel by a member without right (404 before 403), private word with a bad version (422 before 409), mirror with a private word (422 before 423), long text in a closed channel (413 before 409), closed channel before too fast (409 before 429), too fast before an unknown mention (429 before 404), permission before words (403 before 422) | the JSON has the fields of 16.10; cursors and merge order by time, key stable; pages give older ones and `more`; the order is the one of 16.10 (prepare/resolve, permission, words, mirror, apply: text, state, rate, ask, mentions); each pair gives the first refusal of the order and writes nothing | server/tests/chat.rs::the_addresses_and_the_order |
+| PC47 | the permissions table of 16.8 with each actor: human, PM, member, retired, a role without `Comment` (system set), unlinked agent; admin verbs; direct; edit; decide; give; settings; outbox; `--told-from` | each cell as the table; exact words of 16.8; a member cannot set settings or claim; a member token reads no other's direct; the human reads every direct; system set cannot post (generic comment words) | core/tests/chat.rs::the_permissions_of_chat |
+| PC48 | privacy: export, export commit, search index, `pm named`, server log, transcript, the spool; backup | no chat text, `chat_` table, `m77` key in `.claude/ledger`, the export or its commits; a word only of a chat message is not found by search and not in `pm named`; the server log has no text; no transcript path is read or written by the hook; the spool file is gone after its row; an hourly backup contains the DB with the chat (by `VACUUM INTO`) | core/tests/chat.rs::chat_never_leaves_the_database |
+| PC49 | notices table: every verb in it once with the current labels and a task/issue/delivery/sprint; retry with the same Idempotency-Key | one notice with the exact text of the table in the exact channel(s), author 服务, not unread, one row (retry adds none); no notice for any verb not in the table | core/tests/chat.rs::notices_of_changes |
+| PC50 | the web channel list: groups, PM direct first, unread and `@`, muted dot, closed mark, search, tasks under issue, `?c=`, menu 聊天 with the sibling unread mark, `more.test.tsx:36` updated | the groups and order of 16.12; the menu link's accessible name is `聊天` with the mark beside it; the menu list test has 聊天 as its second entry (and any list in the merged tree); clicking a row sets `?c=`; a page opened at `?c=issue:T1444&t=m77` shows channel and thread | web/src/test/chat.test.tsx + more.test.tsx |
+| PC51 | web message and author: member (team loaded and loading), human, server, unlinked agent, left member; tags; mirror link; `<Text>` links to T1444, T1444-1, a path and a commit, raw HTML and a picture; edited, withdrawn, truncated, hidden; an ask not passed, open, answered, withdrawn; a 2a question entry | member link `/people/<id>` + `RoleBadge` with the role pair of the answer (no workflow lookup, works while `/api/people` loads); 您 bold no badge; 服务 muted no badge; agent plain; tags and the `在事项中查看` link; links as in `Text`; no HTML run and no picture fetched; marks; ask buttons/recommend/reason/disabled state/chosen option; a 2a question answers by the answer route | web/src/test/chat.test.tsx |
+| PC52 | web thread: open by 回复 and by N 条回复, `?t=`, root and replies and entry answers, follow toggle, reply post with `thread`, reply to a reply, close button and Esc, thread-only note, narrow one-pane | thread shows root and replies in order with tags, follow posts `following`, reply appears with `root`, reply to a reply in the same root, closing clears `?t`, Esc closes, thread-only message stands by the composer, narrow shows one pane with back buttons | web/src/test/chat.test.tsx + e2e/chat.spec.ts |
+| PC53 | web composer: MentionArea and `written()`, Enter/Shift+Enter, disabled states (empty, mirror, thread-only top level, sending), refusal kept in the field, new key per send and same on retry, ask option and words | the same `@` dropdown as comments, ids sent; Enter sends, Shift+Enter adds a line; each disabled state has its true reason; a refusal in `role=alert` with text kept; a new key per send, kept on a repeat; ask sends decide with option or words | web/src/test/chat.test.tsx + e2e/chat.spec.ts |
+| PC54 | web unread and polling: open visible marks read once with both cursors, a new message does not resend the old, hidden tab holds unread until visible, 2 s poll of the open channel and 10 s of list/unread, leaving stops, menu mark, a second tab, mirror mode no read post | one read call per load of new messages when visible; absent while `document.hidden` until `visibilitychange`; polling intervals and clean stop; menu mark updates; second tab receives; mirror mode sends no read and shows the grey reason | web/src/test/chat.test.tsx + e2e/chat.spec.ts |
+| PC55 | web accessibility and layout: labels, roles, keyboard, focus, badge names, icons, wrap, light and dark, narrow width | nav 频道; messages `role=log aria-live=polite`; composers named 写消息 and 回复线程; buttons 回复, 发送, 关闭线程, 关注线程; unread `aria-label` and `aria-hidden` in the link name; icons `aria-hidden`; focus outline 9.13; narrow width no overflow, one pane; light and dark styles read from styles.css | web/src/test/chat.test.tsx + e2e/chat.spec.ts |
+| PC56 | e2e way through on `trial.py`: /chat, #T0001, mirrored comment, post, thread reply, mention, answer an ask, refusal thread-only and too fast, second tab unread, link to the issue | trial.py serves the sample `/api/chat/*` with one seed comment, one ask and one thread; the path of 16.12 works in Playwright; the refusal shows in place; the second tab shows the unread mark; the issue link opens /issue/T0001 | web/e2e/chat.spec.ts |
+| PC57 | existing web tests and screens: `more.test.tsx:36`, menu lists of merged trees (9.12 folds), issue and task page chat link, `tsc` | the menu lists have 聊天 after 首页 with its link name unchanged; the fold tests of 9.12 that count 19 links count 20; issue/task pages show the `聊天` link to `/chat?c=issue:<id>` or `task:<id>`; vitest and `tsc --noEmit` green on the merged tree; no other screen changed | web/src/test/more.test.tsx + screens.test.tsx + e2e/write.spec.ts |
+| PC58 | install and uninstall: `install.sh` copies `pm-chat.mjs`, makes the folder 0700, adds the `PostToolUse` SendMessage hook; `install_test.py`; hook off | the settings file has the entry with matcher `SendMessage` and the hook path; folder exists mode 0700; `install_test.py` checks both; with the hook off an agent works the same and only the mirror is absent (valid look-alike) | install_test.py |
+| PC59 | slices and dependencies: chat-1 without screens; chat-2 after it; 2a mentions (t1297-2a) and T1429 RoleBadge in the tree; claims of the code task include core, server, cli, hooks, install, api, web | chat-1 usable by API and CLI; chat-2 needs chat-1; the design relies on `mentions::look_through` of 2a and `RoleBadge` of T1429, named in 16.4 and 16.12; a comment asks the PM to add `tools/pm/core`, `tools/pm/server`, `tools/pm/cli`, `tools/pm/hooks`, `tools/pm/install.sh` to the claims of the code task | selfcheck/T1444-design.tsv (claim) |
+| PC60 | valid look-alikes: GET without token; comment/log/report unchanged and editable at the issue; harness SendMessage without the hook; 4,000 characters; idempotent retry; reply to a reply; `--told` without `--told-from`; notice in a closed channel; PM's `@user`; mirror mode reads; human reading an agent direct with unread 0 | each works as before or as 16 says, refused by nothing new; no valid program of before stops | core/tests/chat.rs + server/tests/chat.rs (the look-alike rows) |
+| PC61 | channel list and search with 1,000 issues and 2,000 tasks; `q` by id, title and member; `all=1` | list returns at most 50 issue channels grouped with tasks and says more; q finds by each; all=1 lists all open; response time below a second in the test data; no message cut | core/tests/chat.rs::channels_and_their_ids |
+
+### 16.15 Slices
+
+| Slice | Content | Usable for | Hours | Needs |
+| --- | --- | --- | --- | --- |
+| **chat-1** | Tables and migration; `core/src/chat/` (channels, threads, entry projection, notices, mentions and `give`, `SendMessage` hook and intake, delivery/outbox/wake/digest, decisions and `--told-from`, privacy); API (`api/src/chat.rs`, `server/src/chat.rs`); CLI (`pm chat …`, wake and brief lines, `chat_unread`, `--told-from`); tests core, server, cli, hook, `install_test.py` | Agents and the PM talk through API and CLI; `SendMessage` visible; the conductor (its own design) can take the outbox; the user may write through the API until chat-2 | 4 to 6 | slice 2a (`mentions.rs` of `t1297-2a`) and the hook installation of 1g-1 in the tree; no screen |
+| chat-2 | Screens: `/chat` (channel list, messages, author badges, thread, composer, asks and decisions, unread and polling), menu 聊天 with its mark, the `聊天` link on issue and task pages, `trial.py` sample answers, Vitest and Playwright | The user works in the chat window; with the conductor it replaces the PM in VS Code; the COBOL extension stays | 2 to 3 | chat-1; the badge and `MemberName` of 9.13 in the tree |
+| | **Together** | | **6 to 9** (estimate 8) | |
+
+- **Order**: chat-1, then chat-2. The conductor's connection to `outbox`/`claim`/`sent` is in the conductor design; until it is there the manual PM delivers from `pm wake` (16.5), so chat-1 is usable by itself.
+- **Not in these slices**: the conductor itself; search of the chat and "Named in"; uploads from the chat; login and rights between people; connections to Slack, LINE, Teams or mail (16.1, 16.9).
+- **Claims**: chat-1 changes `tools/pm/core` (and its migrations), `tools/pm/api`, `tools/pm/server`, `tools/pm/cli`, `tools/pm/hooks`, `tools/pm/install.sh`; chat-2 changes `tools/pm/web` and `tools/pm/web/dev/trial.py`; both change `tools/pm/DESIGN.md`. The claims of the issue as written name only `DESIGN.md`, `api` and `web`: the PM adds the rest before the code task is dispatched (PC59).
