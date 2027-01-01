@@ -1,0 +1,15 @@
+=== live service process
+    PID                  STARTED COMMAND
+   1715 Fri Jan  1 23:57:09 2027 /home/demo/.cobaltite/pm/bin/pm-server --write-ledger yes
+=== live DB chart-history setting rows (read-only)
+0
+=== live DB change rows verb=chart_history (read-only)
+0
+=== live DB change rows total, max seq (read-only)
+11763|11763
+=== backfill inputs present on disk (T1440 ordering: do not delete before live backfill)
+dr-xr-xr-x 1 demo demo 19674 Jan  2 02:29 /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks
+1412
+=== git history of old task files (main)
+1271
+f4204caa4c 1798779279 Ledger 13:56: T1404 study passed; before the switch

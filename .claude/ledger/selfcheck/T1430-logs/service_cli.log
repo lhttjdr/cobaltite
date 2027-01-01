@@ -1,0 +1,142 @@
+=== endpoints on frozen copy (new pm-server, port 8767)
+/api/health 200 47
+/api/board 200 54874
+/api/backlog 200 213545
+/api/time 200 69858
+/api/burn 200 99821
+/api/ages 200 83241
+/api/returns 200 331636
+/api/estimates 200 204491
+/api/load 200 20067
+/api/path 200 42034
+/api/wbs 200 140489
+/api/cost 200 23497
+=== /api/time forecast
+forecast: None
+=== pm CLI (branch build, --server 127.0.0.1:8767): read commands
+--- pm wake
+wake 02:32: 41 lines · in work 36 · through, not pushed 14 · reviews waiting: none
+  ! 14 issues are through and not pushed: no new study or design; open a delivery
+PEOPLE                       01-01 08:32  35 added (f8dea453c5 PM service: members stand in people.toml and are made by people only)
+TAKEOVER                     01-01 13:57  a session became the PM in the place of R0001, which was quiet; last act 08:34. Was it you? If not, tell the user
+TAKEOVER                     01-01 13:59  a session became the PM in the place of R0013, which was at work; last act 13:57. Was it you? If not, tell the user
+TAKEOVER                     01-02 00:05  a session became the PM in the place of R0014, which was quiet; last act 21:35. Was it you? If not, tell the user
+BLOCKED   T0003                           要有人在桌面窗口里操作
+BLOCKED   T0004                           缺实际使用的 Pro*COBOL 批处理程序
+BLOCKED   T0007              12-25 23:36  您定了现在不做，等您提出再做
+BLOCKED   T0020                           没有 32 位的 cobc 可以测量
+BLOCKED   T0025                           要有人操作窗口，还需要一台 Mac
+BLOCKED   T0039              12-25 19:12  日立和 ISO 2023 的手册找不到
+BLOCKED   T0918              01-01 08:34  暂停：先做更急的，按优先级轮到时接着做
+BLOCKED   T1152              01-01 08:34  暂停：先做更急的，按优先级轮到时接着做
+BLOCKED   T1168              01-01 08:34  暂停：先做更急的，按优先级轮到时接着做
+exit=0
+--- pm next
+in work: 50, the first 15
+  T1351   60.2  ready for a delivery · Micro Focus：递归程序中 ALTER 影响到内层调用，跳错段落
+  T0955   60.1  ready for a delivery · 示例定论的 SQL 未定点
+  T1341   59.8  ready for a delivery · MF 自定义函数：函数内可写 P (1:N)，参数可带更长的重定义
+  T1340   60.5  he-zhi reviews unit · Micro Focus：LOCAL-STORAGE 项未赋值就使用时悄悄当成空格
+  T1350   60.2  meng-zhen reviews code · Micro Focus、IBM：递归程序中表的索引、PERFORM TIMES 的计数、节函数的结果被各层共用
+  T1406   60.0  code is blocked: decide · SAME AREA 和重复描述的 EXTERNAL 记录：认不出是同一块存储，结果取决于先后顺序
+  T0918     58  blocked: decide · 补查：XML/JSON、线程、JVM
+  T1262   41.5  ready for a delivery · check：可变长表的字节改由后面项目显示时误报未使用
+  T1347   60.4  dispatch an author: design · MF 自定义函数：调用关系、数据流和 lint 可见
+  T1338   60.0  code is blocked: decide · MF 自定义函数：参数可取自 LINKAGE、文件记录等，也可是组项
+  T1342   59.8  dispatch an author: design · MF 自定义函数：含 SORT 的程序、单元测试和覆盖率中可用
+  T1139   41.5  blocked: decide · 分析：交出去的存储跟踪到底
+  T1152   36.5  blocked: decide · MF：EXEC 文本名
+  T1168   31.5  blocked: decide · GnuCOBOL：计数器位数不够时的结果
+exit=0
+--- pm list
+T0001      done        high   100 %   2.5 h  Move resolved todo.md content into the docs
+T0002      done        low    100 %   1.5 h  analyze: try the programs that tests build with format!
+T0003      blocked     low    0 %     - h  桌面应用：试用窗口里的动态 SQL 图
+T0004      blocked     low    0 %     - h  Pro*COBOL：拿实际程序试动态 SQL
+T0005      dropped     medium 0 %     - h  C6: measure parser memory on a program of real size
+T0006      done        high   100 %     7 h  Execute the 76 Personal COBOL 1.1 class library sources
+T0007      blocked     low    0 %     - h  Java：运行 PL/SQL 块
+T0008      todo        low    0 %     - h  PL/SQL interpreter: remaining lower-priority gaps (item 40)
+T0009      done        low    100 %     - h  NetCOBOL V13: reserved words and grammar marks
+T0010      done        low    100 %     - h  ISO 2023: reserved words and marks
+T0011      done        low    100 %     - h  ACUCOBOL-GT and Hitachi reserved words
+T0012      dropped     low    0 %     - h  GnuCOBOL: unreserved DISPLAY/ACCEPT words beyond 23 statements
+T0013      done        medium 100 %     1 h  Enterprise COBOL 6.5 manuals
+T0014      todo        low    0 %     - h  RM/COBOL: mark the diagrams by version (7.5 to 11)
+T0015      done        low    100 %     - h  Versions of ILE, ACUCOBOL-GT, COBOL2002, NonStop
+exit=0
+--- pm sprint show 2027-01-01
+2027-01-01 · active · 01-01 09:00 to 01-02 09:00
+  goal: Micro Focus 9.0 的程序不加特殊参数就能运行、编译和分析；团队改用新看板
+  chosen 49 · done of them 9 (18 %) · added 0 · done, not chosen 0 · back 0 · dropped 0
+  pushed: B310, B311
+  T1135  start  done        Java：被调用程序中的地址项
+  T1207  start  done        MQ：只检查实际用到的字节
+  T1228  start  done        未定义字节的标记丢失：CANCEL 后、RETURNING 后
+  T1232  start  done        Java：CALL 只用到的字节（IBM 短记录）
+  T1262  start  merge-queue check：可变长表的字节改由后面项目显示时误报未使用
+  T1265  start  done        Micro Focus：多文件时调用到错误的程序
+  T1272  start  blocked     Micro Focus：TRUNC"ACU"、HOST-NUMMOVE 对隐式传送不生效
+  T1273  start  blocked     短记录后面写出未赋值的字节，没有提示
+  T1278  start  done        Micro Focus：带原型的 CALL 检查；同进程记录锁关闭时的状态
+  T1279  start  done        Micro Focus：运行错误后的退出状态应为 255
+  T1282  start  done        Micro Focus：RETRYLOCK 按语句生效
+exit=0
+--- pm show T1262
+T1262 check tells DAT001 falsely for a table whose bytes an item behind it shows after the count changes (ODOSLIDE, IBM) · merge-queue · version 14
+  check：可变长表的字节改由后面项目显示时误报未使用
+  priority medium · size M · estimate 4.5 h · progress 95 % · template software · parent T1187 · sprint 2027-01-01 · delivery B313 · joined 5c27135890
+  T1262-1    study     done      round 1
+  T1262-2    design    done      round 5
+  T1262-3    code      done      round 3
+  T1262-4    unit      done      round 1
+  waits for: T1187
+## Brief (version 1)
+  Row DFL-1011 of the design of T1187 (defect).
+## Where it stands (version 10)
+  Done: t1262 at 5c27135890 (on 03140dd91c), clean; code loop passed round 3. Unit evidence: check_for 47/47 (tests.log on 7810ef0af3; 5c27135890 changed one comment line in check_for.rs), controls3.log 27 MUT runs (26 conditions red), design_cases 5/5 on tip (design_cases.log), precheck commit/text ok vs 03140dd91c (precheck.log).
+  Not done: pool-only checks — full precheck vs 03140dd91c (check/clippy/rules/tests), semantics --lib (uses.rs unit tests), graph_cases rows_and_lines_agree, t1268, three_ways results_of_run, check speed log.
+  Next: T1262-4 unit submitted for test-reviewer; when a pool machine is up run the open pool checks.
+  Blocked: no pool machine for the open checks.
+exit=0
+--- pm find machines
+.claude/skills/pm-service/SKILL.md:54  The PM service › Test machines  (rule, 01-01, 2 places)
+    `machines`, `tests`; `machine problems` for what is wrong, each with one action. `pool-run.sh` asks by itself which machine is emptiest: never name one without…
+.claude/ledger/it/B311-results.md:140  交付 311 结果 › 14:52 restarted on fresh machines (limit raised to 50)  (integration, 01-01, 9 places)
+    - Fresh machines reserved b311: i-09e29d85cfb3e671e (machine A, c7i) and i-0338df955afe14fa7 (machine B, c6i); valgrind 3.22 installed on both; 55G free each. …
+.claude/ledger/README.md:136  台账的规则 › Machines and cost  (rule, 01-01, 4 places)
+    - Skill `ec2-round` and `~/.cobaltite/ec2/POOL.md`: at most 7 machines, 3 hours each, 45 USD a day without asking. Only the PM starts and ends them.
+.claude/skills/ec2-round/SKILL.md:10  测试机池和一次交付 › 1. Machines  (rule, 01-01, 3 places)
+    … down <id>`; never another way to launch. At most 7 machines, 3 hours each, 45 USD a day in all (Tokyo day), sparingly (user, 2026-12-30): inside these no app…
+T1273:16  短记录后面写出未赋值的字节，没有提示 › Log  (log, doing, 01-01)
+    …evious queue ended with exit 75 when the batch b311 machines went away (b311 full test pm_green=no, two machines under a full test, then all three reserved b3…
+T1297:91  任务管理服务：画面和 API › Log  (log, doing, 12-31, 14 places)
+    …026-12-31 19:09 general-purpose: design of the test machines (slice 1f) for review: dfd3de5f32, DESIGN 6.3 with replay of today's requests (studies/machines_r…
+T1417-2:38  实装：成员、角色与 .claude/agents 统一管理 › Log  (log, done, 01-01, 3 places)
+    … core/tests/roles.rs C1-C21), pm-core all green but machines 2 + reports 2 pre-existing day-limit 45 vs 50 in machines.toml; pm-server http 28/28 incl. new C1…
+T0931:24  机器池：减少重复编译 › The seed for all machines (asked by the user, 2026-12-29 03:28)  (issue, done, 12-31, 9 places)
+exit=0
+--- pm machines
+0 machines · never reported
+exit=0
+--- pm check B313
+in work: 12
+  T1351   60.2  ready for a delivery · Micro Focus：递归程序中 ALTER 影响到内层调用，跳错段落
+  T0955   60.1  ready for a delivery · 示例定论的 SQL 未定点
+  T1341   59.8  ready for a delivery · MF 自定义函数：函数内可写 P (1:N)，参数可带更长的重定义
+  T1262   41.5  ready for a delivery · check：可变长表的字节改由后面项目显示时误报未使用
+  T1317      -  ready for a delivery · MF：RECORD CONTAINS 写常量名时文件格式错，数据多出头部
+  T1328      -  ready for a delivery · IBM 方法：用到传值参数的地址时改写了别的数据
+  T1390      -  ready for a delivery · Micro Focus：PROCEDURE DIVISION 与 PROGRAM-ID 写在同一行时整段程序悄悄不执行
+  T1403      -  ready for a delivery · 指南：程序从 Micro Focus 2.3 搬到 9.0，哪些地方不同
+  T1407      -  ready for a delivery · 工具：速度在任务里就测，不等到交付才发现变慢
+  T1416      -  ready for a delivery · 看板侧边栏可以折叠
+  T1417      -  ready for a delivery · 成员、角色与 .claude/agents 统一管理
+  T1429      -  ready for a delivery · 成员名旁显示角色徽标（看板、评论、日志、成员页）
+in work and not through all tasks: 0
+exit=0
+=== pm wake full: SWITCH/FOREIGN lines
+exit=0 lines=41
+(no SWITCH or FOREIGN wake notice)
+--- lines mentioning SWITCH.md (not a SWITCH notice):
+34:NOBODY    T1422-2 code       01-01 16:26  in work, and its next task has no author; design passed 16:26; not yet: tools/pm/SWITCH.md is claimed by T1430 (tong-hua). Wait for it, or exempt it: pm waive T1422 claim_overlap --why "…".
