@@ -249,7 +249,7 @@ name	col11	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION
 name	col11	I-O-CONTROL	runs
 name	col11	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
 name	col11	OBJECT-COMPUTER text	runs
-name	col11	OPTIONS	stops Incomplete parse
+name	col11	OPTIONS	runs
 name	col11	item 01	runs
 name	col11	item 77	runs
 name	col11	DISPLAY	stops Incomplete parse
@@ -321,7 +321,7 @@ name	A	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: th
 name	A	I-O-CONTROL	runs
 name	A	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
 name	A	OBJECT-COMPUTER text	runs
-name	A	OPTIONS	stops Incomplete parse
+name	A	OPTIONS	runs
 name	A	item 01	runs
 name	A	item 77	runs
 name	A	DISPLAY	stops Incomplete parse
@@ -537,7 +537,7 @@ name AUTHOR	col11	REPOSITORY text	stops NONE. is not known in the CONFIGURATION 
 name AUTHOR	col11	I-O-CONTROL	runs
 name AUTHOR	col11	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
 name AUTHOR	col11	OBJECT-COMPUTER text	runs
-name AUTHOR	col11	OPTIONS	stops TEXT
+name AUTHOR	col11	OPTIONS	stops TEXT	stops TEXT	runs	stops TEXT
 name AUTHOR	col11	item 01	runs
 name AUTHOR	col11	item 77	runs
 name AUTHOR	col11	DISPLAY	stops TEXT
@@ -609,7 +609,7 @@ name AUTHOR	A	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECT
 name AUTHOR	A	I-O-CONTROL	runs
 name AUTHOR	A	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
 name AUTHOR	A	OBJECT-COMPUTER text	runs
-name AUTHOR	A	OPTIONS	stops TEXT
+name AUTHOR	A	OPTIONS	stops TEXT	stops TEXT	runs	stops TEXT
 name AUTHOR	A	item 01	runs
 name AUTHOR	A	item 77	runs
 name AUTHOR	A	DISPLAY	stops TEXT
@@ -825,7 +825,7 @@ AUTHOR	col11	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTI
 AUTHOR	col11	I-O-CONTROL	runs
 AUTHOR	col11	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
 AUTHOR	col11	OBJECT-COMPUTER text	runs
-AUTHOR	col11	OPTIONS	stops TEXT
+AUTHOR	col11	OPTIONS	stops TEXT	stops TEXT	runs	stops TEXT
 AUTHOR	col11	item 01	runs
 AUTHOR	col11	item 77	runs
 AUTHOR	col11	DISPLAY	stops TEXT
@@ -897,7 +897,7 @@ AUTHOR	A	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: 
 AUTHOR	A	I-O-CONTROL	runs
 AUTHOR	A	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
 AUTHOR	A	OBJECT-COMPUTER text	runs
-AUTHOR	A	OPTIONS	stops TEXT
+AUTHOR	A	OPTIONS	stops TEXT	stops TEXT	runs	stops TEXT
 AUTHOR	A	item 01	runs
 AUTHOR	A	item 77	runs
 AUTHOR	A	DISPLAY	stops TEXT

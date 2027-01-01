@@ -352,7 +352,7 @@ fn lost(p: &Program) -> Option<Lost> {
         let words: Vec<String> = nodes.iter().map(|w| w.token().map(|t| t.text().to_uppercase()).unwrap_or_default()).collect();
         for (k, at) in nodes.iter().enumerate() {
             let next: Vec<&str> = words[k..].iter().take(headers::WORDS).map(String::as_str).collect();
-            let Some(header) = headers::header_at(&next).filter(|h| h.kind != Kind::Paragraph && !has(p, h.node) && !has_division_header(p, h.division)) else { continue };
+            let Some(header) = headers::header_at(&next, false).filter(|h| h.kind != Kind::Paragraph && !has(p, h.node) && !has_division_header(p, h.division)) else { continue };
             let lost = || Lost { header, comment: Comment { node: comment.node.clone(), paragraph: comment.paragraph.clone() }, at: at.clone() };
             if is_of_statements(&header) {
                 return Some(lost());

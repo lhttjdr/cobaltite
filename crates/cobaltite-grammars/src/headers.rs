@@ -68,6 +68,7 @@ pub const HEADERS: &[Header] = &[
     paragraph("DATE-MODIFIED", IDENTIFICATION),
     paragraph("SECURITY", IDENTIFICATION),
     paragraph("REMARKS", IDENTIFICATION),
+    paragraph("OPTIONS", IDENTIFICATION),
     paragraph("SOURCE-COMPUTER", ENVIRONMENT),
     paragraph("OBJECT-COMPUTER", ENVIRONMENT),
     paragraph("SPECIAL-NAMES", ENVIRONMENT),
@@ -80,11 +81,13 @@ pub const HEADERS: &[Header] = &[
 pub const WORDS: usize = 3;
 
 /// The header which begins with the first of `words`, which are in capitals. Its whole form is asked, as the words can be those of a
-/// comment: `PROCEDURE DIVISION OF THE OLD PROGRAM.` and `AUTHOR JOHN SMITH.` are none.
-pub fn header_at(words: &[&str]) -> Option<Header> {
+/// comment: `PROCEDURE DIVISION OF THE OLD PROGRAM.` and `AUTHOR JOHN SMITH.` are none. `OPTIONS` is a header only where the dialect
+/// has the OPTIONS paragraph (`options_paragraph`: GnuCOBOL and ISO 2002 and later).
+pub fn header_at(words: &[&str], options_paragraph: bool) -> Option<Header> {
     let word = |k: usize| words.get(k).copied().unwrap_or_default();
     HEADERS.iter().copied().find(|h| {
-        h.name == word(0)
+        (options_paragraph || h.name != "OPTIONS")
+            && h.name == word(0)
             && match h.kind {
                 Kind::Division => word(1) == "DIVISION" && (word(2) == "." || h.name == PROCEDURE && matches!(word(2), "USING" | "CHAINING" | "RETURNING")),
                 Kind::Section => word(1) == "SECTION" && word(2) == ".",
@@ -124,7 +127,16 @@ mod tests {
 
     fn at(text: &str) -> Option<String> {
         let words: Vec<&str> = text.split_whitespace().collect();
-        header_at(&words).map(|h| h.title())
+        header_at(&words, false).map(|h| h.title())
+    }
+
+    /// OPTIONS is a header where the dialect has the OPTIONS paragraph: GnuCOBOL and ISO 2002 and later.
+    #[test]
+    fn options_is_a_header_only_where_the_dialect_has_the_paragraph() {
+        let words = ["OPTIONS", ".", "ARITHMETIC"];
+        assert_eq!(header_at(&words, false), None);
+        assert_eq!(header_at(&words, true).map(|h| h.title()).as_deref(), Some("OPTIONS"));
+        assert_eq!(header_at(&["OPTIONS", "IS", "."], true), None);
     }
 
     /// Micro Focus: HRLHLHCPRO01U984 to 986 (ED 2.1 en).

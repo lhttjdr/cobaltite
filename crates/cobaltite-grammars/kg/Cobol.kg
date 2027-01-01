@@ -1137,12 +1137,24 @@ end
 # Options paragraph.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def optionsParagraph = %except(IBM ILE TANDEM ACU RM ISO<2002)
+def optionsParagraph = %except(IBM ILE TANDEM ACU RM MF ISO<2002)
     OPTIONS .
-    [arithmeticClause]
-    [defaultRoundedClause]
-    [entryConventionClause]
-    [intermediateRoundingClause] .
+    ( ( [arithmeticClause]
+        [defaultRoundedClause]
+        [entryConventionClause]
+        [intermediateRoundingClause] .
+      )
+    # One separator period is left out when no clause is given, where what follows may follow the paragraph (ISO/IEC FCD 1989:2001, 11.8.2).
+    | %at (
+          ( 'AUTHOR' | 'INSTALLATION' | 'DATE-WRITTEN' | 'DATE-COMPILED' | 'SECURITY' | 'REMARKS' | 'DATE-MODIFIED' ) paragraphPeriod
+        | replaceStatement
+        | copyStatement
+        | (EXEC | EXECUTE) SQL 'INCLUDE'
+        | paragraphStart | sectionStart | divisionStart | typeBodyStart | PROGRAM-ID
+        | endMarker
+        | eof
+      )
+    )
 end
 
 def arithmeticClause =
@@ -1187,6 +1199,7 @@ def metadata = %except(ISO>=2002 STDOBS)
     # a program.
     | replaceStatement
     | %at includeHeader execSQLStatement [.]
+    | optionsParagraphHere optionsParagraph
     | (%not (anyPart | copyStatement | replaceStatement | includeHeader)) textBehindComment
     )*
 
@@ -1206,6 +1219,7 @@ def metadata = %except(ISO>=2002 STDOBS)
 
   # What ends the text behind a comment-entry.
   where private def anyPart =
+      (
       # A number is no item because it is a level number: 12 HIGH STREET.
       (%not lowerLevel)
       ( paragraphStart | sectionStart | divisionStart | typeBodyStart | PROGRAM-ID
@@ -1215,6 +1229,8 @@ def metadata = %except(ISO>=2002 STDOBS)
       # The ends of the units which typeBodyStart does not have.
       | 'END' ('METHOD' | 'PROPERTY' | 'INDEXER' | 'OPERATOR' | 'ITERATOR' | 'ENUM' | 'DELEGATE')
       | eof
+      )
+      | optionsParagraphHere
       )
   end
 

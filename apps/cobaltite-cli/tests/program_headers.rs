@@ -1,5 +1,5 @@
 //! A header behind the program name or in a comment of the Identification Division: design/program-structure.md, "A header behind the
-//! program name", the rows STR-371 to STR-418 of design/cases/program-structure.tsv.
+//! program name", the rows STR-371 to STR-426 of design/cases/program-structure.tsv.
 //!
 //! `program_headers_cases.txt` has the programs, each with the page it rests on: a case starts with `=== <row> <what it is>`. `--- dialects`
 //! are those of `--dialect`, `--- options` go to each command. Lines between `{` and `}` are programs of their own, with that line in place
@@ -557,6 +557,55 @@ fn text_behind_a_comment_entry_in_every_command_hrlhlhpdfx01() {
     assert!(done.status != Some(0) && std::fs::read_to_string(f.0.join("a.cbl")).unwrap() == TEXT, "{done:?}");
     let done = f.cobaltite(&["unknown", "--dialect", "mf", "a.cbl"]);
     assert!(done.out.contains("THIS IS A COMMENT"), "{done:?}");
+}
+
+/// STR-425 (HRLHLHPDFX01, HRLHLHARES04): `--strict` tells the OPTIONS paragraph on a line of its own in Micro Focus, IBM and ISO 1985,
+/// and nothing for GnuCOBOL, ISO 2002, Fujitsu and Hitachi; with ISO 2002 the AUTHOR is told as metadata outside the dialect.
+#[test]
+fn strict_mode_tells_the_options_paragraph_in_mf_ibm_and_iso_1985_hrlhlhpdfx01() {
+    let f = Folder::new("strict-options");
+    let plain = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       OPTIONS. ARITHMETIC IS NATIVE.\n       PROCEDURE DIVISION.\n           DISPLAY \"RAN\".\n           STOP RUN.\n";
+    f.write("a.cbl", plain);
+    for (dialect, told) in [("mf", true), ("ibm", true), ("iso:1985", true), ("gc", false), ("iso:2002", false), ("fujitsu", false), ("hitachi", false)] {
+        let done = f.cobaltite(&["check", "--strict", "--dialect", dialect, "a.cbl"]);
+        let all = done.out.clone() + &done.err;
+        let lines: Vec<&str> = all.lines().filter(|l| l.contains("does not have this options paragraph")).collect();
+        if told {
+            assert!(lines.len() == 1 && lines[0].contains(" warning: 3:8: OPTIONS:"), "{dialect}: {all}");
+        } else {
+            assert!(lines.is_empty(), "{dialect}: {all}");
+        }
+    }
+    let author = "       IDENTIFICATION DIVISION.\n       AUTHOR. ME.\n       OPTIONS. ARITHMETIC IS NATIVE.\n       PROCEDURE DIVISION.\n           DISPLAY \"RAN\".\n           STOP RUN.\n";
+    f.write("a.cbl", author);
+    let done = f.cobaltite(&["check", "--strict", "--dialect", "iso:2002", "a.cbl"]);
+    let all = done.out.clone() + &done.err;
+    assert!(all.lines().any(|l| l.contains("does not have this metadata, which 2002 removed")) && !all.contains("does not have this options paragraph") && !all.contains("Incomplete parse"), "{all}");
+}
+
+/// STR-420 (ACU p. 23, ILE p. 98, NonStop p. 97): ACUCOBOL-GT, NonStop and ILE have no OPTIONS paragraph, and the line behind AUTHOR is
+/// no header there either.
+#[test]
+fn options_behind_author_is_text_for_acu_nonstop_and_ile_acu_p23_ile_p98_tandem_p97() {
+    let f = Folder::new("options-check");
+    let source = "       PROGRAM-ID. A.\n       AUTHOR. ME.\n       OPTIONS. ARITHMETIC IS NATIVE.\n       PROCEDURE DIVISION.\n           DISPLAY \"RAN\".\n           STOP RUN.\n";
+    f.write("a.cbl", source);
+    for (dialect, page) in [
+        ("acu", "ACUCOBOL-GT Reference Manual 8.1.3, PDF p. 23"),
+        ("tandem", "COBOL Manual for TNS/E and TNS/X, PDF p. 97"),
+        ("ile", "ILE COBOL Language Reference 7.5, PDF p. 98"),
+    ] {
+        let done = f.cobaltite(&["check", "--dialect", dialect, "a.cbl"]);
+        assert!(
+            done.status == Some(1)
+                && done.out.lines().any(|l| {
+                    l.contains("a.cbl:3:8: problem: ")
+                        && l.contains("this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header")
+                        && l.contains(page)
+                }),
+            "{dialect}: {done:?}"
+        );
+    }
 }
 
 /// The warnings of `analyze` for the source, and the text of the graph.

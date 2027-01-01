@@ -994,7 +994,8 @@ impl Dialect {
             "ISO" => self.version != Some("1985"),
             _ => true,
         };
-        Comments { behind_program_name: self.name == "MF" && set.progid_comment, in_area_a }
+        let options_paragraph = self.name == "GC" || self.name == "ISO" && self.version != Some("1985");
+        Comments { behind_program_name: self.name == "MF" && set.progid_comment, in_area_a, options_paragraph }
     }
 
     /// Whether one COPY of those which are in each other can have REPLACING, and the text which it or REPLACE makes has no COPY and

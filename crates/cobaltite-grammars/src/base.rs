@@ -544,6 +544,16 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
     // Whether the text behind the program name is no comment by itself, as PROGID-COMMENT makes it; takes nothing. The marks of the
     // grammar are looked at when the parse is over, so they do not tell it.
     b.rule(g, "hasNoProgramIdComment", "hasNoProgramIdComment", Visibility::Private, true, native("hasNoProgramIdComment", |parse, _g| !parse.comments().behind_program_name));
+    // Whether the OPTIONS paragraph begins here where the dialect has it (design/program-structure.md, "A header behind the program
+    // name"); takes nothing.
+    b.rule(
+        g,
+        "optionsParagraphHere",
+        "optionsParagraphHere",
+        Visibility::Private,
+        true,
+        native("optionsParagraphHere", |parse, _g| next_header(parse).is_some_and(|h| h.name == "OPTIONS")),
+    );
     // A level number which begins no division without its header, as 01, 77 and 78 do; takes nothing.
     b.rule(
         g,
@@ -671,7 +681,7 @@ fn next_header(parse: &mut Parse<'_>) -> Option<Header> {
     parse.bookmark();
     let words: Vec<String> = (0..headers::WORDS).map_while(|_| next_word(parse, &mut false)).map(|t| t.text().to_uppercase()).collect();
     parse.rewind();
-    headers::header_at(&words.iter().map(String::as_str).collect::<Vec<_>>())
+    headers::header_at(&words.iter().map(String::as_str).collect::<Vec<_>>(), parse.comments().options_paragraph)
 }
 
 fn is_free(token: &TokenRef) -> bool {

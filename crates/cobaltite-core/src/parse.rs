@@ -522,12 +522,14 @@ pub struct Comments {
     pub behind_program_name: bool,
     /// The comment-entry of AUTHOR and its like goes on in area A, up to a header.
     pub in_area_a: bool,
+    /// The dialect has the OPTIONS paragraph (GnuCOBOL and ISO 2002 and later), so `OPTIONS .` is a header where a comment ends.
+    pub options_paragraph: bool,
 }
 
-/// As without a dialect: nothing is known which would end a comment-entry in area A.
+/// As without a dialect: nothing is known which would end a comment-entry in area A, and no OPTIONS paragraph.
 impl Default for Comments {
     fn default() -> Comments {
-        Comments { behind_program_name: false, in_area_a: true }
+        Comments { behind_program_name: false, in_area_a: true, options_paragraph: false }
     }
 }
 
