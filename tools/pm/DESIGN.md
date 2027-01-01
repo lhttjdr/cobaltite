@@ -28,6 +28,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 | Process | One server process on `127.0.0.1:8766`, a systemd user unit which restarts by itself. The screens are inside the binary |
 | Source of truth | One SQLite file, `~/.cobaltite/pm/pm.db`, outside git. The ledger files become an export which nobody edits |
 | Team | **Members are made by people, never by the system**: each has a name, one role and a record, in `people.toml` and on the page 成员 (2.1). A run of an agent is an attendance of a member. The size of the team has no limit |
+| Roles and agents | A role is one Claude Code agent type: `roles.toml` names it, its permissions and its type, `.claude/agents/<type>.md` defines the agent, and members hold the role in `people.toml` (2.7). The service reads both from `main`, shows the agent on the member and role pages, and refuses a drift |
 | One task at a time | A specialist holds at most one task. Two at once need two users |
 | No login | The browser on this machine acts as the human. Agents have the token of their dispatch; the PM session registers itself |
 | "Not the own work" | Compared by user |
@@ -66,7 +67,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 
 | Thing | What it is | Example | Lives |
 | --- | --- | --- | --- |
-| Role | What somebody may do and how: permissions here, instructions in `.claude/agents/<role>.md` | `java-engineer` | While the file exists |
+| Role | What somebody may do and how: permissions in `roles.toml`, instructions in `.claude/agents/<type>.md`; one Claude Code agent type (2.7) | `java-engineer` | While the role and its agent are on `main` |
 | Member (user) | A lasting worker with a name, one role and a record. Made, changed and retired only by the human or the PM | `lin-zhou`, 林舟 · 运行时工程师 | Always |
 | Assignment | A user has one duty at one task: `author` or `reviewer` | `su-cheng` writes `T1213-3` | See 2.2 |
 | Run | One attendance of a member: agent id of Claude Code, start, end, last activity, tokens. A new agent goes on as the same member | `R0412`, `a5cee3df765e500a6` | Until it ends |
@@ -155,7 +156,7 @@ A new run has no memory. Its first command, `pm brief`, tells all it needs, in t
 7. Comments on its issue. **What the user said stands whole, from the first one on, right behind the brief**; of the others the last 5, without the reports of the hook (4.9), from slice 2a on those not read yet.
 8. The last 10 lines of its log and its last test runs.
 
-The instructions of the role come from the agent file, which Claude Code loads by itself.
+The instructions of the role come from the agent file, which Claude Code loads by itself. A role with `builtin = true` is a built-in agent type of Claude Code and has no file (2.7).
 
 ### 2.4 Who a request comes from
 
@@ -184,9 +185,9 @@ The instructions of the role come from the agent file, which Claude Code loads b
 | Case | What happens |
 | --- | --- |
 | Another member | An entry in `people.toml`, the page 成员 or `pm person add`, with a reason. Never by a dispatch |
-| New file in `.claude/agents/` | The role is listed and has no permissions until `roles.toml` names it |
+| A new role | One commit on `main`: the role in `roles.toml` and `.claude/agents/<type>.md` (or `builtin = true`), together; a role without its agent file, or an agent file without a role, is refused (2.7) |
 | A role without a member (`ec2-runner`, `dispatcher` now) | Nobody of it is dispatched: `nobody_free`. An entry changes that |
-| Built-in agents (`general-purpose`) | Work as a member of the role `helper` |
+| Built-in agents (`general-purpose`) | Work as a member of the role `helper`, whose agent type it is (`agent = "general-purpose", builtin = true`, 2.7) |
 | Process coach | The one member of the role `process-coach`. The PM dispatches it for the retrospective of a sprint, or when the flow is stuck |
 | Screens in TypeScript | Role `web-engineer`, with an agent file of its own; its member is 童画 |
 | **Retire** | `pm person retire ye-qing --why "…"`, the page, or `active = false`; only without an assignment. The token is void, the member cannot be assigned or named with @ any more |
@@ -223,7 +224,7 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 | Hold, drain and tidy test machines, take up a problem of theirs, propose a start (6.3) | yes | yes | no | no | no | no | no |
 | Prices and the limit of the day | yes | only as told by the user | no | no | no | no | no |
 | Exempt an issue from a rule | yes | with a reason; never from "not the own work" | no | no | no | no | no |
-| Load types, `workflow.toml`, permission sets, thresholds | yes | what is committed on `main` | no | no | no | no | no |
+| Load types, `workflow.toml`, roles, agent files, permission sets, thresholds | yes | what is committed on `main` | no | no | no | no | no |
 
 - Authors: `task-investigator`, `internal-designer`, the engineers with `web-engineer`, `manual-researcher`, `docs-writer`, `integration-designer`, `ec2-runner`. Reviewers: `feasibility-checker`, `design-reviewer`, `rules-reviewer`, `test-reviewer`. The type says which role may do which task, `workflow.toml` which transitions a role may carry out.
 - `feasibility-checker` may also write a design, as today.
@@ -231,6 +232,108 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 - `process-coach` reads everything, as everybody does. It gives out no issues and changes no state, rule, mark or text of others.
 - What the user says in a chat is entered by the PM with `--told "<words of the user>"`. It is shown as "told to the PM", not as an act of the human.
 - Machines are started and ended by the PM with `pool.sh`; the hook refuses `up` and `down` to subagents. Whether the dispatcher may start them is asked of the user.
+- **Roles and agents are changed by a commit, members on the screens.** The page 成员 and the role page change who holds a role (`people.toml`, with a reason, by the PM or the human). The label, permissions and agent type of a role in `roles.toml`, and the description, tools, model and instructions in `.claude/agents/<type>.md`, are read-only on the screens and need a commit to `main` (2.7).
+
+### 2.7 Roles and the agents of `.claude/agents`
+
+**A role is one Claude Code agent type of this project.** Every role of `tools/pm/roles.toml` has one agent type: `agent`, or the role name when it is left out. A project agent has the file `.claude/agents/<type>.md`, which Claude Code loads when the PM starts an agent of that type. A built-in agent of Claude Code has no file and is declared `builtin = true`: `helper` is the built-in `general-purpose` now. Members hold roles; a run is an agent of the role's type. The service shows for each role the agent's description, tools, model and skills, who holds the role and who is free.
+
+**One place for each fact:**
+
+| Fact | Truth | Changed by |
+| --- | --- | --- |
+| A role exists: label, short, `single`/`many`, permission set, agent type (`agent`, `builtin`) | `tools/pm/roles.toml` | commit to `main` |
+| Who is a member: id, name, role, good_at, active | `tools/pm/people.toml` | page 成员 or role page, PM commands; the service writes the file and the export commits it (2.1) |
+| What the agent is: description, tools, model, skills, instructions | `.claude/agents/<type>.md` | commit to `main` |
+| Who works, who is free, who waits | worked out from assignments | – |
+
+- **The source of truth is the committed files on `main`**, not the database: `roles.toml` with `people.toml` for the roles and members, `.claude/agents/<type>.md` for the agents. The database and the screens only show what a load took from `main`.
+- **Roles and agent files are read from `main` only**, as templates and words are; a branch or worktree changes nothing until it is merged. The database keeps the parsed role rows and the agent metadata as a copy for the screens and the history, as it keeps templates and roles. The service makes no role and writes neither `roles.toml` nor `.claude/agents`.
+- **There is no third list.** The role name and its agent type are the join: templates and `workflow.toml` name roles of `roles.toml`; Claude Code is given the agent type. The screens show `.claude/agents` and check it; rules and skills of `.claude` stay shown from git (15.2).
+- **Why the files stay with commits**: the permissions and the instructions of an agent are rules changed by review, and Claude Code reads `.claude/agents` from the checkout. The screens assign people to roles; the files say what a role is.
+- **Existing differences on `main` (2027-01-01):** see the table below; the only drift is `helper` ↔ built-in `general-purpose`.
+
+**`roles.toml`.** A role has two optional keys beside `label`, `short`, `set`, `single` and `many`:
+
+```toml
+helper = { label = "助手", short = "helper", set = "helper", agent = "general-purpose", builtin = true }
+```
+
+- `agent` is the type given to Claude Code's Agent tool. Left out: the role name. Small letters, digits and dashes only; empty or another word is a fault.
+- `builtin = true`: the type is built into Claude Code and no file `.claude/agents/<type>.md` is expected; a file of that name is a fault, since it would shadow the built-in. Only the built-in types which a role uses are listed: `general-purpose` now. Another name is a fault.
+- **Which role an agent is** follows from this file: the map from `agentType` of a transcript to the role. Before, `general-purpose` → `helper` was hard-coded in `core/src/agents.rs`. An agent type which is no role keeps its word as before.
+
+**Reading an agent file.** The frontmatter is the lines between the first `---` and the next `---`; keys at column 0, block lists with `- item` below them, scalars quoted or plain, inline lists `[a, b]`; keys the service does not know are left alone. Five keys are read; the body is not read by the service and is shown by the file view (15.2):
+
+| Key | Shown as | Required | Absent |
+| --- | --- | --- | --- |
+| `name` | the agent type | yes, equals the file name without `.md` | fault |
+| `description` | 说明 | yes, not empty | fault |
+| `tools` | 工具 | no | all tools (`null`): the agent inherits every tool |
+| `model` | 模型 | no | default (`null`): the model of the session |
+| `skills` | 技能 | no | none (`[]`) |
+
+A value which the reader cannot read for one of these keys is a fault at its line.
+
+**Checked at load, as a whole.** The load of `roles.toml` takes the top-level `.claude/agents/*.md` of `main` with it (other files and folders there are not agents). Either both sets fit and both are loaded, or nothing is: the roles and agent metadata before stay in force. All differences are given at once, each with its file and line:
+
+| Fault | Example |
+| --- | --- |
+| A role has no agent file | `tools/pm/roles.toml line 61: runtime-engineer runs as runtime-engineer, but .claude/agents/runtime-engineer.md is not there` |
+| An agent file has no role | `.claude/agents/foo.md: this agent belongs to no role in roles.toml` |
+| A file's `name` is another word than its file, or absent | `.claude/agents/runtime-engineer.md line 2: name is other, the file is runtime-engineer.md` |
+| `description` missing or empty; frontmatter missing | `.claude/agents/foo.md: no frontmatter` |
+| `builtin = true` with a file of that name | `.claude/agents/general-purpose.md: shadows the built-in general-purpose` |
+| `builtin = true` with a type that is no Claude Code built-in | `tools/pm/roles.toml line 69: general-purpose-x is not a built-in agent type of Claude Code (only general-purpose)` |
+| Two roles with one agent type | `roles.toml: a and b both run as x` |
+| `agent` empty or with another character than small letters, digits and dashes | `tools/pm/roles.toml line …` |
+
+- A refusal is a `bad_request` (400) with each difference in `details`; `pm template load` prints them and ends with 1; `pm wake` tells it as `AGENTS`; every answer of the API has `head.roles_fault` with the same words, which the screens show as they show `workflow_fault` (6.1).
+- **One request for both**: `load_roles` carries `roles.toml` and the agent files (path and text), in one change; the agent files are optional in the request, so a `load_roles` row of the history before this change replays without the check. The test repositories which copy `roles.toml` copy `.claude/agents/` too.
+- **Checked before a merge as well**: a test of `pm-core` runs the same check over the repository's own `roles.toml` and `.claude/agents/*.md`, so a branch which adds or removes one of them without the other fails `cargo test -p pm-core` (12).
+
+**Existing differences on `main` (2027-01-01):**
+
+| Difference | Meaning | Handled by |
+| --- | --- | --- |
+| `helper` has no `.claude/agents/helper.md`; two members hold it | It is the Claude Code built-in `general-purpose`; agents started so have `agentType` `general-purpose` | `helper = { …, agent = "general-purpose", builtin = true }` in `roles.toml`; the map is read from the roles |
+| The other 20 roles each have `.claude/agents/<role>.md` with `name` = role, among them `ec2-runner` and `dispatcher` | Fits; no file without a role | – |
+| `ec2-runner` and `dispatcher` have no member in `people.toml` | Not a drift: a role without a member is allowed and nobody is dispatched as it | Shown as 还没有成员 with 添加 and the agent's details |
+| `pm.md` has no `tools` and no `skills`; no agent file has `model` | Absent means all tools, no skills, default model | Shown as 全部工具, 无, 默认 |
+| Built-in types in transcripts (`Explore`, `claude`, `fork`, `web-fetch`) have no file and no role | Agents of Claude Code itself, not roles of the team | Not a difference; no role is made |
+| All 39 members hold a role of `roles.toml` | – | – |
+
+**Who changes what:**
+
+| Change | On the screens | Needs a commit to `main` |
+| --- | --- | --- |
+| Add a member, change name/role/good_at, retire, bring back | 成员, role page, member page, with a reason; PM or human (`Assign`) | –; the service writes `people.toml` (2.1) |
+| Add a member of a role | role page, the role chosen | – |
+| Role label, `short`, `single`/`many`, permission set, agent type | read-only, with the path of `roles.toml` | `tools/pm/roles.toml` |
+| Description, tools, model, skills, instructions of an agent | read-only, with a link to the file | `.claude/agents/<type>.md` |
+| A new role, or retire a role | – | Both files in one commit; removing a role with users or a history is refused by the load |
+
+**Cases** (in the tests of 12, `pm-core`, server and screens):
+
+| Case | Expected |
+| --- | --- |
+| The repository's own set: `roles.toml` with `helper` built-in and the 20 agent files | Loads: 21 roles, 20 agent rows; `helper` agent `{type: general-purpose, builtin: true, path: null, description: null, tools: null, model: null, skills: []}`; `pm` has `tools: null` and `skills: []` |
+| A role without its file, e.g. `runtime-engineer.md` absent | 400 `bad_request` naming the role's line and the missing path; roles and agents before stay; `AGENTS` in wake; `head.roles_fault` set |
+| An extra file `.claude/agents/foo.md` with good frontmatter and no role | Refused naming the path; nothing changed |
+| `name` not the file's name; `name` absent; `description` absent or empty; no frontmatter | Each refused with file and line; nothing changed |
+| `builtin = true` with a file of that name; `builtin = true` with a type that is no built-in; `agent` empty or with a bad character | Each refused with its line; nothing changed |
+| Two roles with one agent type | Refused naming both |
+| All faults at once | One refusal; every difference in `details` with its file and line |
+| A good set after a refused one | Loads; `AGENTS` and `roles_fault` gone; one `load_roles` change |
+| Only an agent file changed (description, tools, model, skills), `roles.toml` the same | One `load_roles` change; the agent row and both API answers show the new text; the history has the row before and after |
+| Frontmatter forms: `tools` as comma list, as `[a, b]`, as block list; `skills` block and inline; quoted and plain scalar; an unknown key | Parsed as the rows expect; a value it cannot read is a fault at its line |
+| `GET /api/people` and `GET /api/roles/<role>` | Every role carries `agent`; the role page has its members with state (free, working, waiting, retired); unknown role 404; `GET /api/people?role=…&free=1` unchanged |
+| Screens: 成员, role page `/role/<role>`, member page, drift banner | Role heading: role label, agent type, counts 空闲/工作中/等评审 and a line of the description; role page: 说明, 工具, 模型, 技能, link to the file view, read-only, 添加成员 with the role chosen, free members first; built-in helper shows 内置 general-purpose; `ec2-runner` and `dispatcher` show 还没有成员 with the agent's details; member page links to the role page and shows the agent type; `head.roles_fault` shown on every screen as `workflow_fault` is |
+| Change a member's role on the screen; add a member from the role page | `people.toml` written with the reason (2.1); the member moves and the free counts change; no screen edits a role's definition or an agent file |
+| The check over the repository's own files in `cargo test -p pm-core` | Passes on the checkout; fails on a copy with one agent file removed or an extra one added (the same function as the load) |
+| History and old data | Replay of a database with a new `load_roles` (with `agents`) gives the same `role` and `agent` rows; an old `load_roles` row without `agents` replays without the check, its roles have no `agent` value (which means the role name) and `builtin = 0`, with no agent rows; a database of before the change migrated does the same |
+| Agent type to role | A transcript with `agentType: "general-purpose"` is role `helper` by the loaded roles; a made role with `agent = "x"` maps `x` to it |
+| `pm template load` with a drift; `pm person show <id>` | Refused with exit 1 and every difference; `pm person show` prints the role's agent type (内置 for a built-in) |
 
 ## 3. Data model
 
@@ -322,7 +425,8 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 
 | Table | Main fields | Notes |
 | --- | --- | --- |
-| `role` | name, label, short, single, permission set | `short` begins the ids of its users, `single`: one worker without a letter. From `roles.toml` |
+| `role` | name, label, short, single, permission set, agent, builtin | `short` begins the ids of its users, `single`: one worker without a letter. `agent`: the Claude Code agent type (default the name), `builtin`: 1 for a built-in type (2.7). From `roles.toml` |
+| `agent` | name (the agent type), path, description, tools (JSON list; null: all), model (null: default), skills (JSON list) | The metadata read from `.claude/agents/<name>.md` of `main`; a copy for the screens and the history, never edited here (2.7) |
 | `user` | id, kind (human, agent, system, old), name, role, good_at, active, version, created, retired, reason | The members are of kind `agent`. `old`: a role in an old issue (11.2), no member: in no list, not to be named or dispatched |
 | `run` | id, user, agent_id, token_hash, started, last_activity, ended, end_reason | At most one open run for a user |
 | `item` | id, kind (issue, task, sprint), parent, position, title, short (Chinese), state, version, field_versions | All kinds of work. The state of a task is an id of `workflow.toml`, so the table has no list of them; that of an issue is worked out at each change of a task and stored, so that it can be searched. `field_versions`: for each field the version and the change in which it was set last (7.4) |
@@ -380,6 +484,7 @@ Every change goes through one function: it checks permission and rules, changes 
 | `selfcheck/T####-*`: points, self-check, table of combinations, scripts | Written and changed as texts, read by the check of the hand-over | link; the check reads them. Logs are files of the service from slice 1g on; the older ones stay (4.9) |
 | `it/B###.md` and its replies | Case tables | link of the delivery; a page from slice 7c on |
 | `design/`, `docs/`, `reference/` | Product | link |
+| `.claude/agents/*.md` | Instructions of the agents, loaded by Claude Code | read from `main` and parsed (metadata 2.7); shown by the file view (15.2) |
 | `priority.md`, the rules for agents (today in `README.md`) | Rules are changed by review | thresholds are settings |
 | `estimates.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records; nothing is added any more. New retrospectives are texts of the sprint | link; searchable through `import_file` |
 | Files beside the issues (patches, a C program) | Evidence | link to the issue whose number they carry |
@@ -1034,7 +1139,7 @@ The service records, computes and warns. It starts no agent, moves no issue and 
 | `NO-REPORT`, `UNPLACED`, `FILES` | An agent is finished for 10 minutes and no report of it came; reports which belong to no run or cannot be read; the files reach 80 % of their limit (4.9) |
 | `NEEDS` | An agent asked something, `pm` or the user, and the PM has not answered or passed it on; an agent proposed an issue, and the PM has not decided; a report needs something, and no question was made of it (4.6) |
 | `FIRST` | An issue of the first class is in no sprint and has no reason why it waits (4.6) |
-| `WORKFLOW`, `PEOPLE`, `EPIC` | A newer `workflow.toml` or `people.toml` has a fault (4.1, 2.1); open issues without a 大目标 |
+| `TYPES`, `WORKFLOW`, `PEOPLE`, `EPIC`, `AGENTS` | A newer `workflow.toml` or `people.toml` has a fault (4.1, 2.1); `roles.toml` and `.claude/agents` of `main` do not fit (2.7); open issues without a 大目标 |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
 | `TAKEOVER` | Another session took the place of the PM in the last 24 hours, at work or quiet (2.4) |
 | `SWITCH`, `FOREIGN`, `BACKUP`, `COPY` | A switch was killed on its way (11.8); an exported file was changed by hand (11.5, 11.7); a backup failed; the last copy to the other place failed, or none arrived yet since. These are about the service itself and stand above all others |
@@ -1367,7 +1472,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `POST /api/tasks/T1213-3/{start,stop,submit,pass,return,reopen,leave-out,cause,withdraw}`; `POST …/move` with `{"transition": …}` | Work at a task; `move` for any transition of `workflow.toml` |
 | `POST /api/tasks/T1213-3/submit/try` | What the checks of the template would find now; changes nothing |
 | `POST /api/runs/R0412/link` | Which agent a run is, by hand |
-| `POST /api/templates/load` | Takes up roles, words and templates from `main` |
+| `POST /api/templates/load` | Takes up roles, agent files, words and templates from `main`; a drift (2.7) is refused with its differences |
 | `GET`, `PATCH /api/sprints/2027-01-01`; `POST …/{choose,remove,start,end,cancel}` | Sprints: goal, issues. Start and end come by the clock, or earlier by hand |
 | `POST /api/tasks/B307-5/submit/try` | Would the push be refused now, and why |
 | `GET /api/wake`, `/api/next`, `/api/load`, `/api/path`, `/api/forecast`, `/api/stats/{burn,flow,estimates,returns}` | Computed |
@@ -1379,7 +1484,8 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/machines/problems?for=dispatcher&wait=60` | Answers at once when a problem of this owner stands, with its action |
 | `POST /api/machines/<id>/{hold,free,drain,undrain,tidy}`, `POST /api/machines/propose`, `POST /api/problems/<number>/take` | Actions of the dispatcher and the PM, each with a problem or a reason |
 | `GET /api/cost?by=issue,task,sprint,day,role&from=…`, `POST /api/prices`: later | Machines and tokens, working time; prices. The figures of 6.4, also for one item: `?item=T1213` |
-| `GET /api/people?role=…&free=1&active=1`, `POST /api/people`, `PATCH /api/people/lin-zhou`, `POST /api/people/lin-zhou/{retire,activate}` | Members with role, good_at, what each does now and whether free: for 成员 and for the list at `@`, which gets the roles too. Each change with `why` and the version read |
+| `GET /api/people?role=…&free=1&active=1`, `POST /api/people`, `PATCH /api/people/lin-zhou`, `POST /api/people/lin-zhou/{retire,activate}` | Members with role, good_at, what each does now and whether free: for 成员 and for the list at `@`, which gets the roles with their agent types too (7.9). Each change with `why` and the version read |
+| `GET /api/roles/<role>` | One role, its agent type's metadata, who holds it and who is free (7.9) |
 | `POST /api/users/lin-zhou/resume`, `GET /api/users/lin-zhou/{brief,runs,record}`, `POST /api/mentions/5120/give` | Taking up again; one member; a mention of a role given to a member |
 | `POST /api/hello` | Registers a PM session |
 | `GET /api/me`, `/api/brief` | Only with a token: whose it is, its duty, task and issue; and all a new run has to know (2.3), with what git and the report files of tests say now |
@@ -1580,6 +1686,28 @@ Texts of issues, tasks, comments and histories name files, commits, rows and iss
 - **No path is opened as it was asked for.** It is looked up in the lists of git (tracked, or there and not ignored). Never shown: links on the disk, `.env`, keys, `private-words.txt`, everything else outside of the repository. A log of the pool is shown only when one of our texts names it. Of a manual below `reference/` only the name and size are told.
 - Private words and keys are hidden as everywhere (3.4). **A phrase is one also when it stands on two lines**, whatever stands between: the end of the line, signs of comments, quotations, lists and tables. A difference is read for it twice, as the file was and as it is, without the signs at the begin of its lines. The same search refuses such a phrase in a new text.
 
+### 7.9 Members, roles and agents
+
+Forms: `api/src/people.rs` (2.7). `GET /api/people` and `GET /api/roles/<role>` only read.
+
+**Every role of `GET /api/people`** carries its agent type beside `id`, `label` and `at_work`:
+
+```json
+{ "id": "runtime-engineer", "label": "运行时工程师", "at_work": [],
+  "agent": { "type": "runtime-engineer", "builtin": false, "path": ".claude/agents/runtime-engineer.md",
+    "description": "Implements execution in Cobaltite: semantics, IR, interpreter, …",
+    "tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash", "Skill", "mcp__playwright__*"],
+    "model": null, "skills": ["pm-service", "task-work", "ec2"] } }
+```
+
+- `type` is the Claude Code agent type; `builtin` is true for a Claude Code built-in, and then `path` and `description` are null; the role page says so. `helper`:
+  `{ "id": "helper", "label": "助手", "at_work": [], "agent": { "type": "general-purpose", "builtin": true, "path": null, "description": null, "tools": null, "model": null, "skills": [] } }`
+- `tools`: null when the file has no `tools` (all tools); `model`: null when it has no `model` (default); `skills`: `[]` when absent. The text of the file is not in the answer; the file view is `GET /api/file?path=.claude/agents/<type>.md` (7.8).
+- **`GET /api/roles/<role>`**: `{ "head": {}, "role": { "id": "…", "label": "…" }, "agent": { … }, "at_work": [...], "members": [ { …Member… }, … ] }` — its members as in `/api/people`, all of them, with `state` (`free`, `working`, `waiting`, `retired`); free are the active ones with `state: "free"`. An unknown role is 404. `GET /api/people/<id>` keeps its form; the member page takes the role's agent from `GET /api/people`.
+- `head.roles_fault`: null, or the differences of 2.7 which kept the previous roles in force; `head` is in every answer (7.6).
+- `GET /api/people?role=…&free=1&active=1` keeps its filters.
+- `POST /api/templates/load` loads roles, agent files, words and templates of `main` together; a drift of 2.7 is a 400 with the differences in `details` and loads nothing.
+
 ## 8. Command line
 
 This is the whole; which commands slice 1 has stands in section 13.
@@ -1643,7 +1771,7 @@ $ pm tests
 | Dispatcher and PM: machines (slice 1f) | `machine watch`, `machine problems`, `machine take <number>`, `machine hold/free/drain/undrain/tidy`, `machine propose up`; each with `--problem <number>` or `--why` |
 | PM: other records | `range take/free/list`, `ask --pass #n`, `ask --withdraw`, `answer`, `answer --told`, `price`, `file move <D####> <id>` |
 | PM: first command of a session | `hello pm [--take-over]` |
-| Operation | `template load`. Those which work on the database while no server does are commands of `pm-server`: `mirror`, `figures`, `export --to`, `backup`, `restore --from`; `switch-table --to`, `switch --from`, `switch-back` |
+| Operation | `template load` (roles, agent files, words and templates of `main`; a drift of 2.7 is refused with its differences and exit 1). Those which work on the database while no server does are commands of `pm-server`: `mirror`, `figures`, `export --to`, `backup`, `restore --from`; `switch-table --to`, `switch --from`, `switch-back` |
 
 ### 8.2 What each present script becomes
 
@@ -1817,20 +1945,48 @@ Not a screen of its own: 首页 has "正在评审" with who waits for whom and h
 Purpose: who is there, who does what now, who is free, and where work piles up. In the menu: 成员.
 
 ```
- 成员 35    工作中 11 · 等审查 4 · 空闲 20                         [添加成员] [已离开 0]
+ 成员 39    工作中 11 · 等审查 4 · 空闲 24                         [添加成员] [已离开 0]
  瓶颈（24 小时）：测试机 31 h  ▸ 审查 12 h ▸ PM 派工 6 h ▸ 推送 4 h
- Java 工程师     待写 2 (9 h)
+ Java 工程师 · java-engineer     2 人 · 空闲 1 · 工作中 1      待写 2 (9 h)
+   写 Java 和纯 Java 运行时，和 Rust 解释器用交叉测试保持一致   [看角色]
    ● 叶青   T1207-3 实装   2h10   已结束，未交付 ⚠ [恢复]           [改] [离开]
    ○ 苏澄   空闲 2h50      可接 T1123
- 运行时工程师     待写 5 (31 h)   ⚠ 没有人空闲，2 个任务在等
+ 运行时工程师 · runtime-engineer  2 人 · 空闲 0 · 工作中 2      待写 5 (31 h)  ⚠ 没有人空闲
+   实现执行：语义、IR、解释器、运行时…                         [看角色]
    ◔ 周牧   T1213-3 实装   等审查 9 分钟        擅长 Micro Focus
-   ◌ 陈砺   T1146-3 实装   在等测试机，约 15:31
- 测试机操作员     还没有成员 [添加]
+ 助手 · general-purpose（内置）  2 人 · 空闲 2
+ 测试机操作员 · ec2-runner      还没有成员   [添加]
+   在构建池里跑 cargo 构建和测试，报告结果
 ```
 
+- **Every role shows its agent type** (2.7): the role label and the agent type, the first line of the description, 工具 and 模型 (`默认` when the file says none), and how many of its active members are 空闲, 工作中 and 等评审. A role without a member shows its agent type and details too, with 还没有成员 [添加]. A built-in says `（内置）`. A click on the role label or 看角色 opens the role page `/role/<role>`.
+- **Role page `/role/<role>`**: the role, its counts, the agent metadata read-only, and its members, the free ones first:
+
+```
+ 成员 / 运行时工程师
+ 运行时工程师  runtime-engineer                                   [添加成员]
+ 6 人 · 空闲 2 · 工作中 4 · 等评审 0 · 已离开 0
+ ┌ .claude/agents/runtime-engineer.md  [查看文件]  ┐
+ │ 说明  Implements execution in Cobaltite: …    │
+ │ 工具  Read · Grep · Glob · Edit · Write · …    │
+ │ 模型  默认（文件没有写 model）                 │
+ │ 技能  pm-service · task-work · ec2              │
+ │ 以 main 为准，只读；要改请提交这个文件或 roles.toml │
+ └────────────────────────────────────────────────┘
+ 空闲（可以派工） 2
+   ○ 周牧    空闲 2h50    [改] [离开]
+   ○ 陈砺    空闲 1h10    [改] [离开]
+ 其他成员 4
+   ◔ 林舟   T1213-3 实装   等评审 9 分钟
+```
+
+- The role page edits nothing of the role or the agent: description, tools, model, skills and the link to the file view (`/file?path=.claude/agents/<type>.md`, `main`) are read-only, with the path of `roles.toml`. The only act is 添加成员 with this role chosen, the same form and permission as on 成员. A built-in (`helper`) shows `内置 general-purpose，没有 agent 文件` and no file link; its tools and model are those of Claude Code, not of a file here.
+- **A member page** links its 角色 to the role page and has a row `Agent 类型`: the type, the model (`默认` or the word), link to the role page. In the form of 添加 and 改 the role list shows `label · type` and marks a built-in.
 - **添加, 改, 离开, 回来** open a small form: name, id (proposed from the name, fixed once it is stored), role, 擅长, and the reason, which is asked for. 离开 is grey while the member has a task, and says which.
 - A click on a member opens its page: issue now, all issues and reviews, its own record, changes of the entry with their reasons, and its attendances (runs) with tokens under 历史. One who left has the same page.
 - Members are listed by role and name; there is no order by results. "Filter by member", there and on the other screens, leads to board, timeline and backlog with only its tasks.
+- **A drift** of `roles.toml` and `.claude/agents` (2.7) is shown from `head.roles_fault` at the top of every screen as `workflow_fault` is; the roles before stay in force.
+- Role names elsewhere (`RoleName`) lead to the role page; the anchors `#<role>` on 成员 stay.
 - Before the switch the page has the list, and who is at work is shown by role only ("运行时工程师 · 4 个在工作"), since the files name no member.
 
 ### 9.9 Test machines
@@ -2280,6 +2436,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Agent ended | Transcripts and `meta.json` files made for each line of the table in 2.3 | 1b |
 | Concurrency | 20 clients with random requests for a minute: no lost append, no number twice, no rule broken in the end state | 1b |
 | Members | Each fault of 2.1 alone and all at once, with its line; a file with a fault after a good one; a change on the page, then a load of an unchanged and of a changed file: nothing of the page is lost; the same field in both; an id given again; retired with a task; a change without a reason; by an agent: refused. **No request, no import and no load of the roles makes a member**: the list has exactly the entries, after 100 dispatches, and in a database which had `pm`, `wbs`, `coach` and one made user; what `pm` did is of the member | people |
+| Roles and agents | Each fault of 2.7 alone and all at once, with its file and line: a role without its agent file, an agent file without a role, a wrong or missing `name`, a missing or empty `description`, no frontmatter, `builtin = true` with a file of that name or with an unknown type, a bad `agent`, two roles with one agent type; the version before stays in force and `AGENTS` and `head.roles_fault` name the differences; a good set after a refused one loads as one `load_roles` change; only an agent file changed gives one change and its row before and after; the frontmatter forms; existing `load_roles` rows without agent files replay, and a database of before gets `agent = name`, `builtin = 0`; `agentType` `general-purpose` is `helper` by the loaded roles; `pm template load` ends with 1 and prints the differences; `pm person show` prints the agent type; the same check over the repository's own files in `cargo test -p pm-core` fails on a made drift | T1417 |
 | One agent, one member | A second link by hand, by `dispatch --agent`, by a token in a message, and in the table of the switch: refused or told, with the name | people |
 | Names of old records | An agent id with and without a file of `usage`, a role, `reviewer-T1149-1`, `pm`; two agents of one role in one issue | people |
 | Dispatch without a free one | `nobody_free` with who is busy; a role without a member; the task shown as waiting, and among those to dispatch when one is free; one added by hand; a new agent as the same member | people |
@@ -2414,7 +2571,7 @@ Issues are the half that Jira has; this is the half that Confluence has, in the 
 | Text | Truth | Here |
 | --- | --- | --- |
 | `docs/` with `docs/evidence/`, `design/` | git: reviewed and delivered with the code | **Shown, never edited, never copied into the database** |
-| `.claude/rules/`, `.claude/skills/`, the README and `priority.md` of the ledger | git: rules are changed by review | Shown |
+| `.claude/rules/`, `.claude/skills/`, `.claude/agents/`, the README and `priority.md` of the ledger | git: rules are changed by review | Shown; the frontmatter of `.claude/agents/*.md` is also read for the roles (2.7) |
 | `studies/T####.md` | Page, from slice 7c on | Belongs to the task of the study |
 | `it/B###.md` | Page | Belongs to `B###-1` 集成用例 |
 | `cases.md` | Page, with one heading for each area | Reviewers and the coach add to it. At the import it is only taken over; the PM has its 100 KB cut under headings, so that an agent reads the area it needs |
