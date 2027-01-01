@@ -38,6 +38,11 @@ Root 1 of studies/T1047.md (assumption A4): each activation begins with GO TO as
 - **Left out:** GO TO without ALTER: T1333 (doing, same places). The study checks what the page says of programs, not only of functions.
 - Ground: main after delivery 308. Guide in three languages.
 
+## Where it stands
+
+- Committed on t1350: 62435e5818, 5ce6f4523a, 10b3577b9b. T1351 code, cases CTL-402..414 (control_cases + alter_cics.rs) and guide/evidence committed on t1350 after T1350 commit. Next: same tests/precheck/submit. Blocked: no pool machine.
+- Uncommitted: none in the worktree; this ledger note only.
+
 ## Log
 
 - 2027-01-01 12:53 runtime-engineer: code loop: ALTER per call: interp frames/map/leave/cics unwind/segment depth; compiled enter stack/alters table/method reset; Java saveFrame ALTER+segment; IBM ALTER refusal in RECURSIVE/method; cases CTL-402..414 (12 control + alter_cics test); guide/evidence en/zh/ja; docs tests 11/11 green locally; compile check of changed crates + cli tests green locally. Tests/precheck NOT run: pool has no machine. commits 62435e5818, 5ce6f4523a; blocked on the pool for loop 3 (needs a machine: tests and precheck in the pool).

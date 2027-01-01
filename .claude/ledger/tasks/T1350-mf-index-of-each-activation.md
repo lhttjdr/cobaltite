@@ -36,6 +36,11 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 - **Left out:** Functions: T1352.
 - Ground: main after delivery 308. Guide in three languages.
 
+## Where it stands
+
+- Committed on t1350: c9a535f5d3, 5ce6f4523a, 10b3577b9b. T1350 code, tests cases (control_cases.txt/rs, graph.rs) and guide en/zh/ja committed on t1350. Next: run control_cases selected CTL-373..401,415..425, graph test, index_json test, then selfcheck code.tsv, tests.log/suites.log/precheck.log and gate.py submit. Blocked: no pool machine (list empty at 12:49 JST).
+- Uncommitted: none in the worktree; this ledger note only.
+
 ## Log
 
 - 2027-01-01 12:53 runtime-engineer: code loop: Lifetime Statement/Call/Program; unset index flags/tell/SEARCH/subscript; own span; frames; Java; graph; cases CTL-373..401,415..425 (39+graph+json); guide en/zh/ja; docs tests 11/11 green locally; compile check of all changed crates + cli tests green locally. Tests/precheck NOT run: pool has no machine (12:49 JST, i-0c931adf3c7be009b reserved b311 and now list empty). commits c9a535f5d3, 5ce6f4523a; blocked on the pool for loop 3 (needs a machine: tests and precheck in the pool).

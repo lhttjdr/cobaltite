@@ -2,14 +2,15 @@
 id: T1273
 title: "WRITE and REWRITE of a record shorter than the area: undefined bytes behind it go into the file without a word"
 short: "短记录后面写出未赋值的字节，没有提示"
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 3.5
+actual_min: 218
 depends: [T1217, T1125]
 claims: []
-progress: 15
-updated: 2027-01-01 11:14
+progress: 55   # code written; merge resolved; check/tests/controls/precheck blocked by pool budget
+updated: 2027-01-01 12:55
 kind: code
 phases: [study, design, code, unit]
 sprint: 2027-01-01
@@ -22,6 +23,7 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 
 ## Log
 
+- 2027-01-01 12:55 runtime-engineer: BLOCKED by the pool budget: pool.sh spend 44.602 of 45 USD; pool.sh list empty from 12:48; pool-run any exits 2 (no machine running) and the previous queue ended with exit 75 when the batch b311 machines went away (b311 full test pm_green=no, two machines under a full test, then all three reserved b311, then downed). Other tasks record the same (T1351/T1390: budget note says new machines after 00:00 JST). Work left without a machine: compile the merged tree and commit the merge, controls MUT 1..19, tests-for list, precheck. selfcheck/T1273-code.tsv written (gate.py proof T1273 code: whole). Worktree left with the resolved merge staged.
 - 2027-01-01 11:39 runtime-engineer: took over after the session stopped. Previous session recorded: code in e692cbdda2 (run, compiled, Java; 67 programs CHK-209..253 and the `--- warned` mark in file_cases.rs; guide docs/using/{files,other-results,json}.md in en, zh, ja with tests; ID and rows); its precheck stopped at clippy::single_range_in_vec_init in strings.rs and its controls at MUT=6. This session: clippy fix committed e0fc2cbbf; joined delivery 311 tip 35f35d44c1 (one conflict in a doc comment of file_cases.rs, resolved); check/tests/controls/precheck queued in the pool behind another run.
 - 2027-01-01 04:01 pm: design passed (0b93facde6, words e259d1b640); the code waits for T1228 (same flag, in correction)
 
@@ -35,9 +37,9 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 
 ## Where it stands
 
-- Branch t1273 in /home/demo/Workspaces/koopa-rs-t1273; commits e692cbdda2 (code, docs, tests), e0fc2cbbf (clippy), merge of delivery 311 tip 35f35d44c1 in progress (all resolved, not committed until the merged tree compiles and tests green).
-- Next: run check + file_cases CHK-19x/2xx + docs tests on the merged tree; commit merge; run controls MUT 1..19 in koopa-rs-t1273-controls; precheck on the commit; write selfcheck/T1273-code.tsv; submit code.
-- Nothing blocked except the pool queue (t1379 ahead).
+- Branch t1273 in /home/demo/Workspaces/koopa-rs-t1273, HEAD e0fc2cbbf (e692cbdda2 code/docs/tests + clippy fix). MERGE IN PROGRESS (not committed): merge 35f35d44c1 (delivery 311 tip), all conflicts resolved and staged (only a doc-comment conflict in apps/cobaltite-cli/tests/file_cases.rs, keeping both `--- warned` and `--- missing`); nothing else uncommitted. Not committed because the merged tree has not compiled in the pool: never commit a red merge.
+- BLOCKED: no pool machine until after 00:00 JST (budget: pool spend 44.60 of 45 USD; pool.sh list empty; pool-run any exits 2). See task log 12:50.
+- Next (after a machine exists): (1) check merged tree (cargo check --workspace --tests, docs tests, COBALTITE_CASES=CHK-209,CHK-236,CHK-267a,CHK-267b,CHK-268,FILES-1129 file_cases) and commit the merge with trailer Co-Authored-By: Claude Opus 5.5; (2) update koopa-rs-t1273-controls to the merge commit, re-apply its MUT diff (~/.cobaltite/scratch-moved/T1273/code/mut.patch, saved from koopa-rs-t1273-controls at e692; controls.sh is also there), run controls.sh 0..19 and put the raw log in selfcheck/T1273-logs/controls.log; (3) run tests-for.py 35f35d44c1 list raw into selfcheck/T1273-logs/tests.log; (4) run tools/dev/precheck.sh 35f35d44c1 (or --batch) on the commit into precheck.log, handle Changed-results if results step names programs; (5) selfcheck/T1273-code.tsv is written (gate proof whole; refresh line numbers if any), create the logs it names, gate.py submit T1273 code runtime-engineer.
 
 ## Time
 
@@ -49,3 +51,4 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 - 2027-01-01 00:31 → 2027-01-01 01:29 internal-designer (design, with T1333; stopped by the usage limit 00:35 to 01:01)
 - 2027-01-01 01:30 pm: FILLER without a value in the record written is told, not refused (yes).
 - 2027-01-01 01:31 → 2027-01-01 01:49 internal-designer (design, return 1)
+- 2027-01-01 11:15 → 12:55 runtime-engineer (code continuation: clippy, merge, blocked by pool budget; most of it waiting for a pool place)
