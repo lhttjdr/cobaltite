@@ -97,7 +97,7 @@ const flagOf = (forList: Flag["for"], reason: string | null = null, more: Partia
 const card = (issue: string, tasks: TaskRow[], more: Partial<Card> = {}): Card => ({ ...boardFixture.cards[0]!, id: issue, issue, title: issue, flag: null, tasks, ...more });
 const boardWith = (cards: Card[]): Board => ({ ...boardFixture, cards });
 
-// C1 (DESIGN 9.13): the badge is a span with a hidden dot, the label as text, the id when the label is empty, no title.
+// C1 (DESIGN 9.15): the badge is a span with a hidden dot, the label as text, the id when the label is empty, no title.
 test("C1 RoleBadge: span with tone and data-role, dot aria-hidden, label or id, nothing for an empty id, no title", () => {
   const { container, rerender } = render(<RoleBadge id="runtime-engineer" label="运行时工程师" />);
   expect(container.innerHTML).toBe('<span class="role-badge tone-3" data-role="runtime-engineer"><i aria-hidden="true"></i>运行时工程师</span>');
@@ -110,7 +110,7 @@ test("C1 RoleBadge: span with tone and data-role, dot aria-hidden, label or id, 
   expect(container.textContent).toBe("new-role");
 });
 
-// C2 (DESIGN 9.13): DJB2 mod 8 of the role id; the 21 roles of roles.toml; all eight tones in use.
+// C2 (DESIGN 9.15): DJB2 mod 8 of the role id; the 21 roles of roles.toml; all eight tones in use.
 test("C2 toneOf: the table of the 21 roles, all eight tones, a stable tone for an unknown id", () => {
   const table: [string, number][] = [
     ["pm", 2], ["wbs-planner", 6], ["dispatcher", 4], ["process-coach", 7], ["task-investigator", 4], ["feasibility-checker", 4],
@@ -129,7 +129,7 @@ test("C2 toneOf: the table of the 21 roles, all eight tones, a stable tone for a
   }
 });
 
-// C3 (DESIGN 9.13): the label comes from the answer pair beside the role id, not from /api/workflow.
+// C3 (DESIGN 9.15): the label comes from the answer pair beside the role id, not from /api/workflow.
 test("C3 a member's label stays Member.role.label while /api/workflow lacks, names wrongly, fails or pends for the role", async () => {
   answers["/api/workflow"] = { ...workflow, roles: [{ id: "runtime-engineer", label: "旧名字" }, { id: "internal-designer", label: "设计师" }] };
   open("/people");
@@ -162,7 +162,7 @@ test("C3 Mention in a comment takes the role label from /api/people, not /api/wo
   expect((await screen.findByRole("listitem", { name: "新人" })).querySelector(".role-badge")!.textContent).toBe("new-role");
 });
 
-// C4 (DESIGN 9.13): a member by id or name: link, sibling badge, title, retired member.
+// C4 (DESIGN 9.15): a member by id or name: link, sibling badge, title, retired member.
 test("C4 MemberName: link named by the name to the member page, badge as sibling after it, title with the role and 已离开", async () => {
   open("/people");
   const item = await screen.findByRole("listitem", { name: "周牧" });
@@ -183,7 +183,7 @@ test("C4 MemberName: link named by the name to the member page, badge as sibling
   expect(old.querySelector(".role-badge")!.textContent).toBe("Java 工程师");
 });
 
-// C5 (DESIGN 9.13): old words, system ids and the human stay plain.
+// C5 (DESIGN 9.15): old words, system ids and the human stay plain.
 test("C5 MemberName outside the members: an old word, nobody, server, pool or human is plain text with no link and no badge", async () => {
   answers["/api/people/zhou-mu"] = {
     ...page,
@@ -205,7 +205,7 @@ test("C5 MemberName outside the members: an old word, nobody, server, pool or hu
   }
 });
 
-// C6 (DESIGN 9.13): the badge beside a member's name is his present role, not the step role of the holder (component fixture).
+// C6 (DESIGN 9.15): the badge beside a member's name is his present role, not the step role of the holder (component fixture).
 test("C6 a board card of a member found by name shows his present role, not the holder's differing step role", async () => {
   const holder = { user: "周牧", role: "internal-designer", role_label: "设计师", agent: null, alive: true, seen: null };
   answers["/api/board"] = boardWith([card("T0001", [task("T0001", 2, "design", "doing", { holder })])]);
@@ -218,7 +218,7 @@ test("C6 a board card of a member found by name shows his present role, not the 
   expect(lane.textContent).not.toContain("设计师");
 });
 
-// C7 (DESIGN 9.13): mirror role-only holder and handed_over_by stay RoleName, no badge.
+// C7 (DESIGN 9.15): mirror role-only holder and handed_over_by stay RoleName, no badge.
 test("C7 a mirror holder with only a role and a role-only handed_over_by are RoleName links with no badge", async () => {
   const mirrorHolder = { user: null, role: "internal-designer", role_label: "设计师", agent: null, alive: true, seen: null };
   answers["/api/board"] = boardWith([card("T0001", [
@@ -232,7 +232,7 @@ test("C7 a mirror holder with only a role and a role-only handed_over_by are Rol
   expect(lane.querySelector(".role-badge")).toBeNull();
 });
 
-// C8 (DESIGN 9.13): Person in 首页, 待办, the issue task table and the task 详情.
+// C8 (DESIGN 9.15): Person in 首页, 待办, the issue task table and the task 详情.
 test("C8 a member holder carries the badge in 首页 正在做, 待办 an opened issue, the issue task table and the task 详情", async () => {
   const holder = { user: "周牧", role: "runtime-engineer", role_label: "运行时工程师", agent: null, alive: true, seen: null };
   const doing = task("T0001", 2, "design", "doing", { holder });
@@ -259,7 +259,7 @@ test("C8 a member holder carries the badge in 首页 正在做, 待办 an opened
   expect((await screen.findByRole("link", { name: "周牧" })).closest(".person")!.querySelector(".role-badge")!.textContent).toBe("运行时工程师");
 });
 
-// C9 (DESIGN 9.13): history By: a member is the name link + badge once; a role-only entry stays RoleName.
+// C9 (DESIGN 9.15): history By: a member is the name link + badge once; a role-only entry stays RoleName.
 test("C9 history By: a member stands as name link + badge with no second copy of the role; role-only stays RoleName", async () => {
   const events: Event[] = [
     { at: 10, verb: "submit", by: "ye-qing", role: java, round: 1, text: "做了", cause: null, fault: null },
@@ -279,7 +279,7 @@ test("C9 history By: a member stands as name link + badge with no second copy of
   expect(byRole.querySelector(".role-badge")).toBeNull();
 });
 
-// C10 (DESIGN 9.13): comment and log authors, and mentions inside a comment.
+// C10 (DESIGN 9.15): comment and log authors, and mentions inside a comment.
 test("C10 comments and logs: member author link + badge, 您 no badge, old word text; @member and @role in the text", async () => {
   answers["/api/issues/B309"] = issueOf([fullTask(task("B309", 1, "design", "done"))], {
     comments: [
@@ -313,7 +313,7 @@ test("C10 comments and logs: member author link + badge, 您 no badge, old word 
   expect(log[1]!.querySelector(".role-badge")).toBeNull();
 });
 
-// C11 (DESIGN 9.13): the mention dropdown: badge in a member option, plain role option, human without badge, labels from /api/people, Enter sends the id.
+// C11 (DESIGN 9.15): the mention dropdown: badge in a member option, plain role option, human without badge, labels from /api/people, Enter sends the id.
 test("C11 mention dropdown: member 林舟 · badge from /api/people though /api/workflow lacks the role; role plain; human 用户 + 您; Enter sends @lin-zhou", async () => {
   answers["/api/workflow"] = { ...workflow, roles: [{ id: "internal-designer", label: "设计师" }] };
   answers["/api/issues/B309"] = issueOf([fullTask(task("B309", 1, "design", "done"))]);
@@ -355,7 +355,7 @@ test("C11 a member whose role has an empty label reads name · id in the mention
   expect(option.querySelector(".role-badge")!.textContent).toBe("new-role");
 });
 
-// C12 (DESIGN 9.13): MoveDialog 交给谁: label from /api/users role_label with a real badge, empty label reads the id, sent user is the id.
+// C12 (DESIGN 9.15): MoveDialog 交给谁: label from /api/users role_label with a real badge, empty label reads the id, sent user is the id.
 test("C12 交给谁: option text and badge from /api/users role_label, empty label reads the id, input shows the label, the sent user is the id", async () => {
   expect(nameAndRole("甲", "运行时工程师", "runtime-engineer")).toBe("甲 · 运行时工程师");
   expect(nameAndRole("甲", "", "runtime-engineer")).toBe("甲 · runtime-engineer");
@@ -390,7 +390,7 @@ test("C12 交给谁: option text and badge from /api/users role_label, empty lab
   expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ user: "runtime-a", transition: "start" });
 });
 
-// C13 (DESIGN 9.13): the board 成员 filter: member option with badge found by id or name, role-only plain, ?person=<id> normalized.
+// C13 (DESIGN 9.15): the board 成员 filter: member option with badge found by id or name, role-only plain, ?person=<id> normalized.
 test("C13 board 成员 filter: options with badge, role-only plain, ?person=zhou-mu resolves to 周牧 and filters, choosing stores the name", async () => {
   const team = teamOf({ people: all.people });
   expect(nameOfPerson("zhou-mu", team)).toBe("周牧");
@@ -466,7 +466,7 @@ test("C13 while /api/people is away the filter options are plain values; ?person
   expect(option.querySelector(".role-badge")).toBeNull();
 });
 
-// C14 (DESIGN 9.13): 成员 rows and the legend; mirror keeps badges; empty roles hide the legend.
+// C14 (DESIGN 9.15): 成员 rows and the legend; mirror keeps badges; empty roles hide the legend.
 test("C14 成员 rows carry badges; RoleLegend lists data.roles in order with the same badges, drops human and empty ids, none when empty; mirror too", async () => {
   open("/people");
   await screen.findByRole("listitem", { name: "周牧" });
@@ -498,7 +498,7 @@ test("C14 成员 rows carry badges; RoleLegend lists data.roles in order with th
   expect(screen.getByRole("group", { name: "角色图例" })).toBeTruthy();
 });
 
-// C15 (DESIGN 9.13): the member page.
+// C15 (DESIGN 9.15): the member page.
 test("C15 member page: h1 holds name and badge without a link; 名单的改动 badge by a member and 您 by the human; crumb and 角色 row unchanged", async () => {
   open("/people/zhou-mu");
   const h1 = await screen.findByRole("heading", { level: 1 });
@@ -514,7 +514,7 @@ test("C15 member page: h1 holds name and badge without a link; 名单的改动 b
   expect(changes[1]!.querySelector(".role-badge")).toBeNull();
 });
 
-// C16 (DESIGN 9.13): 改成员, 离开 and 回来 dialog titles carry the badge after the name; 添加成员 stays plain.
+// C16 (DESIGN 9.15): 改成员, 离开 and 回来 dialog titles carry the badge after the name; 添加成员 stays plain.
 test("C16 the 改成员, 离开 and 回来 dialog titles carry the badge after the name; buttons keep their names; 添加成员 stays plain", async () => {
   open("/people");
   fireEvent.click(await screen.findByRole("button", { name: "改 周牧" }));
@@ -542,7 +542,7 @@ test("C16 the 改成员, 离开 and 回来 dialog titles carry the badge after t
   expect(dialog.textContent).toContain("添加成员");
 });
 
-// C17 (DESIGN 9.13): /role/java-engineer rows carry the badge; title and counts unchanged.
+// C17 (DESIGN 9.15): /role/java-engineer rows carry the badge; title and counts unchanged.
 test("C17 the role page rows are a name link with the badge; title and counts unchanged", async () => {
   open("/role/java-engineer");
   const heading = await screen.findByRole("heading", { level: 1 });
@@ -557,7 +557,7 @@ test("C17 the role page rows are a name link with the badge; title and counts un
   expect(document.querySelector("main")!.textContent).toContain("2 人 · 空闲 2 · 工作中 0 · 等评审 0 · 已离开 1");
 });
 
-// C19 (DESIGN 9.13): a flag waiting for a member shows 等 + name + badge everywhere; human 等 您; never the raw id while the team answers.
+// C19 (DESIGN 9.15): a flag waiting for a member shows 等 + name + badge everywhere; human 等 您; never the raw id while the team answers.
 test("C19 a flag waiting for a member: card, lane, issue and 解除受阻 show 等 周牧 + badge, never zhou-mu; the title names him", async () => {
   const userWait = flagOf([{ item: null, comment: null, user: "zhou-mu", words: null }]);
   answers["/api/board"] = boardWith([
@@ -673,7 +673,7 @@ test("C19 a member wait with /api/people loading or failed shows the raw id, no 
   expect(calls.some((c) => c.path === "/api/people")).toBe(false);
 });
 
-// C20 (DESIGN 9.13): /api/people missing: names plain, no badge, no legend, raw waits, plain filter, MoveDialog labels still from /api/users, mention list says why.
+// C20 (DESIGN 9.15): /api/people missing: names plain, no badge, no legend, raw waits, plain filter, MoveDialog labels still from /api/users, mention list says why.
 test("C20 /api/people fails: board names and waits plain without badges, filter options plain, /people error and no legend, mention list says 读不到成员", async () => {
   delete answers["/api/people"];
   const holder = { user: "周牧", role: "runtime-engineer", role_label: "运行时工程师", agent: null, alive: true, seen: null };
@@ -731,7 +731,7 @@ test("C20 /api/people fails but MoveDialog 交给谁 still has its labels from /
   expect(option.querySelector(".role-badge")!.textContent).toBe("运行时工程师");
 });
 
-// C21 (DESIGN 9.13): a new role arrives in the answer and needs no web edit.
+// C21 (DESIGN 9.15): a new role arrives in the answer and needs no web edit.
 test("C21 a new role in data.roles and on a member gets a badge with its label and hash tone and stands in the legend", async () => {
   const fresh = { id: "shiny-new-role", label: "新角色" };
   answers["/api/people"] = { ...all, roles: [...all.roles, roleRow(fresh)], people: [...all.people, member("new-b", "新人乙", fresh)] };
@@ -746,7 +746,7 @@ test("C21 a new role in data.roles and on a member gets a badge with its label a
   expect(link.querySelector(".role-badge")!.className).toBe(badge.className);
 });
 
-// C22 (DESIGN 9.13): accessibility and layout: the CSS text carries both schemes, wrapping and the wider team column.
+// C22 (DESIGN 9.15): accessibility and layout: the CSS text carries both schemes, wrapping and the wider team column.
 test("C22 styles.css: both colour schemes' tones, badge in ink, wrapping .member-name and .person, wider .team column and the legend", () => {
   const light = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#000000", "#8B949E"];
   const dark = ["#3B93E6", "#F2AE3C", "#2FCB96", "#E08FBF", "#7CD0F7", "#F07A44", "#E6EDF3", "#9AA5B8"];
@@ -768,7 +768,7 @@ test("C22 styles.css: both colour schemes' tones, badge in ink, wrapping .member
   expect(css).toContain(".role-legend a { color: inherit; text-decoration: none; }");
 });
 
-// C23 (DESIGN 9.13): no new request: the badge and the legend never fetch; no user wait, nothing of useTeam; a user wait asks /api/people once; pages only GET.
+// C23 (DESIGN 9.15): no new request: the badge and the legend never fetch; no user wait, nothing of useTeam; a user wait asks /api/people once; pages only GET.
 test("C23 the badge and legend fetch nothing; a flag with only text waits asks no /api/people; a user wait asks it once; pages make only GETs", async () => {
   render(<RoleBadge id="runtime-engineer" label="运行时工程师" />);
   ui(<RoleLegend roles={[{ id: "runtime-engineer", label: "运行时工程师" }]} />);

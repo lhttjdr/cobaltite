@@ -1,0 +1,95 @@
+MODEL PASS  C1 places main first, worktrees sorted by label, 40 hex commit  got=['main', 'koopa-rs-det', 'koopa-rs-t0001', 40] want=['main', 'koopa-rs-det', 'koopa-rs-t0001', 40]
+MODEL PASS  C2 places no worktrees  got=['main'] want=['main']
+MODEL PASS  C3 issue matched by worktree field and branch  got=['T0001', 'T0002'] want=['T0001', 'T0002']
+MODEL PASS  C4 unknown query / POST  got=('bad_request', 400) want=('bad_request', 400)
+MODEL PASS  C5 tree main root dirs first, ignored/secret absent  got=[{'name': '.claude', 'path': '.claude', 'kind': 'dir'}, {'name': 'reference', 'path': 'reference', 'kind': 'dir'}] want=[{'name': '.claude', 'path': '.claude', 'kind': 'dir'}, {'name': 'reference', 'path': 'reference', 'kind': 'dir'}]
+MODEL PASS  C5b no ignored at root  got=True want=True
+MODEL PASS  C6 tree dir tools/pm  got=[{'name': 'core', 'path': 'tools/pm/core', 'kind': 'dir'}, {'name': 'DESIGN.md', 'path': 'tools/pm/DESIGN.md', 'kind': 'file'}] want=[{'name': 'core', 'path': 'tools/pm/core', 'kind': 'dir'}, {'name': 'DESIGN.md', 'path': 'tools/pm/DESIGN.md', 'kind': 'file'}]
+MODEL PASS  C7 secrets not in listing  got=False want=False
+MODEL PASS  C8 worktree tracked/modified/untracked listed, deleted absent  got=[{'name': 'a.cbl', 'path': 'a.cbl', 'kind': 'file'}, {'name': 'b.cbl', 'path': 'b.cbl', 'kind': 'file'}, {'name': 'new.cbl', 'path': 'new.cbl', 'kind': 'file'}] want=[{'name': 'a.cbl', 'path': 'a.cbl', 'kind': 'file'}, {'name': 'b.cbl', 'path': 'b.cbl', 'kind': 'file'}, {'name': 'new.cbl', 'path': 'new.cbl', 'kind': 'file'}]
+MODEL PASS  C9 tree unknown place  got=None want=None
+MODEL PASS  C10 dir validation  got=[False, False, False, False, False, False, True] want=[False, False, False, False, False, False, True]
+MODEL PASS  C11 file as dir / missing dir  got=None want=None
+MODEL PASS  C12 order place before dir  got=True want=True
+MODEL PASS  C13 main working where  got='working' want='working'
+MODEL PASS  C14 main disk content not commit  got='working' want='working'
+MODEL PASS  C15 worktree tracked unmodified listed  got='/ws/koopa-rs-t0001' want='/ws/koopa-rs-t0001'
+MODEL PASS  C16 worktree uncommitted where worktree  got='worktree' want='worktree'
+MODEL PASS  C17 secrets refused  got=[] want=[]
+MODEL PASS  C18 path validation  got=[False, False, False, False, True] want=[False, False, False, False, True]
+MODEL PASS  C19 unknown place words  got=True want=True
+MODEL PASS  C19b file order: path syntax before tree place  got=(True, True) want=(True, True)
+MODEL PASS  C20 main folder alias  got='/repo' want='/repo'
+MODEL PASS  C21 masked flag  got=True want=True
+MODEL PASS  C22 notes binary/sjis/utf8  got=['不是文本文件。', '不是 UTF-8，按 Shift_JIS 显示。', None] want=['不是文本文件。', '不是 UTF-8，按 Shift_JIS 显示。', None]
+MODEL PASS  C23 file chunks 2000 and 512KB  got=[2000, 500] want=[2000, 500]
+MODEL PASS  C24 rev/of/default unchanged  got=('rev hex ok', 'rev main bad', 'of', 'default') want=('rev hex ok', 'rev main bad', 'of', 'default')
+MODEL PASS  C24b file order: main before branch of of (show.rs:47-74)  got=True want=True
+MODEL PASS  C25 manual: tree 404, default note, masked false  got=(False, '厂商手册不在公开仓库里，这里只写名字，不显示内容。', False) want=(False, '厂商手册不在公开仓库里，这里只写名字，不显示内容。', False)
+MODEL PASS  C26 secret default 404 / unknown query 400  got=(404, 400) want=(404, 400)
+MODEL PASS  C27 refs sorted committerdate desc then name; main included  got=['t0001', 'main', 'old'] want=['t0001', 'main', 'old']
+MODEL PASS  C28 diff list words  got=['added', 'changed', 'deleted', 'renamed'] want=['added', 'changed', 'deleted', 'renamed']
+MODEL PASS  C29 diff same  got=[] want=[]
+MODEL PASS  C30 diff merge two-tree files  got=['a.cbl'] want=['a.cbl']
+MODEL PASS  C31 diff text 512KB cap and mask  got=(524288, True) want=(524288, True)
+MODEL PASS  C32a path not changed  got=False want=False
+MODEL PASS  C32b renamed by old or new name  got=[True, True] want=[True, True]
+MODEL PASS  C32c renamed pathspec carries both names  got=['old.cbl', 'new.cbl'] want=['old.cbl', 'new.cbl']
+MODEL PASS  C32d renamed answer path is the new name  got='new.cbl' want='new.cbl'
+MODEL PASS  C33 diff id order from then to  got=[('bad', 'from is the number of a commit.'), ('not_found', '没有这个提交。'), 'bad'] want=[('bad', 'from is the number of a commit.'), ('not_found', '没有这个提交。'), 'bad']
+MODEL PASS  C34 diff secret/bad path  got=('not_found', '没有这个文件。') want=('not_found', '没有这个文件。')
+MODEL PASS  C35 secret path filtered from files; diff text not scanned for secret paths  got=4 want=4
+MODEL PASS  C36 500 files cap  got=(500, True) want=(500, True)
+MODEL PASS  C37 binary changed diff text; same blob not changed; screen 不是文本文件  got=('Binary files a/x and b/x differ', False, ('message', '不是文本文件。')) want=('Binary files a/x and b/x differ', False, ('message', '不是文本文件。'))
+MODEL PASS  C38 missing query/missing from -> 400; 4 and 40 hex; ambiguous 404  got=['missing field `to`', 'ok', 'ok', 'not_found'] want=['missing field `to`', 'ok', 'ok', 'not_found']
+MODEL PASS  C39 graph tool argv (--program separate) and answer echo  got=(['analyze', '--project', '.', '--program', 'PAYROLL', '--compress', 'none', '--jobs', '1', '-o', '/out'], True, {'program': 'PAYROLL', 'project': '/repo/src'}) want=(['analyze', '--project', '.', '--program', 'PAYROLL', '--compress', 'none', '--jobs', '1', '-o', '/out'], True, {'program': 'PAYROLL', 'project': '/repo/src'})
+MODEL PASS  C40 project root nearest toml/none  got=['src/sub', 'src', 'other', 'other/deep'] want=['src/sub', 'src', 'other', 'other/deep']
+MODEL PASS  C41 program names (any non-control, no leading -, 1..200)  got=[True, True, True, True, True, True, True, True, True, True, True, False, False, False, False, False, False, True, False] want=[True, True, True, True, True, True, True, True, True, True, True, False, False, False, False, False, False, True, False]
+MODEL PASS  C42 graph order place then path then program  got=(True, True, True) want=(True, True, True)
+MODEL PASS  C43 graph missing tool 500  got=(500, '没有运行 cobaltite：找不到 /nope（启动 pm-server 时用 --cobaltite 指定路径）。') want=(500, '没有运行 cobaltite：找不到 /nope（启动 pm-server 时用 --cobaltite 指定路径）。')
+MODEL PASS  C44 graph exit words  got=('cobaltite analyze 失败：a unit has PROGRAM-ID X in two files', 'cobaltite analyze 失败（退出码 1）。') want=('cobaltite analyze 失败：a unit has PROGRAM-ID X in two files', 'cobaltite analyze 失败（退出码 1）。')
+MODEL PASS  C45 graph timeout prints configured whole seconds  got=('cobaltite analyze 超时（60 秒）。', 'cobaltite analyze 超时（1 秒）。') want=('cobaltite analyze 超时（60 秒）。', 'cobaltite analyze 超时（1 秒）。')
+MODEL PASS  C46 graph no graph  got='cobaltite analyze 没有给出图。' want='cobaltite analyze 没有给出图。'
+MODEL PASS  C47 graph caps nodes/edges and counts  got=(5000, 10, True, 5100, 10) want=(5000, 10, True, 5100, 10)
+MODEL PASS  C48 graph mask and temp removed  got=(True, True) want=(True, True)
+MODEL PASS  C49 graph two at once  got=2 want=2
+MODEL PASS  C50 lsp refusals order  got=[(400, 'The service answers only to 127.0.0.1 and localhost.'), (404, '没有这个位置：nope。'), (403, 'The language service answers only to the page of this service.')] want=[(400, 'The service answers only to 127.0.0.1 and localhost.'), (404, '没有这个位置：nope。'), (403, 'The language service answers only to the page of this service.')]
+MODEL PASS  C51 lsp origin ok 127 and localhost  got=[True, True, False] want=[True, True, False]
+MODEL PASS  C52 lsp cap 4 then 1013  got=[('close', 1013, '语言服务已满（最多 4 个连接），稍后再试。'), ('open', 101, '')] want=[('close', 1013, '语言服务已满（最多 4 个连接），稍后再试。'), ('open', 101, '')]
+MODEL PASS  C53 lsp missing 1011  got=('close', 1011) want=('close', 1011)
+MODEL PASS  C54 lsp child exit / client close  got=('close', 1011, '语言服务退出了。') want=('close', 1011, '语言服务退出了。')
+MODEL PASS  C55 lsp bad frames  got=(1011, '语言服务器的消息不对。', 1003, 1008, '消息不是 JSON。') want=(1011, '语言服务器的消息不对。', 1003, 1008, '消息不是 JSON。')
+MODEL PASS  C56 lsp two sessions  got=2 want=2
+MODEL PASS  C57 menu + route /code no path  got=('代码', '/code') want=('代码', '/code')
+MODEL PASS  C58 lazy bundle numbers as Vite printed (kB)  got=('3276.90', '340.98', '835.66') want=('3276.90', '340.98', '835.66')
+MODEL PASS  C59 open cobol file editor  got=('cobol', True, 'readOnly') want=('cobol', True, 'readOnly')
+MODEL PASS  C60 line ranges  got=[(42, 42), (120, 130), None, None] want=[(42, 42), (120, 130), None, None]
+MODEL PASS  C61 masked / big / binary no lsp  got=(False, False, False) want=(False, False, False)
+MODEL PASS  C62 file refusal alert  got=404 want=404
+MODEL PASS  C63 place switch tree param  got='/ws/koopa-rs-t0001' want='/ws/koopa-rs-t0001'
+MODEL PASS  C64 of chooses worktree  got=['koopa-rs-t0001', 'main', 'main'] want=['koopa-rs-t0001', 'main', 'main']
+MODEL PASS  C65 language map and tokenizer comments  got=['cobol', 'cobol', 'cobol', 'cobol', 'cobol', 'plaintext', ['comment'], [], True] want=['cobol', 'cobol', 'cobol', 'cobol', 'cobol', 'plaintext', ['comment'], [], True]
+MODEL PASS  C66 lsp client initialize params  got={'rootUri': None, 'workspaceFolders': None} want={'rootUri': None, 'workspaceFolders': None}
+MODEL PASS  C67 lsp banner / definition mapping  got=('语言服务没有连接：', '/code', '定义在 ') want=('语言服务没有连接：', '/code', '定义在 ')
+MODEL PASS  C68 diagnostics labels  got=['错误', '警告', '信息', '提示', '没有问题。'] want=['错误', '警告', '信息', '提示', '没有问题。']
+MODEL PASS  C69 graph panel messages (no LSP, live LSP without program, non-COBOL)  got=('流程图需要语言服务列出程序（cobaltite-lsp 没有连接）。', '这个文件里没有 COBOL 程序。', '只有 COBOL 程序有流程图。') want=('流程图需要语言服务列出程序（cobaltite-lsp 没有连接）。', '这个文件里没有 COBOL 程序。', '只有 COBOL 程序有流程图。')
+MODEL PASS  C70 diff view routing: whole, masked whole, binary, cut, equal, cap  got=(('diff', None), ('diff', '含有不能显示的词，显示遮住后的内容。'), ('message', '不是文本文件。'), ('unified', '差异太大，只显示前 512 KB。'), '两个提交相同，没有差异。', '改动很多，只显示前 500 个文件。') want=(('diff', None), ('diff', '含有不能显示的词，显示遮住后的内容。'), ('message', '不是文本文件。'), ('unified', '差异太大，只显示前 512 KB。'), '两个提交相同，没有差异。', '改动很多，只显示前 500 个文件。')
+MODEL PASS  C71 comment text and grey reasons  got=('src/x.cbl:42 这里', '从事项或工作树的代码画面可以评论', '现在以台账文件为准，切换后可用') want=('src/x.cbl:42 这里', '从事项或工作树的代码画面可以评论', '现在以台账文件为准，切换后可用')
+MODEL PASS  C72 links: COBOL -> /code, log/reference and others -> /file, /file button  got=[('/code', {'path': 'a.cbl', 'line': 3, 'place': 'main'}), ('/file', {'path': 'a.rs', 'line': 3}), ('/code', {'path': 'b.cpy', 'of': 'T0001', 'place': 'koopa-rs-t0001'}), ('/file', {'path': 'c.cbl'}), ('/file', {'path': 'd.cbl'}), ('/code', {'place': 'main'}), ('/code', {'rev': '0123456789'}), ('/code', {'place': 'koopa-rs-t0001'}), ('/code', {}), None, ('/code', {'place': 'main'})] want=[('/code', {'path': 'a.cbl', 'line': 3, 'place': 'main'}), ('/file', {'path': 'a.rs', 'line': 3}), ('/code', {'path': 'b.cpy', 'of': 'T0001', 'place': 'koopa-rs-t0001'}), ('/file', {'path': 'c.cbl'}), ('/file', {'path': 'd.cbl'}), ('/code', {'place': 'main'}), ('/code', {'rev': '0123456789'}), ('/code', {'place': 'koopa-rs-t0001'}), ('/code', {}), None, ('/code', {'place': 'main'})]
+MODEL PASS  C73 build config  got=(4000, True) want=(4000, True)
+MODEL PASS  C74 read only methods  got=('GET', 404) want=('GET', 404)
+MODEL PASS  C75 existing tests unchanged  got=6 want=6
+MODEL PASS  C76 trial fixture places  got=['main', 'koopa-rs-t0001'] want=['main', 'koopa-rs-t0001']
+MODEL PASS  C77 six COBOL extensions are names.ts candidates  got=[True, True, True, True, True, True, False] want=[True, True, True, True, True, True, False]
+MODEL PASS  C77b x.cobol and x.copy link to /code  got=[('/code', {'path': 'x.cobol', 'place': 'main'}), ('/code', {'path': 'x.copy', 'place': 'main'})] want=[('/code', {'path': 'x.cobol', 'place': 'main'}), ('/code', {'path': 'x.copy', 'place': 'main'})]
+MODEL PASS  C78 500 cap list; path beyond cap still matched  got=(500, True, True) want=(500, True, True)
+MODEL PASS  C79 commit view: crumb, no LSP, reader rev  got=('提交 0123456789 里的内容（只读）', False, {'rev': '0123456789'}) want=('提交 0123456789 里的内容（只读）', False, {'rev': '0123456789'})
+MODEL PASS  C80 places refusal alert, main offered  got=('alert', 'main') want=('alert', 'main')
+MODEL PASS  C81 tree refusal in pane, tree stays usable  got=('alert', True) want=('alert', True)
+MODEL PASS  C82 retry starts new session, banner success/failure  got=('new socket', 'banner gone', 'new reason') want=('new socket', 'banner gone', 'new reason')
+MODEL PASS  C83 non-COBOL no socket, plaintext, graph message  got=(False, 'plaintext', '只有 COBOL 程序有流程图。') want=(False, 'plaintext', '只有 COBOL 程序有流程图。')
+MODEL PASS  C84 definition locations: none/one/several menu  got=('none', 'single', ('menu', '3 处定义')) want=('none', 'single', ('menu', '3 处定义'))
+MODEL PASS  C85 missing required fields 400 before checks  got=[(400, 'missing field `place`'), (400, 'missing field `program`'), (400, 'missing field `to`'), (400, 'missing field `place`'), (400, 'missing field `path`'), None] want=[(400, 'missing field `place`'), (400, 'missing field `program`'), (400, 'missing field `to`'), (400, 'missing field `place`'), (400, 'missing field `path`'), None]
+MODEL PASS  C86 live LSP without program message  got='这个文件里没有 COBOL 程序。' want='这个文件里没有 COBOL 程序。'
+MODEL PASS  C87 LSP text unmasked limit: relay unchanged, masked file no session  got=(True, False) want=(True, False)
+RESULT PASS  (94 MODEL PASS, 0 failing)

@@ -42,7 +42,7 @@ test("who begins a task names a free user", async ({ page }) => {
   await expect(cell(page, "T0001", "进行中")).toContainText("运行时工程师甲");
 });
 
-// C12, C22 (DESIGN 9.13): the badge on a card, in a 交给谁 option and on a member row; in a narrow card it wraps inside the card.
+// C12, C22 (DESIGN 9.15): the badge on a card, in a 交给谁 option and on a member row; in a narrow card it wraps inside the card.
 test("a member carries the role badge on a card and on a member row, and a narrow card wraps it inside", async ({ page }) => {
   await page.goto("/board");
   const mine = card(page, "T0001-3");

@@ -35,6 +35,13 @@ For a task that changes behaviour, write a table into the task (`result - --sect
 
 `task-investigator` and `feasibility-checker` settle the ground; `internal-designer` writes the table and the design and stops; `design-reviewer` passes them; then another agent, the engineer of the area, writes the code from them. A gap you find while coding goes back to the design: do not fill it yourself. Changed after the pass, they are reviewed again. Each line becomes a test. With the code, the table goes into `design/cases/<area>.tsv` and the change of the design into `design/<area>.md` of the repository (format: `design/README.md`): the task file is no archive. Measure what a real Oracle or cobc can answer before the code, not after the review.
 
+## Public surface: read before coding, and write in your Result
+
+- Before the first change, read the notices for what your issue claims: `pm notices <claim>` for each claim, and the section `## Public-surface notices` at the top of your brief (it lists the accepted notices that match your claims). The `SURFACE` lines of `pm wake` are the same for the PM; `SURFACES` tells that design/interfaces.tsv on main has a fault and the catalog before stays in force.
+- When your change will alter what another task relies on (a surface of `design/interfaces.tsv`, a message or UCA code, a shared file) and no notice answers what that task expects, ask the PM before you code: `pm comment T#### "…"`. Do not guess and do not quietly change another task's contract.
+- Every task whose template task is written (`written = true`) puts a `Public surface:` block in its Result (`pm result -`): `Public surface: none`, or one line `- surface: <id> | files: <path or glob>, … | codes: … | fronts: … | dialects: …` for each changed surface (fields and rules: `tools/pm/DESIGN.md` 18.1; `surface` and `files` at least one, `fronts` and `dialects` required). The service reads it at `submit` and at a hand-over by the screen's Move (`surface_invalid` on a missing or bad block), and `pm submit --try` names every line. At `pass` (or at once when the hand-over puts the task into done) the notices are accepted and shown to the tasks that claim those files (`pm notices`, `pm show <task>`).
+- A reviewer reads the notices of the task (`pm show <task>`, `pm notices <claim>`) and checks that the fronts, dialects and consumers named cover the diff.
+
 ## Code, then test
 
 Builds, checks and tests of what is large run in the pool, never on the development machine (user, 2026-12-29): skill `ec2`. What is small goes on the development machine, also when no machine is free (`.claude/rules/build-ec2.md`).

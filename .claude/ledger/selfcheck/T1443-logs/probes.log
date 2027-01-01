@@ -1,0 +1,23 @@
+== probes 5 and 6, claude 2.1.358, 2027-01-02 (raw outputs in /tmp/T1443/probe, read by probes.py)
+== probe 5: --agent probe-agent --session-id
+claude version: 2.1.358 | init permissionMode: auto
+init session_id: 08f3d7ce-f121-4a0e-9a76-426cf214ad66 | requested: 08f3d7ce-f121-4a0e-9a76-426cf214ad66
+agents: ['claude', 'claude-code-guide', 'Explore', 'general-purpose', 'Plan', 'probe-agent', 'statusline-setup']
+result: {'type': 'result', 'subtype': 'success', 'is_error': False, 'session_id': '08f3d7ce-f121-4a0e-9a76-426cf214ad66', 'num_turns': 2, 'total_cost_usd': 0.013447999999999998}
+modelUsage models: ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214'] | permission_denials: []
+hook input fields: {'agent_type': 'probe-agent', 'agent_id': None, 'session_id': '08f3d7ce-f121-4a0e-9a76-426cf214ad66', 'cwd': '/tmp/T1443/probe', 'permission_mode': 'auto', 'hook_event_name': 'PreToolUse', 'tool_name': 'Bash'}
+hook tool_input.command: echo probe-agent-type
+hook env: ENV PM_CONDUCTOR=1 CLAUDE_AGENT=claude-vscode
+transcript: /home/demo/.claude/projects/-tmp-T1443-probe/08f3d7ce-f121-4a0e-9a76-426cf214ad66.jsonl | mode: 0o600
+first user line content: Use the Bash tool to run: echo probe-agent-type. Then answer with its output.
+== probe 6: --agent probe-agent --resume
+claude version: 2.1.358 | init permissionMode: auto
+init session_id: 9125dfff-8343-4545-81a6-9a9be0d69d00 | requested: 9125dfff-8343-4545-81a6-9a9be0d69d00
+agents: ['claude', 'claude-code-guide', 'Explore', 'general-purpose', 'Plan', 'probe-agent', 'statusline-setup']
+result: {'type': 'result', 'subtype': 'success', 'is_error': False, 'session_id': '9125dfff-8343-4545-81a6-9a9be0d69d00', 'num_turns': 2, 'total_cost_usd': 0.027273000000000002}
+modelUsage models: ['deepseek/deepseek-v4.1-flash-1214', 'deepseek/deepseek-v4.1-flash'] | permission_denials: []
+hook input fields: {'agent_type': 'probe-agent', 'agent_id': None, 'session_id': '9125dfff-8343-4545-81a6-9a9be0d69d00', 'cwd': '/tmp/T1443/probe', 'permission_mode': 'auto', 'hook_event_name': 'PreToolUse', 'tool_name': 'Bash'}
+hook tool_input.command: echo resumed-agent
+hook env: ENV PM_CONDUCTOR=1 CLAUDE_AGENT=claude-vscode
+transcript: /home/demo/.claude/projects/-tmp-T1443-probe/9125dfff-8343-4545-81a6-9a9be0d69d00.jsonl | mode: 0o600
+first user line content: Use the Bash tool to run: echo probe-agent-type. Then answer with its output.

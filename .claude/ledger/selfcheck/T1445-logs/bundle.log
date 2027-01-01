@@ -1,0 +1,86 @@
+# T1445 bundle measurements 2027-01-02, node v24.24.0, vite 8.4.6
+# monaco-editor 0.58.0 minimal selective import (editor.api + codeEditor, find, folding, hover, contextmenu, clipboard, diffEditor; editor.worker?worker), lazy dynamic import: /tmp/t1445/proto
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 859 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            0.18 kB │ gzip:   0.16 kB
+dist/assets/codicon-MIjLT6Vj.ttf         154.52 kB
+dist/assets/editor.worker-BYopYMA1.js    340.98 kB
+dist/assets/editor-u5PyO9ay.css          150.76 kB │ gzip:  22.11 kB
+dist/assets/index-CPrTACcd.js              2.74 kB │ gzip:   1.34 kB
+dist/assets/editor-B-6xm868.js         3,276.90 kB │ gzip: 835.66 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 869ms
+# monaco-languageclient 11.1.0 minimal (MonacoVscodeApiWrapper extended + EditorApp + LanguageClientWrapper), /tmp/t1445/mlc:
+vite v8.4.6 building client environment for production...
+transforming...
+[plugin rolldown:vite-resolve] Module "node:fs/promises" has been externalized for browser compatibility, imported by "/tmp/t1445/mlc/node_modules/@vscode/diff/dist/flatDiffResult.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "node:fs/promises" has been externalized for browser compatibility, imported by "/tmp/t1445/mlc/node_modules/@vscode/diff/dist/flatDiffResult.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "node:fs/promises" has been externalized for browser compatibility, imported by "/tmp/t1445/mlc/node_modules/@vscode/diff/dist/flatDiffResult.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "node:fs/promises" has been externalized for browser compatibility, imported by "/tmp/t1445/mlc/node_modules/@vscode/diff/dist/flatDiffResult.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+✓ 3126 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/fake-DXkbmQ09.html                                              0.18 kB │ gzip:     0.16 kB
+dist/index.html                                                             0.22 kB │ gzip:     0.18 kB
+dist/assets/webWorkerExtensionHostIframe-Cln55oZg.html                      3.86 kB │ gzip:     1.51 kB
+dist/assets/dark_modern-DjNuLzCv.json                                       4.90 kB │ gzip:     1.20 kB
+dist/assets/light_modern-CwGMhr_x.json                                      6.04 kB │ gzip:     1.41 kB
+dist/assets/dark_vs-HiVtBCT7.json                                           6.71 kB │ gzip:     1.74 kB
+dist/assets/hc_black-DVuf3XgW.json                                          7.19 kB │ gzip:     1.77 kB
+dist/assets/light_vs-CVY2fmuV.json                                          7.64 kB │ gzip:     1.96 kB
+dist/assets/hc_light-vGZ7P-MS.json                                          8.88 kB │ gzip:     1.82 kB
+dist/assets/2026-light-Ck2OIP8O.json                                       16.55 kB │ gzip:     3.32 kB
+dist/assets/2026-dark-BIQNhy9Q.json                                        16.56 kB │ gzip:     3.41 kB
+dist/assets/service-worker-DItcxrIc.js                                     20.39 kB
+dist/assets/index-BsshGP1F.html                                            42.46 kB │ gzip:    11.60 kB
+dist/assets/worker-BpNGXU5i.js                                             43.47 kB
+dist/assets/diff_wasm_bg-DOQYEGe4-DOQYEGe4.wasm                           131.82 kB │ gzip:    53.71 kB
+dist/assets/codicon-B6sCpQQK.ttf                                          157.23 kB
+dist/assets/worker-4WhmUpLL.js                                            341.27 kB
+dist/assets/editor.worker-C84i0X_i.js                                     429.25 kB
+dist/assets/onig-Du5pRr7Y.wasm                                            466.61 kB │ gzip:   159.69 kB
+dist/assets/extensionHost.worker-CcPZuW25.js                            2,686.95 kB
+dist/assets/monaco-vscode-monarch-service-override-BKfKIGKJ.css             0.98 kB │ gzip:     0.32 kB
+dist/assets/monaco-vscode-textmate-service-override-DjYsaHNV.css            1.11 kB │ gzip:     0.45 kB
+dist/assets/monaco-vscode-workbench-service-override-DDaYvcjU.css          35.01 kB │ gzip:     4.68 kB
+dist/assets/index-1Y3_c7VL.css                                            286.61 kB │ gzip:    38.72 kB
+dist/assets/languageStatus-JZG_krr_.css                                   328.42 kB │ gzip:    33.73 kB
+dist/assets/__vite-browser-external-CDu5VFzc.js                             0.09 kB │ gzip:     0.10 kB
+dist/assets/_commonjsHelpers-DMmVv2OA.js                                    0.11 kB │ gzip:     0.12 kB
+dist/assets/_.contribution-B46wcGKQ.js                                      0.18 kB │ gzip:     0.15 kB
+dist/assets/monaco-vscode-languages-service-override-JQETqQUv.js            0.66 kB │ gzip:     0.41 kB
+dist/assets/monaco-vscode-editor-service-override-CZBd6mOO.js               3.60 kB │ gzip:     1.08 kB
+dist/assets/monaco-vscode-monarch-service-override-Cb9oMxkk.js              5.68 kB │ gzip:     2.10 kB
+dist/assets/monaco-vscode-views-service-override-DxrpiQpG.js                9.45 kB │ gzip:     3.58 kB
+dist/assets/main2-DpE9Yrmx.js                                              11.06 kB │ gzip:     4.14 kB
+dist/assets/editor-oEAIuRnL.js                                             13.43 kB │ gzip:     3.58 kB
+dist/assets/layout.contribution.linux-Di2FF-CG.js                          17.05 kB │ gzip:     2.91 kB
+dist/assets/monaco-vscode-theme-defaults-default-extension-oh9NFQyh.js     26.96 kB │ gzip:     6.49 kB
+dist/assets/monaco-vscode-textmate-service-override-BVeOQY3K.js            40.69 kB │ gzip:    12.42 kB
+dist/assets/layout.contribution.darwin-CoH1BZtz.js                         42.33 kB │ gzip:     5.15 kB
+dist/assets/dist-DI2ZRv7p.js                                               44.44 kB │ gzip:    12.86 kB
+dist/assets/agentsColors-C1a664d8.js                                       50.44 kB │ gzip:    14.01 kB
+dist/assets/main-XT1FePWY.js                                               60.60 kB │ gzip:    17.15 kB
+dist/assets/layout.contribution.win-moiNStil.js                            68.15 kB │ gzip:     5.75 kB
+dist/assets/diffEditorCommandsService-BR3bu9nt.js                          71.45 kB │ gzip:    19.86 kB
+dist/assets/monaco-vscode-theme-service-override-DZvAo4qH.js               82.59 kB │ gzip:    22.00 kB
+dist/assets/monaco-vscode-workbench-service-override-BiNcB2un.js          179.38 kB │ gzip:    44.27 kB
+dist/assets/iconv-lite-umd-CN0gPa51.js                                    296.71 kB │ gzip:   179.76 kB
+dist/assets/jschardet-D9BysWUV.js                                         332.93 kB │ gzip:   119.99 kB
+dist/assets/languageStatus.contribution-U2wVEsLF.js                     1,339.20 kB │ gzip:   359.54 kB
+dist/assets/index-e30bAa96.js                                           8,912.05 kB │ gzip: 2,312.14 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.97s

@@ -1,0 +1,33 @@
+drop was is_secret (core/src/leads/code.rs:316) and run diff_path_match
+   Compiling pm-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1445/tools/pm/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.13s
+     Running tests/code.rs (target/debug/build/pm-core/339d8d9c5e4686b4/out/code-339d8d9c5e4686b4)
+
+running 1 test
+test diff_path_match ... FAILED
+
+failures:
+
+---- diff_path_match stdout ----
+
+thread 'diff_path_match' (884842) panicked at core/tests/code.rs:808:82:
+called `Result::unwrap_err()` on an `Ok` value: Object {"diff": String("diff --git a/certs/key.pem b/certs/moved.txt\nsimilarity index 100%\nrename from certs/key.pem\nrename to certs/moved.txt\n"), "files": Array [Object {"added": Null, "change": String("changed"), "deleted": Null, "path": String("bin.dat"), "was": Null}, Object {"added": Number(0), "change": String("renamed"), "deleted": Number(0), "path": String("certs/moved.txt"), "was": String("certs/key.pem")}, Object {"added": Number(1), "change": String("added"), "deleted": Number(0), "path": String("src/added.txt"), "was": Null}, Object {"added": Number(5), "change": String("changed"), "deleted": Number(5), "path": String("src/changed.txt"), "was": Null}, Object {"added": Number(0), "change": String("deleted"), "deleted": Number(1), "path": String("src/delete.txt"), "was": Null}, Object {"added": Number(50000), "change": String("added"), "deleted": Number(0), "path": String("src/huge.txt"), "was": Null}, Object {"added": Number(1), "change": String("added"), "deleted": Number(0), "path": String("src/mention.env.txt"), "was": Null}, Object {"added": Number(1), "change": String("changed"), "deleted": Number(1), "path": String("src/private.cbl"), "was": Null}, Object {"added": Number(1), "change": String("renamed"), "deleted": Number(1), "path": String("src/renamed.txt"), "was": String("src/rename.txt")}], "from": Object {"at": Number(1000), "id": String("f701bc90347a6acff134178aba9f927c5f73c608"), "short": String("f701bc9034"), "subject": String("initial")}, "more": Bool(false), "path": String("certs/moved.txt"), "to": Object {"at": Number(1600), "id": String("9645d6adb219e0771ec2199900162578d503fc77"), "short": String("9645d6adb2"), "subject": String("words of the ▇▇▇")}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    diff_path_match
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.51s
+
+error: test failed, to rerun pass `-p pm-core --test code`
+--- restored
+   Compiling pm-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1445/tools/pm/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.12s
+     Running tests/code.rs (target/debug/build/pm-core/339d8d9c5e4686b4/out/code-339d8d9c5e4686b4)
+
+running 1 test
+test diff_path_match ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.64s
+

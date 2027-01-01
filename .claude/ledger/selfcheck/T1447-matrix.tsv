@@ -1,0 +1,347 @@
+# T1447 design matrix (row 1 is the header that names the dimensions): what x where to x way x dialect x version/level -> state (pinned by which required selector, or unpinned) -> answer (surface id, or none: why with evidence/page). One line per (surface, consumer) of design/interfaces.tsv; pins are read from the row's required selectors and the command words of their test targets, not stamped.
+surface	consumer	way	dialects	versions/levels	state	answer
+grammar.cobol	parser	n/a (area)	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:grammars, test:parser, test:rules:every_form, test:kg	grammar.cobol
+grammar.cobol	semantics	n/a (area)	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: no semantics selector among the 10 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/grammar-files.tsv)
+grammar.cobol	ir	n/a (area)	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/grammar-files.tsv)
+grammar.cobol	run	run	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	pinned by golden:full, three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt,call_cases.txt,data_cases.txt,file_cases.txt,directive_cases.txt, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	grammar.cobol
+grammar.cobol	compiled	compiled	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	pinned by golden:full, three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt,call_cases.txt,data_cases.txt,file_cases.txt,directive_cases.txt, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	grammar.cobol
+grammar.cobol	java	java	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	pinned by three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt,call_cases.txt,data_cases.txt,file_cases.txt,directive_cases.txt, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	grammar.cobol
+grammar.cobol	check	check	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	grammar.cobol
+grammar.cobol	lint	lint	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	grammar.cobol
+grammar.cobol	graph	graph	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: no graph selector among the 10 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/grammar-files.tsv)
+grammar.cobol	format	format	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: no format selector among the 10 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/grammar-files.tsv)
+grammar.preprocessing	parser	n/a (area)	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	pinned by test:cobol, test:copybooks, test:parser:preprocessing, test:parser:micro_focus, test:parser:source_bytes	grammar.preprocessing
+grammar.preprocessing	semantics	n/a (area)	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	unpinned	none: no semantics selector among the 10 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/copy-replace.tsv)
+grammar.preprocessing	run	run	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	pinned by test:cli:copybooks, test:cli:directive_cases, test:cli:line_endings, three_ways:compile.rs,directive_cases.txt,copybooks.rs	grammar.preprocessing
+grammar.preprocessing	compiled	compiled	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	pinned by test:cli:copybooks, test:cli:directive_cases, test:cli:line_endings, three_ways:compile.rs,directive_cases.txt,copybooks.rs	grammar.preprocessing
+grammar.preprocessing	java	java	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	pinned by test:cli:copybooks, test:cli:directive_cases, test:cli:line_endings, three_ways:compile.rs,directive_cases.txt,copybooks.rs	grammar.preprocessing
+grammar.preprocessing	check	check	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	pinned by test:cli:copybooks, test:cli:directive_cases, test:cli:line_endings	grammar.preprocessing
+grammar.preprocessing	lint	lint	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	pinned by test:cli:copybooks, test:cli:directive_cases, test:cli:line_endings	grammar.preprocessing
+grammar.preprocessing	graph	graph	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	unpinned	none: no graph selector among the 10 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/copy-replace.tsv)
+grammar.preprocessing	format	format	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	unpinned	none: no format selector among the 10 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/copy-replace.tsv)
+grammar.preprocessing	cli	n/a (area)	IBM, ILE, MF, GC, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO	MF directives per release; versioned releases	pinned by test:cli:copybooks, test:cli:directive_cases, test:cli:line_endings, three_ways:compile.rs,directive_cases.txt,copybooks.rs	grammar.preprocessing
+grammar.sql	parser	n/a (area)	Pro*COBOL (MF), OpenESQL, CICS, DL/I	Oracle 19/23; CICS TS	pinned by test:parser:sql_syntax, test:parser:sql_insert, test:parser:sql_update, test:parser:openesql, test:parser:plsql	grammar.sql
+grammar.sql	semantics	n/a (area)	Pro*COBOL (MF), OpenESQL, CICS, DL/I	Oracle 19/23; CICS TS	pinned by test:semantics	grammar.sql
+grammar.sql	ir	n/a (area)	Pro*COBOL (MF), OpenESQL, CICS, DL/I	Oracle 19/23; CICS TS	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/procobol-statements.tsv)
+grammar.sql	run	run	Pro*COBOL (MF), OpenESQL, CICS, DL/I	Oracle 19/23; CICS TS	pinned by test:cli:procobol_statements, test:cli:cics_cases, test:cli:dli_cases, three_ways:compile.rs,control_cases.txt,data_cases.txt	grammar.sql
+grammar.sql	java	java	Pro*COBOL (MF), OpenESQL, CICS, DL/I	Oracle 19/23; CICS TS	pinned by test:cli:procobol_statements, test:cli:cics_cases, test:cli:dli_cases, test:java:sql, three_ways:compile.rs,control_cases.txt,data_cases.txt (test:java:sql; EXEC SQL, CICS and DL/I programs are left out of three_ways, apps/cobaltite-cli/tests/three_ways/ways.rs:83)	grammar.sql
+grammar.sql	check	check	Pro*COBOL (MF), OpenESQL, CICS, DL/I	Oracle 19/23; CICS TS	pinned by test:cli:procobol_statements, test:cli:dli_cases	grammar.sql
+grammar.sql	lint	lint	Pro*COBOL (MF), OpenESQL, CICS, DL/I	Oracle 19/23; CICS TS	pinned by test:cli:dli_cases	grammar.sql
+grammar.sql	graph	graph	Pro*COBOL (MF), OpenESQL, CICS, DL/I	Oracle 19/23; CICS TS	unpinned	none: no graph selector among the 13 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/procobol-statements.tsv)
+parser.core	parser	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:core, test:parser	parser.core
+parser.core	semantics	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:semantics	parser.core
+parser.core	ir	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/program-structure.tsv)
+parser.core	run	run	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:check_for, golden:full, three_ways:compile.rs	parser.core
+parser.core	compiled	compiled	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:check_for, golden:full, three_ways:compile.rs	parser.core
+parser.core	java	java	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:check_for, three_ways:compile.rs	parser.core
+parser.core	check	check	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:check_for	parser.core
+parser.core	lint	lint	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:check_for	parser.core
+parser.core	graph	graph	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: no graph selector among the 8 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/program-structure.tsv)
+parser.core	format	format	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: no format selector among the 8 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/program-structure.tsv)
+parser.core	cli	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:backend, test:cli:semantics, test:cli:check_for, three_ways:compile.rs	parser.core
+parser.core	lsp	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:backend	parser.core
+parser.diagrams	parser	n/a (area)	ACU, Fujitsu, Hitachi, IBM, MF, RM diagrams; every_form operands	MF 2.1-12.0; diagram editions	pinned by test:parser:diagrams, test:rules:every_form	parser.diagrams
+parser.diagrams	tests	n/a (area)	ACU, Fujitsu, Hitachi, IBM, MF, RM diagrams; every_form operands	MF 2.1-12.0; diagram editions	pinned by docs, script:tools/dev/precheck_test.py	parser.diagrams
+parser.diagrams	docs	n/a (area)	ACU, Fujitsu, Hitachi, IBM, MF, RM diagrams; every_form operands	MF 2.1-12.0; diagram editions	pinned by docs	parser.diagrams
+parser.dialects	parser	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:parser:dialects, test:parser:reserved, test:parser:detect, test:parser:changes	parser.dialects
+parser.dialects	check	check	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: no check selector among the 9 required selectors; rule stated in the contract, consumer-side pin absent (evidence: crates/cobaltite-rules/tests/dialect_questions.tsv)
+parser.dialects	lint	lint	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: no lint selector among the 9 required selectors; rule stated in the contract, consumer-side pin absent (evidence: crates/cobaltite-rules/tests/dialect_questions.tsv)
+parser.dialects	docs	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:help, docs	parser.dialects
+parser.dialects	tests	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by docs	parser.dialects
+parser.dialects	cli	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:help, test:cli:detect	parser.dialects
+semantics.model	semantics	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:semantics	semantics.model
+semantics.model	ir	n/a (area)	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/data-descriptions.tsv)
+semantics.model	run	run	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:data_cases, test:cli:graph_cases, golden:full, three_ways:compile.rs,data_cases.txt,table_cases.txt,call_cases.txt	semantics.model
+semantics.model	compiled	compiled	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:data_cases, golden:full, three_ways:compile.rs,data_cases.txt,table_cases.txt,call_cases.txt	semantics.model
+semantics.model	java	java	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:data_cases, three_ways:compile.rs,data_cases.txt,table_cases.txt,call_cases.txt	semantics.model
+semantics.model	check	check	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:data_cases, test:cli:graph_cases	semantics.model
+semantics.model	lint	lint	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:data_cases, test:cli:graph_cases	semantics.model
+semantics.model	graph	graph	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	pinned by test:cli:graph_cases	semantics.model
+semantics.model	format	format	10 dialects	versioned IBM/MF/FUJITSU/ISO releases	unpinned	none: no format selector among the 6 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/data-descriptions.tsv)
+semantics.source_units	semantics	n/a (area)	10 dialects	n/a	pinned by test:semantics	semantics.source_units
+semantics.source_units	run	run	10 dialects	n/a	pinned by test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units, three_ways:compile.rs	semantics.source_units
+semantics.source_units	compiled	compiled	10 dialects	n/a	pinned by test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units, three_ways:compile.rs	semantics.source_units
+semantics.source_units	java	java	10 dialects	n/a	pinned by test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units, three_ways:compile.rs	semantics.source_units
+semantics.source_units	check	check	10 dialects	n/a	pinned by test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units, test:cli:graph_warnings	semantics.source_units
+semantics.source_units	lint	lint	10 dialects	n/a	pinned by test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	semantics.source_units
+semantics.source_units	graph	graph	10 dialects	n/a	pinned by test:cli:graph_warnings	semantics.source_units
+semantics.source_units	format	format	10 dialects	n/a	unpinned	none: no format selector among the 6 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/program-structure.tsv)
+semantics.source_units	cli	n/a (area)	10 dialects	n/a	pinned by test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units, test:cli:graph_warnings, three_ways:compile.rs	semantics.source_units
+semantics.calls	semantics	n/a (area)	10 dialects	n/a	pinned by test:semantics:calls, test:semantics:prototypes	semantics.calls
+semantics.calls	run	run	10 dialects	n/a	pinned by test:cli:contained_calls, test:cli:graph_cases, golden:full	semantics.calls
+semantics.calls	check	check	10 dialects	n/a	pinned by test:cli:calls, test:cli:graph_cases, test:cli:project	semantics.calls
+semantics.calls	graph	graph	10 dialects	n/a	pinned by test:cli:graph_cases	semantics.calls
+semantics.calls	cli	n/a (area)	10 dialects	n/a	pinned by test:cli:calls, test:cli:contained_calls, test:cli:graph_cases, test:cli:project, test:cli:gui_texts	semantics.calls
+semantics.calls	lsp	n/a (area)	10 dialects	n/a	pinned by test:lsp	semantics.calls
+semantics.calls	gui	n/a (area)	10 dialects	n/a	pinned by test:cli:gui_texts	semantics.calls
+semantics.ids	semantics	n/a (area)	dialect-independent	n/a	pinned by test:semantics	semantics.ids
+semantics.ids	run	run	dialect-independent	n/a	pinned by test:cli:json::ids_in_the_docs	semantics.ids
+semantics.ids	check	check	dialect-independent	n/a	pinned by test:cli:json::ids_in_the_docs	semantics.ids
+semantics.ids	lint	lint	dialect-independent	n/a	pinned by test:cli:json::ids_in_the_docs	semantics.ids
+semantics.ids	cli	n/a (area)	dialect-independent	n/a	pinned by test:cli:json::ids_in_the_docs	semantics.ids
+semantics.ids	docs	n/a (area)	dialect-independent	n/a	pinned by test:cli:json::ids_in_the_docs, docs	semantics.ids
+semantics.ids	tests	n/a (area)	dialect-independent	n/a	pinned by docs	semantics.ids
+ir.model	ir	n/a (area)	10 dialects	versioned releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/control-flow.tsv)
+ir.model	run	run	10 dialects	versioned releases	pinned by test:interp:programs, test:cli:compile, test:cli:graph_cases, golden:full, test:cli:reads, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units, three_ways:compile.rs,programs.rs,graph_cases.rs	ir.model
+ir.model	compiled	compiled	10 dialects	versioned releases	pinned by test:cli:compile, golden:full, test:cli:reads, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units, three_ways:compile.rs,programs.rs,graph_cases.rs	ir.model
+ir.model	java	java	10 dialects	versioned releases	pinned by test:java:programs, test:cli:compile, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units, three_ways:compile.rs,programs.rs,graph_cases.rs	ir.model
+ir.model	graph	graph	10 dialects	versioned releases	pinned by test:cli:graph_cases, test:cli:reads	ir.model
+ir.model	check	check	10 dialects	versioned releases	pinned by test:cli:compile, test:cli:graph_cases, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	ir.model
+ir.place.size	ir	n/a (area)	10 dialects	versioned releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/data-descriptions.tsv)
+ir.place.size	run	run	10 dialects	versioned releases	pinned by test:interp:programs, test:cli:compile, test:cli:with_data, three_ways:compile.rs,programs.rs,files_and_calls.rs,starting_values.rs,with_data.rs	ir.place.size
+ir.place.size	compiled	compiled	10 dialects	versioned releases	pinned by test:cli:compile, test:cli:with_data, three_ways:compile.rs,programs.rs,files_and_calls.rs,starting_values.rs,with_data.rs	ir.place.size
+ir.place.size	java	java	10 dialects	versioned releases	pinned by test:java:files_and_calls, test:java:starting_values, test:cli:compile, test:cli:with_data, three_ways:compile.rs,programs.rs,files_and_calls.rs,starting_values.rs,with_data.rs	ir.place.size
+ir.place.size	graph	graph	10 dialects	versioned releases	unpinned	none: no graph selector in required; graph item lengths are pinned by test:cli:graph_cases through design/cases/graph-and-dataflow.tsv, which does not read Place.size
+ir.undefined	ir	n/a (area)	10 dialects; MF/IBM/GC undefined-byte rules	versioned releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/unknown-contents.tsv)
+ir.undefined	run	run	10 dialects; MF/IBM/GC undefined-byte rules	versioned releases	pinned by test:interp:mf_hostfd, test:interp:mf_organization, test:interp:micro_focus_bits, test:cli:compile, test:cli:with_data, test:cli:file_cases, test:cli:flow_trace, three_ways:compile.rs,with_data.rs,file_cases.txt,arithmetic_cases.txt,data_cases.txt,table_cases.txt,call_cases.txt	ir.undefined
+ir.undefined	compiled	compiled	10 dialects; MF/IBM/GC undefined-byte rules	versioned releases	pinned by test:cli:compile, test:cli:with_data, test:cli:file_cases, three_ways:compile.rs,with_data.rs,file_cases.txt,arithmetic_cases.txt,data_cases.txt,table_cases.txt,call_cases.txt	ir.undefined
+ir.undefined	java	java	10 dialects; MF/IBM/GC undefined-byte rules	versioned releases	pinned by test:java:mf_hostfd, test:java:programs, test:cli:compile, test:cli:with_data, test:cli:file_cases, three_ways:compile.rs,with_data.rs,file_cases.txt,arithmetic_cases.txt,data_cases.txt,table_cases.txt,call_cases.txt	ir.undefined
+ir.undefined	check	check	10 dialects; MF/IBM/GC undefined-byte rules	versioned releases	pinned by test:cli:compile, test:cli:with_data, test:cli:file_cases, test:cli:flow_trace	ir.undefined
+ir.undefined	graph	graph	10 dialects; MF/IBM/GC undefined-byte rules	versioned releases	pinned by test:cli:flow_trace	ir.undefined
+ir.lower.recursion	ir	n/a (area)	10 dialects; MF recursion	versioned releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/mf-classes.tsv)
+ir.lower.recursion	semantics	n/a (area)	10 dialects; MF recursion	versioned releases	pinned by test:semantics:forbidden, test:semantics:model	ir.lower.recursion
+ir.lower.recursion	run	run	10 dialects; MF recursion	versioned releases	pinned by test:interp:micro_focus, test:interp:objects, test:cli:compile, three_ways:compile.rs,objects.rs, test:cli:reads, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	ir.lower.recursion
+ir.lower.recursion	compiled	compiled	10 dialects; MF recursion	versioned releases	pinned by test:cli:compile, three_ways:compile.rs,objects.rs, test:cli:reads, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	ir.lower.recursion
+ir.lower.recursion	java	java	10 dialects; MF recursion	versioned releases	pinned by test:java:recursion, test:java:objects, test:cli:compile, three_ways:compile.rs,objects.rs, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	ir.lower.recursion
+ir.lower.recursion	check	check	10 dialects; MF recursion	versioned releases	pinned by test:cli:compile, test:cli:source_units, test:cli:source_cases, test:cli:guide_source_units	ir.lower.recursion
+ir.objects.storage	ir	n/a (area)	MF and IBM class/object dialects	MF classes	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/mf-classes.tsv)
+ir.objects.storage	run	run	MF and IBM class/object dialects	MF classes	pinned by test:interp:objects, test:cli:files_of_objects, test:cli:compile, three_ways:compile.rs,objects.rs	ir.objects.storage
+ir.objects.storage	compiled	compiled	MF and IBM class/object dialects	MF classes	pinned by test:cli:files_of_objects, test:cli:compile, three_ways:compile.rs,objects.rs	ir.objects.storage
+ir.objects.storage	java	java	MF and IBM class/object dialects	MF classes	pinned by test:java:objects, test:cli:files_of_objects, test:cli:compile, three_ways:compile.rs,objects.rs	ir.objects.storage
+ir.pointers.prototypes	ir	n/a (area)	10 dialects; MF prototypes and conventions	versioned releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/mf-program-address.tsv)
+ir.pointers.prototypes	run	run	10 dialects; MF prototypes and conventions	versioned releases	pinned by test:interp:pointers, test:interp:entries, test:interp:micro_focus_prototypes, test:interp:micro_focus_conventions, test:cli:call_cases, test:cli:address_beside_parameters, test:cli:program_address, three_ways:compile.rs,call_cases.txt	ir.pointers.prototypes
+ir.pointers.prototypes	compiled	compiled	10 dialects; MF prototypes and conventions	versioned releases	pinned by test:cli:call_cases, test:cli:address_beside_parameters, test:cli:program_address, three_ways:compile.rs,call_cases.txt	ir.pointers.prototypes
+ir.pointers.prototypes	java	java	10 dialects; MF prototypes and conventions	versioned releases	pinned by test:java:pointers, test:java:programs, test:cli:call_cases, test:cli:address_beside_parameters, test:cli:program_address, three_ways:compile.rs,call_cases.txt	ir.pointers.prototypes
+ir.pointers.prototypes	check	check	10 dialects; MF prototypes and conventions	versioned releases	pinned by test:cli:call_cases, test:cli:address_beside_parameters, test:cli:program_address	ir.pointers.prototypes
+ir.pointers.prototypes	graph	graph	10 dialects; MF prototypes and conventions	versioned releases	unpinned	none: no graph selector among the 10 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/mf-program-address.tsv)
+ir.files	ir	n/a (area)	10 dialects	versioned releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/files.tsv)
+ir.files	run	run	10 dialects	versioned releases	pinned by test:interp:mf_organization, test:interp:mf_record_locks, test:cli:file_cases, test:cli:two_runs, three_ways:compile.rs,file_cases.txt	ir.files
+ir.files	compiled	compiled	10 dialects	versioned releases	pinned by test:cli:file_cases, test:cli:two_runs, three_ways:compile.rs,file_cases.txt	ir.files
+ir.files	java	java	10 dialects	versioned releases	pinned by test:java:mf_record_locks, test:java:keyed_and_sorted, test:cli:file_cases, test:cli:two_runs, three_ways:compile.rs,file_cases.txt	ir.files
+ir.files	check	check	10 dialects	versioned releases	pinned by test:cli:file_cases	ir.files
+ir.files	graph	graph	10 dialects	versioned releases	unpinned	none: no graph selector among the 7 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/files.tsv)
+ir.national.strings	ir	n/a (area)	10 dialects; IBM/MF/GC national, EBCDIC and bits	versioned releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/mf-literals.tsv)
+ir.national.strings	run	run	10 dialects; IBM/MF/GC national, EBCDIC and bits	versioned releases	pinned by test:interp:national, test:interp:micro_focus_dbcs, test:interp:ebcdic, test:interp:micro_focus_bits, test:cli:string_subscripts, test:cli:data_cases, three_ways:compile.rs,strings_cases.txt,evaluate_when_programs.txt	ir.national.strings
+ir.national.strings	compiled	compiled	10 dialects; IBM/MF/GC national, EBCDIC and bits	versioned releases	pinned by test:cli:string_subscripts, test:cli:data_cases, three_ways:compile.rs,strings_cases.txt,evaluate_when_programs.txt	ir.national.strings
+ir.national.strings	java	java	10 dialects; IBM/MF/GC national, EBCDIC and bits	versioned releases	pinned by test:java:names_in_source_encoding, test:cli:string_subscripts, test:cli:data_cases, three_ways:compile.rs,strings_cases.txt,evaluate_when_programs.txt	ir.national.strings
+ir.national.strings	check	check	10 dialects; IBM/MF/GC national, EBCDIC and bits	versioned releases	pinned by test:cli:data_cases	ir.national.strings
+ir.reports	ir	n/a (area)	10 dialects (REPORT WRITER)	n/a	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/reports.tsv)
+ir.reports	run	run	10 dialects (REPORT WRITER)	n/a	pinned by test:interp:reports, test:cli:table_cases, three_ways:compile.rs,table_cases.txt	ir.reports
+ir.reports	java	java	10 dialects (REPORT WRITER)	n/a	pinned by test:java:reports, test:cli:table_cases, three_ways:compile.rs,table_cases.txt	ir.reports
+ir.reports	check	check	10 dialects (REPORT WRITER)	n/a	pinned by test:cli:table_cases	ir.reports
+ir.sql	ir	n/a (area)	Pro*COBOL (MF), OpenESQL	Oracle 19/23	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/procobol-statements.tsv)
+ir.sql	semantics	n/a (area)	Pro*COBOL (MF), OpenESQL	Oracle 19/23	pinned by test:semantics	ir.sql
+ir.sql	run	run	Pro*COBOL (MF), OpenESQL	Oracle 19/23	pinned by test:interp:sql, test:cli:procobol_statements, test:cli:host_variable_cases, test:cli:source_cases, test:cli:openesql_sqlda, oracle:statements_of_pro_cobol, test:interp:cobsql	ir.sql
+ir.sql	java	java	Pro*COBOL (MF), OpenESQL	Oracle 19/23	pinned by test:java:sql, test:cli:procobol_statements, test:cli:host_variable_cases, test:cli:source_cases, test:cli:openesql_sqlda	ir.sql
+ir.sql	check	check	Pro*COBOL (MF), OpenESQL	Oracle 19/23	pinned by test:cli:procobol_statements, test:cli:host_variable_cases, test:cli:source_cases, test:cli:openesql_sqlda	ir.sql
+ir.sql	graph	graph	Pro*COBOL (MF), OpenESQL	Oracle 19/23	unpinned	none: no graph selector among the 11 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/procobol-statements.tsv)
+ir.sql	rules	n/a (area)	Pro*COBOL (MF), OpenESQL	Oracle 19/23	pinned by test:rules:cobsql, test:rules:probe	ir.sql
+runtime.core	runtime	n/a (area)	10 dialects (rules MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO)	versioned releases	pinned by test:runtime	runtime.core
+runtime.core	run	run	10 dialects (rules MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO)	versioned releases	pinned by test:cli:compile, test:interp:micro_focus_dialects, test:cli:library_routines, golden:full, three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,table_cases.txt,library_routines.rs,directive_cases.txt	runtime.core
+runtime.core	compiled	compiled	10 dialects (rules MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO)	versioned releases	pinned by test:cli:compile, test:cli:library_routines, golden:full, three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,table_cases.txt,library_routines.rs,directive_cases.txt	runtime.core
+runtime.core	java	java	10 dialects (rules MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO)	versioned releases	pinned by test:cli:compile, test:cli:library_routines, three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,table_cases.txt,library_routines.rs,directive_cases.txt	runtime.core
+runtime.files	runtime	n/a (area)	10 dialects	versioned releases	pinned by test:runtime	runtime.files
+runtime.files	run	run	10 dialects	versioned releases	pinned by test:cli:file_cases, test:cli:two_runs, test:interp:mf_record_locks, three_ways:compile.rs,file_cases.txt	runtime.files
+runtime.files	compiled	compiled	10 dialects	versioned releases	pinned by test:cli:file_cases, test:cli:two_runs, three_ways:compile.rs,file_cases.txt	runtime.files
+runtime.files	java	java	10 dialects	versioned releases	pinned by test:cli:file_cases, test:cli:two_runs, test:cli:library_byte_files, test:cli:library_files, test:java:mf_record_locks, three_ways:compile.rs,file_cases.txt	runtime.files
+runtime.functions	runtime	n/a (area)	10 dialects	versioned releases	pinned by test:runtime	runtime.functions
+runtime.functions	run	run	10 dialects	versioned releases	pinned by test:cli:strings_cases, test:cli:strings_dialects, test:cli:arithmetic_cases, test:interp:micro_focus, test:cli:call_cases, three_ways:compile.rs,strings_cases.txt,call_cases.txt,arithmetic_cases.txt	runtime.functions
+runtime.functions	compiled	compiled	10 dialects	versioned releases	pinned by test:cli:strings_cases, test:cli:strings_dialects, test:cli:arithmetic_cases, test:cli:call_cases, three_ways:compile.rs,strings_cases.txt,call_cases.txt,arithmetic_cases.txt	runtime.functions
+runtime.functions	java	java	10 dialects	versioned releases	pinned by test:cli:strings_cases, test:cli:strings_dialects, test:cli:arithmetic_cases, test:cli:call_cases, three_ways:compile.rs,strings_cases.txt,call_cases.txt,arithmetic_cases.txt	runtime.functions
+runtime.decimal	runtime	n/a (area)	10 dialects	versioned releases	pinned by test:runtime	runtime.decimal
+runtime.decimal	run	run	10 dialects	versioned releases	pinned by test:interp:size_errors, test:cli:arithmetic_cases, test:cli:strings_cases, test:cli:gc_comp5_characters, test:cli:display_numbers, three_ways:compile.rs,arithmetic_cases.txt	runtime.decimal
+runtime.decimal	compiled	compiled	10 dialects	versioned releases	pinned by test:cli:arithmetic_cases, test:cli:strings_cases, test:cli:gc_comp5_characters, test:cli:display_numbers, three_ways:compile.rs,arithmetic_cases.txt	runtime.decimal
+runtime.decimal	java	java	10 dialects	versioned releases	pinned by test:cli:arithmetic_cases, test:cli:strings_cases, test:java:hexadecimal, test:cli:gc_comp5_characters, test:cli:display_numbers, three_ways:compile.rs,arithmetic_cases.txt	runtime.decimal
+run.interpreter	run	run	10 dialects	versioned releases	pinned by test:interp, test:cli:compile, test:cli:with_data, three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,data_cases.txt,table_cases.txt,file_cases.txt,directive_cases.txt	run.interpreter
+run.interpreter	tests	n/a (area)	10 dialects	versioned releases	pinned by three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,data_cases.txt,table_cases.txt,file_cases.txt,directive_cases.txt	run.interpreter
+java.translator	java	java	10 dialects	Java runtime subset; three_ways tables	pinned by test:java, test:cli:library_routines_java, test:cli:compile, three_ways:compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt	java.translator
+java.translator	tests	n/a (area)	10 dialects	Java runtime subset; three_ways tables	pinned by docs, three_ways:compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt	java.translator
+java.translator	run	run	10 dialects	Java runtime subset; three_ways tables	pinned by test:cli:compile, three_ways:compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt	java.translator
+java.runtime	java	java	10 dialects	Java runtime mirrors	pinned by test:java, test:cli:arithmetic_cases, test:cli:strings_cases, test:cli:table_cases, test:cli:directive_cases, test:cli:java_names, three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,table_cases.txt,directive_cases.txt,java_names.rs	java.runtime
+java.runtime	tests	n/a (area)	10 dialects	Java runtime mirrors	pinned by three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,table_cases.txt,directive_cases.txt,java_names.rs	java.runtime
+java.areas	java	java	10 dialects	Java runtime mirrors	pinned by test:java, test:java:files_and_calls, test:java:starting_values, test:cli:compile, test:cli:jacoco, test:cli:coverage, three_ways:compile.rs,pointers.rs,files_and_calls.rs,starting_values.rs	java.areas
+java.areas	run	run	10 dialects	Java runtime mirrors	pinned by test:cli:compile, test:cli:jacoco, test:cli:coverage, three_ways:compile.rs,pointers.rs,files_and_calls.rs,starting_values.rs	java.areas
+java.areas	tests	n/a (area)	10 dialects	Java runtime mirrors	pinned by three_ways:compile.rs,pointers.rs,files_and_calls.rs,starting_values.rs	java.areas
+java.unspecified	java	java	10 dialects	policy levels refuse/measured/unguaranteed	pinned by test:java:unspecified, test:cli:unspecified, test:cli:policy_of_file, three_ways:compile.rs,arithmetic_cases.txt,table_cases.txt,file_cases.txt	java.unspecified
+java.unspecified	run	run	10 dialects	policy levels refuse/measured/unguaranteed	pinned by test:cli:unspecified, test:cli:policy_of_file, three_ways:compile.rs,arithmetic_cases.txt,table_cases.txt,file_cases.txt	java.unspecified
+java.unspecified	compiled	compiled	10 dialects	policy levels refuse/measured/unguaranteed	pinned by test:cli:unspecified, test:cli:policy_of_file, three_ways:compile.rs,arithmetic_cases.txt,table_cases.txt,file_cases.txt (three_ways runs compiled against run)	java.unspecified
+java.unspecified	rules	n/a (area)	10 dialects	policy levels refuse/measured/unguaranteed	pinned by test:rules:unspecified	java.unspecified
+java.unspecified	docs	n/a (area)	10 dialects	policy levels refuse/measured/unguaranteed	pinned by docs	java.unspecified
+rules.tables	rules	n/a (area)	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	pinned by test:rules, test:rules:dialect_rules, test:rules:dialect_questions, test:rules:releases	rules.tables
+rules.tables	semantics	n/a (area)	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	unpinned	none: no semantics selector among the 8 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/rules-as-data.tsv)
+rules.tables	ir	n/a (area)	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/rules-as-data.tsv)
+rules.tables	run	run	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	pinned by test:cli:user_rules, test:cli:directive_cases, test:cli:help, golden:full	rules.tables
+rules.tables	compiled	compiled	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	pinned by test:cli:directive_cases, golden:full	rules.tables
+rules.tables	java	java	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	pinned by test:cli:directive_cases (command words of apps/cobaltite-cli/tests/directive_cases.rs)	rules.tables
+rules.tables	check	check	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	pinned by test:cli:user_rules, test:cli:directive_cases (command words of apps/cobaltite-cli/tests/user_rules.rs:321)	rules.tables
+rules.tables	lint	lint	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	pinned by test:cli:user_rules, test:cli:directive_cases (command words of apps/cobaltite-cli/tests/user_rules.rs:321,389)	rules.tables
+rules.tables	graph	graph	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	unpinned	none: no graph selector among the 8 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/rules-as-data.tsv)
+rules.tables	docs	n/a (area)	MF, IBM, GC, ACU, RM, FUJITSU, HITACHI, ISO (no ILE/TANDEM table)	per release	pinned by test:cli:help	rules.tables
+rules.directives	rules	n/a (area)	MF	MF releases	pinned by test:rules:directive_files, test:rules:directive_sets, test:rules:mf_directives	rules.directives
+rules.directives	parser	n/a (area)	MF	MF releases	pinned by test:parser:preprocessing	rules.directives
+rules.directives	run	run	MF	MF releases	pinned by test:cli:directive_cases, test:interp:mf_run_time_directives, test:interp:options, three_ways:compile.rs,directive_cases.txt	rules.directives
+rules.directives	compiled	compiled	MF	MF releases	pinned by test:cli:directive_cases, three_ways:compile.rs,directive_cases.txt	rules.directives
+rules.directives	java	java	MF	MF releases	pinned by test:cli:directive_cases, three_ways:compile.rs,directive_cases.txt	rules.directives
+rules.directives	check	check	MF	MF releases	pinned by test:cli:directive_cases	rules.directives
+rules.directives	lint	lint	MF	MF releases	pinned by test:cli:directive_cases	rules.directives
+rules.directives	graph	graph	MF	MF releases	unpinned	none: no graph selector among the 8 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/mf-directives.tsv)
+rules.libraries	rules	n/a (area)	MF, GC, IBM, RM, ACU (libraries.tsv); releases IBM/MF/FUJITSU/ISO	by release	pinned by test:rules:files, test:rules:handler_entries, test:rules:start, test:rules:rm_cobol	rules.libraries
+rules.libraries	ir	n/a (area)	MF, GC, IBM, RM, ACU (libraries.tsv); releases IBM/MF/FUJITSU/ISO	by release	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/library-routines.tsv)
+rules.libraries	run	run	MF, GC, IBM, RM, ACU (libraries.tsv); releases IBM/MF/FUJITSU/ISO	by release	pinned by test:cli:library_routines, test:cli:call_cases, test:cli:plain_write, test:interp:mf_plain_write, test:interp:mf_pipes, three_ways:library_routines.rs,compile.rs	rules.libraries
+rules.libraries	compiled	compiled	MF, GC, IBM, RM, ACU (libraries.tsv); releases IBM/MF/FUJITSU/ISO	by release	pinned by test:cli:library_routines, test:cli:call_cases, test:cli:plain_write, three_ways:library_routines.rs,compile.rs	rules.libraries
+rules.libraries	java	java	MF, GC, IBM, RM, ACU (libraries.tsv); releases IBM/MF/FUJITSU/ISO	by release	pinned by test:cli:library_routines, test:cli:library_routines_java, test:cli:call_cases, test:cli:plain_write, three_ways:library_routines.rs,compile.rs	rules.libraries
+rules.libraries	check	check	MF, GC, IBM, RM, ACU (libraries.tsv); releases IBM/MF/FUJITSU/ISO	by release	pinned by test:cli:library_routines, test:cli:call_cases, test:cli:plain_write	rules.libraries
+rules.libraries	graph	graph	MF, GC, IBM, RM, ACU (libraries.tsv); releases IBM/MF/FUJITSU/ISO	by release	unpinned	none: no graph selector among the 11 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/library-routines.tsv)
+messages.uca	run	run	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	pinned by test:cli:unspecified, test:cli:policy_of_file, three_ways:unspecified.rs,policy_of_file.rs,input.rs,compile.rs	messages.uca
+messages.uca	compiled	compiled	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	pinned by test:cli:unspecified, test:cli:policy_of_file, three_ways:unspecified.rs,policy_of_file.rs,input.rs,compile.rs	messages.uca
+messages.uca	java	java	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	pinned by test:cli:unspecified, test:cli:policy_of_file, test:java:unspecified, three_ways:unspecified.rs,policy_of_file.rs,input.rs,compile.rs	messages.uca
+messages.uca	check	check	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	pinned by test:cli:unspecified, test:cli:policy_of_file	messages.uca
+messages.uca	lint	lint	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	unpinned	none: no lint selector in required; test:cli:unspecified only refuses --unspecified for lint (apps/cobaltite-cli/tests/unspecified.rs:36), lint has no UCA decision test (design/cases/unspecified-behaviour.tsv)
+messages.uca	graph	graph	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	unpinned	none: no graph selector in required; graph warnings use their own UCA codes pinned by test:cli:graph_warnings (design/cases/graph-and-dataflow.tsv)
+messages.uca	cli	n/a (area)	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	pinned by test:cli:unspecified, test:cli:policy_of_file, three_ways:unspecified.rs,policy_of_file.rs,input.rs,compile.rs	messages.uca
+messages.uca	docs	n/a (area)	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	pinned by docs	messages.uca
+messages.uca	rules	n/a (area)	10 dialects; CICS/DLI/MQ/SQL points	all versions; GC measured cobc 3.2	pinned by test:rules:unspecified, test:rules:unspecified_cics, test:rules:unspecified_files, test:rules:unspecified_screens, test:rules:unspecified_sql	messages.uca
+messages.three_ways	run	run	10 dialects	compiled/Java support; tables	pinned by test:cli:three_ways::differences_need_a_line, test:cli:three_ways::a_class_which_cannot_start_is_not_yet, test:cli:three_ways::results_of_run, three_ways:*	messages.three_ways
+messages.three_ways	compiled	compiled	10 dialects	compiled/Java support; tables	pinned by test:cli:three_ways::differences_need_a_line, test:cli:three_ways::a_class_which_cannot_start_is_not_yet, test:cli:three_ways::results_of_run, three_ways:*	messages.three_ways
+messages.three_ways	java	java	10 dialects	compiled/Java support; tables	pinned by test:cli:three_ways::differences_need_a_line, test:cli:three_ways::a_class_which_cannot_start_is_not_yet, test:cli:three_ways::results_of_run, three_ways:*	messages.three_ways
+messages.three_ways	tests	n/a (area)	10 dialects	compiled/Java support; tables	pinned by test:cli:three_ways::differences_need_a_line, test:cli:three_ways::a_class_which_cannot_start_is_not_yet, test:cli:three_ways::results_of_run, script:tools/dev/precheck_test.py, three_ways:*, tables	messages.three_ways
+messages.three_ways	docs	n/a (area)	10 dialects	compiled/Java support; tables	unpinned	none: no docs selector among the 6 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/three-ways.tsv)
+messages.three_ways	cli	n/a (area)	10 dialects	compiled/Java support; tables	pinned by test:cli:three_ways::differences_need_a_line, test:cli:three_ways::a_class_which_cannot_start_is_not_yet, test:cli:three_ways::results_of_run, three_ways:*	messages.three_ways
+messages.not_lowered	ir	n/a (area)	10 dialects	n/a	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/reads.md)
+messages.not_lowered	graph	graph	10 dialects	n/a	pinned by test:cli:reads, test:cli:graph_cases	messages.not_lowered
+messages.not_lowered	run	run	10 dialects	n/a	pinned by test:cli:reads, test:cli:graph_cases, golden:full	messages.not_lowered
+messages.not_lowered	compiled	compiled	10 dialects	n/a	pinned by test:cli:reads, golden:full	messages.not_lowered
+messages.not_lowered	java	java	10 dialects	n/a	unpinned	none: no java selector in required; Java refusals are lines of apps/cobaltite-cli/tests/three_ways/not_yet.tsv judged by three_ways (design/reads.md)
+messages.not_lowered	tests	n/a (area)	10 dialects	n/a	pinned by golden:full, tables	messages.not_lowered
+messages.inventory	docs	n/a (area)	dialect-independent	n/a	pinned by docs	messages.inventory
+messages.inventory	rules	n/a (area)	dialect-independent	n/a	unpinned	none: no rules selector among the 2 required selectors; rule stated in the contract, consumer-side pin absent (evidence: docs/unspecified-inventory.tsv)
+messages.inventory	tests	n/a (area)	dialect-independent	n/a	pinned by docs, script:tools/dev/precheck_test.py	messages.inventory
+messages.cli	cli	n/a (area)	10 dialects; CLI refusals and warnings	all versions	pinned by test:cli:input, test:cli:with_data, test:cli:settings, test:cli:unspecified, test:cli:policy_of_file, three_ways:compile.rs,with_data.rs,unspecified.rs,policy_of_file.rs,input.rs	messages.cli
+messages.cli	run	run	10 dialects; CLI refusals and warnings	all versions	pinned by test:cli:input, test:cli:with_data, test:cli:settings, test:cli:unspecified, test:cli:policy_of_file, three_ways:compile.rs,with_data.rs,unspecified.rs,policy_of_file.rs,input.rs	messages.cli
+messages.cli	compiled	compiled	10 dialects; CLI refusals and warnings	all versions	pinned by test:cli:input, test:cli:with_data, test:cli:settings, test:cli:unspecified, test:cli:policy_of_file, three_ways:compile.rs,with_data.rs,unspecified.rs,policy_of_file.rs,input.rs	messages.cli
+messages.cli	java	java	10 dialects; CLI refusals and warnings	all versions	pinned by test:cli:input, test:cli:with_data, test:cli:settings, test:cli:unspecified, test:cli:policy_of_file, three_ways:compile.rs,with_data.rs,unspecified.rs,policy_of_file.rs,input.rs	messages.cli
+messages.cli	docs	n/a (area)	10 dialects; CLI refusals and warnings	all versions	pinned by docs	messages.cli
+messages.cli	tests	n/a (area)	10 dialects; CLI refusals and warnings	all versions	pinned by tables, three_ways:compile.rs,with_data.rs,unspecified.rs,policy_of_file.rs,input.rs, docs	messages.cli
+description.cics	description	n/a (area)	CICS (MF/IBM programs)	CICS TS; CICS/MVS 2.1.2 where silent	pinned by test:description	description.cics
+description.cics	ir	n/a (area)	CICS (MF/IBM programs)	CICS TS; CICS/MVS 2.1.2 where silent	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/cics-dli.tsv)
+description.cics	run	run	CICS (MF/IBM programs)	CICS TS; CICS/MVS 2.1.2 where silent	pinned by test:interp:cics, test:interp:cics_options, test:interp:cics_names_in_source_encoding, test:cli:cics_cases, test:cli:graph_cases, test:cli:flow_trace	description.cics
+description.cics	compiled	compiled	CICS (MF/IBM programs)	CICS TS; CICS/MVS 2.1.2 where silent	pinned by test:cli:cics_cases	description.cics
+description.cics	java	java	CICS (MF/IBM programs)	CICS TS; CICS/MVS 2.1.2 where silent	pinned by test:java:descriptions, test:cli:cics_cases	description.cics
+description.cics	check	check	CICS (MF/IBM programs)	CICS TS; CICS/MVS 2.1.2 where silent	pinned by test:cli:graph_cases, test:cli:flow_trace	description.cics
+description.cics	graph	graph	CICS (MF/IBM programs)	CICS TS; CICS/MVS 2.1.2 where silent	pinned by test:cli:graph_cases, test:cli:flow_trace	description.cics
+description.dli	description	n/a (area)	DL/I	DL/I	pinned by test:description	description.dli
+description.dli	ir	n/a (area)	DL/I	DL/I	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/dli.tsv)
+description.dli	run	run	DL/I	DL/I	pinned by test:interp:dli, test:interp:dli_and_screen_texts_in_source_encoding, test:cli:dli_cases	description.dli
+description.dli	compiled	compiled	DL/I	DL/I	pinned by test:cli:dli_cases (run_and_compiled: apps/cobaltite-cli/tests/dli_cases.rs:37)	description.dli
+description.dli	java	java	DL/I	DL/I	pinned by test:java:descriptions, test:cli:dli_cases	description.dli
+description.mq	description	n/a (area)	IBM MQ	MQ developer queue manager where a page is silent	pinned by test:description:mq	description.mq
+description.mq	ir	n/a (area)	IBM MQ	MQ developer queue manager where a page is silent	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/mqi.tsv)
+description.mq	run	run	IBM MQ	MQ developer queue manager where a page is silent	pinned by test:interp:communication, test:cli:mcs, test:cli:mq_mode, test:cli:graph_cases	description.mq
+description.mq	compiled	compiled	IBM MQ	MQ developer queue manager where a page is silent	pinned by test:cli:mq_mode	description.mq
+description.mq	java	java	IBM MQ	MQ developer queue manager where a page is silent	pinned by test:java:communication, test:cli:mq_mode	description.mq
+description.opentp1	description	n/a (area)	OpenTP1/TAM	OpenTP1	pinned by test:description	description.opentp1
+description.opentp1	run	run	OpenTP1/TAM	OpenTP1	pinned by test:cli:opentp1	description.opentp1
+description.opentp1	compiled	compiled	OpenTP1/TAM	OpenTP1	pinned by test:cli:opentp1 (run and compiled compared: apps/cobaltite-cli/tests/opentp1.rs:899)	description.opentp1
+description.opentp1	cli	n/a (area)	OpenTP1/TAM	OpenTP1	pinned by test:cli:opentp1	description.opentp1
+description.screens.markup	description	n/a (area)	MF screens and markup, GnuCOBOL screens	MF releases	pinned by test:description	description.screens.markup
+description.screens.markup	ir	n/a (area)	MF screens and markup, GnuCOBOL screens	MF releases	unpinned	none: cobaltite-ir has no tests target; IR is pinned by its consumers' tests (evidence: design/cases/screens.tsv)
+description.screens.markup	run	run	MF screens and markup, GnuCOBOL screens	MF releases	pinned by test:interp:screens, test:interp:screens_gnucobol, test:interp:screens_time_out, test:interp:markup, test:interp:unspecified_screens, test:interp:unspecified_markup, test:cli:screen_cases, test:cli:mf_indd, test:cli:mf_outdd	description.screens.markup
+description.screens.markup	compiled	compiled	MF screens and markup, GnuCOBOL screens	MF releases	pinned by test:cli:screen_cases (run and compiled: design/README.md line 82)	description.screens.markup
+description.screens.markup	java	java	MF screens and markup, GnuCOBOL screens	MF releases	pinned by test:java:markup, test:cli:screen_cases	description.screens.markup
+description.screens.markup	check	check	MF screens and markup, GnuCOBOL screens	MF releases	pinned by test:cli:screen_cases	description.screens.markup
+description.screens.markup	graph	graph	MF screens and markup, GnuCOBOL screens	MF releases	unpinned	none: no graph selector among the 11 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/screens.tsv)
+plsql.database	plsql	n/a (area)	Pro*COBOL/PL/SQL	Oracle Database Free 19/23	pinned by test:plsql, oracle:statements_of_pro_cobol	plsql.database
+plsql.database	description	n/a (area)	Pro*COBOL/PL/SQL	Oracle Database Free 19/23	pinned by test:description	plsql.database
+plsql.database	run	run	Pro*COBOL/PL/SQL	Oracle Database Free 19/23	pinned by test:cli:procobol_statements, oracle:statements_of_pro_cobol	plsql.database
+plsql.database	java	java	Pro*COBOL/PL/SQL	Oracle Database Free 19/23	pinned by test:cli:procobol_statements, test:java:sql	plsql.database
+plsql.database	docs	n/a (area)	Pro*COBOL/PL/SQL	Oracle Database Free 19/23	unpinned	none: no docs selector among the 7 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/plsql-interpreter.tsv)
+plsql.database	parser	n/a (area)	Pro*COBOL/PL/SQL	Oracle Database Free 19/23	pinned by test:parser:plsql	plsql.database
+description.input	description	n/a (area)	10 dialects	n/a	pinned by test:description	description.input
+description.input	run	run	10 dialects	n/a	pinned by test:interp:described, test:cli:input	description.input
+description.input	compiled	compiled	10 dialects	n/a	pinned by test:cli:input	description.input
+description.input	java	java	10 dialects	n/a	pinned by test:java:descriptions, test:cli:input	description.input
+description.input	cli	n/a (area)	10 dialects	n/a	pinned by test:cli:input	description.input
+analysis.check_for	check	check	10 dialects	n/a	pinned by test:cli:check_for::usage_of_for, test:cli:check_for::the_example_of_the_page_udt042_hrlhlhpdf60a, test:cli:check_for, test:cli:unspecified, test:cli:with_data, test:cli:procobol_statements, test:cli:source_units	analysis.check_for
+analysis.check_for	run	run	10 dialects	n/a	pinned by test:cli:check_for::usage_of_for, test:cli:check_for::the_example_of_the_page_udt042_hrlhlhpdf60a, test:cli:check_for, test:cli:unspecified, test:cli:with_data, test:cli:procobol_statements, test:cli:source_units	analysis.check_for
+analysis.check_for	compiled	compiled	10 dialects	n/a	pinned by test:cli:check_for::usage_of_for, test:cli:check_for::the_example_of_the_page_udt042_hrlhlhpdf60a, test:cli:check_for, test:cli:unspecified, test:cli:with_data, test:cli:procobol_statements, test:cli:source_units	analysis.check_for
+analysis.check_for	java	java	10 dialects	n/a	pinned by test:cli:check_for::usage_of_for, test:cli:check_for::the_example_of_the_page_udt042_hrlhlhpdf60a, test:cli:check_for, test:cli:unspecified, test:cli:with_data, test:cli:procobol_statements, test:cli:source_units	analysis.check_for
+analysis.check_for	cli	n/a (area)	10 dialects	n/a	pinned by test:cli:check_for::usage_of_for, test:cli:check_for::the_example_of_the_page_udt042_hrlhlhpdf60a, test:cli:check_for, test:cli:unspecified, test:cli:with_data, test:cli:procobol_statements, test:cli:source_units	analysis.check_for
+analysis.check_for	docs	n/a (area)	10 dialects	n/a	pinned by docs	analysis.check_for
+analysis.json	check	check	10 dialects diagnostics	JSON version 1	pinned by test:cli:json, test:cli:json::ids_in_the_docs, test:cli:lint	analysis.json
+analysis.json	lint	lint	10 dialects diagnostics	JSON version 1	pinned by test:cli:json, test:cli:json::ids_in_the_docs, test:lint, test:cli:lint (test:lint and test:cli:lint check the lint JSON document)	analysis.json
+analysis.json	run	run	10 dialects diagnostics	JSON version 1	pinned by test:cli:json, test:cli:json::ids_in_the_docs, test:cli:lint	analysis.json
+analysis.json	cli	n/a (area)	10 dialects diagnostics	JSON version 1	pinned by test:cli:json, test:cli:json::ids_in_the_docs, test:cli:lint	analysis.json
+analysis.json	docs	n/a (area)	10 dialects diagnostics	JSON version 1	pinned by test:cli:json::ids_in_the_docs, docs	analysis.json
+analysis.json	tests	n/a (area)	10 dialects diagnostics	JSON version 1	pinned by docs	analysis.json
+analysis.lint	lint	lint	10 dialects	n/a	pinned by test:lint, test:cli:lint, test:cli:lint_names, test:cli:lint_scope, test:cli:lint_file, test:cli:lint_cics, test:cli:json	analysis.lint
+analysis.lint	check	check	10 dialects	n/a	pinned by test:cli:lint, test:cli:json	analysis.lint
+analysis.lint	cli	n/a (area)	10 dialects	n/a	pinned by test:cli:lint, test:cli:lint_names, test:cli:lint_scope, test:cli:lint_file, test:cli:lint_cics, test:cli:json	analysis.lint
+analysis.lint	docs	n/a (area)	10 dialects	n/a	pinned by docs	analysis.lint
+analysis.graph	graph	graph	10 dialects	graph FORMAT 30	pinned by test:cli:graph, test:cli:graph_cases, test:cli:graph_warnings, test:cli:graph_inclusions, test:cli:analyze_output, test:cli:analyze_sources, test:cli:flow_trace, test:cli:reads	analysis.graph
+analysis.graph	check	check	10 dialects	graph FORMAT 30	pinned by test:cli:graph, test:cli:graph_cases, test:cli:graph_warnings, test:cli:flow_trace, test:cli:json	analysis.graph
+analysis.graph	lint	lint	10 dialects	graph FORMAT 30	pinned by test:cli:graph, test:cli:graph_cases, test:cli:json	analysis.graph
+analysis.graph	cli	n/a (area)	10 dialects	graph FORMAT 30	pinned by test:cli:graph, test:cli:graph_cases, test:cli:graph_warnings, test:cli:graph_inclusions, test:cli:analyze_output, test:cli:analyze_sources, test:cli:flow_trace, test:cli:reads, test:cli:json	analysis.graph
+analysis.graph	lsp	n/a (area)	10 dialects	graph FORMAT 30	unpinned	none: no lsp selector among the 11 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/graph-and-dataflow.tsv)
+analysis.graph	docs	n/a (area)	10 dialects	graph FORMAT 30	pinned by docs	analysis.graph
+analysis.format	format	format	10 dialects	n/a	pinned by test:cli:format, test:cli:format_corpus, test:cli:format_encoding	analysis.format
+analysis.format	parser	n/a (area)	10 dialects	n/a	pinned by test:parser	analysis.format
+analysis.format	cli	n/a (area)	10 dialects	n/a	pinned by test:cli:format, test:cli:format_corpus, test:cli:format_encoding	analysis.format
+analysis.format	docs	n/a (area)	10 dialects	n/a	pinned by docs	analysis.format
+analysis.query	cli	n/a (area)	10 dialects (tree kinds)	XPath 1.0 Standard and Java-compatible modes	pinned by test:backend, test:cli:data_cases, test:cli:source_units	analysis.query
+analysis.query	lsp	n/a (area)	10 dialects (tree kinds)	XPath 1.0 Standard and Java-compatible modes	pinned by test:backend	analysis.query
+analysis.query	gui	n/a (area)	10 dialects (tree kinds)	XPath 1.0 Standard and Java-compatible modes	pinned by test:backend	analysis.query
+analysis.query	tests	n/a (area)	10 dialects (tree kinds)	XPath 1.0 Standard and Java-compatible modes	pinned by test:xpath	analysis.query
+docs.three_languages	docs	n/a (area)	10 dialects (docs pages)	n/a	pinned by docs, test:cli:guide_assign, test:cli:guide_chains, test:cli:guide_copybooks, test:cli:guide_directives, test:cli:guide_exhibit, test:cli:guide_program_names, test:cli:guide_replace, test:cli:guide_shells, test:cli:guide_source_units, test:cli:guide_sqlerrd, test:cli:guide_strict, test:cli:guide_versions	docs.three_languages
+docs.three_languages	tests	n/a (area)	10 dialects (docs pages)	n/a	pinned by docs, script:tools/dev/precheck_test.py	docs.three_languages
+docs.three_languages	cli	n/a (area)	10 dialects (docs pages)	n/a	pinned by test:cli:guide_assign, test:cli:guide_chains, test:cli:guide_copybooks, test:cli:guide_directives, test:cli:guide_exhibit, test:cli:guide_program_names, test:cli:guide_replace, test:cli:guide_shells, test:cli:guide_source_units, test:cli:guide_sqlerrd, test:cli:guide_strict, test:cli:guide_versions	docs.three_languages
+docs.compatibility	docs	n/a (area)	10 dialects and versions	all releases	pinned by test:cli:help, docs	docs.compatibility
+docs.compatibility	rules	n/a (area)	10 dialects and versions	all releases	pinned by test:rules:dialect_rules, test:rules:dialect_questions, test:rules:releases	docs.compatibility
+docs.compatibility	parser	n/a (area)	10 dialects and versions	all releases	pinned by test:parser:diagrams, test:parser:dialects	docs.compatibility
+docs.compatibility	tests	n/a (area)	10 dialects and versions	all releases	pinned by docs	docs.compatibility
+docs.compatibility	cli	n/a (area)	10 dialects and versions	all releases	pinned by test:cli:help	docs.compatibility
+docs.guide_messages	docs	n/a (area)	10 dialects (guide examples)	versions named in the pages	pinned by test:cli:guide_directives, test:cli:guide_strict, test:cli:guide_source_units, docs	docs.guide_messages
+docs.guide_messages	cli	n/a (area)	10 dialects (guide examples)	versions named in the pages	pinned by test:cli:guide_directives, test:cli:guide_strict, test:cli:guide_source_units, test:cli:unspecified::examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005, test:cli:check_for::the_example_of_the_page_udt042_hrlhlhpdf60a, test:cli:host_variable_cases	docs.guide_messages
+docs.guide_messages	tests	n/a (area)	10 dialects (guide examples)	versions named in the pages	pinned by docs	docs.guide_messages
+docs.evidence	docs	n/a (area)	10 dialects (evidence)	editions in editions.tsv	pinned by test:rules:manual_pages, docs	docs.evidence
+docs.evidence	tests	n/a (area)	10 dialects (evidence)	editions in editions.tsv	pinned by docs	docs.evidence
+docs.evidence	design	n/a (area)	10 dialects (evidence)	editions in editions.tsv	pinned by docs	docs.evidence
+cases.tables	design	n/a (area)	10 dialects	all	pinned by test:rules:design_cases, docs	cases.tables
+cases.tables	tests	n/a (area)	10 dialects	all	pinned by docs, script:tools/dev/ways_test.py, script:tools/dev/precheck_test.py	cases.tables
+cases.tables	docs	n/a (area)	10 dialects	all	pinned by test:rules:design_cases, docs	cases.tables
+cases.tables	tooling	n/a (area)	10 dialects	all	pinned by script:tools/dev/ways_test.py, script:tools/dev/precheck_test.py	cases.tables
+corpus.compile_tests	run	run	10 dialects in the corpus	all	pinned by test:cli:compile, test:cli:flow_trace, test:cli:reads, test:cli:graph_cases, three_ways:compile.rs	corpus.compile_tests
+corpus.compile_tests	compiled	compiled	10 dialects in the corpus	all	pinned by test:cli:compile, test:cli:reads, three_ways:compile.rs	corpus.compile_tests
+corpus.compile_tests	java	java	10 dialects in the corpus	all	pinned by test:cli:compile, three_ways:compile.rs	corpus.compile_tests
+corpus.compile_tests	graph	graph	10 dialects in the corpus	all	pinned by test:cli:flow_trace, test:cli:reads, test:cli:graph_cases	corpus.compile_tests
+corpus.compile_tests	tests	n/a (area)	10 dialects in the corpus	all	pinned by three_ways:compile.rs	corpus.compile_tests
+test.golden_nist	run	run	COBOL 85 / NIST programs	n/a	pinned by golden:full, test:interp, test:cli:nist	test.golden_nist
+test.golden_nist	compiled	compiled	COBOL 85 / NIST programs	n/a	pinned by golden:full, test:cli:nist	test.golden_nist
+test.golden_nist	java	java	COBOL 85 / NIST programs	n/a	pinned by test:cli:nist (COBALTITE_NIST_JAVA=1 in apps/cobaltite-cli/tests/nist.rs:770)	test.golden_nist
+test.golden_nist	tests	n/a (area)	COBOL 85 / NIST programs	n/a	pinned by golden:full	test.golden_nist
+tooling.tests_for	tooling	n/a (area)	dialect-independent	n/a	pinned by script:tools/dev/tests_for_test.py, script:tools/dev/precheck_test.py, script:tools/dev/ways_test.py, script:tools/dev/join_check_test.py, script:tools/dev/branch_check_test.py	tooling.tests_for
+tooling.tests_for	tests	n/a (area)	dialect-independent	n/a	pinned by script:tools/dev/tests_for_test.py, script:tools/dev/precheck_test.py, script:tools/dev/ways_test.py, script:tools/dev/join_check_test.py, script:tools/dev/branch_check_test.py	tooling.tests_for
+tooling.tests_for	docs	n/a (area)	dialect-independent	n/a	unpinned	none: no docs selector among the 5 required selectors; rule stated in the contract, consumer-side pin absent (evidence: tools/dev/tests-for.tsv)
+tooling.interfaces	design	n/a (area)	dialect-independent	n/a	pinned by docs	tooling.interfaces
+tooling.interfaces	tooling	n/a (area)	dialect-independent	n/a	pinned by script:tools/dev/tests_for_test.py	tooling.interfaces
+tooling.interfaces	tests	n/a (area)	dialect-independent	n/a	pinned by docs, script:tools/dev/tests_for_test.py	tooling.interfaces
+tooling.interfaces	docs	n/a (area)	dialect-independent	n/a	pinned by docs	tooling.interfaces
+cli.commands	cli	n/a (area)	10 dialects in --dialect and help	n/a	pinned by test:cli:help, test:cli:input, test:cli:settings, test:cli:project, test:cli:written_files, test:cli:exit_status, test:cli:scan, test:cli:terminal	cli.commands
+cli.commands	docs	n/a (area)	10 dialects in --dialect and help	n/a	pinned by test:cli:help, docs	cli.commands
+cli.commands	tests	n/a (area)	10 dialects in --dialect and help	n/a	pinned by docs	cli.commands
+project.settings	project	n/a (area)	10 dialects	n/a	pinned by test:project, test:cli:project, test:cli:project_encoding	project.settings
+project.settings	cli	n/a (area)	10 dialects	n/a	pinned by test:cli:project, test:cli:project_encoding, test:cli:policy_of_file	project.settings
+project.settings	check	check	10 dialects	n/a	pinned by test:cli:project, test:cli:project_encoding, test:cli:policy_of_file (apps/cobaltite-cli/tests/project.rs, project_encoding.rs and policy_of_file.rs run check)	project.settings
+project.settings	run	run	10 dialects	n/a	pinned by test:cli:project_encoding, test:cli:policy_of_file	project.settings
+project.settings	compiled	compiled	10 dialects	n/a	pinned by test:cli:policy_of_file (apps/cobaltite-cli/tests/policy_of_file.rs reads [unspecified] and runs compile)	project.settings
+project.settings	java	java	10 dialects	n/a	pinned by test:cli:project_encoding, test:cli:policy_of_file (apps/cobaltite-cli/tests/policy_of_file.rs reads [unspecified] and runs java)	project.settings
+project.settings	lsp	n/a (area)	10 dialects	n/a	pinned by test:lsp	project.settings
+project.settings	gui	n/a (area)	10 dialects	n/a	unpinned	none: no gui selector among the 5 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/user-rule-files.tsv)
+editor.lsp.gui	lsp	n/a (area)	10 dialects (index)	n/a	pinned by test:api, test:lsp, test:backend	editor.lsp.gui
+editor.lsp.gui	gui	n/a (area)	10 dialects (index)	n/a	pinned by test:api, test:backend, test:cli:gui_texts	editor.lsp.gui
+editor.lsp.gui	cli	n/a (area)	10 dialects (index)	n/a	pinned by test:backend, test:cli:gui_texts, test:cli:contained_calls, test:cli:json	editor.lsp.gui
+editor.lsp.gui	tests	n/a (area)	10 dialects (index)	n/a	unpinned	none: no tests selector among the 7 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/index.tsv)
+mcs.engine	mcs	n/a (area)	IBM MQ	MQ CS engine	pinned by test:mcs	mcs.engine
+mcs.engine	cli	n/a (area)	IBM MQ	MQ CS engine	pinned by test:cli:mcs, test:cli:mq_mode, test:cli:mq_queue_manager	mcs.engine
+mcs.engine	run	run	IBM MQ	MQ CS engine	pinned by test:cli:mcs, test:cli:mq_mode	mcs.engine
+mcs.engine	description	n/a (area)	IBM MQ	MQ CS engine	unpinned	none: no description selector among the 4 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/mqi.tsv)
+mcs.engine	tests	n/a (area)	IBM MQ	MQ CS engine	unpinned	none: no tests selector among the 4 required selectors; rule stated in the contract, consumer-side pin absent (evidence: design/cases/mqi.tsv)

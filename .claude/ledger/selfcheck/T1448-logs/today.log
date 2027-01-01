@@ -1,0 +1,123 @@
+== pm wake (head 5, tail 5), today
+wake 05:15: 41 lines · in work 38 · through, not pushed 18 · reviews waiting: none
+  ! 18 issues are through and not pushed: no new study or design; open a delivery
+PEOPLE                       01-01 08:32  35 added (f8dea453c5 PM service: members stand in people.toml and are made by people only)
+TAKEOVER                     01-01 13:57  a session became the PM in the place of R0001, which was quiet; last act 08:34. Was it you? If not, tell the user
+TAKEOVER                     01-01 13:59  a session became the PM in the place of R0013, which was at work; last act 13:57. Was it you? If not, tell the user
+...
+JOIN      T1423              01-01 16:16  through, and not joined into next
+JOIN      T1424              01-01 16:32  through, and not joined into next
+PAUSED    T1139              12-31 13:01  309 已推送；排在 T1285、T1262 之后，由同一人写代码; waits for T1262 (merge-queue)
+PAUSED    T1297-1 design     01-01 13:55  nobody at it; the issue waits for T1416 (merge-queue), T1417 (merge-queue), T1422 (doing), T1428 (doing), T1429 (merge-queue), T1430 (merge-queue), T1432 (doing), T1433 (todo), T1434 (todo), T1435 (to…
+… 3 more lines: pm wake --all
+
+== pm notices (command absent today)
+error: unrecognized subcommand 'notices'
+
+Usage: pm [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+exit=2
+
+== pm brief head (top of brief, no notices section today; token line omitted)
+You are 林舒 (lin-shu, internal-designer), run R0431.
+T1448-1 design · author · round 2 · doing · since 01-02 04:45
+T1448 公共面变更公告：Result 公共面块→服务公告→派单 brief 附带→技能先查 · doing · 4 h
+## Brief (version 1)
+  From the 2027-01-02 discussion (user: 封闭的开发环境，没有跨任务公告，怎么知道？/ 动手前，没有询问或查询公告？): make the public-surface announcements real in the service. (1) Each task Result carries a short 'public surface' block (shared files/grammar/lowering/Java mirror/messages/UCA codes changed, dialects x fronts affected) — task-work skill step. (2) The service derives an announcement per change (who, commit, surface, affected consumers) from that block and stores it (e.g. surface_notice table), queryable: pm notices <path|code|surface> and /api/notices, shown in wake for the PM. (3) Dispatch (PM now, conductor T1443 later) attaches the announcements matching the task's claims/shared files at the top of the brief automatically. (4) Skills task-flow/task-work: before coding, read the announcements for your claimed surfaces and ask the PM when a change will affect another task's behaviour; reviews and the it-design read them. Depends on T1447 (design/interfaces.tsv surfaces). High priority, ~4 h, template tool, parent T1297.
+## Where it stands (version 1)
+  Committed c316790444 main: DESIGN 18 + T1448-cases.tsv (125), matrix (36), logs/model.py 125 PASS, design.tsv (88), today.log.
+  Not committed: none of mine (other ledger export changes untouched).
+
+== migrations on main
+0003.sql
+0004.sql
+0005.sql
+
+== schema counts and wake KINDS today
+tools/pm/core/src/schema.rs:8:const MIGRATIONS: [&str; 3] = [
+tools/pm/core/src/schema.rs:34:pub const TABLES: [Table; 25] = [
+tools/pm/core/src/wake.rs:213:const KINDS: [&str; 28] = [
+tools/pm/core/tests/ledger.rs:1201:const NO_WORK: [(&str, &str); 6] = [
+tools/pm/cli/tests/commands.rs:273:const WITHOUT_TOKEN: [&str; 21] = [
+
+== skills today
+42:- Before dispatching code or a fix of reds, check what the task's claims and shared surfaces touch: the files' other tasks in the delivery (`pm show`), the shared-surface notices (once T1448 lands; today read the merged tasks' Results and the failing log), and write the lines that concern this author into its brief: "your change meets X (task, commit); its test/table expects Y".
+
+== with= list today
+156:                        "with={other} is not known. These are: sections, log, comments, tasks, links, reviews, users, sessions, depends, claims, waivers, changes."
+
+== design/interfaces.tsv today
+14e15926cf design: shared-surface interface inventory (design/interfaces.md, design/interfaces.tsv)
+design/interfaces.tsv
+64 design/interfaces.tsv
+     64 6
+surface	paths	contract	consumers	required	evidence
+20:ir.reports	crates/cobaltite-ir/src/reports.rs	REPORT WRITER layout and control breaks are lowered once; interpreter and Java reports follow the same reports rules.	ir; run; java; check	test:interp:reports; test:java:reports; test:cli:table_cases; three_ways
+
+== task transition paths today (Move bypasses work::submit/pass)
+532:pub(crate) fn shift(
+575:        (C::Doing, to @ (C::Review | C::Done)) => hand_over(tx, roles, &desk, who, by, to)?,
+576:        (C::Review, C::Done) => {
+598:        (C::Doing | C::Review, C::Todo) => {
+604:        (C::Out, C::Todo) => {
+734:fn hand_over(
+415:    pub fn set_item(&mut self, id: &str, new: Value) -> Result<bool> {
+1186:pub(crate) fn open_after(
+1609:pub(crate) fn finish_return(
+1697:pub(crate) fn skip(
+1742:pub(crate) fn reopen(
+1871:pub(crate) fn set_state(
+1948:                    "the issue is dropped"
+1985:        crate::delivery::dropped(tx, roles, id, why.unwrap_or_default())?;
+364:pub(crate) fn dropped(tx: &mut Tx<'_>, roles: &Roles, issue: &str, why: &str) -> Result<()> {
+441:pub(crate) fn push(
+508:pub(crate) fn give_up(tx: &mut Tx<'_>, roles: &Roles, id: &str, why: &str) -> Result<Done> {
+
+== issue answer keys and board Notice today
+104:        notices: Vec<Notice>,
+181:        notices: Vec<Notice>,
+283:        notices: Vec<Notice>,
+323:        notices: Vec<Notice>,
+85:        notices: whole.notices,
+637:            notices,
+26:export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_of_order" | "unknown_kind" | "no_pass" | "no_epic" | "unknown_state" | "unreadable" | "not_recorded";
+58:export type Notice = { item: string, code: NoticeCode, text: string, };
+
+== load state and routes today
+34:    let path = format!("{FOLDER}/machines.toml");
+35-    if git(repository, &["ls-tree", "--name-only", revision, &path])?.is_empty() {
+36-        return Ok(None);
+37-    }
+--
+42:pub fn state(repository: &Path, revision: &str) -> Result<String, Refusal> {
+43-    git(repository, &["rev-parse", &format!("{revision}:{FOLDER}")])
+44-}
+45-
+1458:            .route("/deliveries/{id}", web::get().to(delivery))
+1459:            .route("/deliveries/{id}/{verb}", web::post().to(delivery_verb))
+1467:            .route("/templates/load", web::post().to(load_templates))
+
+== side.rs elsewhere today
+    #[test]
+    fn each_table_of_an_item_is_written() {
+        let elsewhere = [
+            ("item", "each dump has it"),
+            ("issue", "the own row"),
+            ("sprint", "the own row"),
+            ("delivery", "the own row"),
+            ("claim", "the head of the issue file"),
+            (
+                "section",
+                "the issue file; those of sprints and deliveries in the dump",
+            ),
+        ];
+        for table in crate::TABLES.iter().filter(|t| t.item.is_some()) {
+            let here = TABLES.iter().any(|t| t.1 == table.name);
+            assert!(
+                here || elsewhere.iter().any(|e| e.0 == table.name),
+                "{} is written nowhere",
+                table.name
+            );
+        }
+    }

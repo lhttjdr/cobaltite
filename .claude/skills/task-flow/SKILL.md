@@ -36,3 +36,8 @@ An issue through all its tasks: `state T#### merge-queue`, and after its join `j
 
 - Each slice that is handed over on its own is a task of its own: returns are counted for one piece of work.
 - "small:" (design and code by one author, one review) only for words, tests, messages and rules without a silent wrong result. SQL values, files, storage and arithmetic get their design reviewed first, however small.
+
+## Before dispatch: cross-task effects (2027-01-02)
+
+- Before dispatching code or a fix of reds, check what the task's claims and shared surfaces touch: the files' other tasks in the delivery (`pm show`), the shared-surface notices (once T1448 lands; today read the merged tasks' Results and the failing log), and write the lines that concern this author into its brief: "your change meets X (task, commit); its test/table expects Y".
+- After a final red round, the PM's dispatch of a fix names the exact test, the log path and any other owner's part (what is not this task's).

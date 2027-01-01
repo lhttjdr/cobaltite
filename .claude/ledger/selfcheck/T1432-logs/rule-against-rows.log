@@ -1,0 +1,366 @@
+== T1432 design: the rule of DESIGN.md 9.13 against the rows (2027-01-02, main 3856fb98e7, tools/pm/web/dist present) ==
+
+== 1. today: 8766 (installed pm-server) and 8774 (real.py) as they answer ==
+--- GET http://127.0.0.1:8766/
+HTTP/1.1 404 Not Found
+content-length: 0
+date: Fri, 01 Jan 2027 15:47:04 GMT
+
+
+--- GET http://127.0.0.1:8766/board
+HTTP/1.1 404 Not Found
+content-length: 0
+date: Fri, 01 Jan 2027 15:47:04 GMT
+
+
+--- GET http://127.0.0.1:8766/api/health
+HTTP/1.1 200 OK
+content-length: 47
+content-type: application/json
+date: Fri, 01 Jan 2027 15:47:04 GMT
+
+{"change":11292,"version":"0.1.0","zone":32400}
+--- GET http://127.0.0.1:8766/api/nope
+HTTP/1.1 404 Not Found
+content-length: 87
+content-type: application/json
+date: Fri, 01 Jan 2027 15:47:04 GMT
+
+{"error":"not_found","message":"There is no GET /api/nope.","details":[],"change":null}
+--- GET http://127.0.0.1:8774/
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.14.10
+Date: Fri, 01 Jan 2027 15:47:04 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 440
+Cache-Control: no-cache
+X-Content-Type-Options: nosniff
+
+<!doctype html>
+
+--- GET http://127.0.0.1:8774/board
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.14.10
+Date: Fri, 01 Jan 2027 15:47:04 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 440
+Cache-Control: no-cache
+X-Content-Type-Options: nosniff
+
+<!doctype html>
+
+--- GET http://127.0.0.1:8774/assets/nope.js
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.14.10
+Date: Fri, 01 Jan 2027 15:47:04 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 440
+Cache-Control: no-cache
+X-Content-Type-Options: nosniff
+
+<!doctype html>
+
+--- POST http://127.0.0.1:8766/board
+HTTP/1.1 404 Not Found
+content-length: 0
+connection: close
+date: Fri, 01 Jan 2027 15:47:04 GMT
+
+--- GET / with Host evil.example (8766)
+HTTP/1.1 404 Not Found
+content-length: 0
+date: Fri, 01 Jan 2027 15:47:04 GMT
+
+--- GET /api/health with Host evil.example (8766)
+HTTP/1.1 400 Bad Request
+content-length: 115
+content-type: application/json
+date: Fri, 01 Jan 2027 15:47:04 GMT
+
+{"error":"bad_request","message":"The service answers only to 127.0.0.1 and localhost.","details":[],"change":null}--- HEAD http://127.0.0.1:8774/assets/index-BpN7_WzV.js
+HTTP/1.1 501 Unsupported method ('HEAD')
+Server: BaseHTTP/0.6 Python/3.14.10
+Date: Fri, 01 Jan 2027 15:47:04 GMT
+Connection: close
+Content-Type: text/html;charset=utf-8
+--- listening ports
+LISTEN 0      1024            127.0.0.1:8766       0.0.0.0:*    users:(("pm-server",pid=1715,fd=33))
+LISTEN 0      5               127.0.0.1:8774       0.0.0.0:*    users:(("python3",pid=20239,fd=3))
+
+== 2. today: npm ci --prefer-offline, npm run build, and a stale file in dist ==
+--- node/npm: v24.24.0 11.21.3
+--- npm ci --prefer-offline --no-audit --no-fund
+
+added 221 packages in 15s
+--- npm run build
+node_modules/.build/assets/index-BpN7_WzV.js   939.34 kB │ gzip: 293.68 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 900 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 823ms
+--- dist files (size path)
+287292 dist/assets/esm-CBfwjF7Z.js
+939342 dist/assets/index-BpN7_WzV.js
+295062 dist/assets/index-G3YzMrAX.css
+440 dist/index.html
+--- add a stale file and build again
+esm-CBfwjF7Z.js
+index-BpN7_WzV.js
+index-G3YzMrAX.css
+old-AAAA.js
+--- after removing the stale file and building again
+esm-CBfwjF7Z.js
+index-BpN7_WzV.js
+index-G3YzMrAX.css
+
+
+== 3. the model of 9.13 (request rule) against the table of combinations ==
+PASS  root               R1   GET    /                            Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  index.html         R3   GET    /index.html                  Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  js asset           R2   GET    /assets/esm-CBfwjF7Z.js      Host=127.0.0.1:8766 -> 200 text/javascript; charset=utf-8 assets/esm-CBfwjF7Z.js
+PASS  css asset          R2   GET    /assets/index-G3YzMrAX.css   Host=127.0.0.1:8766 -> 200 text/css; charset=utf-8 assets/index-G3YzMrAX.css
+PASS  spa board          R4   GET    /board                       Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  spa backlog        R4   GET    /backlog                     Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  spa issue          R4   GET    /issue/T1213                 Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  spa task           R4   GET    /task/T1213-3                Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  spa page with dot  R4   GET    /pages/docs/using/x.md       Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  spa with query     R4   GET    /board?person=liang-si       Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  apix not api       R4   GET    /apix                        Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  missing asset      R5   GET    /assets/nope.js              Host=127.0.0.1:8766 -> 404 application/json There is no GET /assets/nope.js.
+PASS  assets itself      R5   GET    /assets                      Host=127.0.0.1:8766 -> 404 application/json There is no GET /assets.
+PASS  post root          R7   POST   /                            Host=127.0.0.1:8766 -> 404 application/json There is no POST /.
+PASS  put board          R7   PUT    /board                       Host=127.0.0.1:8766 -> 404 application/json There is no PUT /board.
+PASS  patch issue        R7   PATCH  /issue/T1213                 Host=127.0.0.1:8766 -> 404 application/json There is no PATCH /issue/T1213.
+PASS  delete task        R7   DELETE /task/T1213-3                Host=127.0.0.1:8766 -> 404 application/json There is no DELETE /task/T1213-3.
+PASS  head root          R8   HEAD   /                            Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  head js            R8   HEAD   /assets/esm-CBfwjF7Z.js      Host=127.0.0.1:8766 -> 200 text/javascript; charset=utf-8 assets/esm-CBfwjF7Z.js
+PASS  head missing       R8   HEAD   /assets/nope.js              Host=127.0.0.1:8766 -> 404 application/json There is no HEAD /assets/nope.js.
+PASS  wrong host root    R10  GET    /                            Host=evil.example   -> 400 application/json The service answers only to 127.0.0.1 and localhost.
+PASS  wrong host asset   R10  GET    /assets/esm-CBfwjF7Z.js      Host=evil.example   -> 400 application/json The service answers only to 127.0.0.1 and localhost.
+PASS  localhost host     R10  GET    /                            Host=localhost:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  inm match root     R9   GET    /                            Host=127.0.0.1:8766 -> 304 - none
+PASS  inm weak root      R9   GET    /                            Host=127.0.0.1:8766 -> 304 - none
+PASS  inm list root      R9   GET    /                            Host=127.0.0.1:8766 -> 304 - none
+PASS  inm mismatch root  R9   GET    /                            Host=127.0.0.1:8766 -> 200 text/html; charset=utf-8 index.html
+PASS  inm match asset    R9   GET    /assets/esm-CBfwjF7Z.js      Host=127.0.0.1:8766 -> 304 - none
+PASS  inm match spa      R9   GET    /board                       Host=127.0.0.1:8766 -> 304 - none
+PASS  asset named by index.html is embedded: assets/index-BpN7_WzV.js (939342 bytes)
+PASS  asset named by index.html is embedded: assets/index-G3YzMrAX.css (295062 bytes)
+PASS  every embedded file served with its type: /assets/esm-CBfwjF7Z.js -> 200 text/javascript; charset=utf-8
+PASS  every embedded file served with its type: /assets/index-BpN7_WzV.js -> 200 text/javascript; charset=utf-8
+PASS  every embedded file served with its type: /assets/index-G3YzMrAX.css -> 200 text/css; charset=utf-8
+index.html: 440 bytes; embedded files: ['assets/esm-CBfwjF7Z.js', 'assets/index-BpN7_WzV.js', 'assets/index-G3YzMrAX.css', 'index.html']; total 1522136 bytes
+ETag index.html "b9b68d351993fe5a5a4e16164c0f024b5dbca3e6dc789182ab9fa5b61f29693e"
+ETag assets/esm-CBfwjF7Z.js "3c03c04c181c00a25403b8dbb0778fa5f3df23d25f93372d9703ac4473f577a0"
+RESULT: 34 checks, 0 failed
+
+== 4. the model of 9.13 (build, install, host, Content-Type) ==
+PASS  R11 dist absent -> cargo::error message
+PASS  R11 index.html empty -> cargo::error message
+PASS  R11 dist present -> build goes on
+PASS  R12 added hashed asset changes the manifest
+PASS  R12 changed name (hash) changes the manifest
+PASS  R12 removed asset changes the manifest
+PASS  R12 today: dist keeps a stale hashed file after npm run build (package.json has no rm -rf dist)
+PASS  R12 new package.json build removes dist before copying (rm -rf dist && mkdir dist && cp -r ...)
+PASS  R10 Host='127.0.0.1' accepted=True
+PASS  R10 Host='127.0.0.1:8766' accepted=True
+PASS  R10 Host='localhost' accepted=True
+PASS  R10 Host='localhost:8766' accepted=True
+PASS  R10 Host='evil.example' accepted=False
+PASS  R10 Host='127.0.0.1.evil.example' accepted=False
+PASS  R10 Host='127.0.0.2' accepted=False
+PASS  R10 Host='' accepted=False
+PASS  mime index.html -> text/html; charset=utf-8
+PASS  mime a.js -> text/javascript; charset=utf-8
+PASS  mime a.mjs -> text/javascript; charset=utf-8
+PASS  mime a.css -> text/css; charset=utf-8
+PASS  mime a.svg -> image/svg+xml
+PASS  mime a.woff2 -> font/woff2
+PASS  mime a.map -> application/octet-stream
+PASS  mime noext -> application/octet-stream
+NOT YET (code phase) R13 install.sh builds the screens before cargo: today install.sh has no npm line; install.sh:152 builds cargo only. The code phase places the two npm commands before line 152, adds the refusal message, and install_test.py asserts it (never run in this design phase).
+RESULT: 0 failed
+
+== 5. library facts read (no vendor code run) ==
+rust-embed 8.14.0 Cargo.toml features: debug-embed, deterministic-timestamps, include-exclude, interpolate-folder-path, compression, mime-guess
+59:debug-embed = [
+60:    "rust-embed-impl/debug-embed",
+61:    "rust-embed-utils/debug-embed",
+63:deterministic-timestamps = ["rust-embed-impl/deterministic-timestamps"]
+rust-embed README: folder relative to Cargo.toml; allow_missing; debug reads the fs unless debug-embed
+20:- In `debug` and when `debug-embed` feature is not enabled, the folder path is resolved relative to where the binary is run from.
+21:- In `release` or when `debug-embed` feature is enabled, the folder path is resolved relative to where `Cargo.toml` is.
+66:If the feature `debug-embed` is enabled or the binary compiled in release mode the bytes have been embeded in the binary and a `Option<rust_embed::EmbeddedFile>` is returned.
+72:If the feature `debug-embed` is enabled or the binary compiled in release mode a static array to the list of relative paths to the files is returned.
+87:* `allow_missing`
+89:You can add `#[allow_missing = true]` to the `RustEmbed` struct to allow the embedded folder to be missing.
+94:* `debug-embed`: Always embed the files in the binary, even in debug mode.
+96:* `deterministic-timestamps`: Overwrite embedded files' timestamps with `0` to preserve deterministic builds with `debug-embed` or release mode.
+rust-embed-impl 8.14.0: folder missing without allow_missing -> compile error; include_bytes! and sha256 at compile time; debug_embed selection
+    if !Path::new(&absolute_folder_path).exists() && !allow_missing {
+      let mut message = format!(
+        "#[derive(RustEmbed)] folder '{}' does not exist. cwd: '{}'",
+        absolute_folder_path,
+        std::env::current_dir().unwrap().to_str().unwrap()
+      );
+
+      // Add a message about the interpolate-folder-path feature if the path may
+      // include a variable
+      if absolute_folder_path.contains('$') && cfg!(not(feature = "interpolate-folder-path")) {
+        message += "\nA variable has been detected. RustEmbed can expand variables \
+    quote! {
+      const BYTES: &'static [u8] = include_bytes!(#full_canonical_path);
+    }
+  };
+  Ok(if cfg!(feature = "compression") && !metadata_only {
+    quote! { || {
+        #embedding_code
+
+        #crate_path::EmbeddedCompressedFile {
+            data: &*BYTES,
+            metadata: #crate_path::utils::__rust_embed_metadata!([#(#hash),*], #last_modified, #created, #crate_path::__mimetype_of!(#full_canonical_path))
+        }
+    } }
+52:  let not_debug_attr = if cfg!(feature = "debug-embed") {
+301:  if cfg!(feature = "debug-embed") {
+rust-embed-utils 8.14.0: Metadata::sha256_hash() is the SHA-256 of the file
+121:  pub fn sha256_hash(&self) -> [u8; 32] {
+122-    self.hash
+123-  }
+124-
+rust-embed-utils lib.rs: EmbeddedFile { data: Cow<'static,[u8]>, metadata } (Borrowed when embedded, Owned when read from disk)
+42:pub struct EmbeddedFile {
+43-  pub data: Cow<'static, [u8]>,
+44-  pub metadata: Metadata,
+45-}
+46-
+actix-web 4.25.2: ServiceConfig::default_service exists (config.rs:405), counterpart of App::default_service
+128:    pub fn default_service(&self) -> Rc<BoxedHttpServiceFactory> {
+405:    pub fn default_service<F, U>(&mut self, f: F) -> &mut Self
+actix-http 3.25.1: HEAD response omits the body in the h1 encoder (encoder.rs:411 if !head); Content-Length comes from BodySize in encode_headers (encoder.rs:102-105)
+411:        if !head {
+                if chunked {
+                    skip_len = true;
+                    if camel_case {
+                        dst.put_slice(b"\r\nTransfer-Encoding: chunked\r\n")
+                    } else {
+                        dst.put_slice(b"\r\ntransfer-encoding: chunked\r\n")
+                    }
+                } else {
+                    skip_len = false;
+                    dst.put_slice(b"\r\n");
+                }
+grep: no /mcp route in tools/pm
+(no line)
+grep: docs en/zh/ja and design/cases do not name 8774, real.py or release.sh
+/home/demo/Workspaces/koopa-rs/design/probes/procobol-sqlca/oci-16.txt
+grep: readers of real.py / release.sh / pm-screens in the repository
+/home/demo/Workspaces/koopa-rs/tools/pm/SWITCH.md:116:3. The user gets the screens on the real service, at the address he knows: `tools/pm/web/dev/release.sh` (after `npm ci` in `tools/pm/web`) makes them, the trial at 8774 is ended, then `python3 /home/demo/tmp/pm-screens/live/web/dev/real.py --port 8774 --api 8766 --told ""`.
+/home/demo/Workspaces/koopa-rs/tools/pm/web/dev/real.py:2:"""real.py --api 8795 [--rest 8771] [--port 8774] [--told "<words>"]: the built screens before a pm-server.
+/home/demo/Workspaces/koopa-rs/tools/pm/web/dev/release.sh:2:# release.sh: a finished copy of the committed screens for the ports which the user looks at, /home/demo/tmp/pm-screens/<commit>.
+/home/demo/Workspaces/koopa-rs/tools/pm/web/dev/release.sh:10:to=/home/demo/tmp/pm-screens
+
+== 6. rows that could not be run in the design phase, and why ==
+R11 build.rs refusal: build.rs does not exist until the code phase; the model of section 4 applies its words to absent and empty index.html. Code phase: move dist aside, cargo check -p pm-server, restore.
+R13 install.sh: install.sh has no npm line today (install.sh:152 builds cargo only); model of section 4 applies the rule; install_test.py asserts it in code.
+R1-R10, R12 over real HTTP on 8766: the installed binary is the old pm-server (no embed); rows tried with the model of section 3; code phase tries them on the new binary with curl and tests/screens.rs.
+R14 (cargo test -p pm-api + tsc): cargo test -p pm-api is unchanged by this task; tsc runs inside npm run build of section 2 today (green).
+
+== 7. round 2 (2027-01-02, main 4dc5664bfa): the amended rule of 9.13 against the rows ==
+   model /tmp/T1432/model.py: order Host -> method -> lookup -> If-None-Match; three headers on 200/304,
+   none on 404/400 JSON; If-None-Match: *; leading / dropped; checks read from the repository ==
+PASS  R1   root                               GET    /                          Host='127.0.0.1:8766'     -> 200
+PASS  R3   index.html                         GET    /index.html                Host='127.0.0.1:8766'     -> 200
+PASS  R2   js asset                           GET    /assets/index-BpN7_WzV.js  Host='127.0.0.1:8766'     -> 200
+PASS  R2   esm asset                          GET    /assets/esm-CBfwjF7Z.js    Host='127.0.0.1:8766'     -> 200
+PASS  R2   css asset                          GET    /assets/index-G3YzMrAX.css Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /board                         GET    /board                     Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /backlog                       GET    /backlog                   Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /issue/T1213                   GET    /issue/T1213               Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /task/T1213-3                  GET    /task/T1213-3              Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /pages/docs/using/x.md         GET    /pages/docs/using/x.md     Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /board?person=liang-si         GET    /board?person=liang-si     Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /apix                          GET    /apix                      Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /mcp                           GET    /mcp                       Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /pages/docs/reading.md         GET    /pages/docs/reading.md     Host='127.0.0.1:8766'     -> 200
+PASS  R4   spa /pages/%E4%B8%AD.md            GET    /pages/%E4%B8%AD.md        Host='127.0.0.1:8766'     -> 200
+PASS  R5   missing asset                      GET    /assets/nope.js            Host='127.0.0.1:8766'     -> 404
+PASS  R5   assets itself                      GET    /assets                    Host='127.0.0.1:8766'     -> 404
+PASS  R5   assets slash                       GET    /assets/                   Host='127.0.0.1:8766'     -> 404
+PASS  R5   encoded asset                      GET    /assets/%69ndex.js         Host='127.0.0.1:8766'     -> 404
+PASS  R5   dotdot asset                       GET    /assets/../index.html      Host='127.0.0.1:8766'     -> 404
+PASS  R5   inm on missing asset               GET    /assets/nope.js            Host='127.0.0.1:8766'     -> 404
+PASS  R5   inm star on missing asset          GET    /assets/nope.js            Host='127.0.0.1:8766'     -> 404
+PASS  R7   POST /                             POST   /                          Host='127.0.0.1:8766'     -> 404
+PASS  R7   PUT /board                         PUT    /board                     Host='127.0.0.1:8766'     -> 404
+PASS  R7   PATCH /issue/T1213                 PATCH  /issue/T1213               Host='127.0.0.1:8766'     -> 404
+PASS  R7   DELETE /task/T1213-3               DELETE /task/T1213-3              Host='127.0.0.1:8766'     -> 404
+PASS  R7   OPTIONS /                          OPTIONS /                          Host='127.0.0.1:8766'     -> 404
+PASS  R7   POST /assets/index-BpN7_WzV.js     POST   /assets/index-BpN7_WzV.js  Host='127.0.0.1:8766'     -> 404
+PASS  R7   POST /assets/nope.js               POST   /assets/nope.js            Host='127.0.0.1:8766'     -> 404
+PASS  R7   inm match on POST                  POST   /                          Host='127.0.0.1:8766'     -> 404
+PASS  R8   head root                          HEAD   /                          Host='127.0.0.1:8766'     -> 200
+PASS  R8   head asset                         HEAD   /assets/index-BpN7_WzV.js  Host='127.0.0.1:8766'     -> 200
+PASS  R8   head missing                       HEAD   /assets/nope.js            Host='127.0.0.1:8766'     -> 404
+PASS  R8   head inm match                     HEAD   /                          Host='127.0.0.1:8766'     -> 304
+PASS  R9   inm match root                     GET    /                          Host='127.0.0.1:8766'     -> 304
+PASS  R9   inm weak root                      GET    /                          Host='127.0.0.1:8766'     -> 304
+PASS  R9   inm list root                      GET    /                          Host='127.0.0.1:8766'     -> 304
+PASS  R9   inm star root                      GET    /                          Host='127.0.0.1:8766'     -> 304
+PASS  R9   inm star asset                     GET    /assets/index-BpN7_WzV.js  Host='127.0.0.1:8766'     -> 304
+PASS  R9   inm mismatch root                  GET    /                          Host='127.0.0.1:8766'     -> 200
+PASS  R9   inm other file tag                 GET    /                          Host='127.0.0.1:8766'     -> 200
+PASS  R9   inm match asset js                 GET    /assets/index-BpN7_WzV.js  Host='127.0.0.1:8766'     -> 304
+PASS  R9   inm match spa                      GET    /board                     Host='127.0.0.1:8766'     -> 304
+PASS  R10  bad host 'evil.example' root       GET    /                          Host='evil.example'       -> 400
+PASS  R10  bad host '127.0.0.2' root          GET    /                          Host='127.0.0.2'          -> 400
+PASS  R10  bad host '' root                   GET    /                          Host=''                   -> 400
+PASS  R10  bad host None root                 GET    /                          Host=None                 -> 400
+PASS  R10  bad host '127.0.0.1.evil.example' root GET    /                          Host='127.0.0.1.evil.example' -> 400
+PASS  R10  bad host asset                     GET    /assets/index-BpN7_WzV.js  Host='evil.example'       -> 400
+PASS  R10  bad host + POST root               POST   /                          Host='evil.example'       -> 400
+PASS  R10  bad host + missing asset           GET    /assets/nope.js            Host='evil.example'       -> 400
+PASS  R10  bad host + DELETE missing asset    DELETE /assets/nope.js            Host='evil.example'       -> 400
+PASS  R10  bad host + inm match               GET    /                          Host='evil.example'       -> 400
+PASS  R10  good host 127.0.0.1                GET    /                          Host='127.0.0.1'          -> 200
+PASS  R10  good host 127.0.0.1:8766           GET    /                          Host='127.0.0.1:8766'     -> 200
+PASS  R10  good host localhost                GET    /                          Host='localhost'          -> 200
+PASS  R10  good host localhost:8766           GET    /                          Host='localhost:8766'     -> 200
+
+== build, install, types, lookup checks read from the repository ==
+PASS  embedded file has type: assets/esm-CBfwjF7Z.js -> text/javascript; charset=utf-8 (287292 bytes, ETag "3c03c04c181c00a25403b8dbb0778fa5f3df23d25f93372d9703ac4473f577a0")
+PASS  embedded file has type: assets/index-BpN7_WzV.js -> text/javascript; charset=utf-8 (939342 bytes, ETag "d0884e5cc0571b689a2841a7052930d46bf1aaaffa658ef6640240f97391d568")
+PASS  embedded file has type: assets/index-G3YzMrAX.css -> text/css; charset=utf-8 (295062 bytes, ETag "9bfd21ab8e0556b39e14465fba03576b35238cd5103423441d62ccf9a3cc12f0")
+PASS  embedded file has type: index.html -> text/html; charset=utf-8 (440 bytes, ETag "b9b68d351993fe5a5a4e16164c0f024b5dbca3e6dc789182ab9fa5b61f29693e")
+PASS  mime a.html -> text/html; charset=utf-8
+PASS  mime a.js -> text/javascript; charset=utf-8
+PASS  mime a.mjs -> text/javascript; charset=utf-8
+PASS  mime a.css -> text/css; charset=utf-8
+PASS  mime a.json -> application/json
+PASS  mime a.svg -> image/svg+xml
+PASS  mime a.png -> image/png
+PASS  mime a.jpg -> image/jpeg
+PASS  mime a.jpeg -> image/jpeg
+PASS  mime a.ico -> image/x-icon
+PASS  mime a.woff2 -> font/woff2
+PASS  mime a.map -> application/octet-stream
+PASS  mime noext -> application/octet-stream
+PASS  R11 words: missing and empty index.html give the same cargo::error text (constant in DESIGN 9.13)
+PASS  install.sh recovery block (137-151) stands before cargo build (152) (going if at 137, cargo at 152)
+PASS  install.sh here= is at line 18 (line 18)
+PASS  R13 exact message with $here/web (install: the screens did not build in /home/demo/Workspaces/koopa-rs/tools/pm/web (npm ci and npm run build; node 24 by tools/pm/mise.toml). Nothing was done.)
+PASS  R11 pm-cli dev-dependency is pm-server
+PASS  R11 cli/tests/commands.rs:4 uses pm_server
+PASS  pm-api and pm-core have no pm-server dependency
+PASS  R14 board.rs types test rewrites types.ts and panics (api/src/board.rs:435)
+PASS  R14 board.rs:413-438 is the test block (cfg(test) at 413, fn at 420, panic at 435, end at 438)
+PASS  R14 types tests in reports.rs and charts.rs
+PASS  R15 SWITCH.md is not edited by this design
+PASS  R15 real.py and release.sh still exist today (deleted in code)
+PASS  R15 trial.py stays as a dev tool, Playwright port 8869
+
+RESULT: 87 checks, 0 failed

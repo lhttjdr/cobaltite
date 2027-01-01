@@ -1,0 +1,13 @@
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs-t1445/tools/pm/web
+
+
+ Test Files  14 passed (14)
+      Tests  132 passed (132)
+   Start at  05:11:09
+   Duration  12.39s (tests 36%, environment 30%, import 25%, setup 5%, transform 3%)
+
+Environment  jsdom was created 14 times · 9.54s total, 30% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

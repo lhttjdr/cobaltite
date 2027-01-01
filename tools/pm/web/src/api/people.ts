@@ -23,7 +23,7 @@ export interface Member {
   in_file: boolean;
 }
 
-/** What the agent of a role is, from `.claude/agents/<type>.md` on `main` (DESIGN.md 2.7, 7.9). */
+/** What the agent of a role is, from `.claude/agents/<type>.md` on `main` (DESIGN.md 2.7, 7.10). */
 export interface AgentInfo {
   type: string;
   builtin: boolean;
@@ -52,7 +52,7 @@ export interface People {
   epics: Named[];
 }
 
-/** `GET /api/roles/<role>`: one role, its agent metadata and its members, free first (7.9). */
+/** `GET /api/roles/<role>`: one role, its agent metadata and its members, free first (7.10). */
 export interface RolePage {
   head: Head;
   role: Named;

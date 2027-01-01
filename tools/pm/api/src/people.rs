@@ -23,7 +23,7 @@ pub struct Member {
     pub in_file: bool,
 }
 
-/// What the agent of a role is, from `.claude/agents/<type>.md` on `main` (2.7, 7.9).
+/// What the agent of a role is, from `.claude/agents/<type>.md` on `main` (2.7, 7.10).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct AgentInfo {
     /// The Claude Code agent type.
@@ -49,7 +49,7 @@ pub struct RoleRow {
     pub at_work: Vec<String>,
 }
 
-/// `GET /api/roles/<role>` (7.9).
+/// `GET /api/roles/<role>` (7.10).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct RolePage {
     pub head: Head,

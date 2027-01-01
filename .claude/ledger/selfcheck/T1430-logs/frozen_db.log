@@ -1,0 +1,27 @@
+=== pm-server frozen DB run (pid 433959, stopped after checks)
+pm-server: loaded: roles, private-words, audit, delivery, docs, ops, software, sprint, tool, workflow, people
+pm-server: /tmp/T1430-3/frozen.db at http://127.0.0.1:8767
+=== curl live baseline (old service 8766)
+live_burn http=200 bytes=99677
+=== curl frozen copy (8767, new pm-server on a read-only copy of live DB)
+frozen_burn http=200 bytes=99821
+=== comparison
+live_burn_points 180 first 1797871462 last 1798824648
+frozen_burn_points 180 first 1797871462 last 1798824730
+common_at 179 historical_points_compared 179
+all max_abs_diff 0.010000000000019327 rounded_6 0.01
+all diffs_gt_0.01_rounded_6 0
+all fields_changed []
+high max_abs_diff 107.85999999999999 rounded_6 107.86
+high diffs_gt_0.01_rounded_6 1026
+high fields_changed ['high.count.added', 'high.count.done', 'high.count.left', 'high.hours.added', 'high.hours.done', 'high.hours.left', 'high.states.doing', 'high.states.done', 'high.states.ready', 'high.states.review', 'high.states.todo']
+high_series_note: differs by design; historical high follows the database priority (high, high (Japanese), 1), old scripts compared whole priority == high (DESIGN 7.8)
+frozen_last_all {"count": {"added": 1306.0, "done": 1022.0, "dropped": 59.0, "left": 308.0}, "hours": {"added": 2941.5, "done": 2083.87, "dropped": 138.2, "left": 781.13}, "states": {"doing": 15, "done": 1042, "dropped": 62, "ready": 14, "review": 0, "todo": 279}}
+frozen_last_high {"count": {"added": 927.0, "done": 829.0, "dropped": 29.0, "left": 91.0}, "hours": {"added": 2178.38, "done": 1828.05, "dropped": 101.55, "left": 286.38}, "states": {"doing": 15, "done": 849, "dropped": 31, "ready": 10, "review": 0, "todo": 66}}
+frozen_last_high_done 849
+live_last_high_done 766
+frozen_chart_history_setting [('chart-history', 1, 3621908, 1798824649)]
+chart_history_keys ['base', 'base_seq', 'points'] points_kept 179 base_seq 11751 base_items 1412 without_git None
+frozen_change_count 11754 chart_history_change_seq [(11754,)]
+=== sqlite frozen setting
+chart-history|1|3621908|1798824649

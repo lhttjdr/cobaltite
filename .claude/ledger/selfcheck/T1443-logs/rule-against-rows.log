@@ -1,0 +1,152 @@
+CD1	PASS	enabled=false starts nothing, writes no note	
+CD1	PASS	enabled=true evaluates current state, no replay	
+CD1	PASS	missing conductor.toml default is enabled=false (DEFAULTS)	
+CD2	PASS	12 faults each stop the conductor with a CONDUCTOR own_line (not a note)	
+CD2	PASS	old key stale_minutes is an unknown-key fault; the threshold pair is quiet_minutes/stop_minutes	
+CD2	PASS	DESIGN 17.3 faults name quiet_minutes/stop_minutes (no stale_minutes in 17)	
+CD3	PASS	one system user conductor; not a member; one insert path	core/tests/conductor.rs::conductor_user
+CD5	PASS	two tables, TABLES, replay, not exported, unique running index	core/tests/conductor.rs::tables_and_export
+CD6	PASS	one CONDUCTOR line per open note; config fault is own_line	core/tests/conductor.rs::note_lines
+CD7	PASS	GET /api/conductor; close by role (PM/human); member with Comment refused	server/tests/conductor.rs::api_and_cli
+CD4	PASS	set_of(conductor)=conductor; 3 allowed, 12 refused, complete and disjoint (derived from the Permission enum)	
+CD4	PASS	17.2 names all 12 refused Permissions of the fifteen, reads outbox only, no move/messages	
+CD4	PASS	16.8/16.10 agree: conductor reads outbox only (no unplaced, no messages, move = no PM only), claim/sent/failed/retry/drop yes	
+CD4	PASS	PM user id shen-yan resolved by people::member('pm'); literal 'pm' matches no run/user row	
+CD8	PASS	today: 42 wake lines, dispatcher 223 minutes, 28 kinds, no conductor user/tables/toml (today.log); study says 42/223	today.log
+CD9	PASS	submit -> start reviewer design-reviewer, audit kind=review	
+CD10	PASS	first fitting role with free member (docs review: rules-reviewer)	
+CD11	PASS	no free reviewer, one role empty (feasibility-checker busy, design-reviewer empty) -> names the empty role	T4-2 design waits for a design-reviewer (design-reviewer): nobody has the role; pm person add <id> --role design-reviewer --why "…"
+CD11	PASS	no member route: no start	
+CD66	PASS	docs review both busy with members -> names first fitting role (rules-reviewer), words every member is busy	
+CD66	PASS	docscheck (docs-writer busy, merge-tester empty, pm many) -> names merge-tester, pm skipped	
+CD11	PASS	remedy pm person add: note closed, dispatch made	
+CD12	PASS	pass -> next task dispatched with kind=next	
+CD13	PASS	all passed -> PM wake CLOSE, no start	
+CD14	PASS	return (round 1) -> resume author session, kind return, once	
+CD14	PASS	same return not told twice	
+CD15	PASS	CAUSE and RETURNED together: no resume; PM wake carries CAUSE	
+CD15	PASS	after pm cause: resume once	
+CD16	PASS	returned, author gone -> start new author (kind=start)	
+CD17	PASS	new dispatch -> new session id; same run -> resume; never cross runs	model §session; CD30
+CD18	PASS	sprint result (author pm, many) never dispatched; REPORT to PM wake	
+CD18	PASS	process-coach is single (many false) and not in MANY	
+CD19	PASS	issue in todo: no dispatch	
+CD20	PASS	delivery itdesign passed -> merge dispatched to merge-tester	
+CD21	PASS	sprint result left to PM (no start for pm)	
+CD21	PASS	retro coach (single) dispatched when its turn comes	
+CD22	PASS	blocked issue: no start	
+CD23	PASS	mention idle conductor session -> resume kind=wake	
+CD23	PASS	mention of running member -> nothing	
+CD24	PASS	DEAD-RUN -> resume with line text when not running (same rule)	model §relay deadrun
+CD25	PASS	command line and env of a start; PM cwd is main; settings from ~/.cobaltite	
+CD26	PASS	prompt on stdin file, token not in argv; transcript mode 0600 and first user line is the prompt (probes.log)	probes.log
+CD27	PASS	init permissionMode auto -> run and link	
+CD27	PASS	init permissionMode default -> SIGINT at once, status error, note config, no retry	
+CD27	PASS	no init within 20 s -> stopped, not_started	
+CD65	PASS	init is the first line before model/tool (probe 5-6 output order: init first)	
+CD28	PASS	LinkRun as conductor after init; agent_taken honoured; no resume of non-conductor runs	core/tests/conductor.rs::link_at_start
+CD29	PASS	Agents shared snapshot: find (finished=no running row, last_write max) and since (AtWork -> Desk.working/has_it alive/seen)	core/tests/agents.rs + conductor.rs::signs_for_sessions
+CD69	PASS	PM rows (run.user, chat_delivery.to_user, conductor_session.user) name shen-yan; SQL literal 'pm' matches nothing	16 intro; people::member
+CD30	PASS	resume: --resume, no --session-id, same agent (probe 6 accepted)	
+CD31	PASS	success result of a specialist -> one report	
+CD31	PASS	PM result is no report	
+CD31	PASS	no task -> UNPLACED	
+CD63	PASS	NO-REPORT suppressed for conductor session; intake failed -> note error; non-conductor -> PM	
+CD63	PASS	UNPLACED and FILES go to PM; conductor acts on none	
+CD32	PASS	LOST in doing -> retry resume (try 1 of 2)	
+CD32	PASS	retries exhausted -> note retry with pm conductor resume remedy	
+CD62	PASS	reviewer ended in review (LOST) -> retry resume	
+CD62	PASS	returned, told once, ended without resubmitting -> retry resume (returned-not-resubmitted)	
+CD62	PASS	LOST with agent_id null / manual subagent -> stays PM line, no conductor start	
+CD33	PASS	error_max_turns -> note stuck, no retry	
+CD33	PASS	error_during_execution retry=0 -> retry; retry=2 -> note retry	
+CD33	PASS	is_error true -> retry	
+CD33	PASS	PM session stopped -> PM words pm conductor resume pm --new	
+CD34	PASS	permission_denials -> note permission, no retry	
+CD35	PASS	PM_CONDUCTOR agent: hello; pool.sh up/down, box.sh up/down/destroy denied (destroy too, no agent_id); PM session (agent_type pm, with env) up passes and destroy asks; manual top-level destroy asks; probes.log real hook inputs	
+CD35	PASS	17.6/2.6 wording: destroy denied for an agent, ask for a non-agent session (manual top-level or PM session)	
+CD70	PASS	manual subagent (agent_id) gets box.sh up/down/destroy denied and pool.sh up/down denied (closure) with verb; spend passes; manual top-level unchanged (destroy asks); PM session destroy asks	
+CD36	PASS	settings materialized from main to ~/.cobaltite/pm/conductor/settings.json (0600), passed; deny list incl conductor/**; prompt deleted after init	model §permission
+CD37	PASS	no worktree -> note no_worktree, no start	
+CD37	PASS	missing agent file -> pre-check note error, no process, no retry	
+CD37	PASS	remedy agent file there: start	
+CD38	PASS	79%: no warn, start goes	
+CD38	PASS	80%: warn note once, start still goes	
+CD39	PASS	warn words (tokens): exact sentence with used of token_limit, day, remedy and wait 09:00	The day's tokens are at 800 of 1000 (Tokyo 2027-01-02): at the limit no specialist agent is started. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00.
+CD39	PASS	warn words (money): exact sentence with spent/usd_limit USD two decimals, day, remedy and wait 09:00	The day's money is at 8.00 of 10.00 USD (Tokyo 2027-01-02): at the limit no specialist agent is started. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00.
+CD39	PASS	warn both at once: one note a day with the both words (no second note in the same day)	["The day's tokens are at 800 of 1000 and its money at 8.00 of 10.00 USD (Tokyo 2027-01-02): at the limit no specialist agent is started. Raise daily_tokens or daily_usd in tools/pm/conductor.toml on main, or wait for 09:00."]
+CD39	PASS	warn once a day: a second round in the same day writes no second warn	
+CD39	PASS	100%: no start; token note words with PM clause and remedy	The day's tokens reached the limit (1000 of 1000, Tokyo 2027-01-02): no specialist agent is started; the PM session is w
+CD61	PASS	at token limit with PM items due: PM wake still starts (exempt, own slot) and carries note	
+CD39	PASS	remedy raise daily_tokens -> start goes, note gone	
+CD39	PASS	remedy next Tokyo day (tokens 0) -> start goes	
+CD38	PASS	USD limit with unpriced model: counts only, note config:usd-price naming model	
+CD38	PASS	USD limit with unknown-token rows: counts only, note config naming rows	
+CD38	PASS	USD limit with a price: at 11.00 of 10.00 no specialist start; usd key and words	The day's money reached the limit (11.00 of 10.00 USD, Tokyo 2027-01-02): no specialist agent is started; the PM session is woken. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00.
+CD61	PASS	USD limit: PM wake still starts	
+CD38	PASS	day with no rows: sum 0, not at a limit	
+CD39	PASS	DESIGN 17.7 carries the three warn words and the notes table names them (budget:<day>:warn)	
+CD40	PASS	max_concurrent=1 with 1 running: no start, both reviews pending	
+CD40	PASS	slot freed: only first pending starts (one slot), second still pending	
+CD40	PASS	order review, next, chat: claimed only right before its own resume in the same step	['start:T1-2', 'start:T2-2', 'chat_claim:d', 'resume:d']
+CD61	PASS	at budget limit: member chat group neither claimed nor started; pm wake still goes	
+CD41	PASS	one threshold rule: quiet after quiet_minutes (30), STALE at stop_minutes (120); goes_on no stop; finished signs	
+CD41	PASS	quiet 31/120 -> quiet; 121 -> stop without test run; 121 with test run -> wait; max_hours -> stop	
+CD42	PASS	stuck note becomes CONDUCTOR PM item with its words	
+CD42	PASS	remedy pm conductor resume d --new: NewRun by conductor gives token, new session starts with return message	
+CD43	PASS	KillMode=process; running rows adopted by pid/cmdline; result read from output file; unique running index	core/tests/conductor.rs::adopt_after_restart
+CD44	PASS	PM wake carries the PM item once	
+CD44	PASS	PM session busy: items wait	
+CD64	PASS	new PM prompt second line: already registered as run {run}, do not call pm hello pm, conductor dispatches	
+CD64	PASS	stuck PM session words: pm conductor resume pm --new	
+CD64	PASS	failed PM wake start marks claimed chat keys failed (17.9)	
+CD45	PASS	line gone and back -> told again	
+CD46	PASS	manual PM session owns the run (agent_id another session): no hello, no chat claim, conductor does not wake its PM	
+CD46	PASS	no open run: Hello take_over as pm, new session with token line + already-registered line, no TAKEOVER	
+CD71	PASS	second wake, same run, token in memory: no Hello, run kept, resume with the wake prompt alone, no TAKEOVER	checked below
+CD71	PASS	second wake in the same run: --resume, no Hello, no new run, no TAKEOVER, prompt has no token/second line	[('pm_resume', False, False, False), ('pm_wake', [('USER', '', 'second')], False)]
+CD72	PASS	restart (open own run, no token in memory): Hello take_over, new session + token line + second line, TAKEOVER line once	
+CD72	PASS	after the restart's new run: the next wake resumes with no second Hello and no new TAKEOVER	
+CD72	PASS	open run with agent_id null and no token in memory: Hello take_over and TAKEOVER	
+CD46	PASS	open run agent_id null, token in memory: no Hello, same session starts with token line + second line, no TAKEOVER	
+CD46	PASS	token in transcript as first user line (probe 5, 0600) not only in memory	
+CD46	PASS	DESIGN 17.8 states the three states and the token memory; 17.5 resume prompt is the message alone	
+CD64	PASS	PM prompt says already registered; pm.md changes in cd-2	
+CD73	PASS	snapshot keeps running rows and open-run ended rows across 09:00, drops closed-run ended rows of yesterday	['sA', 'sB', 'sC', 'sE']
+CD73	PASS	find: running across 09:00 not finished (quiet/STALE signs), ended open-run sessions finished (LOST/RETURNED), not quiet	
+CD73	PASS	DESIGN 17.5 names all running rows, open-run ended rows, ended rows of the day (09:00 to 09:00 Tokyo)	
+CD73	PASS	DESIGN 17.5 Agents sharing: owned by service.config.agents and Outside, borrowed by Around and &Agents methods; no 'cloned into every Reader'	
+CD47	PASS	ready=false: nothing	
+CD47	PASS	ready, idle conductor session: claim right before resume, sent how=wake	
+CD47	PASS	member running: pending, not claimed	
+CD47	PASS	member with no run: pending + PM CHAT line, no claim	
+CD47	PASS	retired member: never woken	
+CD47	PASS	run with no invocation yet: claimed then started with kind=chat	
+CD57	PASS	how=wake only (design text says how=session never used)	
+CD57	PASS	16.4 item 8, 16.5 and 17.9 one answer: how=session never set by conductor; manual PM wake/manual; How keeps session	
+CD57	PASS	16.11 agrees: claim takes no --how; sent keeps --how session|wake|manual as the How of 16.10; manual PM sets only wake or manual	
+CD57	PASS	17.2/17.9: conductor chat rights = outbox read + claim/sent/failed/retry/drop; never chat_move/unplaced/messages	
+CD57	PASS	no-run/non-conductor path: pm conductor resume --new ends it and starts a conductor run with the group	
+CD49	PASS	PM chat group: claim in same step as PM wake, once	
+CD48	PASS	chat failed: failed with why, tries+1, 3 tries -> note retry; claim 300 s free again	core/tests/conductor.rs::chat_failed
+CD51	PASS	off: nothing; on: current state acted on	
+CD52	PASS	a run whose agent is a manual subagent: never resumed	
+CD53	PASS	audit row: model/version columns, at/began, partial unique running; unknown tokens not 0	core/tests/conductor.rs::tokens_and_audit
+CD54	PASS	refused dispatch starts no process, writes one note error	
+CD55	PASS	texts listed in 17.15 told lines	selfcheck/T1443-design.tsv told
+CD56	PASS	user messages to PM from outbox in PM wake; PM answers with pm chat send	core/tests/conductor.rs::chat_outbox_pm
+CD50	PASS	dispatcher acts on reporter/network/memory/disk/delivery/long_wait/near_end/held_idle with typed fields	[('machine', 'take', 1), ('run', 'systemctl --user restart pm-pool-report'), ('machine', 'take', 2, 'network'), ('machine', 'drain', 'i-1', 3), ('machine', 'drain', 'i-2', 4), ('machine', 'hold', 'i-3', 'B307', 5), ('machine', 'propose', 32, 6), ('machine', 'propose', 16, 7), ('machine', 'propose', 32, 8), ('machine', 'free', 'i-5', 9)]
+CD50	PASS	network gives note error to PM; PM-owned idle/silent/money and stuck(owner user) not acted	
+CD68	PASS	typed Problem act + Service::machine_act same fn as HTTP; machine_action by conductor; pool.sh never	
+CD58	PASS	edge values and default off	[]
+CD59	PASS	unit KillMode=process; EnvironmentFile %h/.config/cobaltite/claude.env mode 0600; auth words; claude version in status	
+CD60	PASS	each note kind; pm wake carries; closed stays; no auto action after stuck without state change or PM order	
+CD67	PASS	close and resume --new by role (PM member or human), NOT Permission::Comment; specialist with Comment refused; message words	
+CD64	PASS	completion of PM session contract	
+CD35	PASS	probes.log: agent_type set, no agent_id, PM_CONDUCTOR inherited, resume same session	
+CD36	PASS	deny list includes conductor dir; prompt deleted after init; settings materialized	
+CD25	PASS	settings path is ~/.cobaltite/pm/conductor/settings.json	
+CD54	PASS	one order in 17.4 (endings, dispatcher, budget sums, evaluate, slots, execute) and 17.7 refers to it	
+CD20	PASS	design has no '2nd order' in 17.7	
+
+summary: 150 PASS, 0 FAIL, rows 73 of CD1..CD73 touched

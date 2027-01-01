@@ -1,0 +1,309 @@
+BASE 6a70ec612957743b218adf63b996167e599b149c
+
+=== crates/cobaltite-grammars/kg/Cobol.kg
+tests-for exit 0 | commands 5
+  TF: cargo test --locked --no-fail-fast -p cobaltite-semantics
+     why: # crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp
+     why: # crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
+  TF: cargo test --locked --no-fail-fast -p cobaltite-grammars
+     why: # crates/cobaltite-grammars/kg/Cobol.kg
+  TF: cargo test --locked --no-fail-fast -p cobaltite-parser
+     why: # crates/cobaltite-grammars/kg/Cobol.kg
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
+  crates: 
+  cases: 
+
+=== crates/cobaltite-grammars/src/dialects.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-grammars
+     why: # crates/cobaltite-grammars/src/dialects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-parser
+     why: # crates/cobaltite-grammars/src/dialects.rs
+  crates: cobaltite-grammars --lib
+  cases: 
+
+=== crates/cobaltite-parser/src/parser.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-parser
+     why: # crates/cobaltite-parser/src/parser.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test check_for
+     why: # crates/cobaltite-parser/src/parser.rs
+  crates: cobaltite-parser --lib
+  cases: 
+
+=== crates/cobaltite-ir/src/undefined.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_hostfd --test sql
+     why: # crates/cobaltite-ir/src/undefined.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test mf_hostfd --test files_and_calls
+     why: # crates/cobaltite-ir/src/undefined.rs
+  crates: cobaltite-ir --lib
+  cases: 
+
+=== crates/cobaltite-ir/src/lower.rs
+tests-for exit 0 | commands 3
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test programs --test micro_focus --test gnucobol --test pcw
+     why: # crates/cobaltite-ir/src/lower.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test micro_focus --test gnucobol --test keyed_and_sorted
+     why: # crates/cobaltite-ir/src/lower.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test table_cases
+     why: # crates/cobaltite-ir/src/lower.rs
+  crates: cobaltite-ir --lib
+  cases: 
+
+=== crates/cobaltite-ir/src/objects.rs
+tests-for exit 0 | commands 3
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test objects
+     why: # crates/cobaltite-ir/src/objects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test objects
+     why: # crates/cobaltite-ir/src/objects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test with_data
+     why: # crates/cobaltite-ir/src/objects.rs
+  crates: cobaltite-ir --lib
+  cases: 
+
+=== crates/cobaltite-java/src/areas.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test pointers --test files_and_calls --test starting_values
+     why: # crates/cobaltite-java/src/areas.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --lib -- areas::
+     why: # crates/cobaltite-java/src/areas.rs
+  crates: cobaltite-java --lib
+  cases: 
+
+=== crates/cobaltite-java/src/executed.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test micro_focus --test gnucobol
+     why: # crates/cobaltite-java/src/executed.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines_java
+     why: # crates/cobaltite-java/src/executed.rs
+  crates: cobaltite-java --lib
+  cases: 
+
+=== crates/cobaltite-java/src/Cobol.java
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test micro_focus --test gnucobol --test record
+     why: # crates/cobaltite-java/src/Cobol.java
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test strings_cases --test control_cases --test java_names --test jacoco
+     why: # crates/cobaltite-java/src/Cobol.java
+  crates: cobaltite-java --lib
+  cases: 
+
+=== crates/cobaltite-semantics/src/source_units.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-semantics
+     why: # crates/cobaltite-semantics/src/source_units.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test source_units --test guide_source_units --test data_cases
+     why: # crates/cobaltite-semantics/src/source_units.rs
+  crates: cobaltite-semantics --lib
+  cases: 
+
+=== crates/cobaltite-rules/unspecified/calls.toml
+tests-for exit 0 | commands 3
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules
+     why: # crates/cobaltite-rules/unspecified/calls.toml
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test rules --test user_rules --test unspecified --test policy_of_file
+     why: # crates/cobaltite-rules/unspecified/calls.toml
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified
+     why: # crates/cobaltite-rules/unspecified/calls.toml
+  crates: 
+  cases: 
+
+=== crates/cobaltite-rules/src/unspecified.rs
+tests-for exit 0 | commands 3
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules
+     why: # crates/cobaltite-rules/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test rules --test user_rules --test unspecified --test policy_of_file
+     why: # crates/cobaltite-rules/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified
+     why: # crates/cobaltite-rules/src/unspecified.rs
+  crates: cobaltite-rules --lib
+  cases: 
+
+=== apps/cobaltite-cli/src/run.rs
+tests-for exit 0 | commands 1
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test input --test with_data --test settings
+     why: # apps/cobaltite-cli/src/run.rs
+  crates: cobaltite-cli --lib
+  cases: 
+
+=== apps/cobaltite-cli/src/unspecified.rs
+tests-for exit 0 | commands 4
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test unspecified
+     why: # apps/cobaltite-cli/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test unspecified --test policy_of_file
+     why: # apps/cobaltite-cli/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified
+     why: # apps/cobaltite-cli/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --lib -- unspecified::
+     why: # apps/cobaltite-cli/src/unspecified.rs
+  crates: cobaltite-cli --lib
+  cases: 
+
+=== docs/using/other-results.md
+tests-for exit 0 | commands 18
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases -- the_guide_on_unknown_parameters the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b the_guide_on_a_call_with_a_part_of_a_shorter_record the_guide_on_below_zero_of_gnucobol the_guide_on_other_results
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- the_guide_on_return_code_of_another_dialect
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test control_cases -- guide_on_after
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test copied_text -- the_guide_on_included_files
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- a_sum_in_a_copybook_is_named_hrlhlhrwri10 the_guide_on_reports_in_copybooks_hrlhlhrwri10 the_guide_on_first_values_in_java_hrlhlhpdf40r the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 a_rule_file_without_group
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test debugging_lines -- guide_on_debugging_lines_hrlhlhpdf203
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- the_page_of_other_results_has_the_message_of_files_1030 the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e spaces_at_the_end_of_a_file_name_as_the_guide_tells
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test files_of_objects -- the_guide_on_files_of_objects_opclap
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test gc_comp5_characters -- the_guide_on_gc_xn_comp5 the_guide_on_gc_xn_comp5_refusals
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test gc_tabs -- the_guide_on_a_tab_in_a_literal
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test hitachi_cases -- the_sign_of_zero_in_a_run_of_two_dialects
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test java_names -- the_guide_on_names_of_classes
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test lint -- the_guide_on_a_part_in_a_subscript_when_run the_guide_on_a_parameter_of_the_container
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs -- the_program_of_the_guide_for_a_file_of_another_run the_program_of_the_guide_for_two_selects the_program_of_the_guide_for_other_record_lengths
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test usage_bytes -- guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_probes -- every_rule_of_micro_focus_is_tested
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test looks -- the_guide
+     why: # docs/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # docs/using/other-results.md
+  crates: 
+  cases: 
+
+=== docs/zh/using/other-results.md
+tests-for exit 0 | commands 18
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases -- the_guide_on_unknown_parameters the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b the_guide_on_a_call_with_a_part_of_a_shorter_record the_guide_on_below_zero_of_gnucobol the_guide_on_other_results
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- the_guide_on_return_code_of_another_dialect
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test control_cases -- guide_on_after
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test copied_text -- the_guide_on_included_files
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- a_sum_in_a_copybook_is_named_hrlhlhrwri10 the_guide_on_reports_in_copybooks_hrlhlhrwri10 the_guide_on_first_values_in_java_hrlhlhpdf40r the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 a_rule_file_without_group
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test debugging_lines -- guide_on_debugging_lines_hrlhlhpdf203
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- the_page_of_other_results_has_the_message_of_files_1030 the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e spaces_at_the_end_of_a_file_name_as_the_guide_tells
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test files_of_objects -- the_guide_on_files_of_objects_opclap
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test gc_comp5_characters -- the_guide_on_gc_xn_comp5 the_guide_on_gc_xn_comp5_refusals
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test gc_tabs -- the_guide_on_a_tab_in_a_literal
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test hitachi_cases -- the_sign_of_zero_in_a_run_of_two_dialects
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test java_names -- the_guide_on_names_of_classes
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test lint -- the_guide_on_a_part_in_a_subscript_when_run the_guide_on_a_parameter_of_the_container
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs -- the_program_of_the_guide_for_a_file_of_another_run the_program_of_the_guide_for_two_selects the_program_of_the_guide_for_other_record_lengths
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test usage_bytes -- guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_probes -- every_rule_of_micro_focus_is_tested
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test looks -- the_guide
+     why: # docs/zh/using/other-results.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # docs/zh/using/other-results.md
+  crates: 
+  cases: 
+
+=== apps/cobaltite-cli/tests/three_ways/messages.tsv
+tests-for exit 0 | commands 0
+  crates: cobaltite-cli --test three_ways
+  cases: 
+
+=== apps/cobaltite-cli/tests/three_ways/differences.tsv
+tests-for exit 0 | commands 0
+  crates: cobaltite-cli --test three_ways
+  cases: 
+
+=== apps/cobaltite-cli/tests/reads/not-lowered.tsv
+tests-for exit 0 | commands 1
+  TF: COBALTITE_CASES=not-lowered cargo test --locked --no-fail-fast -p cobaltite-cli --test reads -- the_graph_has_what_the_lowered_programs_use
+     why: # 1 changed cases
+  crates: cobaltite-cli --test reads
+  cases: 
+
+=== design/cases/mf-user-functions.tsv
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test design_cases
+     why: # design/cases/mf-user-functions.tsv
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test user_function_cases -- rows_and_tests
+     why: # design/cases/mf-user-functions.tsv
+  crates: 
+  cases: - cobaltite-cli user_function_cases rows_and_tests
+
+=== tools/dev/tests-for.tsv
+tests-for exit 0 | commands 2
+  TF: python3 tools/dev/tests-for.py --check
+     why: # tools/dev/tests-for.tsv
+  TF: python3 tools/dev/tests_for_test.py
+     why: # tools/dev/tests-for.tsv
+  crates: 
+  cases: 
+
+=== design/interfaces.tsv
+tests-for exit 0 | commands 1
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # design/interfaces.tsv
+  crates: 
+  cases: 
+
+=== design/interfaces.md
+tests-for exit 0 | commands 1
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # design/interfaces.md
+  crates: 
+  cases: 
+
+=== docs/using/gui-features.md
+tests-for exit 0 | commands 1
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # docs/using/gui-features.md
+  crates: 
+  cases: 
+
+=== docs/using/source-units.md
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_source_units -- the_example_and_its_remedy the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02 the_rows_of_the_table
+     why: # docs/using/source-units.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # docs/using/source-units.md
+  crates: 
+  cases: 
+
+=== apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+tests-for exit 0 | commands 0
+  crates: cobaltite-cli --test three_ways
+  cases: 
+
+=== vendor/oracle/src/aq.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-description
+     why: # vendor/oracle/src/aq.rs
+  TF: COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol
+     why: # needs a database: vendor/oracle/src/aq.rs
+  crates: 
+  cases: 
+
+=== .claude/skills/task-work/SKILL.md
+tests-for exit 0 | commands 0
+  crates: 
+  cases: 

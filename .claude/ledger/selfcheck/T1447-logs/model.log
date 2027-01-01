@@ -1,0 +1,399 @@
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py
+rows: 63
+coverage: src 664/664 matched, docs md 360/360 matched
+docs md matched by docs.three_languages: 330/360; by other rows only: 30
+  13: by docs.compatibility
+  9: by parser.diagrams
+  5: by docs.evidence
+  2: by messages.inventory
+  1: by messages.uca + messages.inventory
+case tables named in evidence: 113/115 (not: TEMPLATE.tsv, tests-for.tsv)
+design pages linked in interfaces.md: 35/115 (plus interfaces.md itself)
+matrix: 345 combinations written to .claude/ledger/selfcheck/T1447-matrix.tsv; pinned 290, unpinned 55
+matrix check: 0 faults
+control:
+  missing test target: CAUGHT
+  missing path: CAUGHT
+  unknown consumer: CAUGHT
+  missing evidence: CAUGHT
+  bad three_ways file name: CAUGHT
+  empty required: CAUGHT
+  duplicate id: CAUGHT
+  unknown selector kind: CAUGHT
+  md row id differs from TSV: CAUGHT
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --control
+control: missing test target: CAUGHT
+  line 6 parser.diagrams: no test target crates/cobaltite-parser/tests/diagramz.rs (test:parser:diagramz)
+control: missing path: CAUGHT
+  line 14 ir.undefined: path crates/cobaltite-ir/src/nope.rs matches nothing
+control: unknown consumer: CAUGHT
+  line 2 grammar.cobol: unknown consumer wizard
+control: missing evidence: CAUGHT
+  line 35 messages.three_ways: evidence design/cases/no-such-table.tsv missing
+control: bad three_ways file name: CAUGHT
+  line 33 rules.libraries: three_ways: no test file no_such_test.rs (three_ways:no_such_test.rs)
+control: empty required: CAUGHT
+  line 37 messages.inventory: empty required
+  line 37 messages.inventory: no required selector
+control: duplicate id: CAUGHT
+  line 7: duplicate surface grammar.cobol
+control: unknown selector kind: CAUGHT
+  line 6 parser.diagrams: unknown selector bogus:parser:diagrams (bogus:parser:diagrams)
+control: md row id differs from TSV: CAUGHT
+  design/interfaces.md has no table row for ir.place.size
+  design/interfaces.md has a table row for ir.place.sizes, which is not in design/interfaces.tsv
+controls: 9 of 9 caught
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-grammars/kg/Cobol.kg
+changed: crates/cobaltite-grammars/kg/Cobol.kg
+surface grammar.cobol (consumers: parser, semantics, ir, run, compiled, java, check, lint, graph, format)
+  required: test:grammars
+  required: test:parser
+  required: test:rules:every_form
+  required: golden:full
+  required: three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt,call_cases.txt,data_cases.txt,file_cases.txt,directive_cases.txt
+  required: docs
+  required: test:kg
+  required: test:cli:source_units
+  required: test:cli:source_cases
+  required: test:cli:guide_source_units
+surface semantics.source_units (consumers: semantics, run, compiled, java, check, lint, graph, format, cli)
+  required: test:semantics
+  required: test:cli:source_units
+  required: test:cli:source_cases
+  required: test:cli:guide_source_units
+  required: test:cli:graph_warnings
+  required: three_ways:compile.rs
+2 surfaces, 16 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-ir/src/undefined.rs
+changed: crates/cobaltite-ir/src/undefined.rs
+surface ir.model (consumers: ir, run, compiled, java, graph, check)
+  required: test:interp:programs
+  required: test:java:programs
+  required: test:cli:compile
+  required: test:cli:graph_cases
+  required: golden:full
+  required: test:cli:reads
+  required: three_ways:compile.rs,programs.rs,graph_cases.rs
+surface ir.undefined (consumers: ir, run, compiled, java, check, graph)
+  required: test:interp:mf_hostfd
+  required: test:interp:mf_organization
+  required: test:interp:micro_focus_bits
+  required: test:java:mf_hostfd
+  required: test:java:programs
+  required: test:cli:compile
+  required: test:cli:with_data
+  required: test:cli:file_cases
+  required: test:cli:flow_trace
+  required: three_ways:compile.rs,with_data.rs,file_cases.txt,arithmetic_cases.txt,data_cases.txt,table_cases.txt,call_cases.txt
+surface java.areas (consumers: java, run, tests)
+  required: test:java
+  required: test:java:files_and_calls
+  required: test:java:starting_values
+  required: test:cli:compile
+  required: test:cli:jacoco
+  required: test:cli:coverage
+  required: three_ways:compile.rs,pointers.rs,files_and_calls.rs,starting_values.rs
+3 surfaces, 24 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-ir/src/lower.rs crates/cobaltite-semantics/src/source_units.rs
+changed: crates/cobaltite-ir/src/lower.rs crates/cobaltite-semantics/src/source_units.rs
+surface semantics.model (consumers: semantics, ir, run, compiled, java, check, lint, graph, format)
+  required: test:semantics
+  required: test:cli:semantics
+  required: test:cli:data_cases
+  required: test:cli:graph_cases
+  required: golden:full
+  required: three_ways:compile.rs,data_cases.txt,table_cases.txt,call_cases.txt
+surface semantics.source_units (consumers: semantics, run, compiled, java, check, lint, graph, format, cli)
+  required: test:semantics
+  required: test:cli:source_units
+  required: test:cli:source_cases
+  required: test:cli:guide_source_units
+  required: test:cli:graph_warnings
+  required: three_ways:compile.rs
+surface ir.model (consumers: ir, run, compiled, java, graph, check)
+  required: test:interp:programs
+  required: test:java:programs
+  required: test:cli:compile
+  required: test:cli:graph_cases
+  required: golden:full
+  required: test:cli:reads
+  required: three_ways:compile.rs,programs.rs,graph_cases.rs
+surface ir.lower.recursion (consumers: ir, semantics, run, compiled, java, check)
+  required: test:interp:micro_focus
+  required: test:interp:objects
+  required: test:java:recursion
+  required: test:java:objects
+  required: test:semantics:forbidden
+  required: test:semantics:model
+  required: test:cli:compile
+  required: three_ways:compile.rs,objects.rs
+  required: test:cli:reads
+  required: test:cli:source_units
+  required: test:cli:source_cases
+4 surfaces, 30 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-java/src/Cobol.java crates/cobaltite-java/src/areas.rs
+changed: crates/cobaltite-java/src/Cobol.java crates/cobaltite-java/src/areas.rs
+surface ir.place.size (consumers: ir, run, compiled, java, graph)
+  required: test:interp:programs
+  required: test:java:files_and_calls
+  required: test:java:starting_values
+  required: test:cli:compile
+  required: test:cli:with_data
+  required: three_ways:compile.rs,programs.rs,files_and_calls.rs,starting_values.rs,with_data.rs
+surface runtime.core (consumers: runtime, run, compiled, java)
+  required: test:runtime
+  required: test:cli:compile
+  required: test:interp:micro_focus_dialects
+  required: test:cli:library_routines
+  required: test:cli:unit_test
+  required: golden:full
+  required: three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,table_cases.txt,library_routines.rs,directive_cases.txt
+surface runtime.decimal (consumers: runtime, run, compiled, java)
+  required: test:runtime
+  required: test:interp:size_errors
+  required: test:cli:arithmetic_cases
+  required: test:cli:strings_cases
+  required: test:java:hexadecimal
+  required: test:cli:gc_comp5_characters
+  required: test:cli:display_numbers
+  required: three_ways:compile.rs,arithmetic_cases.txt
+surface java.translator (consumers: java, tests, run)
+  required: test:java
+  required: test:cli:library_routines_java
+  required: test:cli:compile
+  required: docs
+  required: three_ways:compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt
+surface java.runtime (consumers: java, tests)
+  required: test:java
+  required: test:cli:arithmetic_cases
+  required: test:cli:strings_cases
+  required: test:cli:table_cases
+  required: test:cli:directive_cases
+  required: test:cli:java_names
+  required: three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,table_cases.txt,directive_cases.txt,java_names.rs
+surface java.areas (consumers: java, run, tests)
+  required: test:java
+  required: test:java:files_and_calls
+  required: test:java:starting_values
+  required: test:cli:compile
+  required: test:cli:jacoco
+  required: test:cli:coverage
+  required: three_ways:compile.rs,pointers.rs,files_and_calls.rs,starting_values.rs
+6 surfaces, 40 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-java/src/undefined.rs
+changed: crates/cobaltite-java/src/undefined.rs
+surface ir.undefined (consumers: ir, run, compiled, java, check, graph)
+  required: test:interp:mf_hostfd
+  required: test:interp:mf_organization
+  required: test:interp:micro_focus_bits
+  required: test:java:mf_hostfd
+  required: test:java:programs
+  required: test:cli:compile
+  required: test:cli:with_data
+  required: test:cli:file_cases
+  required: test:cli:flow_trace
+  required: three_ways:compile.rs,with_data.rs,file_cases.txt,arithmetic_cases.txt,data_cases.txt,table_cases.txt,call_cases.txt
+surface java.translator (consumers: java, tests, run)
+  required: test:java
+  required: test:cli:library_routines_java
+  required: test:cli:compile
+  required: docs
+  required: three_ways:compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt
+2 surfaces, 15 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-rules/src/cobsql.rs
+changed: crates/cobaltite-rules/src/cobsql.rs
+surface ir.sql (consumers: ir, semantics, run, java, check, graph, rules)
+  required: test:interp:sql
+  required: test:java:sql
+  required: test:semantics
+  required: test:cli:procobol_statements
+  required: test:cli:host_variable_cases
+  required: test:cli:source_cases
+  required: test:cli:openesql_sqlda
+  required: test:rules:cobsql
+  required: test:rules:probe
+  required: oracle:statements_of_pro_cobol
+  required: test:interp:cobsql
+1 surfaces, 11 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-interp/src/files.rs
+changed: crates/cobaltite-interp/src/files.rs
+surface ir.undefined (consumers: ir, run, compiled, java, check, graph)
+  required: test:interp:mf_hostfd
+  required: test:interp:mf_organization
+  required: test:interp:micro_focus_bits
+  required: test:java:mf_hostfd
+  required: test:java:programs
+  required: test:cli:compile
+  required: test:cli:with_data
+  required: test:cli:file_cases
+  required: test:cli:flow_trace
+  required: three_ways:compile.rs,with_data.rs,file_cases.txt,arithmetic_cases.txt,data_cases.txt,table_cases.txt,call_cases.txt
+surface run.interpreter (consumers: run, tests)
+  required: test:interp
+  required: test:cli:compile
+  required: test:cli:with_data
+  required: three_ways:compile.rs,arithmetic_cases.txt,strings_cases.txt,data_cases.txt,table_cases.txt,file_cases.txt,directive_cases.txt
+2 surfaces, 14 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+changed: apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+surface java.translator (consumers: java, tests, run)
+  required: test:java
+  required: test:cli:library_routines_java
+  required: test:cli:compile
+  required: docs
+  required: three_ways:compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt
+surface messages.three_ways (consumers: run, compiled, java, tests, docs, cli)
+  required: test:cli:three_ways::differences_need_a_line
+  required: test:cli:three_ways::a_class_which_cannot_start_is_not_yet
+  required: test:cli:three_ways::results_of_run
+  required: script:tools/dev/precheck_test.py
+  required: three_ways:compile.rs,arithmetic_cases.txt,table_cases.txt,file_cases.txt
+  required: tables
+surface corpus.compile_tests (consumers: run, compiled, java, graph, tests)
+  required: test:cli:compile
+  required: test:cli:flow_trace
+  required: test:cli:reads
+  required: test:cli:graph_cases
+  required: test:cli:golden
+  required: three_ways:compile.rs
+3 surfaces, 17 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map apps/cobaltite-cli/tests/reads/not-lowered.tsv
+changed: apps/cobaltite-cli/tests/reads/not-lowered.tsv
+surface messages.not_lowered (consumers: ir, graph, run, compiled, java, tests)
+  required: test:cli:reads
+  required: test:cli:graph_cases
+  required: golden:full
+  required: tables
+surface corpus.compile_tests (consumers: run, compiled, java, graph, tests)
+  required: test:cli:compile
+  required: test:cli:flow_trace
+  required: test:cli:reads
+  required: test:cli:graph_cases
+  required: test:cli:golden
+  required: three_ways:compile.rs
+2 surfaces, 10 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map docs/using/json.md
+changed: docs/using/json.md
+surface semantics.ids (consumers: semantics, run, check, lint, cli, docs, tests)
+  required: test:semantics
+  required: test:cli:json::ids_in_the_docs
+  required: docs
+surface analysis.check_for (consumers: check, run, compiled, java, cli, docs)
+  required: test:cli:check_for::usage_of_for
+  required: test:cli:check_for::the_example_of_the_page_udt042_hrlhlhpdf60a
+  required: test:cli:check_for
+  required: test:cli:unspecified
+  required: test:cli:with_data
+  required: test:cli:procobol_statements
+  required: test:cli:source_units
+  required: docs
+surface analysis.json (consumers: check, lint, run, cli, docs, tests)
+  required: test:cli:json
+  required: test:cli:json::ids_in_the_docs
+  required: test:semantics
+  required: docs
+  required: test:lint
+  required: test:cli:lint
+surface docs.three_languages (consumers: docs, tests, cli)
+  required: docs
+  required: test:cli:guide_assign
+  required: test:cli:guide_chains
+  required: test:cli:guide_copybooks
+  required: test:cli:guide_directives
+  required: test:cli:guide_exhibit
+  required: test:cli:guide_program_names
+  required: test:cli:guide_replace
+  required: test:cli:guide_shells
+  required: test:cli:guide_source_units
+  required: test:cli:guide_sqlerrd
+  required: test:cli:guide_strict
+  required: test:cli:guide_versions
+  required: script:tools/dev/precheck_test.py
+4 surfaces, 31 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map docs/execution/cics.md
+changed: docs/execution/cics.md
+surface docs.three_languages (consumers: docs, tests, cli)
+  required: docs
+  required: test:cli:guide_assign
+  required: test:cli:guide_chains
+  required: test:cli:guide_copybooks
+  required: test:cli:guide_directives
+  required: test:cli:guide_exhibit
+  required: test:cli:guide_program_names
+  required: test:cli:guide_replace
+  required: test:cli:guide_shells
+  required: test:cli:guide_source_units
+  required: test:cli:guide_sqlerrd
+  required: test:cli:guide_strict
+  required: test:cli:guide_versions
+  required: script:tools/dev/precheck_test.py
+1 surfaces, 14 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-parser/tests/diagrams.rs
+changed: crates/cobaltite-parser/tests/diagrams.rs
+surface parser.diagrams (consumers: parser, tests, docs)
+  required: test:parser:diagrams
+  required: test:rules:every_form
+  required: docs
+  required: script:tools/dev/precheck_test.py
+1 surfaces, 4 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map design/cases/calls.tsv
+changed: design/cases/calls.tsv
+surface cases.tables (consumers: design, tests, docs, tooling)
+  required: test:rules:design_cases
+  required: test:rules:every_form
+  required: docs
+  required: script:tools/dev/ways_test.py
+  required: script:tools/dev/precheck_test.py
+1 surfaces, 5 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-console/src/lib.rs
+changed: crates/cobaltite-console/src/lib.rs
+surface description.screens.markup (consumers: description, ir, run, compiled, java, check, graph)
+  required: test:description
+  required: test:interp:screens
+  required: test:interp:screens_gnucobol
+  required: test:interp:screens_time_out
+  required: test:interp:markup
+  required: test:interp:unspecified_screens
+  required: test:interp:unspecified_markup
+  required: test:java:markup
+  required: test:cli:screen_cases
+  required: test:cli:mf_indd
+  required: test:cli:mf_outdd
+1 surfaces, 11 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-xpath/src/eval.rs
+changed: crates/cobaltite-xpath/src/eval.rs
+surface analysis.query (consumers: cli, lsp, gui, tests)
+  required: test:xpath
+  required: test:backend
+  required: test:cli:data_cases
+  required: test:cli:source_units
+1 surfaces, 4 required selectors
+
+$ python3 .claude/ledger/selfcheck/T1447-logs/model.py --map crates/cobaltite-plsql-base/src/lib.rs
+changed: crates/cobaltite-plsql-base/src/lib.rs
+surface plsql.database (consumers: plsql, description, run, java, docs, parser)
+  required: test:plsql
+  required: test:description
+  required: test:cli:procobol_statements
+  required: test:java:sql
+  required: oracle:statements_of_pro_cobol
+  required: test:parser:plsql
+  required: test:rules
+1 surfaces, 7 required selectors
+

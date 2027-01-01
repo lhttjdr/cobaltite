@@ -2936,7 +2936,7 @@ async fn an_absent_agents_folder_refuses_as_an_empty_list() {
     assert_eq!(lines[0]["text"], json!(joined));
 }
 
-/// C24 (7.9): a git fault while `load::workflow`, `load::epics` or `load::people` reads its file returns
+/// C24 (7.10): a git fault while `load::workflow`, `load::epics` or `load::people` reads its file returns
 /// after the items before it were sent; they stay loaded.
 #[actix_web::test]
 async fn a_git_fault_of_a_later_file_keeps_the_items_before() {

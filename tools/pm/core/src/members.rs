@@ -107,7 +107,7 @@ impl Reader {
         })
     }
 
-    /// `GET /api/roles/<role>`: the role, its agent metadata and its members, free first (DESIGN.md, 7.9, 9.8).
+    /// `GET /api/roles/<role>`: the role, its agent metadata and its members, free first (DESIGN.md, 7.10, 9.8).
     pub fn role_page(
         &self,
         id: &str,

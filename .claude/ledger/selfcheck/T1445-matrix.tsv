@@ -1,0 +1,149 @@
+# dimensions: what (screen part or endpoint) | where (web / server / core leads / build) | place (main, worktree, commit, unknown) | file kind or state | tool state (git, cobaltite, lsp, build) | answered by (T1445-cases.tsv rows) -- the five dimension columns, then the answer column
+# run / compiled / Java: not applicable - the PM service is server Rust + web React/TypeScript; no COBOL program runs here. check/lint/graph of COBOL are read from cobaltite-lsp and cobaltite analyze unchanged
+what	where	place	file kind or state	tool state	answered by (C rows)
+places: list	core leads + server leads	main only	none	git ok	C2
+places: list	core leads + server leads	main + worktrees	none	git ok	C1
+places: list	core leads + server leads	worktree of issue by worktree field	none	git ok	C3
+places: list	core leads + server leads	worktree of issue by branch	none	git ok	C3
+places: list	core leads + server leads	unknown query param	none	git ok	C4
+places: list	core leads + server leads	POST method	none	git ok	C4
+places: list	core leads + server leads	no new Code / read only	none	git ok	C74
+tree: list one directory	core leads + server leads	main	root	git ok	C5
+tree: list one directory	core leads + server leads	main	dir	git ok	C6
+tree: list one directory	core leads + server leads	main	untracked non-ignored	git ok	C7
+tree: list one directory	core leads + server leads	main	ignored (target,node_modules,dist,.git)	git ok	C7
+tree: list one directory	core leads + server leads	main	secret names	git ok	C7
+tree: list one directory	core leads + server leads	main	symlink leaving place	git ok	C7
+tree: list one directory	core leads + server leads	main	tracked deleted on disk	git ok	C7
+tree: list one directory	core leads + server leads	main	dotfiles and .claude	git ok	C5
+tree: list one directory	core leads + server leads	worktree	tracked unchanged + modified + untracked	git ok	C8
+tree: list one directory	core leads + server leads	worktree	tracked deleted on disk	git ok	C8
+tree: list one directory	core leads + server leads	unknown	none	git ok	C9
+tree: list one directory	core leads + server leads	main	dir .. / ab / a/../b / a//b / NUL	git ok	C10
+tree: list one directory	core leads + server leads	main	file as dir	git ok	C11
+tree: list one directory	core leads + server leads	main	missing dir	git ok	C11
+tree: list one directory	core leads + server leads	unknown + bad dir	none	git ok	C12
+tree: list one directory	core leads + server leads	main	unknown query param	git ok	C12
+tree: list one directory	core leads + server leads	main	POST	git ok	C74
+tree: list one directory	core leads + server leads	main	wrong Host	git ok	C12
+tree: list one directory	core leads + server leads	main	read only	git ok	C74
+file: text by place (tree=)	core leads show.rs + server leads	main	tracked unmodified text	git ok	C13
+file: text by place (tree=)	core leads show.rs + server leads	main	tracked modified on disk	git ok	C14
+file: text by place (tree=)	core leads show.rs + server leads	worktree	tracked unchanged	git ok	C15
+file: text by place (tree=)	core leads show.rs + server leads	worktree	modified tracked	git ok	C16
+file: text by place (tree=)	core leads show.rs + server leads	worktree	untracked non-ignored	git ok	C16
+file: text by place (tree=)	core leads show.rs + server leads	worktree	deleted on disk	git ok	C16
+file: text by place (tree=)	core leads show.rs + server leads	worktree	ignored/.git	git ok	C16
+file: text by place (tree=)	core leads show.rs + server leads	main	secret .env/key/private-words	git ok	C17
+file: text by place (tree=)	core leads show.rs + server leads	main	traversal/absolute/NUL/symlink	git ok	C18
+file: text by place (tree=)	core leads show.rs + server leads	worktree	traversal	git ok	C18
+file: text by place (tree=)	core leads show.rs + server leads	unknown	any	git ok	C19
+file: text by place (tree=)	core leads show.rs + server leads	main-folder alias	tracked text	git ok	C20
+file: text by place (tree=)	core leads show.rs + server leads	main	private-word masked	git ok	C21
+file: text by place (tree=)	core leads show.rs + server leads	worktree	private-word masked	git ok	C21
+file: text by place (tree=)	core leads show.rs + server leads	main	binary	git ok	C22
+file: text by place (tree=)	core leads show.rs + server leads	main	Shift_JIS	git ok	C22
+file: text by place (tree=)	core leads show.rs + server leads	main	UTF-8	git ok	C22
+file: text by place (tree=)	core leads show.rs + server leads	main	2500 lines / 512KB	git ok	C23
+file: text by place (tree=)	core leads show.rs + server leads	shared existing	rev hex / rev main / of / no params	git ok	C24
+file: text by place (tree=)	core leads show.rs + server leads	main	manual reference/	git ok	C25
+file: text by place (tree=)	core leads show.rs + server leads	shared existing	no tree secret/unknown query	git ok	C26
+file: text by place (tree=)	core leads show.rs + server leads	any	read only	git ok	C74
+refs: branch tips for diff picker	core leads + server leads	main	branches main/t0001/old	git ok	C27
+refs: branch tips for diff picker	core leads + server leads	main	subject with private word	git ok	C27
+refs: branch tips for diff picker	core leads + server leads	main	no branch (detached only)	git ok	C27
+refs: branch tips for diff picker	core leads + server leads	any	read only	git ok	C74
+diff: file list of two commits	core leads + server leads	commits	added/changed/deleted/renamed	git ok	C28
+diff: file list of two commits	core leads + server leads	commits	private word in subject	git ok	C28
+diff: file list of two commits	core leads + server leads	commits	same commit	git ok	C29
+diff: file list of two commits	core leads + server leads	commits	merge commit vs parent	git ok	C30
+diff: file list of two commits	core leads + server leads	commits	secret path changed	git ok	C35
+diff: file list of two commits	core leads + server leads	commits	501 files	git ok	C36
+diff: file list of two commits	core leads + server leads	commits	short sha 4..40 / ambiguous	git ok	C38
+diff: file list of two commits	core leads + server leads	commits	missing/unknown query	git ok	C38
+diff: file list of two commits	core leads + server leads	commits	not hex from / unknown from / bad to	git ok	C33
+diff: file list of two commits	core leads + server leads	commits	path invalid then bad to (order)	git ok	C33
+diff: unified text of one file	core leads + server leads	commits	text file changed	git ok	C31
+diff: unified text of one file	core leads + server leads	commits	private word in hunk	git ok	C31
+diff: unified text of one file	core leads + server leads	commits	512KB cut	git ok	C31
+diff: unified text of one file	core leads + server leads	commits	not changed path	git ok	C32
+diff: unified text of one file	core leads + server leads	commits	renamed by old or new name	git ok	C32
+diff: unified text of one file	core leads + server leads	commits	secret path	git ok	C34
+diff: unified text of one file	core leads + server leads	commits	traversal path	git ok	C34
+diff: unified text of one file	core leads + server leads	commits	binary	git ok	C37
+diff: unified text of one file	core leads + server leads	commits	same binary	git ok	C37
+diff: unified text of one file	core leads + server leads	commits	read only	git ok	C74
+graph: CFG/DFD json of a program	core leads graph + server code	main	COBOL program	cobaltite ok	C39
+graph: CFG/DFD json of a program	core leads graph + server code	worktree	COBOL program	cobaltite ok	C39
+graph: CFG/DFD json of a program	core leads graph + server code	file folder cobaltite.toml	COBOL program	cobaltite ok	C40
+graph: CFG/DFD json of a program	core leads graph + server code	ancestor cobaltite.toml	COBOL program	cobaltite ok	C40
+graph: CFG/DFD json of a program	core leads graph + server code	nested cobaltite.toml	COBOL program	cobaltite ok	C40
+graph: CFG/DFD json of a program	core leads graph + server code	no cobaltite.toml	COBOL program	cobaltite ok	C40
+graph: CFG/DFD json of a program	core leads graph + server code	main	program PAYROLL	cobaltite ok	C41
+graph: CFG/DFD json of a program	core leads graph + server code	main	program OUTER/INNER	cobaltite ok	C41
+graph: CFG/DFD json of a program	core leads graph + server code	main	program NAME@unit	cobaltite ok	C41
+graph: CFG/DFD json of a program	core leads graph + server code	main	program with - _ # $ % . @ ~	cobaltite ok	C41
+graph: CFG/DFD json of a program	core leads graph + server code	main	program bad chars/empty/leading -/201 chars	cobaltite ok	C41
+graph: CFG/DFD json of a program	core leads graph + server code	unknown + bad program	none	cobaltite ok	C42
+graph: CFG/DFD json of a program	core leads graph + server code	main	path ../ secret missing + bad program (order)	cobaltite ok	C42
+graph: tool missing	core leads graph + server code	main	COBOL program	cobaltite not found	C43
+graph: analyze exits non-zero	core leads graph + server code	main	COBOL program	cobaltite exit 1 stderr / empty stderr	C44
+graph: timeout	core leads graph + server code	main	COBOL program	cobaltite sleeps past configured timeout	C45
+graph: no graph output	core leads graph + server code	main	COBOL program	exits 0 without graph.ndjson / bad json line	C46
+graph: CFG/DFD json of a program	core leads graph + server code	main	graph > 5000 nodes / 20000 edges / 4 MiB	cobaltite ok	C47
+graph: CFG/DFD json of a program	core leads graph + server code	main	statement with private word	cobaltite ok	C48
+graph: CFG/DFD json of a program	core leads graph + server code	main	two slow runs + third	cobaltite ok (queued)	C49
+graph: CFG/DFD json of a program	core leads graph + server code	main	read only	cobaltite ok	C74
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	wrong Host	none	lsp not spawned	C50
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	unknown place	none	lsp not spawned	C50
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	missing/foreign/different-port Origin	none	lsp not spawned	C50
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	Origin http://127.0.0.1:8766	lsp ok	C51
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	Origin http://localhost:8766	lsp ok	C51
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	worktree	valid Origin	lsp ok	C51
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	5 connections	lsp cap 4	C52
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	valid Origin	lsp missing	C53
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	valid Origin	child exits	C54
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	valid Origin	client closes	C54
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	valid Origin	bad frames from child	C55
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	valid Origin	binary frame from client	C55
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	valid Origin	non-JSON text from client	C55
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main + worktree	two connections + GET	lsp ok	C56
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	any	POST /api/lsp / read only	none	C74
+screen: menu 代码 + route /code, no path	web frame.tsx + routes.tsx + code/page	main	none	no lsp yet	C57
+screen: bundle lazy chunk and entry	web vite build + dist	none	none	build	C58
+screen: open COBOL file, read-only editor, theme	web code/page + editor.ts	main/worktree	COBOL .cbl	lsp ok	C59
+screen: open COBOL file without lsp	web code/page	main	COBOL .cbl	lsp missing	C67
+screen: line and range highlight	web code/page	main	COBOL .cbl	lsp ok	C60
+screen: masked file no LSP	web code/page	main	masked private word	no lsp	C61
+screen: big file no LSP	web code/page	main	>2000 lines	no lsp	C61
+screen: binary / manual no editor	web code/page	main	binary, reference	no lsp	C61
+screen: file refusal alert	web code/page	main	missing / secret / ignored	no lsp	C62
+screen: place select and switch	web code/page	main & worktree	any	lsp ok	C63
+screen: of chooses place and comment item	web code/page	of task, worktree of issue, main	COBOL .cbl	lsp ok	C64
+screen: COBOL tokenizer and extension map	web code/cobol-rules + language	none	cbl/cob/cobol/pco/cpy/copy, other	unit	C65
+screen: LSP client unit (initialize/didOpen/markers/definition/hover)	web code/lsp.ts	main	COBOL .cbl	lsp ok / closed	C66
+screen: LSP banner and definition navigation	web code/page + lsp adapter	main/worktree	COBOL .cbl	lsp ok / missing / outside root	C67
+screen: problems panel	web code/page	main	COBOL .cbl	lsp ok / none / switch	C68
+screen: graph panel	web code/graph.ts + page	main	COBOL .cbl	lsp ok / missing / non-cobol	C69
+screen: diff view	web code/diff.ts + page	commits	text / renamed / added / deleted / binary / big / invalid	no lsp	C70
+screen: comment on a line	web code/page + comments	of / worktree issue / main	COBOL .cbl	service / mirror / refusal	C71
+screen: links in texts and /file button	web links.tsx + file.tsx	issue/chat/file	COBOL and other extensions	resolve unchanged	C72
+build and dev config	web vite.config + tsc + build	none	none	build	C73
+permissions and read-only	server routes	all	none	GET only / Origin	C74
+valid look-alikes unchanged	core/server	existing	existing	existing	C75
+e2e trial fixture without LSP	web dev/trial.py + e2e	main & worktree t0001	fixture files	no /api/lsp	C76
+places refusal on screen	web code/page	main	none	places 500 or network error	C80
+tree refusal on screen	web code/page	main	dir	tree 404/500 then another folder	C81
+screen: commit view (rev=)	web code/page	commit	COBOL .cbl	no lsp, no graph	C72 C79
+screen: LSP retry button	web code/page + lsp adapter	main	COBOL .cbl	lsp closed then ok / failure twice	C82
+screen: non-COBOL file opens plaintext	web code/page	main	.rs, .md	lsp ok or offline	C83
+screen: definition with several locations	web code/page + lsp adapter	main, worktree, outside root	COBOL .cbl	lsp ok	C84
+diff view: masked whole side	web code/page	commits	masked text	no lsp	C70
+diff view: binary side	web code/page	commits	binary	no lsp	C70 C37
+diff: unified text of one file	core leads + server leads	commits	path entry #501 beyond cap	git ok	C78
+graph: answer shape	core leads graph + server code	main	project absolute / program asked	cobaltite ok	C39 C40 C41
+screen: graph panel with no program	web code/graph.ts + page	main	COBOL copybook (no Module symbol)	lsp ok, no program	C86
+code API: missing required query fields	server code/lsp/leads	any	none	question() before git or spawn	C85
+file: text by place (tree=)	core leads show.rs + server leads	shared existing	manual early return masked false	git ok	C25
+screen: links COBOL extensions	web names.ts + links.tsx	issue/chat/file	.cobol, .copy and other COBOL; log/reference	resolve unchanged	C72 C77
+lsp: WebSocket bridge to cobaltite-lsp	server lsp (actix-ws)	main	valid Origin	lsp ok, text relayed unmasked (limit C87)	C87

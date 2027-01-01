@@ -1,0 +1,2 @@
+$ python3 tools/dev/tests-for.py --check
+every source file has its tests

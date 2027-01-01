@@ -1,0 +1,80 @@
+=== processes running old scripts (ps -eo pid,args)
+(none)
+=== processes: pm-server and real.py
+   1715 Fri Jan  1 23:57:09 2027 /home/demo/.cobaltite/pm/bin/pm-server --write-ledger yes
+  20239 Sat Jan  2 00:15:21 2027 /usr/lib/python-exec/python3.14/python3 -I real.py --port 8774 --api 8766 --told
+  65205 Sat Jan  2 00:46:24 2027 /usr/lib/python-exec/python3.14/python3 -I real.py --port 8775 --api 8766 --told
+=== crontab -l (user demo)
+/tmp/T1430-3/old_check.sh: line 8: crontab: command not found
+=== systemd user timers
+NEXT LEFT LAST PASSED UNIT ACTIVATES
+
+0 timers listed.
+=== systemd user units pm-*
+  UNIT                   LOAD   ACTIVE SUB     DESCRIPTION
+  pm-pool-report.service loaded active running Reports the test machines to the PM service each minute (tools/pm/DESIGN.md, 6.3)
+  pm-server.service      loaded active running PM service of Cobaltite (tools/pm/DESIGN.md)
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+2 loaded units listed.
+To show all installed unit files use 'systemctl list-unit-files'.
+=== ~/.config/systemd/user
+total 8
+drwxr-xr-x 1 demo demo 118 Jan  2 01:51 .
+drwxr-xr-x 1 demo demo   8 Dec 28 14:28 ..
+drwxr-xr-x 1 demo demo  78 Dec 31 21:04 default.target.wants
+-rw-r--r-- 1 demo demo 350 Jan  1 08:32 pm-pool-report.service
+-rw-r--r-- 1 demo demo 847 Jan  1 13:55 pm-server.service
+=== listening ports (ss -ltnp)
+LISTEN 0      511             127.0.0.1:45925      0.0.0.0:*    users:(("MainThread",pid=1542,fd=35))
+LISTEN 0      5               127.0.0.1:4822       0.0.0.0:*    users:(("guacd",pid=1155,fd=4))
+LISTEN 0      200             127.0.0.1:5432       0.0.0.0:*   
+LISTEN 0      4096            127.0.0.1:38735      0.0.0.0:*   
+LISTEN 0      128               0.0.0.0:22         0.0.0.0:*   
+LISTEN 0      511             127.0.0.1:41091      0.0.0.0:*    users:(("MainThread",pid=1561,fd=36))
+LISTEN 0      1024            127.0.0.1:8766       0.0.0.0:*    users:(("pm-server",pid=1715,fd=33))
+LISTEN 0      5               127.0.0.1:8774       0.0.0.0:*    users:(("python3",pid=20239,fd=3))
+LISTEN 0      5               127.0.0.1:8775       0.0.0.0:*    users:(("python3",pid=65205,fd=3))
+LISTEN 0      4096           127.0.0.54:53         0.0.0.0:*   
+LISTEN 0      4096            127.0.0.1:2019       0.0.0.0:*   
+LISTEN 0      511             127.0.0.1:42642      0.0.0.0:*    users:(("MainThread",pid=1561,fd=30))
+LISTEN 0      128             127.0.0.1:35853      0.0.0.0:*    users:(("code-5333c1dd67",pid=1434,fd=9))
+LISTEN 0      4096        127.0.0.53%lo:53         0.0.0.0:*   
+LISTEN 0      128                  [::]:22            [::]:*   
+LISTEN 0      4096                    *:443              *:*   
+LISTEN 0      200                 [::1]:5432          [::]:*   
+LISTEN 0      5                       *:3389             *:*   
+LISTEN 0      1      [::ffff:127.0.0.1]:8005             *:*   
+LISTEN 0      100                     *:8080             *:*   
+=== old script names in .claude/skills .claude/agents .claude/rules (still to edit in T1440)
+.claude/skills/ec2-round/SKILL.md:37:2. Tasks to `tasks/done/`; `estimates.md`: history, factors, retrospective with at least one change.
+.claude/skills/ec2-round/SKILL.md:39:4. `node rebuild-board.js "<YYYY-MM-DD HH:MM>"` in the ledger folder, commit `.claude/ledger` on main, push. Read the Windows run on GitHub.
+.claude/skills/progress/SKILL.md:8:In Chinese, conclusion first, short: tables and lists. Read the numbers from the ledger (`$PM next`, `$PM sprint show`, `$PM machines` of the skill `pm-service`; `progress.py` and `estimates.md` in the ledger), not from memory. Rebuild the board first if it is older than the last report.
+.claude/skills/progress/SKILL.md:14:| 关键路径 | From `network.md`: the critical path, its hours, what changed since the last report; a link to it. |
+.claude/skills/progress/SKILL.md:19:| 成本 | Always (user, 2027-01-01): `python3 -I cost.py` in the ledger: machines in USD of the day against the limit, tokens of the day (output, cache read), the three tasks which used most. Tokens stay counts: no price is guessed. The PM's own session is not in it: say so when totals are told. |
+.claude/skills/task-work/cases.md:3:Questions that reviews ask again and again, by dimension. Go through the common part and the part of your area when you write the case table: each row answers a question, or says "does not apply" with the reason. Single cases stay in `returns.tsv` and in the task logs.
+.claude/skills/task-work/SKILL.md:48:The points of the review are known before the work begins (user, 2026-12-30): `ledger/selfcheck/T####-points.md`, lines `P1 …`, `P2 …`, written by a reviewer from the study, the design, `cases.md` and `returns.tsv` of the same area. Read them before you write the first line; design and code are made to answer them, not checked against them afterwards. A point that does not hold for the task is answered with the reason. Is the file missing, ask the PM for it and do not begin.
+.claude/skills/task-flow/SKILL.md:14:3. The points of the review go to the author with the task (user, 2026-12-30): `selfcheck/T####-points.md`, written by a reviewer from study, design, `cases.md` and `returns.tsv`. No author begins without them; nothing is taken without an answer to each.
+.claude/skills/triage/SKILL.md:13:1. Look before marking: `grep` the place and the cause in `returns.tsv`, `found.md`, `scores.tsv` and `tasks/`. Met before means more points, and perhaps a common root.
+.claude/skills/schedule/SKILL.md:14:| Does it converge? | `python3 -I burn.py` (added, closed, open in 24 h; `burn.svg`) | more added than closed: no new work, finish and close first |
+.claude/skills/schedule/SKILL.md:17:| Where does work wait? | `python3 -I flow.py 3` (time in work, age, waits, passed the first time) | skill `pm-methods`: the method for the sign, one change |
+.claude/skills/schedule/SKILL.md:18:| What was forgotten? | `python3 -I batch-check.py <batch>` | each line gets a batch, an owner or an end |
+.claude/skills/schedule/SKILL.md:19:| What decides the end? | `node rebuild-board.js "$(date '+%F %H:%M')" </dev/null` (board, `network-aoe.svg`, `network-aov.svg`) | the critical path goes first; a long activity on it is cut |
+.claude/skills/schedule/SKILL.md:35:- Added, closed, in work; returns per task and loop (`returns.tsv`, `gates.tsv`) against the batch before; cost.
+.claude/skills/schedule/SKILL.md:59:The PM's vocabulary is generic for every kind of task: todo, doing, blocked, merge-queue, done; the kanban shows only these. Software-development sub-tasks (调查/设计/实装/测试 + reviews) are the task-work skill's WBS, tracked in gates.tsv and shown in the WBS/gantt views, never as kanban columns or PM states.
+.claude/skills/pm-methods/SKILL.md:8:Commands run in `.claude/ledger`. First the figures (`python3 -I flow.py 3`, `python3 -I burn.py`), then the method whose sign is seen, then ONE change, then the same figures after the next batch.
+.claude/skills/pm-methods/SKILL.md:51:- AOV shows what must come first, AOE how long (`network.md`, `network-aov.svg`, `network-aoe.svg`). Slack 0 = critical. Only shortening a critical activity shortens the end; look for the new critical path afterwards.
+.claude/skills/pm-service/SKILL.md:10:- **The files under `.claude/ledger/tasks/`, `gates.tsv`, `returns.tsv` and `scores.tsv` are an export.** Nobody writes them; they are closed. `selfcheck/`, `studies/`, `it/`, `found.md`, `row-ids.md`, `wbs.md`, `cases.md` stay files.
+.claude/skills/daily-kpt/SKILL.md:15:   - `list --state done --all`（或 sprint 里 done 的）：今天完成的任务数；`returns.tsv` 或 `pm show`：今天的退回次数与原因；一次通过的任务比例；
+.claude/agents/design-reviewer.md:23:Before a design or code of a task begins you may be asked for its review points: `.claude/ledger/selfcheck/T####-points.md`. 8 to 15 lines `P1 …`: each a concrete question about THIS task that decides whether it is right (the statement, the item, the file or function by name; the program for which it would be wrong), taken from its study or design, `cases.md` and the returns of the same area in `returns.tsv`. No general advice. In the review you judge first by these points; a point you find later that you could have named before is entered in the file and in `cases.md`.
+.claude/agents/feasibility-checker.md:20:Before a design or code of a task begins you may be asked for its review points: `.claude/ledger/selfcheck/T####-points.md`. 8 to 15 lines `P1 …`: each a concrete question about THIS task that decides whether it is right (the statement, the item, the file or function by name; the program for which it would be wrong), taken from its study or design, `cases.md` and the returns of the same area in `returns.tsv`. No general advice. In the review you judge first by these points; a point you find later that you could have named before is entered in the file and in `cases.md`.
+.claude/agents/pm.md:49:- Fewer returns: a behaviour task starts with a case table (skill `task-work`); the brief names the valid programs that must still run, and a behaviour with more than one front (Rust, native, Java, two runs) or over 2 h is split. No product code before the design and the case table passed their review; no unit test before the code passed. Each return adds its line to `.claude/skills/task-work/cases.md` the same day, the service writes `returns.tsv` itself. After each batch, record the share of tasks that passed the first review and the cause of every return (not run, case missed, claim or refusal without a test, docs, wrong page).
+.claude/agents/process-coach.md:14:2. The figures of the sprint: `$PM sprint show <day>`, `$PM history <id>`, `$PM wake`, `$PM team` (skill `pm-service`); on the export `progress.py`, `flow.py`, `burn.tsv`, `gates.tsv` (rounds, time between submit and verdict), `returns.tsv` (causes); machines and cost.
+.claude/agents/rules-reviewer.md:31:Before a design or code of a task begins you may be asked for its review points: `.claude/ledger/selfcheck/T####-points.md`. 8 to 15 lines `P1 …`: each a concrete question about THIS task that decides whether it is right (the statement, the item, the file or function by name; the program for which it would be wrong), taken from its study or design, `cases.md` and the returns of the same area in `returns.tsv`. No general advice. In the review you judge first by these points; a point you find later that you could have named before is entered in the file and in `cases.md`.
+.claude/agents/task-investigator.md:18:4. Neighbours: open tasks, designs and rows that meet the same question (`tasks/`, `returns.tsv`, `found.md`, `design/`). Is there a common root that comes first?
+.claude/agents/wbs-planner.md:16:- `wbs.py` / `wbs-nodes.tsv`: the real WBS records. A work package is a task (T####); its children are its sub-tasks. Sub-tasks are decided by the content of the work package, never one template for all: e.g. a code work package -> 调查 study, 设计 design, 实装 code, 测试 unit; a documentation work package -> 研究 research, 撰写 write, 审校 review; an operations work package -> 计划 plan, 执行 do, 验证 verify; an audit may be 调查 + 报告 only. Record the template in the task's `kind:` / `phases:` frontmatter and keep the templates in the WBS dictionary of `wbs.md`.
+.claude/rules/handoffs.md:8:- Point, do not paste: give paths (`tasks/T0007-….md`, `docs/using/input/README.md#…`, `file.rs:120`) and commit ids instead of their content. The receiver reads what it needs.
+.claude/rules/handoffs.md:26:Details: tasks/T0007-….md (log, Result)
