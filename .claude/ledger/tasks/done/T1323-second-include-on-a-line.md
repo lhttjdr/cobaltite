@@ -2,7 +2,7 @@
 id: T1323
 title: "A second REPLACE on one line is refused though valid; INCLUDE behind one not done is lost"
 short: "同一行第二个 REPLACE 被误拒"
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1.5

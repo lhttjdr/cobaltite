@@ -2,7 +2,7 @@
 id: T1309
 title: MF: MOVE of a pointer AS typedef is refused (valid)
 short: MF：MOVE 指针 AS 类型 被拒绝（合法写法）
-state: ready-to-merge
+state: merged
 batch: 310
 priority: high
 size: M

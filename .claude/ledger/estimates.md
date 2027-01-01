@@ -140,6 +140,7 @@ One row per finished or dropped task, appended by the PM.
 - 2026-12-22 T0232 (M, est 0.8 h, actual 0.55 h, f 0.69): research done first; two small pre-review fixes; one real bug found by its own EC2 run.
 - 2027-01-01 delivery 308: T0702 (est 5 h, actual 7.5 h, f 1.50, with T1209 in it, est 2 h): four review rounds, record lengths of a second SELECT found late. T1140 (3.5, 3.9, f 1.11). T1144 (4.5, 7.0, f 1.55): the order of STICKY-LINKAGE came up in review. T1280 (0.5, 0.4, f 0.83): became a change of docs. T1125 (est 7), T1217, T1298 (2 each), T1396 (2): time not summed in the file.
 - 2027-01-01 delivery 309: T1178 (est 2 h, actual 6.0 h, f 2.98): message for entries from COPY, three reviews. T1156 (5, 3.8, f 0.76). T1276 (2, 6.1, f 3.06): the tail of a longer REDEFINES, two returns on one sentence. T1150 (3, 4.6, f 1.52), T1286 (2, 0.6, f 0.29). T1268 (7), T1316 (3), T1318 and T1277 (1.5 each): time not summed.
+- 2027-01-01 delivery 310 (pushed 11:57): T1135 (est 4 h, actual 4.7 h, f 1.17), T1279 (5, 5.15, f 1.03), T1386 (1, 0.47, f 0.47), T1409 (1, 0.52, f 0.52 — speed regression fix, a correction inside the delivery), T1265 (6), T1278 (2), T1291 (2), T1305 (3), T1309 (5.5), T1310 (4.5), T1323 (1.5), T1331 (3), T1334 (1), T1336 (2.5), T1369 (5), T1385 (1.5): time not summed in the files.
 
 ## Retrospectives
 
@@ -1101,3 +1102,11 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - 80 minutes after 308. Its full test had run beside 308's (03:42); what came after were corrections: one real red (own_grammar, T1268), and `check` 6 % slower, found only by the count of instructions. A task which works on the analysis of names measures `check` before its hand-in (bisect-check.sh): the bound now stands in the briefs of T1285 and T1262.
 - No machine time for a fourth place: a lane was run apart; 8 binaries killed for load were green alone. 310 is planned for three machines.
 - Pushed within three minutes of the passed review, without a question.
+
+## Retrospective of batch 310 (2027-01-01 11:57)
+
+- First delivery of the sprint 2027-01-01. From 309 (07:48) to 310: 4 h 9 min. Full test 07:26 ended 08:06, `pm_green=no` for three_ways (one real: UNSTRING exit 3 vs 255 in Java, corrected ef1febf3bd; 18 known lines) and six killed binaries (five green alone; into_moves messages red, corrected 4b2cd3e09b). Then the review returned for two missing speed rows; the second speed run revealed a real regression in analyze (+2422 %) introduced by T1268 in 309. Found at 10:56, bisected 10:58-11:13, fixed and measured 11:15-11:40, joined and pushed 11:57 (1 h after the discovery).
+- The speed row: it had run last and on a machine with too little time both attempts; the instruction counts go first (as in 309) and every row must end within the run.
+- A correction inside a delivery (T1409, 4b2cd3e09b, ef1febf3bd) has no gate loops: the task stays batch: -, reviewed by a quick review without gate step; gate.py's phases=[code,unit] is not honoured, so such tasks must not carry batch: ###.
+- Provider change 09:43: all agents stopped; resuming on the old model failed (402 credits); fresh agents on the new model read the task files and the worktrees and went on. The HANDOVER.md written before the change was enough.
+- Estimates: T1135 4 -> 4.7, T1279 5 -> 5.15 (small ones near 1), T1386 and T1409 about 0.5 (they are tool/fix tasks, no loops).

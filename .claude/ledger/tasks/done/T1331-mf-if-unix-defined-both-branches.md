@@ -2,7 +2,7 @@
 id: T1331
 title: Micro Focus: >>IF __unix DEFINED leaves both branches in when no platform is given
 short: MF：>>IF __unix DEFINED 两个分支都执行，且不提示
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 3

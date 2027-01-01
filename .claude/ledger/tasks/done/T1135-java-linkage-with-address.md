@@ -2,7 +2,7 @@
 id: T1135
 title: Java - a called program whose LINKAGE record gets an address (SET ADDRESS OF, memory routines)
 short: Java：被调用程序中的地址项
-state: ready-to-merge
+state: merged
 batch: 310
 priority: high
 size: S
@@ -15,7 +15,7 @@ depends: [T1009, T1017]
 claims: []
 commits: [0e6cd88cc8]
 progress: 100
-updated: 2027-01-01 02:14
+updated: 2027-01-01 12:00
 kind: code
 phases: [study, design, code, unit]
 sprint: 2027-01-01

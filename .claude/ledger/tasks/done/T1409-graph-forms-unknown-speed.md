@@ -2,8 +2,8 @@
 id: T1409
 title: "Graph: `analyze` is 24x slower on a large program since T1268's forms_unknown (in delivery 309)"
 short: "流程图：大程序生成慢 24 倍（T1268 的 forms_unknown，已在 309）"
-state: merge-queue
-updated: 2027-01-01 11:45
+state: merged
+updated: 2027-01-01 12:00
 priority: high
 size: S
 estimate_h: 1

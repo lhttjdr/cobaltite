@@ -2,7 +2,7 @@
 id: T1369
 title: Micro Focus: CHAIN USING moves with the rules of MOVE
 short: MF：CHAIN USING 按 MOVE 规则
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 5

@@ -2,7 +2,7 @@
 id: T1305
 title: MF: check --for tells no refusal of CHAIN USING whose parameter cannot be given
 short: MF：check 应提前说明 CHAIN USING 无法传参
-state: ready-to-merge
+state: merged
 batch: 310
 priority: high
 size: S
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1369
 branch: t1369
 depends: [T1369]
 claims: []
-progress: 90 (code handed over)
+progress: 100
 sprint: 2027-01-01
 ---
 

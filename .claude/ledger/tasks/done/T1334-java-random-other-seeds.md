@@ -2,8 +2,8 @@
 id: T1334
 title: Java differs from run in random programs of other seeds: keyed files and a cut number
 short: Java：换随机数后发现的两处结果不同
-state: ready-to-merge
-updated: 2027-01-01 01:33
+state: merged
+updated: 2027-01-01 12:00
 priority: high
 size: S
 estimate_h: 1
