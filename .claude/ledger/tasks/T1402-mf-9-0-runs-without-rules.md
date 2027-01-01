@@ -30,6 +30,7 @@ sprint: 2027-01-01
 - 2027-01-01 09:22 runtime-engineer: code 0e0776ebf8 in t1402: entries, help, tests, rows, pages; DAT-979 to 981 of the design are DAT-982 to 984; rules crate, rules.rs, graph.rs, guide_strict, help, data_cases, backend, language server green. Precheck, whole three_ways and controls follow.
 - 2027-01-01 09:40 runtime-engineer: precheck of 0e0776ebf8 against 6445da55d: ok, all steps (selfcheck/T1402-logs/precheck.log); condition 1 of the design review (note 6, 8.0 to 10.0, en/zh/ja) is in 0e0776ebf8. The full run of three_ways began on i-0b67e7eb23d279fbb and stopped with the session after ids_of_coverage_are_those_of_the_graph and ids_of_the_graphs_of_the_case_tables passed (scratch T1402-code/long.log).
 - 2027-01-01 09:59 runtime-engineer: continue T1402: whole three_ways with COBALTITE_GOLDEN=full and the controls (one build, MUT switches; differences.tsv line) queued on the pool with any.
+- 2027-01-01 10:06 runtime-engineer: the run of the session before is still alive on the pool (pid 3716405, output scratch T1402-code/long.log): three_ways full since 09:44 on i-0b67e7eb23d279fbb, then its controls; my duplicate queued run stopped. Code submitted: gate.py submit T1402 code; precheck green at 0e0776ebf8; long three_ways and controls still going (told in the submit line).
 
 ## Where it stands
 - Committed: 0e0776ebf8 on t1402 (entries, help, tests, rows, docs en/zh/ja). Clean tree.
