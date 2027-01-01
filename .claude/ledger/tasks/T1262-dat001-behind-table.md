@@ -3,16 +3,16 @@ id: T1262
 title: "check tells DAT001 falsely for a table whose bytes an item behind it shows after the count changes (ODOSLIDE, IBM)"
 short: "check：可变长表的字节改由后面项目显示时误报未使用"
 state: blocked
-wait_reason: "等机器回来（预算重置 00:00 JST）：在 tip 上重跑 tests 与 precheck、重跑 controls 并补 4 个缺的红测试；之后交评审"
+wait_reason: "等设计评审（225a71200）与机器回来（预算重置 00:00 JST）：在 tip 上重跑 tests 与 precheck、重跑 controls 并补 4 个缺的红测试"
 priority: high
 size: M
 estimate_h: 4.5
 parent: T1187
 depends: [T1187]
 claims: []
-progress: 62
-updated: 2027-01-01 13:28
-actual_min: 56
+progress: 64
+updated: 2027-01-01 13:36
+actual_min: 58
 kind: code
 phases: [study, design, code, unit]
 sprint: 2027-01-01
@@ -30,6 +30,7 @@ Row DFL-1011 of the design of T1187 (defect).
 - 2026-12-31 14:26 → 2026-12-31 14:31 internal-designer (5 min)
 - 2026-12-31 14:34 → 2026-12-31 14:36 internal-designer (2 min)
 - 2027-01-01 13:24 → 2027-01-01 13:28 runtime-engineer (4 min)
+- 2027-01-01 13:34 → 2027-01-01 13:36 runtime-engineer (2 min)
 
 ## Log
 - 2026-12-31 13:30 task-investigator: loop 0 study `studies/T1262.md` (70 lines): 15 trials with the 12-30 12:41 binary (`~/.cobaltite/scratch-moved/T1262`); defect is in both directions (DAT001 and DAT003) for IBM, MF ODOSLIDE, GC, FUJITSU; controls (NOODOSLIDE, no count change, literal T(1), DFL-1002 overwrite) stay true; code places named (uses.rs Judge::facts/remarks/sharing/overlap, counts.rs moved/room, graph moved.rs); no manual search needed (pages SC27-8713-03 p. 206, HRLHLHPDF40F; warnings are ours); 12 assumptions A1-A12; size: 1.5 h too low, S1 4-5 h (M), S2 +3-4 h, exact graph-solver reuse L; decisions D1-D5. Blocked on claims: T1268 and T1242 (doing) claim semantics/src/uses.rs, docs/using/unused-values.md, design/cases. Gate: study submitted. Progress 15% (study written).
@@ -46,12 +47,14 @@ Row DFL-1011 of the design of T1187 (defect).
 
 - 2027-01-01 13:34 design-reviewer: RETURN design (re-review after code review, 1ddacaac4 on 3e5fd1ead; diff in selfcheck/T1262-design-diff.txt). Judge design sentences only: the four changed places are true against the code as read: step 2 covering check incl. return to w.step (reached: ends(step, before) before changes, guard step != from); level 66 in no pair by share_storage/overlap with no rule of its own; S2 count owned by another program (counts_here filters c.0 == id) with false remarks kept (DFL-1099/1128); MovedUses::new ways, named Option<Bytes>/implicit non-old/CICS, Spot.room/changed, test word+code+exit status; rows DFL-1122..1130 match the rule as written (1122 share, 1123 U.changed & mask, 1124 ACCEPT not covering + ACCEPT changes N, 1125 part not whole + G(1:1)=byte of N, 1126 G(2:1) meets not N and G write gives TAIL its source by name, 1127 return ends own write, 1128 S2, 1129 element room, 1130 G1(1:1)=(1,2) disjoint B room). Findings: (1) [question/claim] design `part` bullet says a reference modifier only on a DISPLAY alphabetic or alphanumeric item (`Category`), but rows DFL-1125/1126/1130 and the code need a group without PICTURE too (code: `item.picture.as_ref().is_none_or(...)`; G(2:1) and G1(1:1) must be their bytes, not range(G), or DFL-1126/1130 turn red): say 'a group without PICTURE, or a DISPLAY item of category alphabetic or alphanumeric'. (2) [matrix, when] selfcheck/T1262-matrix.tsv lines 34-42 (the 9 edge rows DFL-1122..1130) have 10 fields, not 11: the `dialect_rules` cell (IBM) is missing, so every column from check to answer_rows is shifted (check gets the check text, lint gets 'n/a', graph gets 'read: unchanged', today_check gets the row id, answer_rows absent). Add the IBM cell to each. (3) [matrix/design.tsv, when] the matrix row 'level 66 RENAMES' still says 'excluded explicitly from covers' and design.tsv lines `claim P4 ... no level66`, `claim P8 ... level66 excluded`, `when ... level66 excluded` describe the removed explicit level66 rules; design and code now put a level 66 item in no pair by share_storage/overlap and have no level66 check in covers ('no rule of its own'). Update the cells/lines. (4) [claim, citations] stale file:line refs on this branch: design says Judge::new tests at uses.rs 'lines 2419 and 2450' (actual 3116 and 3148; remarks_by_walks 3194, design.tsv cites 2419,2450,2496), graph/src/data.rs:621 for whole (actual 725), :646 for spans (actual 750), :604 for always_stores (actual 706). Function names are given so grep finds them, but the cited lines are not true. (5) [claim, minor] changed row-list line says 'DFL-1121 (MF ODOSLIDE, both directions)': DFL-1121 is the program of DFL-993 (write T -> read TAIL) only; the reverse direction is DFL-1084/DFL-995 (IBM). (6) [note, code not judged] check_for.rs row labels still say '994 and 1080' (1080 is now T1268's row; the program is DFL-1121's) and '1011, a group read by name' (that program is DFL-1122's); no line in the test names DFL-1121..1123, 1125..1130 by their row id.
 
+- 2027-01-01 13:36 runtime-engineer: design return 13:34 fixed, commit 225a71200 on t1262: (1) part bullet says a reference modifier only on a group without PICTURE, or a DISPLAY item of category alphabetic or alphanumeric (DFL-1130); (2) matrix lines 34-42 have dialect_rules IBM (all 11 fields); (3) matrix level66 row and T1262-design.tsv say level 66 in no pair by sharing (no explicit rule); (4) line refs uses.rs 3116/3148/3194 and graph data.rs 725/750/706; (5) DFL-1121 is the DFL-993 program one direction (reverse DFL-1084/995 IBM); (6) check_for labels 994 and 1121, 1122 a group read by name; cause line added for design returns 2-4; docs/design_cases tests green (11 passed); design diff regenerated selfcheck/T1262-design-diff.txt; design submitted.
 ## Where it stands
 - But: design files in t1262 (1d440229b, 0e4fc10f6, return 2 9d9fde31a, return 3 3e5fd1ead); uncommitted: none in t1262.
 - Next: design review of return 1 fix; then code loop waiting for T1268 merge into next and T1242 code (D5).
 - Touched design/dataflow.md and design/cases/dataflow.tsv, inside T1268's broad claims; no product code, tests or docs edited.
 - 2027-01-01 09:29 runtime-engineer: code 1af246f717 + 566be7584 on t1262 (tips merged in 03140dd91c); design fitted the new uses.rs; DFL-1080 was taken by T1268, renumbered DFL-1121; tests, precheck green; controls in selfcheck/T1262-logs/controls.log; check of bisect program +0.0008 %.
 - 2027-01-01 13:28 runtime-engineer: return 1 fixes committed 1ddacaac4 on t1262 (design rows DFL-1122..1130, S2 wording, test status check, code.tsv controls, matrix, design diff selfcheck/T1262-design-diff.txt); logs tests.log/precheck.log are older than the tip and must be rerun when machines return.
+- 2027-01-01 13:36 runtime-engineer: design return fixed 225a71200 on t1262 (part groups by refmod, matrix fields/level66, current line refs, DFL-1121 direction, labels); design resubmitted; still no machine, check_for status assertion uncompiled. see selfcheck/T1262-design-diff.txt.
 
 ## Result (study / feasibility check)
 - Verdict: PASS (go on S1; design can start; code waits T1268/T1242 claims, D5).
