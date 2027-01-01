@@ -44,6 +44,8 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - 2027-01-01 07:49 runtime-engineer: return 4 (P20) answered, 687db0733b, words and CHK-197: Micro Focus from Net Express 4.0 to 6.0 has as-receiver by its version; guide, design, on-main.tsv.
 - 2027-01-01 09:26 runtime-engineer: tests alone, a53230bb3e: `--- told nothing`, the count in CHK-190 to 193, CHK-258 with V(3) again.
 
+- 2027-01-01 10:40 runtime-engineer: correction for delivery 311 on b311-fastinit (4bf6445d69): FASTINIT copies the FILLER items of a table with the marks of undefined bytes in run, compiled and Java (cobaltite_ir::undefined::first_element_copy; Marks::kept, cbl_first_element_take, Cobol.copyMarks); rows CHK-267 to 271 and 10 cases in checks_cases.txt, each red on 12c03f7067 (controls.log), initialize_of_micro_focus and initialize_of_tables_with_filler extended. file_cases 46/0, interp initialize 1/0, java initialize 2/0, table-254/255/257 1/0, cobaltite-llvm 2/0; precheck --no-tests --batch main ok (tests.log, precheck.log). gate.py submit T1228 code accepted (returns of code: 4); the defect belongs to T1228, which had passed.
+
 ## Time
 - 2026-12-31 23:50 → 2027-01-01 02:53 runtime-engineer: 168 min for T1228 and T1207 together, without the pause 00:36 to 00:51
 - 2027-01-01 02:59 → 2027-01-01 04:25 runtime-engineer: 86 min (return 1, P17; about 20 of them waiting for a machine)
@@ -52,6 +54,7 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - 2027-01-01 06:48 → 2027-01-01 07:23 runtime-engineer: 34 min (return 3, P19)
 - 2027-01-01 07:28 → 2027-01-01 07:49 runtime-engineer: 22 min (return 4, P20)
 - 2027-01-01 08:55 → 2027-01-01 09:26 runtime-engineer: 31 min (return of the unit, tests alone; most of it waiting for machines)
+- 2027-01-01 09:45 → 2027-01-01 10:40 runtime-engineer: 55 min (correction for delivery 311 on b311-fastinit)
 
 ## Result
 
@@ -63,4 +66,6 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - **Rows changed in the code step:** CHK-190 to 193 (P16: goes on, and is told), 198 (nothing told), 203 and 205 (other forms), 170 and 207 (texts). CHK-190 and 192 have one part more each with HOSTFD, which stops as before; 192 also CBL_CHECK_FILE_EXIST, which reads the whole name.
 - **Rows of P17:** CHK-254 to 263, MQI-052 and 053 (row-ids.md has 209 to 253 for T1273). SORT of a table and ACCEPT ... FROM ENVIRONMENT are not in Java.
 - **For T1273:** the line names both items, `cobaltite_runtime::undefined::passed_text(name, item)`: "W is used, with bytes which INITIALIZE of R left as they were, ...". Its rows which tell the line follow this text.
+- **Correction for delivery 311 (b311-fastinit, 4bf6445d69):** FASTINIT copies the FILLER items of the first table element with their marks of undefined bytes, also those of ACCEPT ... FROM ENVIRONMENT, in run, compiled and Java (HRLHLHPDF90B): CHK-267 to 271, 10 cases. If the first FILLER is undefined all are and the use is told as at 2.3; if the first has a value, later elements get it and nothing is told. Guide other-results.md en, zh, ja and design/checks-of-operations.md corrected. Rows 267, 268, 270 and 271 say java no and defect because their ACCEPT programs are not in Java (267b, 268b, 271b and HOSTFD 269, 270a go in Java); 269 is ok. Controls: controls.log, all 10 cases and both initialize suites red on 12c03f7067. Precheck ok against aac62680f; logs tests.log, controls.log, precheck.log.
+- **Affected (correction):** programs of Micro Focus 3.0 on with FASTINIT which INITIALIZE a table with a FILLER after ACCEPT ... FROM ENVIRONMENT or a shorter record (HOSTFD or rest-of-area undefined) stopped at the INITIALIZE with "FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined"; now they go on, and with HOSTFD they stop at the use of the group naming it (UFI041). docs/using/other-results.md (en, zh, ja), "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements" and "FILLER which INITIALIZE leaves", say so.
 - **Open:** ACCEPT at a position shows undefined bytes; GLOBAL and OCCURS DEPENDING ON in a CALL (T1184).

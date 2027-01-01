@@ -895,3 +895,324 @@ test source_cases ... ok
 test an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071 ... ok
 test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 ... ok
 test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+test old_copy_compiled_and_in_java_hrcdrhcdir90 has been running for over 60 seconds
+test old_copy_compiled_and_in_java_hrcdrhcdir90 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.19s
+
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95bdbe55b3515dde/out/source_units-95bdbe55b3515dde)
+
+running 68 tests
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test a_project_without_a_source_is_told ... ok
+test a_routine_named_by_replacing_is_told_at_the_copybook_hrlhlhcomp02 ... ok
+test cobaltite_test_refuses_them ... ok
+test detect_takes_the_hints_of_a_part ... ok
+test a_host_variable_beside_the_part_of_its_entry_guid_0499c071 ... ok
+test a_contained_program_of_ibm_is_not_told ... ok
+test check_for_with_a_mistake_in_a_data_entry ... ok
+test a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 ... ok
+test a_value_in_a_copybook_under_a_redefinition_hrlhlhpdf40r ... ok
+test analyze_has_the_place_of_copied_text ... ok
+test a_program_with_an_error_beside_a_part_stays_an_error ... ok
+test analyze_and_check_agree_on_a_part ... ok
+test copybooks_of_other_statements_say_nothing_hrlhlhcomp02 ... ok
+test a_project_which_does_not_read_its_parts ... ok
+test a_mistake_in_a_copybook_is_told_in_the_program ... ok
+test a_subscript_from_a_copybook_in_a_block_iwu1742952492283 ... ok
+test other_commands_refuse_a_part ... ok
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... ok
+test a_part_named_like_a_program_is_a_copybook_by_its_folder ... ok
+test other_readers_name_the_parts_of_sql_programs ... ok
+test the_formatter_asks_for_no_program ... ok
+test a_program_without_a_name_beside_copybooks_stays_an_error ... ok
+test a_copybook_named_like_a_program_is_told_the_way_out ... ok
+test copybooks_are_no_fault ... ok
+test the_other_commands_with_a_mistake_in_a_data_entry ... ok
+test the_place_is_that_of_the_text ... ok
+test a_program_without_any_heading_is_a_copybook_in_its_folder ... ok
+test sentences_alone_are_told_by_check ... ok
+test format_keeps_a_block_with_the_word_copy_13_4_4 ... ok
+test a_copybook_which_is_a_part_is_no_fault_hrlhlhcomp02 ... ok
+test a_missing_copybook_in_the_text_is_told_alone ... ok
+test what_else_is_told_of_a_part_stays ... ok
+test the_text_of_a_block_in_a_copybook_hrlhlhcomp02_guid_0499c071 ... ok
+test what_is_a_copybook_by_its_folder ... ok
+test what_is_missing_or_not_parsed_is_told_alone ... ok
+test what_is_just_outside ... ok
+test the_word_program_id_in_a_part_is_no_heading ... ok
+test text_before_a_program_is_told_in_the_same_words ... ok
+test other_dialects_tell_a_program_id_which_is_taken_in ... ok
+test other_readers_name_a_part_and_go_on ... ok
+test the_folders_of_copybooks_are_those_of_copy ... ok
+test a_program_which_does_nothing_is_told ... ok
+test each_part_of_an_entry_or_a_statement_is_no_fault ... ok
+test other_sources_which_are_refused_stay_refused ... ok
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... ok
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... ok
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... ok
+test each_dialect_tells_a_unit_without_program_id ... ok
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... ok
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... ok
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... ok
+test a_program_contained_in_the_text_before_it_is_called_by_nobody ... ok
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... ok
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... ok
+test one_of_several_sources_has_no_program ... ok
+test what_may_stand_before_a_program ... ok
+test what_is_behind_the_text_in_another_source_is_found ... ok
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... ok
+test no_program_is_told_by_every_command ... ok
+test the_remedy_is_right_for_each_unit ... ok
+test a_program_with_a_name_takes_in_the_next_one ... ok
+test every_section_before_a_program has been running for over 60 seconds
+test no_call_finds_the_text_before_a_program has been running for over 60 seconds
+test other_dialects_with_the_rules_of_micro_focus has been running for over 60 seconds
+test the_program_behind_a_program_id_which_is_taken_in has been running for over 60 seconds
+test the_remedy_where_the_program_has_the_division_itself has been running for over 60 seconds
+test the_word_program_id_elsewhere_is_no_heading has been running for over 60 seconds
+test the_word_program_id_in_other_text_is_no_heading has been running for over 60 seconds
+test every_section_before_a_program ... ok
+test other_dialects_with_the_rules_of_micro_focus ... ok
+test the_remedy_where_the_program_has_the_division_itself ... ok
+test no_call_finds_the_text_before_a_program ... ok
+test the_program_behind_a_program_id_which_is_taken_in ... ok
+test the_word_program_id_elsewhere_is_no_heading ... ok
+test the_word_program_id_in_other_text_is_no_heading ... ok
+
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 119.43s
+
+RC_CLI=0
+== rules docs
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 1.60s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+  Executable tests/old_names.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7e7341e47cd4979f/out/old_names-7e7341e47cd4979f)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.62s
+
+     Running tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+
+running 3 tests
+test matches_on_names_are_found ... ok
+test questions_are_found_in_code_alone ... ok
+test no_new_questions_for_the_dialect ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.38s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
+
+running 5 tests
+test lists_are_written ... ok
+test faults_of_forms_and_lists_are_found ... ok
+test forms_of_a_diagram ... ok
+test every_operand_has_classes_or_a_reason ... ok
+test every_form_has_a_case_or_is_on_a_list ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+
+     Running tests/old_names.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7e7341e47cd4979f/out/old_names-7e7341e47cd4979f)
+
+running 1 test
+test old_names_are_errors_with_the_new_name ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+
+running 26 tests
+test codes_of_the_files_of_directives_count_outside_comments ... ok
+test areas_have_codes_of_their_own ... ok
+test measured_takes_the_value_of_an_allowed_source ... ok
+test mistakes_in_a_file_are_found ... ok
+test sources_are_only_the_allowed_ones ... ok
+test the_scan_counts_only_literal_decides_of_product_code ... ok
+test command_line_wins_over_the_project ... ok
+test a_point_whose_default_goes_on_is_refused_when_refuse_is_chosen ... ok
+test points_of_run_rules_are_registered ... ok
+test a_point_of_two_dialects_hrlhlhdpf60ru031 ... ok
+test measured_without_a_recorded_value_is_refused ... ok
+test notices_count_each_point_once ... ok
+test undefined_point_without_a_choice_is_always_refused_hrcdrhcdir2j ... ok
+test unguaranteed_takes_the_recorded_choice_hrlhlhclanu944 ... ok
+test policy_refuses_what_is_not_one ... ok
+test old_names_of_retired_points_are_told ... ok
+test policy_takes_the_most_specific_level ... ok
+test run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhclanu020 ... ok
+test docs_name_the_measured_points_of_the_registry ... ok
+test points_without_values_are_refused_at_every_level ... ok
+test docs_list_the_points_of_the_registry ... ok
+test registry_is_well_formed ... ok
+test run_rules_no_manual_settles_are_refused_by_default_hrlhlhclanu020 ... ok
+test run_rules_of_rm_no_level_accepts_lrm_p201_ug_p240 ... ok
+test accept_of_gnucobol_acu_and_rm_is_a_point_until_measured ... ok
+test every_point_is_asked_for_and_every_code_asked_is_registered ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+RC_RULES=0
+== golden full
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling hashbrown v0.17.2
+   Compiling autocfg v1.5.1
+   Compiling memchr v2.8.4
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling zmij v1.0.23
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling tinyvec v1.13.3
+   Compiling unicode-segmentation v1.14.0
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling typenum v1.20.1
+   Compiling num-traits v0.2.19
+   Compiling linux-raw-sys v0.12.1
+   Compiling crc32fast v1.5.6
+   Compiling generic-array v0.14.7
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-query v1.1.6
+   Compiling indexmap v2.14.2
+   Compiling unicode-normalization v0.1.26
+   Compiling cpufeatures v0.2.17
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling anstyle v1.0.15
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-parse v1.0.1
+   Compiling same-file v1.0.6
+   Compiling convert_case v0.10.0
+   Compiling document-features v0.2.12
+   Compiling miniz_oxide v0.9.1
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling digest v0.10.7
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling sha2 v0.10.9
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2m 27s
+  Executable tests/golden.rs (/home/ubuntu/t/release/build/cobaltite-cli/c1288d6032740914/out/golden-c1288d6032740914)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.25s
+     Running tests/golden.rs (/home/ubuntu/t/release/build/cobaltite-cli/c1288d6032740914/out/golden-c1288d6032740914)
+
+running 3 tests
+test koopa_samples ... ok
+test cobol85 ... ok
+test cobol85_preprocessing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.33s
+
+RC_GOLDEN=0
+pool-run: sccache: Compile requests 198 Cache hits 108 Cache misses 12 Non-cacheable calls 72 
+DONE_0

@@ -39,9 +39,9 @@ sprint: 2027-01-01
 
 ## Result
 
-20b3e81ea8 and 1baac7ae76 on t1338, behind the join of batch310. `File::area` is the one place which joins files, for the run and the analysis; `ExternalId` makes two descriptions of an EXTERNAL record one area; `Place::is_same_item` tells two descriptions apart.
+20b3e81ea8, 1baac7ae76 and d1f5e7fd4c on t1338, behind the join of batch310. `File::area` is the one place which joins files, for the run and the analysis; `ExternalId` makes two descriptions of an EXTERNAL record one area; `ItemEntry` (area description and item number) tells two descriptions apart in every comparison of an area with an item number or name, and `Place::is_same_item`/`is_same_start` ask it (P18: SEARCH T VARYING N2 runs in MF, IBM, ISO 1985, GnuCOBOL; SHS-251).
 
-Affected: docs/using/other-results.md (en, zh, ja), "Two names of one storage" and its five rows: INITIALIZE and UNSTRING with both names (MF, IBM), URR061 for a statement which reads the one and changes the other, a function beside the record of a file with SAME AREA (MF), check and lint. The graph: docs/ai/graph-export/README.md.
+Affected: docs/using/other-results.md (en, zh, ja), "Two names of one storage" and its rows: INITIALIZE/UNSTRING with both names for MF, IBM and ISO 1985 (ISO 1985 shows 4000 twice and goes on to END; GnuCOBOL keeps 0040 and 0004), URR061 for a statement which reads the one and changes the other (MF, IBM), MOVE with a subscripted sender and a group receiver (33 twice; main gave 33 then 35 for MF, IBM, ISO 1985; SHS-252), a function beside the record of a file with SAME AREA (MF), check and lint. The graph: docs/ai/graph-export/README.md. Sweep 25 statements x 21 ways x 13 dialects against main: 63 differences, all told (design/shared-storage.md and selfcheck/T1406-code.tsv; the rest from batch310).
 
 Left as it is: SHS-247, Java alone.
 

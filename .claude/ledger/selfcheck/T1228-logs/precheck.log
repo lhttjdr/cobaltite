@@ -1,16 +1,16 @@
-pool-run: took i-02c2adf9610d80acd: held for it: load 3 of 96, 0 runs
+pool-run: took i-02c2adf9610d80acd: held for it: load 25 of 96, 0 runs
 commit   ok        0 s
-text     ok       45 s
-check    ok       27 s
+text     ok       17 s
+check    ok        1 s
 clippy   ok       21 s
 rules    ok       15 s
-results  ok      125 s
+results  ok      119 s
 
-precheck of e59a40709 against aac62680f: ok (273 s)
+precheck of 4bf6445d6 against aac62680f: ok (212 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok
   without the tests of the changed crates (--no-tests)
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 65784 programs, 64520 of them in the list, 62 changed, 1 vary by the list, in 108 s
+  run results: 65784 programs, 64520 of them in the list, 62 changed, 1 vary by the list, in 107 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 2 FUJITSU, 85 GC, 5 HITACHI, 1 HITACHI64, 3955 IBM, 13 ISO:1985, 1196 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 2 MF:VC-9.0, 12 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 11 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0,, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF, 1 MF:VC-9.0-PU3, 1 MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0
   run results: left out, a dialect without rules: 715 ISO, 876 ISO:2002, 74 ISO:2014, 16 ISO:2023
@@ -71,10 +71,6 @@ look at again:
   calls.tsv CALLS-1995: some of its programs say `no` for java
   calls.tsv CALLS-2002: some of its programs say `no` for java
   calls.tsv CALLS-2007: an_unknown_convention_of_a_program_prototype_hrlhlhdpf602_hrlhlhpdf205 goes only run: is what the row has from it tested for compiled, java?
-  checks-of-operations.tsv CHK-267: some of its programs say `no` for java
-  checks-of-operations.tsv CHK-268: some of its programs say `no` for java
-  checks-of-operations.tsv CHK-270: some of its programs say `no` for java
-  checks-of-operations.tsv CHK-271: some of its programs say `no` for java
   data-descriptions.tsv DAT-966: ibm_has_no_pointer_in_move goes only run: is what the row has from it tested for compiled, java, check?
   data-descriptions.tsv DAT-970: eib_through_own_records_apr_pages_38_39 goes only run: is what the row has from it tested for compiled?
   exit-status.tsv EXS-004: some of its programs say `no` for java
@@ -94,4 +90,4 @@ look at again:
   apps/cobaltite-cli/tests/linkage_part_cases.txt:3144: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
   apps/cobaltite-cli/tests/name_letters_cases.txt:512: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
   apps/cobaltite-cli/tests/three_ways/results.tsv: d2e968ad4 makes this list anew, as that of a batch: Results of run of delivery 310
-pool-run: sccache: Compile requests 995 Cache hits 440 Cache misses 19 Non-cacheable calls 526 
+pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
