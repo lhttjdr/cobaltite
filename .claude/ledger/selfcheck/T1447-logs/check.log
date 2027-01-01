@@ -1,0 +1,6 @@
+$ python3 tools/dev/tests-for.py --check
+every source file has its tests
+rc=0
+== python3 tools/dev/precheck.py tables
+the three-way and reads tables are consistent
+rc=0

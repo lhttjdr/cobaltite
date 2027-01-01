@@ -1,149 +1,253 @@
-BASE 4addfe2e07985f1bf7041531203d2c3a826c46ed
+BASE 231fd2fffd
 
 === crates/cobaltite-grammars/kg/Cobol.kg
-tests-for exit 0 | commands 5
+tests-for exit 0 | commands 10
+  TF: cargo test --locked --no-fail-fast -p cobaltite-grammars
+     why: # surface grammar.cobol: crates/cobaltite-grammars/kg/Cobol.kg; crates/cobaltite-grammars/kg/Cobol.kg
+  TF: cargo test --locked --no-fail-fast -p cobaltite-parser
+     why: # surface grammar.cobol: crates/cobaltite-grammars/kg/Cobol.kg; crates/cobaltite-grammars/kg/Cobol.kg
+  TF: cargo test --locked --no-fail-fast -p cobaltite-kg
+     why: # surface grammar.cobol: crates/cobaltite-grammars/kg/Cobol.kg
   TF: cargo test --locked --no-fail-fast -p cobaltite-semantics
-     why: # crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
+     why: # surface semantics.source_units: crates/cobaltite-grammars/kg/Cobol.kg; crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
   TF: cargo test --locked --no-fail-fast -p cobaltite-interp
      why: # crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
-  TF: cargo test --locked --no-fail-fast -p cobaltite-grammars
-     why: # crates/cobaltite-grammars/kg/Cobol.kg
-  TF: cargo test --locked --no-fail-fast -p cobaltite-parser
-     why: # crates/cobaltite-grammars/kg/Cobol.kg
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test every_form
+     why: # surface grammar.cobol: crates/cobaltite-grammars/kg/Cobol.kg
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test source_units --test source_cases --test guide_source_units --test graph_warnings
+     why: # surface grammar.cobol: crates/cobaltite-grammars/kg/Cobol.kg; surface semantics.source_units: crates/cobaltite-grammars/kg/Cobol.kg
   TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
-     why: # crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
+     why: # surface grammar.cobol: crates/cobaltite-grammars/kg/Cobol.kg; crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface grammar.cobol: crates/cobaltite-grammars/kg/Cobol.kg
+  TF: COBALTITE_THREE_WAYS=compile.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt,call_cases.txt,data_cases.txt,file_cases.txt,directive_cases.txt cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: 
   cases: 
 
 === crates/cobaltite-grammars/src/dialects.rs
-tests-for exit 0 | commands 2
+tests-for exit 0 | commands 8
   TF: cargo test --locked --no-fail-fast -p cobaltite-grammars
-     why: # crates/cobaltite-grammars/src/dialects.rs
+     why: # surface grammar.cobol: crates/cobaltite-grammars/src/dialects.rs; crates/cobaltite-grammars/src/dialects.rs
   TF: cargo test --locked --no-fail-fast -p cobaltite-parser
-     why: # crates/cobaltite-grammars/src/dialects.rs
+     why: # surface grammar.cobol: crates/cobaltite-grammars/src/dialects.rs; crates/cobaltite-grammars/src/dialects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-kg
+     why: # surface grammar.cobol: crates/cobaltite-grammars/src/dialects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test every_form
+     why: # surface grammar.cobol: crates/cobaltite-grammars/src/dialects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test source_units --test source_cases --test guide_source_units
+     why: # surface grammar.cobol: crates/cobaltite-grammars/src/dialects.rs
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # surface grammar.cobol: crates/cobaltite-grammars/src/dialects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface grammar.cobol: crates/cobaltite-grammars/src/dialects.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt,call_cases.txt,data_cases.txt,file_cases.txt,directive_cases.txt cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-grammars --lib
   cases: 
 
 === crates/cobaltite-parser/src/parser.rs
-tests-for exit 0 | commands 2
+tests-for exit 0 | commands 7
+  TF: cargo test --locked --no-fail-fast -p cobaltite-core
+     why: # surface parser.core: crates/cobaltite-parser/src/parser.rs
   TF: cargo test --locked --no-fail-fast -p cobaltite-parser
-     why: # crates/cobaltite-parser/src/parser.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test check_for
-     why: # crates/cobaltite-parser/src/parser.rs
+     why: # surface parser.core: crates/cobaltite-parser/src/parser.rs; crates/cobaltite-parser/src/parser.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-backend
+     why: # surface parser.core: crates/cobaltite-parser/src/parser.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-semantics
+     why: # surface parser.core: crates/cobaltite-parser/src/parser.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test semantics --test check_for
+     why: # surface parser.core: crates/cobaltite-parser/src/parser.rs; crates/cobaltite-parser/src/parser.rs
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # surface parser.core: crates/cobaltite-parser/src/parser.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-parser --lib
   cases: 
 
 === crates/cobaltite-ir/src/undefined.rs
-tests-for exit 0 | commands 2
-  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_hostfd --test sql
-     why: # crates/cobaltite-ir/src/undefined.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test mf_hostfd --test files_and_calls
-     why: # crates/cobaltite-ir/src/undefined.rs
+tests-for exit 0 | commands 5
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java
+     why: # surface java.areas: crates/cobaltite-ir/src/undefined.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test programs --test mf_hostfd --test mf_organization --test micro_focus_bits --test sql
+     why: # surface ir.model: crates/cobaltite-ir/src/undefined.rs; surface ir.undefined: crates/cobaltite-ir/src/undefined.rs; crates/cobaltite-ir/src/undefined.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test graph_cases --test reads --test source_units --test source_cases --test guide_source_units --test with_data --test file_cases --test flow_trace --test jacoco --test coverage
+     why: # surface ir.model: crates/cobaltite-ir/src/undefined.rs; surface ir.undefined: crates/cobaltite-ir/src/undefined.rs; surface java.areas: crates/cobaltite-ir/src/undefined.rs
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # surface ir.model: crates/cobaltite-ir/src/undefined.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,programs.rs,graph_cases.rs,with_data.rs,file_cases.txt,arithmetic_cases.txt,data_cases.txt,table_cases.txt,call_cases.txt,pointers.rs,files_and_calls.rs,starting_values.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-ir --lib
   cases: 
 
 === crates/cobaltite-ir/src/lower.rs
-tests-for exit 0 | commands 3
-  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test programs --test micro_focus --test gnucobol --test pcw
-     why: # crates/cobaltite-ir/src/lower.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test micro_focus --test gnucobol --test keyed_and_sorted
-     why: # crates/cobaltite-ir/src/lower.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test table_cases
-     why: # crates/cobaltite-ir/src/lower.rs
+tests-for exit 0 | commands 6
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test programs --test micro_focus --test objects --test gnucobol --test pcw
+     why: # surface ir.model: crates/cobaltite-ir/src/lower.rs; crates/cobaltite-ir/src/lower.rs; surface ir.lower.recursion: crates/cobaltite-ir/src/lower.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test recursion --test objects --test micro_focus --test gnucobol --test keyed_and_sorted
+     why: # surface ir.model: crates/cobaltite-ir/src/lower.rs; crates/cobaltite-ir/src/lower.rs; surface ir.lower.recursion: crates/cobaltite-ir/src/lower.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test graph_cases --test reads --test source_units --test source_cases --test guide_source_units --test table_cases
+     why: # surface ir.model: crates/cobaltite-ir/src/lower.rs; surface ir.lower.recursion: crates/cobaltite-ir/src/lower.rs; crates/cobaltite-ir/src/lower.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-semantics --test forbidden --test model
+     why: # surface ir.lower.recursion: crates/cobaltite-ir/src/lower.rs
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # surface ir.model: crates/cobaltite-ir/src/lower.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,programs.rs,graph_cases.rs,objects.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-ir --lib
   cases: 
 
 === crates/cobaltite-ir/src/objects.rs
-tests-for exit 0 | commands 3
-  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test objects
-     why: # crates/cobaltite-ir/src/objects.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test objects
-     why: # crates/cobaltite-ir/src/objects.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test with_data
-     why: # crates/cobaltite-ir/src/objects.rs
+tests-for exit 0 | commands 5
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test programs --test objects
+     why: # surface ir.model: crates/cobaltite-ir/src/objects.rs; surface ir.objects.storage: crates/cobaltite-ir/src/objects.rs; crates/cobaltite-ir/src/objects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test objects
+     why: # surface ir.model: crates/cobaltite-ir/src/objects.rs; surface ir.objects.storage: crates/cobaltite-ir/src/objects.rs; crates/cobaltite-ir/src/objects.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test graph_cases --test reads --test source_units --test source_cases --test guide_source_units --test files_of_objects --test with_data
+     why: # surface ir.model: crates/cobaltite-ir/src/objects.rs; surface ir.objects.storage: crates/cobaltite-ir/src/objects.rs; crates/cobaltite-ir/src/objects.rs
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # surface ir.model: crates/cobaltite-ir/src/objects.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,programs.rs,graph_cases.rs,objects.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-ir --lib
   cases: 
 
 === crates/cobaltite-java/src/areas.rs
-tests-for exit 0 | commands 2
-  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test pointers --test files_and_calls --test starting_values
-     why: # crates/cobaltite-java/src/areas.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-java --lib -- areas::
-     why: # crates/cobaltite-java/src/areas.rs
+tests-for exit 0 | commands 5
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java
+     why: # surface java.translator: crates/cobaltite-java/src/areas.rs; surface java.areas: crates/cobaltite-java/src/areas.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test programs
+     why: # surface ir.place.size: crates/cobaltite-java/src/areas.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test with_data --test library_routines_java --test jacoco --test coverage
+     why: # surface ir.place.size: crates/cobaltite-java/src/areas.rs; surface java.translator: crates/cobaltite-java/src/areas.rs; surface java.areas: crates/cobaltite-java/src/areas.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface java.translator: crates/cobaltite-java/src/areas.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,programs.rs,files_and_calls.rs,starting_values.rs,with_data.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt,pointers.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-java --lib
   cases: 
 
 === crates/cobaltite-java/src/executed.rs
-tests-for exit 0 | commands 2
-  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test micro_focus --test gnucobol
-     why: # crates/cobaltite-java/src/executed.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines_java
-     why: # crates/cobaltite-java/src/executed.rs
+tests-for exit 0 | commands 4
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java
+     why: # surface java.translator: crates/cobaltite-java/src/executed.rs; surface java.areas: crates/cobaltite-java/src/executed.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines_java --test compile --test jacoco --test coverage
+     why: # surface java.translator: crates/cobaltite-java/src/executed.rs; crates/cobaltite-java/src/executed.rs; surface java.areas: crates/cobaltite-java/src/executed.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface java.translator: crates/cobaltite-java/src/executed.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt,pointers.rs,files_and_calls.rs,starting_values.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-java --lib
   cases: 
 
 === crates/cobaltite-java/src/Cobol.java
-tests-for exit 0 | commands 2
-  TF: cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test micro_focus --test gnucobol --test record
-     why: # crates/cobaltite-java/src/Cobol.java
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test strings_cases --test control_cases --test java_names --test jacoco
-     why: # crates/cobaltite-java/src/Cobol.java
+tests-for exit 0 | commands 7
+  TF: cargo test --locked --no-fail-fast -p cobaltite-runtime
+     why: # surface runtime.core: crates/cobaltite-java/src/Cobol.java; surface runtime.decimal: crates/cobaltite-java/src/Cobol.java
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java
+     why: # surface java.translator: crates/cobaltite-java/src/Cobol.java; surface java.runtime: crates/cobaltite-java/src/Cobol.java
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test library_routines --test unit_test --test arithmetic_cases --test strings_cases --test gc_comp5_characters --test display_numbers --test library_routines_java --test table_cases --test directive_cases --test java_names --test control_cases --test jacoco
+     why: # surface runtime.core: crates/cobaltite-java/src/Cobol.java; surface java.translator: crates/cobaltite-java/src/Cobol.java; surface runtime.decimal: crates/cobaltite-java/src/Cobol.java and 2 more
+  TF: cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_dialects --test size_errors
+     why: # surface runtime.core: crates/cobaltite-java/src/Cobol.java; surface runtime.decimal: crates/cobaltite-java/src/Cobol.java
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # surface runtime.core: crates/cobaltite-java/src/Cobol.java
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface java.translator: crates/cobaltite-java/src/Cobol.java
+  TF: COBALTITE_THREE_WAYS=compile.rs,arithmetic_cases.txt,strings_cases.txt,table_cases.txt,library_routines.rs,directive_cases.txt,programs.rs,micro_focus.rs,library_routines_java.rs,control_cases.txt,java_names.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-java --lib
   cases: 
 
 === crates/cobaltite-semantics/src/source_units.rs
-tests-for exit 0 | commands 2
+tests-for exit 0 | commands 4
   TF: cargo test --locked --no-fail-fast -p cobaltite-semantics
-     why: # crates/cobaltite-semantics/src/source_units.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test source_units --test guide_source_units --test data_cases
-     why: # crates/cobaltite-semantics/src/source_units.rs
+     why: # surface semantics.model: crates/cobaltite-semantics/src/source_units.rs; surface semantics.source_units: crates/cobaltite-semantics/src/source_units.rs; crates/cobaltite-semantics/src/source_units.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test semantics --test data_cases --test graph_cases --test source_units --test source_cases --test guide_source_units --test graph_warnings
+     why: # surface semantics.model: crates/cobaltite-semantics/src/source_units.rs; crates/cobaltite-semantics/src/source_units.rs; surface semantics.source_units: crates/cobaltite-semantics/src/source_units.rs
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # surface semantics.model: crates/cobaltite-semantics/src/source_units.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,data_cases.txt,table_cases.txt,call_cases.txt cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-semantics --lib
   cases: 
 
 === crates/cobaltite-rules/unspecified/calls.toml
-tests-for exit 0 | commands 3
+tests-for exit 0 | commands 7
   TF: cargo test --locked --no-fail-fast -p cobaltite-rules
      why: # crates/cobaltite-rules/unspecified/calls.toml
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test rules --test user_rules --test unspecified --test policy_of_file
-     why: # crates/cobaltite-rules/unspecified/calls.toml
   TF: cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified
-     why: # crates/cobaltite-rules/unspecified/calls.toml
+     why: # surface java.unspecified: crates/cobaltite-rules/unspecified/calls.toml; surface messages.uca: crates/cobaltite-rules/unspecified/calls.toml; crates/cobaltite-rules/unspecified/calls.toml
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test unspecified --test policy_of_file --test rules --test user_rules
+     why: # surface java.unspecified: crates/cobaltite-rules/unspecified/calls.toml; surface messages.uca: crates/cobaltite-rules/unspecified/calls.toml; crates/cobaltite-rules/unspecified/calls.toml
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface java.unspecified: crates/cobaltite-rules/unspecified/calls.toml; surface messages.uca: crates/cobaltite-rules/unspecified/calls.toml
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface messages.uca: crates/cobaltite-rules/unspecified/calls.toml
+  TF: python3 tools/dev/precheck.py tables
+     why: # surface messages.uca: crates/cobaltite-rules/unspecified/calls.toml
+  TF: COBALTITE_THREE_WAYS=compile.rs,arithmetic_cases.txt,table_cases.txt,file_cases.txt,unspecified.rs,policy_of_file.rs,input.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: 
   cases: 
 
 === crates/cobaltite-rules/src/unspecified.rs
-tests-for exit 0 | commands 3
+tests-for exit 0 | commands 7
   TF: cargo test --locked --no-fail-fast -p cobaltite-rules
      why: # crates/cobaltite-rules/src/unspecified.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test rules --test user_rules --test unspecified --test policy_of_file
-     why: # crates/cobaltite-rules/src/unspecified.rs
   TF: cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified
-     why: # crates/cobaltite-rules/src/unspecified.rs
+     why: # surface java.unspecified: crates/cobaltite-rules/src/unspecified.rs; surface messages.uca: crates/cobaltite-rules/src/unspecified.rs; crates/cobaltite-rules/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test unspecified --test policy_of_file --test rules --test user_rules
+     why: # surface java.unspecified: crates/cobaltite-rules/src/unspecified.rs; surface messages.uca: crates/cobaltite-rules/src/unspecified.rs; crates/cobaltite-rules/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface java.unspecified: crates/cobaltite-rules/src/unspecified.rs; surface messages.uca: crates/cobaltite-rules/src/unspecified.rs
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface messages.uca: crates/cobaltite-rules/src/unspecified.rs
+  TF: python3 tools/dev/precheck.py tables
+     why: # surface messages.uca: crates/cobaltite-rules/src/unspecified.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,arithmetic_cases.txt,table_cases.txt,file_cases.txt,unspecified.rs,policy_of_file.rs,input.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-rules --lib
   cases: 
 
 === apps/cobaltite-cli/src/run.rs
-tests-for exit 0 | commands 1
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test input --test with_data --test settings
-     why: # apps/cobaltite-cli/src/run.rs
+tests-for exit 0 | commands 4
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test input --test with_data --test settings --test unspecified --test policy_of_file --test check_for --test procobol_statements --test source_units --test help --test project --test written_files --test exit_status --test scan --test terminal
+     why: # surface messages.cli: apps/cobaltite-cli/src/run.rs; surface cli.commands: apps/cobaltite-cli/src/run.rs; apps/cobaltite-cli/src/run.rs and 1 more
+  TF: python3 tools/dev/precheck.py tables
+     why: # surface messages.cli: apps/cobaltite-cli/src/run.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface messages.cli: apps/cobaltite-cli/src/run.rs; surface analysis.check_for: apps/cobaltite-cli/src/run.rs; surface cli.commands: apps/cobaltite-cli/src/run.rs
+  TF: COBALTITE_THREE_WAYS=compile.rs,with_data.rs,unspecified.rs,policy_of_file.rs,input.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-cli --lib
   cases: 
 
 === apps/cobaltite-cli/src/unspecified.rs
-tests-for exit 0 | commands 4
-  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test unspecified
-     why: # apps/cobaltite-cli/src/unspecified.rs
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test unspecified --test policy_of_file
-     why: # apps/cobaltite-cli/src/unspecified.rs
+tests-for exit 0 | commands 8
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test unspecified --test unspecified_cics --test unspecified_files --test unspecified_screens --test unspecified_sql
+     why: # surface messages.uca: apps/cobaltite-cli/src/unspecified.rs; apps/cobaltite-cli/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test unspecified --test policy_of_file --test input --test with_data --test settings --test help --test project --test written_files --test exit_status --test scan --test terminal
+     why: # surface messages.uca: apps/cobaltite-cli/src/unspecified.rs; surface messages.cli: apps/cobaltite-cli/src/unspecified.rs; apps/cobaltite-cli/src/unspecified.rs and 1 more
   TF: cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified
-     why: # apps/cobaltite-cli/src/unspecified.rs
+     why: # surface messages.uca: apps/cobaltite-cli/src/unspecified.rs; apps/cobaltite-cli/src/unspecified.rs
   TF: cargo test --locked --no-fail-fast -p cobaltite-cli --lib -- unspecified::
      why: # apps/cobaltite-cli/src/unspecified.rs
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface messages.uca: apps/cobaltite-cli/src/unspecified.rs; surface messages.cli: apps/cobaltite-cli/src/unspecified.rs; surface cli.commands: apps/cobaltite-cli/src/unspecified.rs
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface messages.uca: apps/cobaltite-cli/src/unspecified.rs
+  TF: python3 tools/dev/precheck.py tables
+     why: # surface messages.uca: apps/cobaltite-cli/src/unspecified.rs; surface messages.cli: apps/cobaltite-cli/src/unspecified.rs
+  TF: COBALTITE_THREE_WAYS=unspecified.rs,policy_of_file.rs,input.rs,compile.rs,with_data.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-cli --lib
   cases: 
 
 === docs/using/other-results.md
-tests-for exit 0 | commands 18
+tests-for exit 0 | commands 20
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_assign --test guide_chains --test guide_copybooks --test guide_directives --test guide_exhibit --test guide_program_names --test guide_replace --test guide_shells --test guide_source_units --test guide_sqlerrd --test guide_strict --test guide_versions
+     why: # surface docs.three_languages: docs/using/other-results.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases -- the_guide_on_unknown_parameters the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b the_guide_on_a_call_with_a_part_of_a_shorter_record the_guide_on_below_zero_of_gnucobol the_guide_on_other_results
      why: # docs/using/other-results.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- the_guide_on_return_code_of_another_dialect
@@ -179,12 +283,16 @@ tests-for exit 0 | commands 18
   TF: cargo test --locked --no-fail-fast -p cobaltite-java --test looks -- the_guide
      why: # docs/using/other-results.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
-     why: # docs/using/other-results.md
+     why: # surface docs.three_languages: docs/using/other-results.md; docs/using/other-results.md
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface docs.three_languages: docs/using/other-results.md
   crates: 
   cases: 
 
 === docs/zh/using/other-results.md
-tests-for exit 0 | commands 18
+tests-for exit 0 | commands 20
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_assign --test guide_chains --test guide_copybooks --test guide_directives --test guide_exhibit --test guide_program_names --test guide_replace --test guide_shells --test guide_source_units --test guide_sqlerrd --test guide_strict --test guide_versions
+     why: # surface docs.three_languages: docs/zh/using/other-results.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases -- the_guide_on_unknown_parameters the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b the_guide_on_a_call_with_a_part_of_a_shorter_record the_guide_on_below_zero_of_gnucobol the_guide_on_other_results
      why: # docs/zh/using/other-results.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- the_guide_on_return_code_of_another_dialect
@@ -220,85 +328,179 @@ tests-for exit 0 | commands 18
   TF: cargo test --locked --no-fail-fast -p cobaltite-java --test looks -- the_guide
      why: # docs/zh/using/other-results.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
-     why: # docs/zh/using/other-results.md
+     why: # surface docs.three_languages: docs/zh/using/other-results.md; docs/zh/using/other-results.md
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface docs.three_languages: docs/zh/using/other-results.md
   crates: 
   cases: 
 
 === apps/cobaltite-cli/tests/three_ways/messages.tsv
-tests-for exit 0 | commands 0
+tests-for exit 0 | commands 6
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/messages.tsv
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines_java --test compile --test three_ways --test flow_trace --test reads --test graph_cases --test golden
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/messages.tsv; surface corpus.compile_tests: apps/cobaltite-cli/tests/three_ways/messages.tsv; surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/messages.tsv
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/messages.tsv
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/messages.tsv
+  TF: python3 tools/dev/precheck.py tables
+     why: # surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/messages.tsv
+  TF: COBALTITE_THREE_WAYS=compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-cli --test three_ways
   cases: 
 
 === apps/cobaltite-cli/tests/three_ways/differences.tsv
-tests-for exit 0 | commands 0
+tests-for exit 0 | commands 6
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/differences.tsv
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines_java --test compile --test three_ways --test flow_trace --test reads --test graph_cases --test golden
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/differences.tsv; surface corpus.compile_tests: apps/cobaltite-cli/tests/three_ways/differences.tsv; surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/differences.
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/differences.tsv
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/differences.tsv
+  TF: python3 tools/dev/precheck.py tables
+     why: # surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/differences.tsv
+  TF: COBALTITE_THREE_WAYS=compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-cli --test three_ways
   cases: 
 
 === apps/cobaltite-cli/tests/reads/not-lowered.tsv
-tests-for exit 0 | commands 1
-  TF: COBALTITE_CASES=not-lowered cargo test --locked --no-fail-fast -p cobaltite-cli --test reads -- the_graph_has_what_the_lowered_programs_use
-     why: # 1 changed cases
+tests-for exit 0 | commands 4
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test reads --test graph_cases --test compile --test flow_trace --test golden
+     why: # surface messages.not_lowered: apps/cobaltite-cli/tests/reads/not-lowered.tsv; surface corpus.compile_tests: apps/cobaltite-cli/tests/reads/not-lowered.tsv
+  TF: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+     why: # surface messages.not_lowered: apps/cobaltite-cli/tests/reads/not-lowered.tsv
+  TF: python3 tools/dev/precheck.py tables
+     why: # surface messages.not_lowered: apps/cobaltite-cli/tests/reads/not-lowered.tsv
+  TF: COBALTITE_THREE_WAYS=compile.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-cli --test reads
   cases: 
 
 === design/cases/mf-user-functions.tsv
-tests-for exit 0 | commands 2
-  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test design_cases
-     why: # design/cases/mf-user-functions.tsv
+tests-for exit 0 | commands 5
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test every_form
+     why: # surface cases.tables: design/cases/mf-user-functions.tsv
   TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test user_function_cases -- rows_and_tests
      why: # design/cases/mf-user-functions.tsv
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface cases.tables: design/cases/mf-user-functions.tsv
+  TF: python3 tools/dev/ways_test.py
+     why: # surface cases.tables: design/cases/mf-user-functions.tsv
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface cases.tables: design/cases/mf-user-functions.tsv
   crates: 
   cases: - cobaltite-cli user_function_cases rows_and_tests
 
 === tools/dev/tests-for.tsv
-tests-for exit 0 | commands 2
-  TF: python3 tools/dev/tests-for.py --check
-     why: # tools/dev/tests-for.tsv
+tests-for exit 0 | commands 6
   TF: python3 tools/dev/tests_for_test.py
+     why: # surface tooling.tests_for: tools/dev/tests-for.tsv; tools/dev/tests-for.tsv
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface tooling.tests_for: tools/dev/tests-for.tsv
+  TF: python3 tools/dev/ways_test.py
+     why: # surface tooling.tests_for: tools/dev/tests-for.tsv
+  TF: python3 tools/dev/join_check_test.py
+     why: # surface tooling.tests_for: tools/dev/tests-for.tsv
+  TF: python3 tools/dev/branch_check_test.py
+     why: # surface tooling.tests_for: tools/dev/tests-for.tsv
+  TF: python3 tools/dev/tests-for.py --check
      why: # tools/dev/tests-for.tsv
   crates: 
   cases: 
 
 === design/interfaces.tsv
-tests-for exit 0 | commands 1
+tests-for exit 0 | commands 7
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test every_form
+     why: # surface cases.tables: design/interfaces.tsv
   TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
-     why: # design/interfaces.tsv
+     why: # surface cases.tables: design/interfaces.tsv; surface tooling.interfaces: design/interfaces.tsv; design/interfaces.tsv
+  TF: python3 tools/dev/ways_test.py
+     why: # surface cases.tables: design/interfaces.tsv; surface tooling.tests_for: design/interfaces.tsv
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface cases.tables: design/interfaces.tsv; surface tooling.tests_for: design/interfaces.tsv
+  TF: python3 tools/dev/tests_for_test.py
+     why: # surface tooling.tests_for: design/interfaces.tsv; surface tooling.interfaces: design/interfaces.tsv
+  TF: python3 tools/dev/join_check_test.py
+     why: # surface tooling.tests_for: design/interfaces.tsv
+  TF: python3 tools/dev/branch_check_test.py
+     why: # surface tooling.tests_for: design/interfaces.tsv
   crates: 
   cases: 
 
 === design/interfaces.md
-tests-for exit 0 | commands 1
+tests-for exit 0 | commands 7
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test every_form
+     why: # surface cases.tables: design/interfaces.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
-     why: # design/interfaces.md
+     why: # surface cases.tables: design/interfaces.md; surface tooling.interfaces: design/interfaces.md; design/interfaces.md
+  TF: python3 tools/dev/ways_test.py
+     why: # surface cases.tables: design/interfaces.md; surface tooling.tests_for: design/interfaces.md
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface cases.tables: design/interfaces.md; surface tooling.tests_for: design/interfaces.md
+  TF: python3 tools/dev/tests_for_test.py
+     why: # surface tooling.tests_for: design/interfaces.md; surface tooling.interfaces: design/interfaces.md
+  TF: python3 tools/dev/join_check_test.py
+     why: # surface tooling.tests_for: design/interfaces.md
+  TF: python3 tools/dev/branch_check_test.py
+     why: # surface tooling.tests_for: design/interfaces.md
   crates: 
   cases: 
 
 === docs/using/gui-features.md
-tests-for exit 0 | commands 1
+tests-for exit 0 | commands 3
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_assign --test guide_chains --test guide_copybooks --test guide_directives --test guide_exhibit --test guide_program_names --test guide_replace --test guide_shells --test guide_source_units --test guide_sqlerrd --test guide_strict --test guide_versions
+     why: # surface docs.three_languages: docs/using/gui-features.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
-     why: # docs/using/gui-features.md
+     why: # surface docs.three_languages: docs/using/gui-features.md; docs/using/gui-features.md
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface docs.three_languages: docs/using/gui-features.md
   crates: 
   cases: 
 
 === docs/using/source-units.md
-tests-for exit 0 | commands 2
-  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_source_units -- the_example_and_its_remedy the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02 the_rows_of_the_table
-     why: # docs/using/source-units.md
+tests-for exit 0 | commands 5
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_assign --test guide_chains --test guide_copybooks --test guide_directives --test guide_exhibit --test guide_program_names --test guide_replace --test guide_shells --test guide_source_units --test guide_sqlerrd --test guide_strict --test guide_versions --test host_variable_ca
+     why: # surface docs.three_languages: docs/using/source-units.md; surface docs.guide_messages: docs/using/source-units.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test unspecified -- examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005
+     why: # surface docs.guide_messages: docs/using/source-units.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test check_for -- the_example_of_the_page_udt042_hrlhlhpdf60a
+     why: # surface docs.guide_messages: docs/using/source-units.md
   TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
-     why: # docs/using/source-units.md
+     why: # surface docs.three_languages: docs/using/source-units.md; surface docs.guide_messages: docs/using/source-units.md; docs/using/source-units.md
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface docs.three_languages: docs/using/source-units.md
   crates: 
   cases: 
 
 === apps/cobaltite-cli/tests/three_ways/not_yet.tsv
-tests-for exit 0 | commands 0
+tests-for exit 0 | commands 6
+  TF: cargo test --locked --no-fail-fast -p cobaltite-java
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines_java --test compile --test three_ways --test flow_trace --test reads --test graph_cases --test golden
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/not_yet.tsv; surface corpus.compile_tests: apps/cobaltite-cli/tests/three_ways/not_yet.tsv; surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # surface java.translator: apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+  TF: python3 tools/dev/precheck_test.py
+     why: # surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+  TF: python3 tools/dev/precheck.py tables
+     why: # surface messages.three_ways: apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+  TF: COBALTITE_THREE_WAYS=compile.rs,programs.rs,micro_focus.rs,library_routines_java.rs,arithmetic_cases.txt,strings_cases.txt,control_cases.txt,table_cases.txt cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+     why: # the programs which changed, or whose lines did
   crates: cobaltite-cli --test three_ways
   cases: 
 
-=== crates/cobaltite-console/src/lib.rs
-tests-for exit 0 | commands 1
-  TF: cargo test --locked --no-fail-fast -p cobaltite-console
-     why: # crates/cobaltite-console/src/lib.rs
-  crates: cobaltite-console --lib
+=== vendor/oracle/src/aq.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-description
+     why: # vendor/oracle/src/aq.rs
+  TF: COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol
+     why: # needs a database: vendor/oracle/src/aq.rs
+  crates: 
   cases: 
 
 === .claude/skills/task-work/SKILL.md

@@ -1,0 +1,5 @@
+== python3 tools/dev/precheck.py text main
+rc=0
+== python3 tools/dev/precheck.py notes main
+
+rc=0

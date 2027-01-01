@@ -1,0 +1,8 @@
+$ python3 /tmp/hs-t1447/gen_md.py (ROOT=worktree)
+wrote interfaces.md lines 280
+rc=0
+$ git diff --stat -- design/interfaces.md
+rc=0
+$ git diff --quiet -- design/interfaces.md; echo rc=$?
+rc=0
+8d6f991d8ca08971aedcdb6c6a297111b365546fc48317d7b18d8bea48db84be  design/interfaces.md

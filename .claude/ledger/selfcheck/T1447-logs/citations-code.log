@@ -1,0 +1,4 @@
+$ python3 /tmp/hs-t1447/citations.py (ROOT=worktree)
+FAULT design/README.md: no file reference/micro-focus
+citations: 111 named symbols checked on their cited lines, 140 paths checked, 1 faults
+rc=1
