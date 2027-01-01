@@ -247,7 +247,7 @@ impl<'a> Translator<'a> {
         }
         for t in before {
             // An item which gets what it has does not change.
-            let is_itself = t.item == p.item && is_whole(t) && is_whole(p) && self.path(p)? == self.path(t)?;
+            let is_itself = t.item_entry() == p.item_entry() && is_whole(t) && is_whole(p) && self.path(p)? == self.path(t)?;
             if !is_itself && sources.iter().any(|s| self.can_touch(s, t)) {
                 return Ok(true);
             }

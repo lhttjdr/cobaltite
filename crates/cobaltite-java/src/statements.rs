@@ -914,7 +914,7 @@ impl<'a> Translator<'a> {
             _ => (self.ir, t.area),
         };
         let mut found = ir.data.iter().filter_map(|d| {
-            let is_it = d.area == area && d.name == name(item) && d.groups == groups && d.tables.len() == tables && d.address <= t.address;
+            let is_it = d.area.is_same_description(area) && d.name == name(item) && d.groups == groups && d.tables.len() == tables && d.address <= t.address;
             is_it.then(|| occurrences(&t.subscripts, &d.tables, t.address - d.address)).flatten().map(|s| (s, d.address))
         });
         let (Some((subscripts, address)), None) = (found.next(), found.next()) else { return refused() };

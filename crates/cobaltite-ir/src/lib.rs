@@ -1369,14 +1369,54 @@ impl Operand {
     }
 }
 
-impl Place {
-    /// Whether both have one data description entry. The number of an item counts in its own program, and one area can be described in two.
-    pub fn is_same_item(&self, other: &Place) -> bool {
-        let is_one_description = match (self.area, other.area) {
+impl Area {
+    /// Whether both are one description. Two of these which are equal are one storage, but it can be described in two programs, and the
+    /// numbers, the names and the kinds of items count in one of them.
+    pub fn is_same_description(self, other: Area) -> bool {
+        match (self, other) {
             (Area::External(a), Area::External(b)) => a.own == b.own,
             (a, b) => a == b,
-        };
-        self.item.is_some() && self.item == other.item && is_one_description
+        }
+    }
+}
+
+/// A data description entry of one program, by which two places are compared: the number of an item alone, or beside an area, does not tell it.
+#[derive(Clone, Copy, Debug)]
+pub struct ItemEntry {
+    area: Area,
+    item: cobaltite_semantics::ItemId,
+}
+
+impl PartialEq for ItemEntry {
+    fn eq(&self, other: &ItemEntry) -> bool {
+        self.item == other.item && self.area.is_same_description(other.area)
+    }
+}
+
+impl Eq for ItemEntry {}
+
+impl ItemEntry {
+    /// The entry of the item `item` of the description `area`.
+    pub(crate) fn new(area: Area, item: cobaltite_semantics::ItemId) -> ItemEntry {
+        ItemEntry { area, item }
+    }
+}
+
+impl Place {
+    /// The data description entry which it has, if it is an item of the source.
+    pub fn item_entry(&self) -> Option<ItemEntry> {
+        self.item.map(|item| ItemEntry::new(self.area, item))
+    }
+
+    /// Whether both have one data description entry.
+    pub fn is_same_item(&self, other: &Place) -> bool {
+        self.item_entry().is_some() && self.item_entry() == other.item_entry()
+    }
+
+    /// Whether both begin at one address and have one data description entry, or none: an operand which is named twice, without its subscripts
+    /// and its part.
+    pub fn is_same_start(&self, other: &Place) -> bool {
+        self.item_entry() == other.item_entry() && (self.area, self.address) == (other.area, other.address)
     }
 
     pub fn is_float(&self) -> bool {

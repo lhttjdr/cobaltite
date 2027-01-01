@@ -28,8 +28,9 @@
 | IBM（Enterprise COBOL 6.4 の 470 ページ）、ISO 1985（ANSI X3.23-1985 VI-128）、Micro Focus（HRLHLHPDFC03）、RM/COBOL（RM/COBOL 12 の 195、423 ページ）、Hitachi（ISO/IEC FCD 1989:2001 の 549 ページ）：[複数の指標名または指標データ項目の `SET`](move-subscripts.md#set)、または `UP BY`、`DOWN BY` で、前の受取り側が送出し側またはその添字を変えるもの。例：`SET JX IX TO TI(JX)` | 後の受取り側には、変わった後の添字の値が入った | すべてに文の実行前の値が入る | 変わった後の値が必要なら、受取り側ごとに `SET` を書く |
 | IBM：[複数のポインタの `SET`](move-subscripts.md#set)。IBM と Micro Focus：複数のオブジェクト参照の `SET`。前の受取り側が、後の受取り側の添字の記憶域にあるもの | 後の受取り側は変わった後の添字で決まった | 文の実行前の添字で決まる | 同上 |
 | IBM と Micro Focus：[記憶域を共有する 2 つの項目の間の `SET`](overlapping-operands.md#set-が記憶域を共有するとき)。例：ポインタを、それを再定義するポインタに設定する | 動いた | `URR061` で実行が止まる | 一方に別の記憶域を与えるか、この点を受け入れる |
-| IBM と Micro Focus：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、`INITIALIZE … REPLACING` や `UNSTRING` の最初の受取り側が、もう一方の名前で次の受取り側の添字になっている | 新しい添字の要素 `T (4)` に入った | 文の前の添字の要素 `T (1)` に入る。名前が 1 つのときと同じ | 何もしない。もう一方の要素が必要なら文を 2 つに分ける |
-| 同じプログラム：[一方の名前で読み、もう一方の名前で変える](#1-つの記憶域の-2-つの名前)文。例えば `MOVE K TO N` | 動いた | `URR061` で実行が止まる | 2 つの間に別の項目を置くか、この点を受け入れる |
+| IBM、Micro Focus、ISO 1985：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、`INITIALIZE … REPLACING` や `UNSTRING` の最初の受取り側が、もう一方の名前で次の受取り側の添字になっている | 新しい添字の要素 `T (4)` に入った | 文の前の添字の要素 `T (1)` に入る。名前が 1 つのときと同じ | 何もしない。もう一方の要素が必要なら文を 2 つに分ける |
+| 同じプログラム、IBM と Micro Focus：[一方の名前で読み、もう一方の名前で変える](#1-つの記憶域の-2-つの名前)文。例えば `MOVE K TO N` | 動いた | `URR061` で実行が止まる | 2 つの間に別の項目を置くか、この点を受け入れる |
+| IBM、Micro Focus、ISO 1985：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、`MOVE T (K) TO N G1` の最初の受取り側が送出し側の添字 `K` を変え、2 番目の受取り側が集団項目である | 集団項目に対して送出し側を求め直した：`33` の次に `35`、または添字が 0 | 最初の受取り側の前に送出し側を 1 度だけ求める：`33` を 2 度 | 何もしない |
 | Micro Focus：[`SAME AREA`](#1-つの記憶域の-2-つの名前) のファイルのレコードを `CALL` に渡していて、同じ句の別のファイルのレコードが、プログラムを呼ぶ関数と並んでいる | 動いた。値は評価の順序で決まった | 実行前に拒否 | 先に関数の結果を `MOVE` する |
 | `SAME AREA` の Micro Focus と、索引ファイルまたは相対ファイルに `SAME AREA` を書いた IBM：[あるファイルのレコードを読み、別のファイルのレコードを変える文](#1-つの記憶域の-2-つの名前)の `check` と `lint` | 実行はそこで止まるのに、何も知らせなかった | 警告 `check.storage.shared`。終了状態は 0 のまま | 2 つの間に別の項目を置く |
 | `SAME AREA` の Micro Focus と RM/COBOL、および索引ファイルまたは相対ファイルに `SAME AREA` を書いた IBM：どの文も使わない項目で、そのバイトが[別のファイルのレコード](#1-つの記憶域の-2-つの名前)の使われている項目と重なるものの `lint` | `DAT010`（参照されていない） | 知らせない。`SAME RECORD AREA` と同じ | 何もしない |
@@ -2450,16 +2451,16 @@ DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 COUNTS EXTERNAL.
    05 N PIC 9.
-01 TAB VALUE "0000".
+01 TBL VALUE "0000".
    05 T PIC 9 OCCURS 4.
 01 S PIC X(3) VALUE "3,4".
 PROCEDURE DIVISION.
     UNSTRING S DELIMITED BY "," INTO N T (K).
-    DISPLAY TAB.
-    MOVE "0000" TO TAB.
+    DISPLAY TBL.
+    MOVE "0000" TO TBL.
     MOVE 1 TO N.
     INITIALIZE N T (K) REPLACING NUMERIC DATA BY 4.
-    DISPLAY TAB.
+    DISPLAY TBL.
     MOVE K TO N.
     DISPLAY "END".
     GOBACK.
@@ -2467,8 +2468,8 @@ END PROGRAM INNER.
 END PROGRAM MAIN.
 ```
 
-- Micro Focus と IBM では `4000` を 2 度表示します。両方に同じ名前を書いたときと同じで、添字は文の前のものです。以前の Cobaltite は `0040` と `0004` を表示しました。
-- 次に `MOVE` で実行が止まります。点は `URR061` です。以前の版は続けて `END` を表示しました。
+- Micro Focus、IBM、ISO 1985 では `4000` を 2 度表示します。両方に同じ名前を書いたときと同じで、添字は文の前のものです。以前の Cobaltite は `0040` と `0004` を表示しました。GnuCOBOL は `0040` と `0004` のままです。
+- 次に Micro Focus と IBM は `MOVE` で実行が止まります。点は `URR061` です。ISO 1985 と GnuCOBOL は続けて `END` を表示します。以前の版はすべての方言でそうでした。
 
 ```text
 MOVE with K and N, which share storage
@@ -2481,7 +2482,47 @@ MOVE with K and N, which share storage
     MOVE W TO N.
 ```
 
-`SAME AREA` は、Micro Focus と RM/COBOL ではすべてのファイルで、IBM では `ORGANIZATION INDEXED` または `RELATIVE` のファイルで 1 つの記憶域です。ほかの方言では何も変えません。次の Micro Focus のプログラムでは、`ORDER-FEE` のアドレスを受け取った `TARIFF` が `BILL-FEE` を変えることができます。
+`MOVE` は最初の受取り側の前に送出し側を 1 度だけ求めます。受取り側が送出し側の添字を変える集団項目の場合も同じです（HRLHLHPDFA02）。ここでは `K` と `N` が同じ 1 バイトで、`G1` は集団項目です。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+P1.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC 9.
+01 TBL VALUE "3456".
+   05 T PIC 9 OCCURS 4.
+01 X1 PIC 9.
+01 G1.
+   05 G2 PIC X.
+PROCEDURE DIVISION.
+P1.
+    MOVE T (K) TO N X1.
+    DISPLAY N X1.
+    MOVE 1 TO N.
+    MOVE T (K) TO N G1.
+    DISPLAY N G1.
+    EXIT PROGRAM.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+- Micro Focus、IBM、ISO 1985 では `33` を 2 度表示します。両方に同じ名前を書いたときと同じです。以前の Cobaltite は `33` の次に `35` を表示しました。
+- GnuCOBOL は以前も今も `33` を 2 度表示します。
+
+`SAME AREA` は、Micro Focus と RM/COBOL ではすべてのファイルで、IBM では `ORGANIZATION INDEXED` または `RELATIVE` のファイルで 1 つの記憶域です。ほかの方言（GnuCOBOL と ISO 1985）では何も変えません。次の Micro Focus のプログラムでは、`ORDER-FEE` のアドレスを受け取った `TARIFF` が `BILL-FEE` を変えることができます。
 
 ```cobol
 IDENTIFICATION DIVISION.

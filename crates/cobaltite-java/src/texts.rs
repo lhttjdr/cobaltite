@@ -1628,7 +1628,7 @@ impl Translator<'_> {
         let Some(id) = self.program.conditions.iter().position(is_it) else { return Ok(None) };
         let condition = &self.program.conditions[id];
         let values = condition.node.child_named("valueClause").map_or(0, |v| values_of(&v));
-        let is_whole = places.len() == values && places.iter().all(|p| p.name == first.name && p.item == first.item);
+        let is_whole = places.len() == values && places.iter().all(|p| p.name == first.name && if first.item.is_some() { p.is_same_item(first) } else { p.item.is_none() });
         if !is_whole || self.program.items[condition.item].occurs.is_some() {
             return Ok(None);
         }

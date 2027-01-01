@@ -335,8 +335,7 @@ fn itself(a: &Place, b: &Place) -> Allows {
 /// Whether two operands are one item with the same subscripts and the same part. The name and the kind are those of its use.
 fn is_one_place(a: &Place, b: &Place) -> bool {
     let of = |p: &Place| format!("{:?}", (&p.subscripts, &p.cut, &p.slides, &p.part));
-    let is_one_entry = a.item.is_none() && b.item.is_none() || a.is_same_item(b);
-    is_one_entry && (a.area, a.address, a.size) == (b.area, b.address, b.size) && of(a) == of(b)
+    a.is_same_start(b) && a.size == b.size && of(a) == of(b)
 }
 
 fn is_arithmetic(statement: &str) -> bool {

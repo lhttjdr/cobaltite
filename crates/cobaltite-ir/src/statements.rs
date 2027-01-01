@@ -1144,7 +1144,8 @@ impl Lowerer<'_> {
             return Ok((to, Vec::new()));
         }
         // The others get their numbers first, so they cannot share a record with these.
-        let record = |l: &Self, p: &Place| p.item.map(|i| (p.area, l.owner(p).program.record_of(i)));
+        // An EXTERNAL record is one by its area, whichever program describes it.
+        let record = |l: &Self, p: &Place| p.item.map(|i| (p.area, (!matches!(p.area, Area::External(_))).then(|| l.owner(p).program.record_of(i))));
         for (i, (a, _)) in to.iter().enumerate().filter(|(_, (a, _))| self.is_cut_comp_5(a)) {
             if to.iter().enumerate().any(|(j, (b, _))| j != i && (record(self, b).is_none() || record(self, b) == record(self, a))) {
                 let text = "as with TRUNC\"ACU\" it gets its number after them";

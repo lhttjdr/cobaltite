@@ -28,8 +28,9 @@
 | IBM（Enterprise COBOL 6.4 第 470 页）、ISO 1985（ANSI X3.23-1985 VI-128）、Micro Focus（HRLHLHPDFC03）、RM/COBOL（RM/COBOL 12 第 195、423 页）和 Hitachi（ISO/IEC FCD 1989:2001 第 549 页）：[对多个索引名或索引数据项的 `SET`](move-subscripts.md#set)，或 `UP BY`、`DOWN BY`，其中前面的接收项改变了发送项或其下标，例如 `SET JX IX TO TI(JX)` | 后面的接收项得到改变后的下标所指的值 | 全部得到语句执行前的值 | 需要改变后的值时，为每个接收项各写一条 `SET` |
 | IBM：[对多个指针的 `SET`](move-subscripts.md#set)；IBM 和 Micro Focus：对多个对象引用的 `SET`，其中前面的一个位于后面接收项的下标的存储中 | 后面的接收项用改变后的下标确定 | 用语句执行前的下标确定 | 同上 |
 | IBM 和 Micro Focus：[共用存储的两个数据项之间的 `SET`](overlapping-operands.md#set-共用存储时)，例如把指针设到重定义它的指针 | 继续运行 | 运行停止，规则点为 `URR061` | 给其中一个单独的存储，或接受该规则点 |
-| IBM 和 Micro Focus：内含程序[再次描述外围程序的 `EXTERNAL` 记录或文件](#同一存储的两个名称)，而 `INITIALIZE … REPLACING` 或 `UNSTRING` 的第一个接收项用另一个名称充当下一个接收项的下标 | 设置新下标的元素 `T (4)` | 设置语句之前的下标的元素 `T (1)`，与只用一个名称时相同 | 无需处理。如果需要另一个元素，请写成两条语句 |
-| 同样的程序：[用一个名称读取该项、用另一个名称改变它](#同一存储的两个名称)的语句，例如 `MOVE K TO N` | 可以运行 | 运行停止，规则点为 `URR061` | 在两者之间使用单独的项，或接受该规则点 |
+| IBM、Micro Focus 和 ISO 1985：内含程序[再次描述外围程序的 `EXTERNAL` 记录或文件](#同一存储的两个名称)，而 `INITIALIZE … REPLACING` 或 `UNSTRING` 的第一个接收项用另一个名称充当下一个接收项的下标 | 设置新下标的元素 `T (4)` | 设置语句之前的下标的元素 `T (1)`，与只用一个名称时相同 | 无需处理。如果需要另一个元素，请写成两条语句 |
+| 同样的程序，IBM 和 Micro Focus：[用一个名称读取该项、用另一个名称改变它](#同一存储的两个名称)的语句，例如 `MOVE K TO N` | 可以运行 | 运行停止，规则点为 `URR061` | 在两者之间使用单独的项，或接受该规则点 |
+| IBM、Micro Focus 和 ISO 1985：内含程序[再次描述外围程序的 `EXTERNAL` 记录或文件](#同一存储的两个名称)，而 `MOVE T (K) TO N G1` 的第一个接收项改变发送项的下标 `K`，第二个接收项是组项 | 对组项重新求发送项：`33` 然后 `35`，或下标为 0 | 在第一个接收项之前只求一次发送项：两次 `33` | 无需处理 |
 | Micro Focus：[`SAME AREA`](#同一存储的两个名称) 中某个文件的记录曾传给 `CALL`，而该子句中另一个文件的记录与会调用程序的函数并列 | 可以运行，值取决于求值次序 | 运行前拒绝 | 先 `MOVE` 函数的结果 |
 | 使用 `SAME AREA` 的 Micro Focus，以及对索引或相对文件使用 `SAME AREA` 的 IBM：对[读取一个文件的记录并改变另一个文件的记录的语句](#同一存储的两个名称)执行 `check` 和 `lint` | 不作提示，尽管运行在该处停止 | 警告 `check.storage.shared`；退出状态仍为 0 | 在两者之间使用单独的项 |
 | 使用 `SAME AREA` 的 Micro Focus 和 RM/COBOL，以及对索引或相对文件使用 `SAME AREA` 的 IBM：没有语句使用的项，但其字节与[另一个文件的记录](#同一存储的两个名称)中被使用的项相同，对它执行 `lint` | `DAT010`，从未引用 | 不再提示，与 `SAME RECORD AREA` 相同 | 无需处理 |
@@ -2450,16 +2451,16 @@ DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 COUNTS EXTERNAL.
    05 N PIC 9.
-01 TAB VALUE "0000".
+01 TBL VALUE "0000".
    05 T PIC 9 OCCURS 4.
 01 S PIC X(3) VALUE "3,4".
 PROCEDURE DIVISION.
     UNSTRING S DELIMITED BY "," INTO N T (K).
-    DISPLAY TAB.
-    MOVE "0000" TO TAB.
+    DISPLAY TBL.
+    MOVE "0000" TO TBL.
     MOVE 1 TO N.
     INITIALIZE N T (K) REPLACING NUMERIC DATA BY 4.
-    DISPLAY TAB.
+    DISPLAY TBL.
     MOVE K TO N.
     DISPLAY "END".
     GOBACK.
@@ -2467,8 +2468,8 @@ END PROGRAM INNER.
 END PROGRAM MAIN.
 ```
 
-- 对 Micro Focus 和 IBM，它显示两次 `4000`，与两处使用同一名称时相同：下标是语句之前的下标。以前的 Cobaltite 显示 `0040` 和 `0004`。
-- 然后运行在 `MOVE` 处停止，规则点为 `URR061`。以前的版本继续运行并显示 `END`：
+- 对 Micro Focus、IBM 和 ISO 1985，它显示两次 `4000`，与两处使用同一名称时相同：下标是语句之前的下标。以前的 Cobaltite 显示 `0040` 和 `0004`。GnuCOBOL 仍然是 `0040` 和 `0004`。
+- 然后 Micro Focus 和 IBM 在 `MOVE` 处停止，规则点为 `URR061`。ISO 1985 和 GnuCOBOL 继续运行并显示 `END`，就像以前的版本对所有方言那样：
 
 ```text
 MOVE with K and N, which share storage
@@ -2481,7 +2482,47 @@ MOVE with K and N, which share storage
     MOVE W TO N.
 ```
 
-`SAME AREA` 在 Micro Focus 和 RM/COBOL 中对所有文件都是同一存储，在 IBM 中只对 `ORGANIZATION INDEXED` 或 `RELATIVE` 的文件如此。在其他方言中它不改变任何内容。在下面的 Micro Focus 程序中，`TARIFF` 得到了 `ORDER-FEE` 的地址，因而可以改变 `BILL-FEE`：
+`MOVE` 在第一个接收项之前只取一次发送项，当接收项是改变发送项下标的组项时也是如此（HRLHLHPDFA02）。这里 `K` 和 `N` 是一个字节，`G1` 是组项：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+P1.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC 9.
+01 TBL VALUE "3456".
+   05 T PIC 9 OCCURS 4.
+01 X1 PIC 9.
+01 G1.
+   05 G2 PIC X.
+PROCEDURE DIVISION.
+P1.
+    MOVE T (K) TO N X1.
+    DISPLAY N X1.
+    MOVE 1 TO N.
+    MOVE T (K) TO N G1.
+    DISPLAY N G1.
+    EXIT PROGRAM.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+- 对 Micro Focus、IBM 和 ISO 1985，它显示两次 `33`，与两处使用同一名称时相同。以前的 Cobaltite 先显示 `33`，再显示 `35`。
+- GnuCOBOL 以前和现在都显示两次 `33`。
+
+`SAME AREA` 在 Micro Focus 和 RM/COBOL 中对所有文件都是同一存储，在 IBM 中只对 `ORGANIZATION INDEXED` 或 `RELATIVE` 的文件如此。在其他方言（GnuCOBOL 和 ISO 1985）中它不改变任何内容。在下面的 Micro Focus 程序中，`TARIFF` 得到了 `ORDER-FEE` 的地址，因而可以改变 `BILL-FEE`：
 
 ```cobol
 IDENTIFICATION DIVISION.

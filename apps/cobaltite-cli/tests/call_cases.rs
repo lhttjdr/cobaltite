@@ -255,8 +255,8 @@ fn two_names_of_one_storage_as_the_guide_tells_hrlhlhpdf409() {
         let section = page.split_once(title).unwrap().1.split("\n## ").next().unwrap().to_string();
         section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
     });
-    assert!(blocks.iter().all(|b| *b == blocks[0]) && blocks[0].len() == 6, "{} blocks", blocks[0].len());
-    let (counts, stop, between) = (&blocks[0][0], blocks[0][1].trim(), &blocks[0][2]);
+    assert!(blocks.iter().all(|b| *b == blocks[0]) && blocks[0].len() == 7, "{} blocks", blocks[0].len());
+    let (counts, stop, between, moves) = (&blocks[0][0], blocks[0][1].trim(), &blocks[0][2], &blocks[0][3]);
     let all = cases("shared_storage_cases.txt");
     let remedy = counts.replacen("    MOVE K TO N.\n", between, 1).replacen("01 S PIC X(3)", "01 W PIC 9.\n01 S PIC X(3)", 1);
     for dialect in ["mf", "ibm"] {
@@ -264,6 +264,14 @@ fn two_names_of_one_storage_as_the_guide_tells_hrlhlhpdf409() {
         let (guide, right) = (of(format!("shs-243-{dialect}-guide")), of(format!("shs-243-{dialect}-remedy")));
         assert_eq!((guide.source.trim(), guide.told.as_deref()), (counts.trim(), Some(stop)));
         assert_eq!(right.source.trim(), remedy.trim());
+    }
+    let of = |id: &str| all.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
+    let (iso, gc) = (of("shs-243-iso-guide"), of("shs-243-gc-guide"));
+    assert_eq!((iso.source.trim(), iso.told.as_deref(), iso.out.as_str(), iso.status), (counts.trim(), None, "4000\n4000\nEND", Some(0)));
+    assert_eq!((gc.source.trim(), gc.told.as_deref(), gc.out.as_str(), gc.status), (counts.trim(), None, "0040\n0004\nEND", Some(0)));
+    for dialect in ["mf", "ibm", "iso", "gc"] {
+        let case = of(&format!("shs-252-{dialect}"));
+        assert_eq!((case.source.trim(), case.out.as_str()), (moves.trim(), "33\n33"));
     }
 }
 
