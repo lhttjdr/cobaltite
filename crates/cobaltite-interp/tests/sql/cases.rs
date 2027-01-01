@@ -23271,6 +23271,7 @@ fn describe_cut_name_read_place_usq160_11_9_11_10() {
     let (out, result, _) = run_with(one, "USQ160=unguaranteed", &format!("{pre}{and_tail}"), OracleOptions::default(), M4_TOML);
     assert_eq!(result, Ok(0), "{out}");
     assert!(out.contains("CUT") && out.contains("AFTER"), "{out}");
+    assert!(reached_point("USQ160"), "{out}");
     let before_cond = format!("IF WS-X = 1 AND BNDDH-CUR-VNAMEL(1) = 0 DISPLAY \"CUT\" END-IF.\n{pre}{end}");
     let (out, result, _) = outcome_with(M4_TOML, &m4_program(one, M4_STATEMENT, &before_cond), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
@@ -23368,6 +23369,7 @@ fn describe_cut_name_read_place_usq160_11_9_11_10() {
     let (out, result, _) = run_with(alias, "USQ160=unguaranteed", &narrow_cut, OracleOptions::default(), M4_TOML);
     assert_eq!(result, Ok(0), "{out}");
     assert!(out.contains("CUT") && out.contains("AFTER"), "{out}");
+    assert!(reached_point("USQ160"), "{out}");
     let only_before = format!("MOVE 77 TO BNDDH-CUR-VNAMEL(1).\nDISPLAY \"CUR=\" BNDDH-CUR-VNAMEL(1).\n{pre}{end}");
     let (out, result, _) = outcome_with(M4_TOML, &m4_program("", M4_STATEMENT, &only_before), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
@@ -23579,11 +23581,11 @@ fn describe_checks_all_items_before_writing_method4_11_9() {
     let toml = M4_TOML;
     // Item 1 cut and not read, item 2 cut and read: refused at item 2, with no notice of item 1.
     let procedure = format!("{setup}SQL{{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}}.\nDISPLAY \"DFND=\" SQLDFND IN BNDDSC.\nDISPLAY \"CUR2=\" BNDDH-CUR-VNAMEL(2).\nSTOP RUN.");
-    let _ = cobaltite_rules::unspecified::take_reached();
+    let _ = cobaltite_interp::reached();
     let (out, result, _) = outcome_with(toml, &program(&procedure), Some(OracleOptions::default()));
     let text = result.unwrap_err();
     assert!(out.is_empty() && text.contains(&unspecified_text("USQ160", None)), "{out}{text}");
-    assert!(cobaltite_rules::unspecified::take_reached().is_empty(), "a notice was written before the refusal");
+    assert!(cobaltite_interp::reached().reached.is_empty(), "a notice was written before the refusal");
     // At unguaranteed both items are written.
     let (out, result, _) = with_unspecified("USQ160=unguaranteed", || outcome_with(toml, &program(&procedure), Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), ("DFND=+000000002\nCUR2=+0004\n", Ok(0)));
@@ -23591,12 +23593,12 @@ fn describe_checks_all_items_before_writing_method4_11_9() {
     // length unchanged and no notice.
     let setup2 = setup.replace("CALL \"SQLADR\" USING BND-DH-VNAME(2) BNDDH-VNAME(2)\n", "");
     let procedure2 = format!("{setup2}DISPLAY \"BEFORE\".\nMOVE 77 TO BNDDH-CUR-VNAMEL(1).\nMOVE \"SENT\" TO BND-DH-VNAME(1).\nSQL{{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}}.\nDISPLAY \"DFND=\" SQLDFND IN BNDDSC.\nDISPLAY \"CUR1=\" BNDDH-CUR-VNAMEL(1).\nDISPLAY \"[\" BND-DH-VNAME(1) \"]\".\nSTOP RUN.");
-    let _ = cobaltite_rules::unspecified::take_reached();
+    let _ = cobaltite_interp::reached();
     let (out, result, _) = with_unspecified("USQ160=unguaranteed", || outcome_with(toml, &program(&procedure2), Some(OracleOptions::default())));
     let text = result.unwrap_err();
     assert_eq!(out, "BEFORE\n");
     assert!(text.contains("the name of a bind variable: the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)"), "{out}{text}");
-    assert!(cobaltite_rules::unspecified::take_reached().is_empty(), "a notice was written before the address error");
+    assert!(cobaltite_interp::reached().reached.is_empty(), "a notice was written before the address error");
     // Per-column answer checks of DESCRIBE SELECT LIST: column 1 cut and read with column 2 missing nullable stops at column 1 first.
     // A 2-column answer with names NAME1, NAME2 (10 bytes each) into MAX-VNAMEL 4.
     let sel2 = "01 SELDSC.\n    05 SQLDNUM PIC S9(9) COMP.\n    05 SQLDFND PIC S9(9) COMP.\n    05 SELDVAR OCCURS 2 TIMES.\n       10 SELDV PIC S9(9) COMP.\n       10 SELDFMT PIC S9(9) COMP.\n       10 SELDVLN PIC S9(9) COMP.\n       10 SELDFMTL PIC S9(4) COMP.\n       10 SELDVTYP PIC S9(4) COMP.\n       10 SELDI PIC S9(9) COMP.\n       10 SELDH-VNAME PIC S9(9) COMP.\n       10 SELDH-MAX-VNAMEL PIC S9(4) COMP.\n       10 SELDH-CUR-VNAMEL PIC S9(4) COMP.\n       10 SELDFCLP PIC S9(9) COMP.\n       10 SELDFCRCP PIC S9(9) COMP.\n    01 XSELDV. 05 SEL-DV PIC X(10) OCCURS 2.\n    01 XSELDHVNAME. 05 SEL-DH-VNAME PIC X(10) OCCURS 2.\n    01 DYN-STATEMENT PIC X(80) VALUE \"SELECT A, B FROM T\".\n";
@@ -23616,11 +23618,11 @@ fn describe_checks_all_items_before_writing_method4_11_9() {
     let text = result.unwrap_err();
     assert!(out.is_empty() && text.contains("the description of the input needs `nullable` for the column B") && !text.contains("USQ160"), "{out}{text}");
     // At unguaranteed, column 1 cuts and is read with no notice, then column 2 missing nullable stops the statement.
-    let _ = cobaltite_rules::unspecified::take_reached();
+    let _ = cobaltite_interp::reached();
     let (out, result, _) = with_unspecified("USQ160=unguaranteed", || outcome_with(&t(""), &sel_program(4, true), Some(OracleOptions::default())));
     let text = result.unwrap_err();
     assert!(out.is_empty() && text.contains("the description of the input needs `nullable` for the column B"), "{out}{text}");
-    assert!(cobaltite_rules::unspecified::take_reached().is_empty(), "a notice was written before the answer error");
+    assert!(cobaltite_interp::reached().reached.is_empty(), "a notice was written before the answer error");
 }
 
 /// ANSI dynamic SQL: DESCRIBE INPUT or OUTPUT of more items than WITH MAX is USQ161 (Pro*COBOL Programmer's Guide 10.2, 10-22 to
