@@ -192,6 +192,8 @@
 | `--debugging` を指定した GnuCOBOL：`RECORD` 句がレコードより長いファイルの、`READ` での `DEBUG-CONTENTS` | 読んだレコードの後ろは X"00" だった | 空白になる。cobc 3.2 と同じ | 何もしなくてよい |
 | IBM：メソッドが[自分のパラメーターの `ADDRESS OF`](calls.md#address-of-a-parameter-of-an-ibm-method) を使う | 引数が、メソッドの記憶域の最初の項目にメッセージなしで上書きされた。または `A is used, but it has no address` で実行が止まった | その項目は値を保ち、パラメーターは引数を持つ | 不要。そのような実行が書いたデータを確認する |
 | IBM：メソッドの中の [`IF ADDRESS OF A = NULL SET ADDRESS OF A TO …`](calls.md#address-of-a-parameter-of-an-ibm-method) で、A がパラメーターの場合 | `SET` を実行した | 実行しない：パラメーターのアドレスは NULL ではない。そのような判定の後で、パラメーターが再定義する項目を使うと、実行の前に拒否する | `IF` なしで `SET` を書く。拒否された項目は、メッセージのとおりにする |
+| Micro Focus：`LOCAL-STORAGE SECTION` があり、[項目が値を持つ前にそれを使う](#local-storage-without-a-value)プログラム | プログラムは何も言わずに続いた | 結果は同じで、警告を出す | 項目に `VALUE` を付けるか、使う前に値を入れる |
+| 以前の Cobaltite で作ったコンパイル済みプログラム | 動いた | 何も実行する前に拒否する。終了状態は 3：`the program was compiled for version 60 of the runtime, which is 61` | プログラムをコンパイルし直す |
 
 ## 30 桁を超える途中の結果
 
@@ -2985,3 +2987,22 @@ the RECORD clause of F needs an integer or a constant-name with an integer for i
 ```
 
 **数字の `RECORD VARYING TO 4` も動きます。** 最も短いレコードが 4 より短いと拒否されていました。ファイルに `RECORD VARYING FROM 2` がある報告書も、レコードが短すぎるとして拒否されることはなくなりました。
+
+<a id="local-storage-without-a-value"></a>
+## 値のない LOCAL-STORAGE
+
+**`LOCAL-STORAGE SECTION` の `VALUE` のない項目は、プログラムが呼ばれるたびに、文が何かを入れるまで不定です（HRLHLHCPRO01U052、HRLHLHPDF306）。** そのようなバイトを使う Micro Focus のプログラムは、これまでと同じ出力と終了状態で続きます。`run` とコンパイルしたプログラムは、メッセージの最後に警告を出します。
+
+影響を受けるのは、この節があり、コンパイルして、または `run` で動かし、まだ値のない項目（またはそのようなバイトを一つでも含む集団）を使う、すべての Micro Focus のプログラムです。例えば、加算だけされるカウンター、設定の前に調べられるスイッチ、`FILLER` のある印刷行です。Java はまだ警告しません。ユーザー関数とメソッドは調べません。
+
+対処は次のどれかです：項目に `VALUE` を付ける（プログラムは `+00001` を示し、警告しません）。または先に値を入れる。`INITIALIZE LINE-OUT` は `FILLER` を変えないので、集団はやはり警告されます。`INITIALIZE LINE-OUT WITH FILLER` と `MOVE SPACES TO LINE-OUT` は埋めます。`INITIALIZE COUNTER` か `MOVE 0 TO COUNTER` がカウンターに値を入れます。
+
+ほかに知っておくこと：
+
+- 指令 `DEFAULTBYTE` は、そのページによればこの節には適用されません。Cobaltite がそこに置くのは今もそれが埋めるバイトです：Micro Focus の ASCII では空白（X"20"）、オブジェクト参照は null、指令があればそのバイト。プログラムはそれに頼れません。
+- 同じバイトの警告は、プログラムの呼び出しごとに一度だけで、警告の末尾の `(reached N times)` が回数を示します。項目の一部と全体は別々に警告します。
+- 値のない項目に `STRING ... INTO` しても、文のところでは警告しません：書き込んだ文字に値を与え、残りの部分は使うときに警告します。`UNSTRING` でその項目に書き込むと全体が埋まり、警告しません。
+- 項目を `BY REFERENCE` で渡すことは使用ではなく、その後は警告しません。パラメーターを読むプログラムも警告されません。`BY CONTENT` と `BY VALUE` は使用です。
+- 調べないもの：`GLOBAL` のレコードと、プログラムがアドレスを取るレコード。この節には `EXTERNAL` の項目は置けません（HRLHLHPDF402）。
+- `DISPLAY`（ゾーン）や `COMP-3` の数を計算に使うと、これまでどおりエラー 163 で止まります。
+- この節のあるコンパイル済みプログラムは、命令が最大で約 4 % 増えます。とても短いプログラムが頻繁に呼ばれるときはもっと増えます。プログラムの最初の文が値を入れる項目には費用がかかりません。

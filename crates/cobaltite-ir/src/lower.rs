@@ -960,7 +960,9 @@ fn program<'a>(
     l.static_in_copies(model);
     let shared = l.shared_by_objects(&unit);
     let mut values = l.markup_registers(model);
+    let markup = values.len();
     values.extend(l.cleared());
+    let first_given = values.len();
     values.extend(l.initial_values());
     values.extend(std::mem::take(&mut l.any_length_values));
     values.extend(std::mem::take(&mut l.sqlca_values));
@@ -972,6 +974,11 @@ fn program<'a>(
         None
     }));
     values.extend(l.describe_screens());
+    // Every value the lowering gives, after `cleared`: the markup registers, VALUE clauses, ANY LENGTH, the SQLCA,
+    // the DEBUGGING items and the screen items. The bytes after `cleared` are not "given" (DEFAULTBYTE does not count).
+    let mut given: Vec<Range<usize>> = values[..markup].iter().map(|(a, b)| *a..*a + b.len()).collect();
+    given.extend(values[first_given..].iter().map(|(a, b)| *a..*a + b.len()));
+    let unset = if matches!(unit, Unit::Program) { l.unset(given) } else { Vec::new() };
     l.describe_outer_files();
     l.statements_at(model);
     // VAR and ARRAYLEN first, which the hosts of the query of a cursor have too (G 4-34).
@@ -1240,6 +1247,8 @@ fn program<'a>(
         oracle: l.oracle,
         unspecified: l.program.settings.rules.unspecified.clone(),
         watched: Vec::new(),
+        unset,
+        unset_uses: Vec::new(),
         carries_undefined: false,
         global_storage: Vec::new(),
         given_storage: Vec::new(),
@@ -1266,17 +1275,21 @@ fn program<'a>(
     // Each record of a storage which is given away begins where that does.
     let given = &l.unknown.addresses.given_away[l.id];
     program.given_storage = (l.records.iter()).filter(|(&i, r)| r.0 == Area::Own && given.contains(&cobaltite_semantics::first_there(p, i))).map(|(&i, r)| r.1..r.1 + size(i)).collect();
+    // What a pointer or another program reaches is not followed.
+    program.unset = crate::undefined::without(&program.unset, &program.global_storage);
     program.addresses_linkage = (l.unknown.addresses.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
     crate::shared::keep_possible(&mut program);
     // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.
     let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
     program.followed_numbers = crate::undefined::followed_numbers(&program, &global);
-    program.carries_undefined = crate::undefined::carries_marks(&program);
+    program.carries_undefined = crate::undefined::has_tracked(&program) && crate::undefined::carries_marks(&program);
+    program.unset = crate::undefined::unset_which_is_read(&program);
     // The first which is no prototype and no function starts the run.
     if is_function || model.programs[..id].iter().any(|q| !q.is_prototype() && !sem::user_functions::is_function(q)) {
         crate::undefined::not_first(&mut program);
     }
     program.watched = crate::undefined::watched(&program);
+    program.unset_uses = crate::undefined::unset_uses(&program);
     Ok(program)
 }
 
@@ -2382,6 +2395,41 @@ impl<'a> Lowerer<'a> {
     /// COMP-5 with a sign and so many digits, in the order of the bytes of the machine.
     pub(crate) fn native(&self, digits: u32) -> Number {
         Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, ..Number::counter(digits) }
+    }
+
+    /// [MF] The bytes of LOCAL-STORAGE which have no value at the start of an activation (HRLHLHCPRO01U052).
+    fn unset(&self, mut given: Vec<Range<usize>>) -> Vec<Range<usize>> {
+        let p = self.program;
+        if self.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus {
+            return Vec::new();
+        }
+        for (i, item) in p.items.iter().enumerate() {
+            let size = item.layout.map_or(0, |l| l.size as usize);
+            if p.items[p.record_of(i)].section == Section::LocalStorage && (item.usage == Usage::ObjectReference || is_sql_handle(&item.usage)) {
+                given.extend(self.everywhere(i, Vec::new()).unwrap_or_default().into_iter().map(|(a, _)| a..a + size));
+            }
+        }
+        given.sort_by_key(|r| r.start);
+        let mut out: Vec<Range<usize>> = Vec::new();
+        let mut records: Vec<Range<usize>> = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].section == Section::LocalStorage && !p.items[i].global && !p.items[i].external && p.items[i].redefines.is_none())
+            .map(|(&i, r)| r.1..r.1 + p.items[i].layout.map_or(0, |l| l.total() as usize)).collect();
+        records.sort_by_key(|r| r.start);
+        for r in records {
+            let mut at = r.start;
+            for g in given.iter().filter(|g| g.start < r.end && r.start < g.end) {
+                if g.start > at {
+                    out.push(at..g.start);
+                }
+                at = at.max(g.end);
+            }
+            if at < r.end {
+                match out.last_mut().filter(|l| l.end == at) {
+                    Some(l) => l.end = r.end,
+                    None => out.push(at..r.end),
+                }
+            }
+        }
+        out
     }
 
     /// What items have which are without a VALUE. Those which redefine others

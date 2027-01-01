@@ -1,0 +1,5494 @@
+=== LCS-001-u-display u-display (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-001-u-move u-move (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move U to W display W.
+stop run.
+--- told expected
+U 1
+
+=== LCS-001-u-move-two u-move-two (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move U to W G2 display W G2.
+stop run.
+--- told expected
+U 1
+
+=== LCS-001-u-if u-if (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+if U = spaces display "SAME" else display "OTHER" end-if.
+stop run.
+--- told expected
+U 1
+
+=== LCS-001-u-class u-class (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+if U alphabetic display "ALPHA" else display "NOT" end-if.
+stop run.
+--- told expected
+U 1
+
+=== LCS-001-u-evaluate u-evaluate (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+evaluate U when "abc" display "ABC" when other display "OTHER" end-evaluate.
+stop run.
+--- told expected
+U 1
+
+=== LCS-001-u-88 u-88 (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+if ON-S display "ON" else display "OFF" end-if.
+stop run.
+--- told expected
+ON-S 1
+
+=== LCS-003-u-88-set u-88-set (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+set ON-S to true if ON-S display "ON" end-if.
+stop run.
+--- told expected
+
+=== LCS-001-u-part u-part (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" U(2:1) "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-002-u-string-from u-string-from (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string U "x" delimited by size into W display W.
+stop run.
+--- told expected
+U 1
+
+=== LCS-004-u-string-into u-string-into (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "a" delimited by size into U display "DONE".
+stop run.
+--- told expected
+
+=== LCS-004-u-string-into-used u-string-into-used (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "a" delimited by size into U display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-002-u-string-delimiter u-string-delimiter (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "abc" delimited by U into W display W.
+stop run.
+--- told expected
+U 1
+
+=== LCS-002-u-unstring-from u-unstring-from (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+unstring U delimited by "," into W display W.
+stop run.
+--- told expected
+U 1
+
+=== LCS-016-u-unstring-into u-unstring-into (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move "ab,cd" to W unstring W delimited by "," into U G2 display U G2.
+stop run.
+--- told expected
+
+=== LCS-002-u-inspect-tally u-inspect-tally (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move 0 to N inspect U tallying N for all "x" display N.
+stop run.
+--- told expected
+U 1
+
+=== LCS-002-u-inspect-replace u-inspect-replace (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+inspect U replacing all "x" by "y" display "DONE".
+stop run.
+--- told expected
+U 1
+
+=== LCS-002-u-inspect-convert u-inspect-convert (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+inspect U converting "abc" to "ABC" display "DONE".
+stop run.
+--- told expected
+U 1
+
+=== LCS-001-u-function u-function (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" function upper-case(U) "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-003-u-length u-length (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display length of U.
+stop run.
+--- told expected
+
+=== LCS-003-u-length-fn u-length-fn (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move function length(U) to N display "DONE".
+stop run.
+--- told expected
+
+=== LCS-001-u-display-env u-display-env (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display U upon environment-name display "DONE".
+stop run.
+--- told expected
+U 1
+
+=== LCS-001-u-exhibit u-exhibit (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+exhibit named U.
+stop run.
+--- told expected
+U 1
+
+=== LCS-005-u-twice u-twice (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" U "]" display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-005-u-loop u-loop (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+perform 3 times display "[" U "]" end-perform.
+stop run.
+--- told expected
+U 1
+
+=== LCS-003-u-not-reached u-not-reached (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+if W = "z" display U end-if display "DONE".
+stop run.
+--- told expected
+
+=== LCS-016-u-justified u-justified (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 J pic x(5) justified right.
+procedure division.
+display "BEGIN".
+move "a" to J display "[" J "]".
+stop run.
+--- told expected
+
+=== LCS-007-n-zoned n-zoned (HRLHLHCPRO01U052)
+--- status 255 windows 32 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+add 1 to V display V.
+stop run.
+--- told expected
+V 1
+--- error 163
+
+=== LCS-007-n-zoned-display n-zoned-display (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" V "]".
+stop run.
+--- told expected
+V 1
+
+=== LCS-007-n-packed n-packed (HRLHLHCPRO01U052)
+--- status 255 windows 32 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+add 1 to K display "NO".
+stop run.
+--- told expected
+K 1
+--- error 163
+
+=== LCS-006-n-comp5 n-comp5 (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+add 1 to C move C to Z display Z.
+stop run.
+--- told expected
+C 1
+
+=== LCS-006-n-comp n-comp (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+add 1 to H move H to Z display Z.
+stop run.
+--- told expected
+H 1
+
+=== LCS-006-n-compute n-compute (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+compute N = C * 2 move N to Z display Z.
+stop run.
+--- told expected
+C 1
+
+=== LCS-008-n-compute-into n-compute-into (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+compute C = N * 2 move C to Z display Z.
+stop run.
+--- told expected
+
+=== LCS-008-n-size-error n-size-error (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+compute C = 99999999 on size error display "SIZE" end-compute move C to Z display Z.
+stop run.
+--- told expected
+C 1
+
+=== LCS-006-n-if n-if (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+if C > 0 display "MORE" else display "LESS" end-if.
+stop run.
+--- told expected
+C 1
+
+=== LCS-006-n-times n-times (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move 0 to N perform C times add 1 to N if N > 2 exit perform end-if end-perform display N.
+stop run.
+--- told expected
+C 1
+
+=== LCS-006-n-goto n-goto (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+go to P1 P2 depending on C. display "NEXT". stop run. P1. display "P1". P2. display "P2".
+stop run.
+--- told expected
+C 1
+
+=== LCS-009-n-subscript n-subscript (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+if N = 3 display E(C) end-if move 1 to C move "zz" to E(C) display E(C).
+stop run.
+--- told expected
+
+=== LCS-008-n-varying n-varying (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+perform varying C from 1 by 1 until C > 2 display "R" end-perform.
+stop run.
+--- told expected
+
+=== LCS-006-n-pointer n-pointer (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "a" delimited by size into W with pointer C on overflow display "OVER" end-string.
+stop run.
+--- told expected
+C 1
+
+=== LCS-008-n-divide n-divide (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+divide 7 by 2 giving C move C to Z display Z.
+stop run.
+--- told expected
+
+=== LCS-006-n-edited n-edited (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move C to Z display Z.
+stop run.
+--- told expected
+C 1
+
+=== LCS-006-n-float n-float (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 F comp-2.
+01 F2 comp-2.
+procedure division.
+display "BEGIN".
+move F to F2 display "DONE".
+stop run.
+--- told expected
+F 1
+
+=== LCS-006-n-move-num n-move-num (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move C to N display "DONE".
+stop run.
+--- told expected
+C 1
+
+=== LCS-006-n-ref n-ref (HRLHLHCPRO01U052)
+--- status 255 windows 32 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display W(1:C).
+stop run.
+--- told expected
+C 1
+--- error is not within its 8
+
+=== LCS-010-g-display g-display (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" G "]".
+stop run.
+--- told expected
+G 1
+
+=== LCS-010-g-value-item g-value-item (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display G1.
+stop run.
+--- told expected
+
+=== LCS-010-g-one-set g-one-set (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move "cd" to G2 display "[" G "]".
+stop run.
+--- told expected
+G 1
+
+=== LCS-011-g-all-spaces g-all-spaces (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move spaces to G display "[" G "]".
+stop run.
+--- told expected
+
+=== LCS-011-g-initialize g-initialize (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+initialize G display "[" G "]".
+stop run.
+--- told expected
+G 1
+
+=== LCS-011-g-initialize-filler g-initialize-filler (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+initialize G with filler display "[" G "]".
+stop run.
+--- told expected
+
+=== LCS-011-g-initialize-value g-initialize-value (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+initialize G all to value display "[" G "]".
+stop run.
+--- told expected
+G 1
+
+=== LCS-010-g-move g-move (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move G to W display W.
+stop run.
+--- told expected
+G 1
+
+=== LCS-010-g-compare g-compare (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+if G = spaces display "S" else display "N" end-if.
+stop run.
+--- told expected
+G 1
+
+=== LCS-010-g-corr g-corr (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 G9.
+  05 G2 pic x(2).
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move corresponding G to G9 display G2 of G9.
+stop run.
+--- told expected
+G2 1
+
+=== LCS-012-g-value-group g-value-group (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 GV value "abcd".
+  05 A1 pic x(2).
+  05 A2 pic x(2).
+procedure division.
+display "BEGIN".
+display "[" GV "]".
+stop run.
+--- told expected
+
+=== LCS-012-g-redefines g-redefines (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 Q1 pic x(4).
+01 R1 redefines Q1 pic x(2).
+procedure division.
+display "BEGIN".
+display "[" R1 "]".
+stop run.
+--- told expected
+R1 1
+
+=== LCS-012-g-redefines-set g-redefines-set (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 Q1 pic x(4).
+01 R1 redefines Q1 pic x(2).
+procedure division.
+display "BEGIN".
+move "abcd" to Q1 display "[" R1 "]".
+stop run.
+--- told expected
+
+=== LCS-012-g-redefines-value g-redefines-value (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 Q1 pic x(4) value "abcd".
+01 R1 redefines Q1 pic x(2).
+procedure division.
+display "BEGIN".
+display "[" R1 "]".
+stop run.
+--- told expected
+
+=== LCS-012-g-renames g-renames (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 Q1.
+  05 Q2 pic x(2).
+  05 Q3 pic x(2) value "zz".
+66 R6 renames Q2 thru Q3.
+procedure division.
+display "BEGIN".
+display "[" R6 "]".
+stop run.
+--- told expected
+R6 1
+
+=== LCS-013-g-table g-table (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" E(1) "]" move "a" to E(2) display "[" E(2) "]" display "[" E(3) "]".
+stop run.
+--- told expected
+E 2
+
+=== LCS-013-g-table-n g-table-n (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move "a" to E(N) display "[" E(N) "]" add 1 to N display "[" E(N) "]".
+stop run.
+--- told expected
+E 1
+
+=== LCS-013-g-table-value g-table-value (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 TT.
+  05 TV pic x(2) occurs 3 value "ok".
+procedure division.
+display "BEGIN".
+display TV(1) TV(3).
+stop run.
+--- told expected
+
+=== LCS-013-g-odo g-odo (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 TO.
+  05 EO pic x(2) occurs 1 to 4 depending on N.
+procedure division.
+display "BEGIN".
+move 2 to N move "x" to EO(1) EO(2) display "[" TO "]".
+stop run.
+--- told expected
+
+=== LCS-013-g-odo-count g-odo-count (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 OC pic 9(4) comp-5.
+01 TO.
+  05 EO pic x(2) occurs 1 to 4 depending on OC.
+procedure division.
+display "BEGIN".
+move 1 to OC display "[" TO "]".
+stop run.
+--- told expected
+TO 1
+
+=== LCS-013-g-search g-search (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 T5.
+  05 E5 pic x(2) occurs 3 indexed by I1.
+procedure division.
+display "BEGIN".
+set I1 to 1 search E5 at end display "NONE" when E5(I1) = "x" display "FOUND" end-search.
+stop run.
+--- told expected
+E5 3
+
+=== LCS-013-g-sort-table g-sort-table (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 T.
+  05 E pic x(2) occurs 3.
+procedure division.
+display "BEGIN".
+move "c" to E(1) move "a" to E(2) sort E ascending key E display E(3).
+stop run.
+--- told expected
+E 1
+
+=== LCS-014-g-sync g-sync (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 GY.
+  05 Y1 pic x.
+  05 Y2 pic s9(9) comp-5 sync.
+procedure division.
+display "BEGIN".
+move 1 to Y1 move 2 to Y2 display length of GY.
+stop run.
+--- told expected
+
+=== LCS-014-p-compare p-compare (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+if P = null display "NULL" else display "NOT" end-if.
+stop run.
+--- told expected
+P 1
+
+=== LCS-014-p-set p-set (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+set P to null if P = null display "NULL" end-if.
+stop run.
+--- told expected
+
+=== LCS-014-p-address p-address (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+set P to address of W if P = null display "NULL" else display "NOT" end-if.
+stop run.
+--- told expected
+
+=== LCS-015-p-address-of-item p-address-of-item (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+linkage section.
+01 L1 pic x(3).
+procedure division.
+display "BEGIN".
+set address of L1 to address of U move "abc" to L1 display U.
+stop run.
+--- told expected
+
+=== LCS-015-p-address-not-set p-address-not-set (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+set P to address of U display "[" U "]".
+stop run.
+--- told expected
+
+=== LCS-014-p-allocate p-allocate (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+allocate 10 characters returning P display "DONE" free P.
+stop run.
+--- told expected
+
+=== LCS-014-p-allocate-n p-allocate-n (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+allocate C characters returning P display "DONE".
+stop run.
+--- told expected
+C 1
+
+=== LCS-014-p-index-item p-index-item (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 X1 usage index.
+procedure division.
+display "BEGIN".
+set X1 to 2 display "DONE".
+stop run.
+--- told expected
+
+=== LCS-016-r-accept-date r-accept-date (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+accept U from day-of-week display U.
+stop run.
+--- told expected
+
+=== LCS-016-r-accept r-accept (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read accept yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+accept U display U.
+stop run.
+--- told expected
+--- stdin
+abc
+
+=== LCS-016-r-accept-env r-accept-env (HRLHLHCPRO01U052)
+--- status 3 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 EV pic x(10) value "T1340_NONE".
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+accept U from environment EV display "GO" display U.
+stop run.
+--- told expected
+--- error left it undefined
+
+=== LCS-016-r-initialize r-initialize (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+initialize U C K V display "[" U "]" move C to Z display Z add 1 to V display V.
+stop run.
+--- told expected
+
+=== LCS-016-r-move-corr r-move-corr (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 G9.
+  05 G2 pic x(2) value "qq".
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move corresponding G9 to G display G2 of G.
+stop run.
+--- told expected
+
+=== LCS-017-k-ref-fills k-ref-fills (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" using U display U.
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic x(3).
+procedure division using L.
+move "abc" to L
+goback.
+end program SUB.
+--- told expected
+
+=== LCS-017-k-ref-reads k-ref-reads (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" using U display "BACK".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic x(3).
+procedure division using L.
+display "[" L "]"
+goback.
+end program SUB.
+--- told expected
+
+=== LCS-017-k-ref-nothing k-ref-nothing (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" using U display "[" U "]".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic x(3).
+procedure division using L.
+display "IN"
+goback.
+end program SUB.
+--- told expected
+
+=== LCS-018-k-content k-content (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" using by content U display "BACK".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic x(3).
+procedure division using L.
+display "[" L "]"
+goback.
+end program SUB.
+--- told expected
+U 1
+
+=== LCS-018-k-value k-value (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" using by value C display "BACK".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic s9(4) comp-5.
+procedure division using by value L.
+move 5 to L
+goback.
+end program SUB.
+--- told expected
+C 1
+
+=== LCS-018-k-returning k-returning (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" using N returning C move C to Z display Z.
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic s9(4) comp-5.
+01 RR pic s9(4) comp-5.
+procedure division using L returning RR.
+move 9 to RR goback.
+end program SUB.
+--- told expected
+
+=== LCS-017-k-exception k-exception (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "NONE" using U on exception display "NO" end-call display "[" U "]".
+stop run.
+--- told expected
+
+=== LCS-018-k-by-item k-by-item (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call U on exception display "NO" end-call.
+stop run.
+--- told expected
+U 1
+
+=== LCS-018-k-cancel-item k-cancel-item (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+cancel U display "DONE".
+stop run.
+--- told expected
+U 1
+
+=== LCS-019-k-routine-in k-routine-in (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "CBL_TOUPPER" using U by value 3 size 4 display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-019-k-routine-out k-routine-out (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 D1 pic x(200).
+procedure division.
+display "BEGIN".
+call "CBL_GET_CURRENT_DIR" using by value 0 size 4 by value 200 size 4 by reference D1 display "DONE".
+stop run.
+--- told expected
+
+=== LCS-019-k-routine-alloc k-routine-alloc (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "CBL_ALLOC_MEM" using P by value 10 size 4 by value 0 size 4 display "DONE".
+stop run.
+--- told expected
+
+=== LCS-017-k-argument-group k-argument-group (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" using G display "DONE".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic x(3).
+procedure division using L.
+display "IN"
+goback.
+end program SUB.
+--- told expected
+
+=== LCS-005-v-part-then-all v-part-then-all (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display U(1:1) display "[" U "]".
+stop run.
+--- told expected
+U 2
+
+=== LCS-005-v-told-then-set v-told-then-set (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" U "]" move "abc" to U display U.
+stop run.
+--- told expected
+U 1
+
+=== LCS-004-v-string-rest v-string-rest (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "a" delimited by size into U display U(1:1) display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-005-v-move-then-target v-move-then-target (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move U to W move W to G2 display G2.
+stop run.
+--- told expected
+U 1
+
+=== LCS-011-v-initialize-filler v-initialize-filler (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+initialize G display G1 G2.
+stop run.
+--- told expected
+
+=== LCS-013-v-search-all v-search-all (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 T7.
+  05 E7 pic x(2) occurs 3 ascending key E7 indexed by I7.
+procedure division.
+display "BEGIN".
+search all E7 at end display "NONE" when E7(I7) = "x" display "FOUND" end-search.
+stop run.
+--- told expected
+E7 2
+
+=== LCS-025-w-perform w-perform (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+perform PA display "[" U "]" stop run.
+PA. move "abc" to U.
+stop run.
+--- told expected
+
+=== LCS-025-w-perform-use w-perform-use (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+perform PA stop run.
+PA. display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-025-w-perform-loop w-perform-loop (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+perform PA 3 times stop run.
+PA. display "[" U "]" move "abc" to U.
+stop run.
+--- told expected
+U 1
+
+=== LCS-025-q-first-then-use q-first-then-use (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move "abc" to U perform PQ display G2 stop run.
+PQ. move "zz" to G2 display U.
+stop run.
+--- told expected
+
+=== LCS-025-q-use-before q-use-before (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" U "]" move "abc" to U display U.
+stop run.
+--- told expected
+U 1
+
+=== LCS-025-q-goto-back q-goto-back (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+add 1 to N. PR. if N > 9 display "[" U "]" stop run end-if move 10 to N move "ab" to G2 go to PR.
+stop run.
+--- told expected
+U 1
+
+=== LCS-025-q-perform-out q-perform-out (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+perform PS thru PT display "[" U "]" stop run.
+PS. if N = 2 go to PT end-if. move "abc" to U.
+PT. exit.
+PZ.
+stop run.
+--- told expected
+U 1
+
+=== LCS-014-o-objref o-objref (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 OB object reference.
+procedure division.
+display "BEGIN".
+if OB = null display "NULL" end-if.
+stop run.
+--- told expected
+
+=== LCS-029-c-send c-send (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+exec cics send text from(U) length(3) end-exec display "SENT".
+stop run.
+--- told expected
+U 1
+--- input
+format = 1
+[cics]
+
+=== LCS-020-x-goback x-goback (HRLHLHCPRO01U052)
+--- status 32 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 C4 pic s9(9) comp-5.
+procedure division.
+display "BEGIN".
+goback returning C4.
+ 
+--- told expected
+C4 1
+
+=== LCS-020-x-stop x-stop (HRLHLHCPRO01U052)
+--- status 32 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 C4 pic s9(9) comp-5.
+procedure division.
+display "BEGIN".
+stop run giving C4.
+ 
+--- told expected
+C4 1
+
+=== LCS-020-x-return-code x-return-code (HRLHLHCPRO01U052)
+--- status 32 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move C to return-code.
+stop run.
+--- told expected
+C 1
+
+=== LCS-023-a-first-called-again a-first-called-again (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 DEPTH pic 9 value 0.
+local-storage section.
+01 UX pic x(3).
+procedure division.
+display "BEGIN".
+add 1 to DEPTH display "[" UX "]" move "abc" to UX if DEPTH = 1 call "M" display UX end-if.
+goback.
+--- told expected
+UX 2
+
+=== LCS-023-a-inner-sets-outer-not a-inner-sets-outer-not (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 DEPTH pic 9 value 0.
+local-storage section.
+01 UX pic x(3).
+procedure division.
+display "BEGIN".
+add 1 to DEPTH if DEPTH = 2 move "abc" to UX display UX else call "M" display "[" UX "]" end-if.
+goback.
+--- told expected
+UX 1
+
+=== LCS-022-a-initial a-initial (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" call "SUB".
+stop run.
+end program M.
+identification division.
+program-id. SUB is initial.
+data division.
+local-storage section.
+01 UL pic x(3).
+procedure division.
+display "[" UL "]" move "abc" to UL.
+goback.
+end program SUB.
+--- told expected
+UL 2
+
+=== LCS-021-a-recursion a-recursion (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 DEPTH pic 9 value 0.
+local-storage section.
+01 UX pic x(3).
+procedure division.
+display "BEGIN".
+if DEPTH > 9 stop run end-if
+add 1 to DEPTH display "in " DEPTH " [" UX "]"
+move DEPTH to UX if DEPTH < 3 call "M" end-if
+display "out [" UX "]".
+goback.
+--- told expected
+UX 3
+
+=== LCS-022-a-second-call a-second-call (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" call "SUB".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 CNT pic 9 value 0.
+local-storage section.
+01 UL pic x(3).
+procedure division.
+add 1 to CNT display "call " CNT
+display "[" UL "]"
+move "abc" to UL display UL.
+goback.
+end program SUB.
+--- told expected
+UL 2
+
+=== LCS-022-a-second-only a-second-only (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" call "SUB".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 CNT pic 9 value 0.
+local-storage section.
+01 UL pic x(3).
+procedure division.
+add 1 to CNT display "call " CNT
+if CNT = 2 display "[" UL "]" end-if
+move "abc" to UL display UL.
+goback.
+end program SUB.
+--- told expected
+UL 1
+
+=== LCS-022-a-cancel a-cancel (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" cancel "SUB" call "SUB".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 CNT pic 9 value 0.
+local-storage section.
+01 UL pic x(3).
+procedure division.
+add 1 to CNT display "call " CNT
+display "[" UL "]"
+move "abc" to UL display UL.
+goback.
+end program SUB.
+--- told expected
+UL 2
+
+=== LCS-022-a-set-each a-set-each (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" call "SUB".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 CNT pic 9 value 0.
+local-storage section.
+01 UL pic x(3).
+procedure division.
+add 1 to CNT display "call " CNT
+continue
+move "abc" to UL display UL.
+goback.
+end program SUB.
+--- told expected
+
+=== LCS-024-a-contained a-contained (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "IN1".
+stop run.
+identification division.
+program-id. IN1.
+data division.
+local-storage section.
+01 UI pic x(2).
+procedure division.
+display "[" UI "]".
+goback.
+end program IN1.
+end program M.
+--- told expected
+UI 1
+
+=== LCS-024-a-global a-global (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 GU pic x(3) global.
+procedure division.
+display "BEGIN".
+call "IN1" display "[" GU "]".
+stop run.
+identification division.
+program-id. IN1.
+procedure division.
+move "abc" to GU goback.
+end program IN1.
+end program M.
+--- told expected
+
+=== LCS-024-a-entry a-entry (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" call "ENT".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+local-storage section.
+01 UL pic x(3).
+procedure division.
+move "a" to UL display UL goback.
+entry "ENT".
+display "[" UL "]" goback.
+end program SUB.
+--- told expected
+UL 1
+
+=== LCS-026-f-write-from f-write-from (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 R pic x(5).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+open output F write R from U close F.
+stop run.
+--- told expected
+U 1
+--- input
+format = 1
+[files]
+"f.dat" = "f.dat"
+
+=== LCS-026-f-read-into f-read-into (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 R pic x(5).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+open output F move "abcde" to R write R close F open input F read F into U end-read close F display U.
+stop run.
+--- told expected
+--- input
+format = 1
+[files]
+"f.dat" = "f.dat"
+
+=== LCS-026-f-status f-status (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization line sequential file status FS.
+data division.
+file section.
+fd F.
+01 R pic x(5).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 FS pic xx.
+procedure division.
+display "BEGIN".
+open output F close F display FS.
+stop run.
+--- told expected
+--- input
+format = 1
+[files]
+"f.dat" = "f.dat"
+
+=== LCS-026-f-relative f-relative (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization relative access random relative key RK.
+data division.
+file section.
+fd F.
+01 R pic x(5).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 RK pic 9(4) comp-5.
+procedure division.
+display "BEGIN".
+open output F move "a" to R write R close F open input F read F invalid key display "NO" end-read close F.
+stop run.
+--- told expected
+RK 1
+--- input
+format = 1
+[files]
+"f.dat" = "f.dat"
+
+=== LCS-026-f-varying f-varying (HRLHLHCPRO01U052)
+--- status 255 windows 32 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F record varying from 1 to 5 depending on VL.
+01 R pic x(5).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 VL pic 9(4) comp-5.
+procedure division.
+display "BEGIN".
+open output F move "abc" to R write R close F.
+stop run.
+--- told expected
+VL 1
+--- error status 44
+--- input
+format = 1
+[files]
+"f.dat" = "f.dat"
+
+=== LCS-026-f-assign f-assign (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to dynamic AN organization line sequential.
+data division.
+file section.
+fd F.
+01 R pic x(5).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 AN pic x(5).
+procedure division.
+display "BEGIN".
+open output F close F.
+stop run.
+--- told expected
+AN 1
+--- input
+format = 1
+[files]
+"     " = "f.dat"
+"" = "f.dat"
+
+=== LCS-026-f-advancing f-advancing (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 R pic x(5).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+open output F move "a" to R write R after advancing C lines close F.
+stop run.
+--- told expected
+C 1
+--- input
+format = 1
+[files]
+"f.dat" = "f.dat"
+
+=== LCS-026-f-sort-release f-sort-release (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select S assign to "s.tmp".
+data division.
+file section.
+sd S.
+01 SR pic x(3).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+sort S on ascending key SR input procedure INP output procedure OUTP stop run.
+INP. release SR from U.
+OUTP. return S into U at end display "E" end-return display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-026-f-return-into f-return-into (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select S assign to "s.tmp".
+data division.
+file section.
+sd S.
+01 SR pic x(3).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+sort S on ascending key SR input procedure INP output procedure OUTP stop run.
+INP. release SR from W.
+OUTP. return S into U at end display "E" end-return display "[" U "]".
+stop run.
+--- told expected
+
+=== LCS-026-f-report f-report (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd F report is RPT.
+report section.
+rd RPT page limit is 20 lines first detail 2 last detail 15.
+01 L1 type detail line plus 1.
+  05 column 1 pic x(3) source U.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+open output F initiate RPT generate L1 terminate RPT close F.
+stop run.
+--- told expected
+U 1
+--- input
+format = 1
+[files]
+"f.dat" = "f.dat"
+
+=== LCS-027-s-insert s-insert (HRLHLHCPRO01U052)
+--- options --sql openesql
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 SQLCODE pic s9(9) comp-5.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+exec sql insert into T values (:U) end-exec display "DONE".
+stop run.
+--- told expected
+U 1
+--- input
+format = 1
+other-sql = { sqlcode = 0 }
+[[sql]]
+statement = "SELECT D ..."
+rows = [["abc"]]
+
+=== LCS-027-s-select s-select (HRLHLHCPRO01U052)
+--- options --sql openesql
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 SQLCODE pic s9(9) comp-5.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+exec sql select D into :U from T end-exec display U.
+stop run.
+--- told expected
+--- input
+format = 1
+other-sql = { sqlcode = 0 }
+[[sql]]
+statement = "SELECT D ..."
+rows = [["abc"]]
+
+=== LCS-027-s-prepare s-prepare (HRLHLHCPRO01U052)
+--- options --sql openesql
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 SQLCODE pic s9(9) comp-5.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+exec sql prepare S1 from :U end-exec display "DONE".
+stop run.
+--- told expected
+U 1
+--- input
+format = 1
+other-sql = { sqlcode = 0 }
+[[sql]]
+statement = "SELECT D ..."
+rows = [["abc"]]
+
+=== LCS-028-m-json m-json (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 GJ.
+  05 A1 pic x(2).
+procedure division.
+display "BEGIN".
+json generate W from GJ display "DONE".
+stop run.
+--- told expected
+A1 1
+
+=== LCS-028-m-json-parse m-json-parse (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 JT pic x(20) value '{"GJ":{"A1":"ab"}}'.
+local-storage section.
+01 GJ.
+  05 A1 pic x(2).
+procedure division.
+display "BEGIN".
+json parse JT into GJ display A1.
+stop run.
+--- told expected
+
+=== LCS-028-m-xml m-xml (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 X8 pic x(80).
+local-storage section.
+01 GJ.
+  05 A1 pic x(2).
+procedure division.
+display "BEGIN".
+xml generate X8 from GJ display "DONE".
+stop run.
+--- told expected
+A1 1
+
+=== LCS-029-t-display t-display (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display U line 3 column 1.
+stop run.
+--- told expected
+U 1
+--- input
+format = 1
+keys = ["{Enter}", "{Enter}"]
+
+=== LCS-029-t-line t-line (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "x" line C column 1.
+stop run.
+--- told expected
+C 1
+--- input
+format = 1
+keys = ["{Enter}", "{Enter}"]
+
+=== LCS-029-t-accept t-accept (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+accept U line 3 column 1 display "DONE".
+stop run.
+--- told expected
+--- input
+format = 1
+keys = ["{Enter}", "{Enter}"]
+
+=== LCS-029-t-section t-section (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+screen section.
+01 S1.
+  02 line 2 column 1 pic x(3) from U.
+procedure division.
+display "BEGIN".
+display S1.
+stop run.
+--- told expected
+U 1
+--- input
+format = 1
+keys = ["{Enter}", "{Enter}"]
+
+=== LCS-030-d-defaultbyte d-defaultbyte (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+$SET DEFAULTBYTE"48"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-030-d-init-by-type d-init-by-type (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+$SET INIT-BY-TYPE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" U "]" move C to Z display Z.
+stop run.
+--- told expected
+U 1
+C 1
+
+=== LCS-031-o-ibm o-ibm (HRLHLHCPRO01U052)
+--- status 0 dialect IBM compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+procedure division.
+display "BEGIN".
+display "[" U "]".
+stop run.
+--- told expected
+
+=== LCS-031-o-gc o-gc (HRLHLHCPRO01U052)
+--- status 0 dialect GC compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+procedure division.
+display "BEGIN".
+display "[" U "]".
+stop run.
+--- told expected
+
+=== LCS-031-o-hitachi o-hitachi (HRLHLHCPRO01U052)
+--- status 0 dialect HITACHI compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+procedure division.
+display "BEGIN".
+display "[" U "]".
+stop run.
+--- told expected
+
+=== LCS-037-h-display h-display (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-036-h-move h-move (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move U to G2 display "[" G2 "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-037-h-string-first h-string-first (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "a" delimited by size into U display U(1:1).
+stop run.
+--- told expected
+
+=== LCS-004-u-string-first u-string-first (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "a" delimited by size into U display U(1:1).
+stop run.
+--- told expected
+
+=== LCS-037-h-string-all h-string-all (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "a" delimited by size into U display "[" U "]".
+stop run.
+--- told expected
+U 1
+
+=== LCS-037-h-unstring h-unstring (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+move "ab,cd" to W unstring W delimited by "," into U G2 display U G2.
+stop run.
+--- told expected
+
+=== LCS-037-h-string-delim h-string-delim (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+string "abc" delimited by U into W display W.
+stop run.
+--- told expected
+U 1
+
+=== LCS-037-h-comp5 h-comp5 (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+add 1 to C move C to Z display Z.
+stop run.
+--- told expected
+C 1
+
+=== LCS-037-h-zoned h-zoned (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 255 windows 32 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+add 1 to V display V.
+stop run.
+--- told expected
+V 1
+--- error 163
+
+=== LCS-038-n-subscript-display n-subscript-display (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+01 T2.
+  05 E2 pic x(2) occurs 10000.
+01 C2 pic s9(4) comp-5.
+01 T3.
+  05 E3 pic x(2) value "zz" occurs 10000.
+procedure division.
+display "BEGIN".
+display "[" E3(C2) "]".
+stop run.
+--- told expected
+C2 1
+
+=== LCS-038-n-subscript-move n-subscript-move (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+01 T2.
+  05 E2 pic x(2) occurs 10000.
+01 C2 pic s9(4) comp-5.
+procedure division.
+display "BEGIN".
+move "x" to E2(C2) display "[" E2(C2) "]".
+stop run.
+--- told expected
+C2 1
+
+=== LCS-026-f-linage f-linage (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F linage is LG lines.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+01 LG pic 9(3) comp-5.
+procedure division.
+display "BEGIN".
+open output F move "a" to RF write RF after advancing 9000 lines close F.
+stop run.
+--- told expected
+LG 1
+--- input
+format = 1
+[files]
+"f.dat" = "f.dat"
+
+=== LCS-026-f-sort-return f-sort-return (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select S assign to "s.tmp".
+data division.
+file section.
+sd S.
+01 SR pic x(3).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+sort S on ascending key SR input procedure INP output procedure OUTP stop run.
+INP. release SR from W.
+OUTP. move 16 to SORT-RETURN return S into U at end display "E" end-return display "[" U "]".
+stop run.
+--- told expected
+
+=== LCS-029-c-retrieve-into c-retrieve-into (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 R pic s9(8) comp-5.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+exec cics retrieve into(U) resp(R) end-exec display "[" U "]" display R.
+stop run.
+--- told expected
+--- input
+format = 1
+[cics]
+retrieve = [ { data = "hello" } ]
+
+=== LCS-016-r-string-accept r-string-accept (HRLHLHCPRO01U052)
+--- status 3 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+01 EV pic x(10) value "T1340_NONE".
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+accept U from environment EV on exception display "NO" end-accept string "a" delimited by size into U.
+stop run.
+--- told expected
+--- error left it undefined
+
+=== LCS-018-k-returning-fail k-returning-fail (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+01 C4 pic s9(4) comp-5.
+procedure division.
+display "BEGIN".
+call "NONE" using N returning C4 on exception display "NO" end-call display "[" C4 "]".
+stop run.
+--- told expected
+C4 1
+
+=== LCS-037-h-call-ref h-call-ref (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+call "SUB" using U display "DONE".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic x(3).
+procedure division using L.
+display "[" L "]"
+goback.
+end program SUB.
+--- told expected
+
+=== LCS-037-h-call-content h-call-content (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+01 U2 pic x(3).
+procedure division.
+display "BEGIN".
+call "SUB" using by content U2 display "[" U2 "]".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 L pic x(3).
+procedure division using L.
+display "[" L "]"
+goback.
+end program SUB.
+--- told expected
+U2 1
+
+=== LCS-037-h-subscript h-subscript (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+01 T2.
+  05 E2 pic x(2) occurs 10000.
+01 C2 pic s9(4) comp-5.
+procedure division.
+display "BEGIN".
+display "[" E2(C2) "]".
+stop run.
+--- told expected
+C2 1
+E2 1
+
+=== LCS-037-h-group h-group (HRLHLHCPRO01U052)
+--- options --directives HOSTFD
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization sequential.
+data division.
+file section.
+fd F.
+01 RF pic x(4).
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+display "[" G "]".
+stop run.
+--- told expected
+G 1
+
+=== LCS-011-q-initialize q-initialize (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+initialize G display "[" G "]".
+stop run.
+--- told expected
+G 1
+
+=== LCS-011-q-initialize-filler q-initialize-filler (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(8) value "w".
+01 N pic s9(4) comp-5 value 2.
+01 Z pic -(6)9.
+local-storage section.
+01 U pic x(3).
+01 V pic 9(3).
+01 C pic s9(4) comp-5.
+01 H pic s9(4) comp.
+01 K pic s9(3) comp-3.
+01 G.
+  05 G1 pic x(2) value "AB".
+  05 G2 pic x(2).
+  05 filler pic x(2).
+01 T.
+  05 E pic x(2) occurs 3.
+01 P pointer.
+01 S88 pic x.
+  88 ON-S value "Y".
+procedure division.
+display "BEGIN".
+initialize G with filler display "[" G "]".
+stop run.
+--- told expected
+
+=== LCS-017-k-invoke-ref k-invoke-ref (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       class-control.
+           K is class "k".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O USAGE OBJECT REFERENCE K.
+       LOCAL-STORAGE SECTION.
+       01 U PIC X(3).
+       01 U2 PIC X(3).
+       01 C PIC S9(4) COMP-5.
+       PROCEDURE DIVISION.
+           INVOKE K "NEW" RETURNING O
+           INVOKE O "M1" USING BY REFERENCE U
+           DISPLAY "AFTER"
+           GOBACK.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       CLASS-ID. K INHERITS FROM Base.
+       class-control.
+           Base is class "base"
+           K is class "k".
+       OBJECT.
+       METHOD-ID. "M1".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(3).
+       PROCEDURE DIVISION USING BY REFERENCE L.
+           DISPLAY "[" L "]"
+           GOBACK.
+       END METHOD "M1".
+       METHOD-ID. "M2".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L2 PIC X(3).
+       PROCEDURE DIVISION USING BY REFERENCE L2.
+           DISPLAY "[" L2 "]"
+           GOBACK.
+       END METHOD "M2".
+       METHOD-ID. "M3".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L3 PIC S9(4) COMP-5.
+       PROCEDURE DIVISION USING BY VALUE L3.
+           DISPLAY L3
+           GOBACK.
+       END METHOD "M3".
+       END OBJECT.
+       END CLASS K.
+--- told expected
+
+=== LCS-018-k-invoke-content k-invoke-content (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       class-control.
+           K is class "k".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O USAGE OBJECT REFERENCE K.
+       LOCAL-STORAGE SECTION.
+       01 U PIC X(3).
+       01 U2 PIC X(3).
+       01 C PIC S9(4) COMP-5.
+       PROCEDURE DIVISION.
+           INVOKE K "NEW" RETURNING O
+           INVOKE O "M2" USING BY CONTENT U2
+           DISPLAY "AFTER"
+           GOBACK.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       CLASS-ID. K INHERITS FROM Base.
+       class-control.
+           Base is class "base"
+           K is class "k".
+       OBJECT.
+       METHOD-ID. "M1".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(3).
+       PROCEDURE DIVISION USING BY REFERENCE L.
+           DISPLAY "[" L "]"
+           GOBACK.
+       END METHOD "M1".
+       METHOD-ID. "M2".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L2 PIC X(3).
+       PROCEDURE DIVISION USING BY REFERENCE L2.
+           DISPLAY "[" L2 "]"
+           GOBACK.
+       END METHOD "M2".
+       METHOD-ID. "M3".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L3 PIC S9(4) COMP-5.
+       PROCEDURE DIVISION USING BY VALUE L3.
+           DISPLAY L3
+           GOBACK.
+       END METHOD "M3".
+       END OBJECT.
+       END CLASS K.
+--- told expected
+U2 1
+
+=== LCS-018-k-invoke-value k-invoke-value (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java read
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       class-control.
+           K is class "k".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O USAGE OBJECT REFERENCE K.
+       LOCAL-STORAGE SECTION.
+       01 U PIC X(3).
+       01 U2 PIC X(3).
+       01 C PIC S9(4) COMP-5.
+       PROCEDURE DIVISION.
+           INVOKE K "NEW" RETURNING O
+           INVOKE O "M3" USING BY VALUE C
+           DISPLAY "AFTER"
+           GOBACK.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       CLASS-ID. K INHERITS FROM Base.
+       class-control.
+           Base is class "base"
+           K is class "k".
+       OBJECT.
+       METHOD-ID. "M1".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(3).
+       PROCEDURE DIVISION USING BY REFERENCE L.
+           DISPLAY "[" L "]"
+           GOBACK.
+       END METHOD "M1".
+       METHOD-ID. "M2".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L2 PIC X(3).
+       PROCEDURE DIVISION USING BY REFERENCE L2.
+           DISPLAY "[" L2 "]"
+           GOBACK.
+       END METHOD "M2".
+       METHOD-ID. "M3".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L3 PIC S9(4) COMP-5.
+       PROCEDURE DIVISION USING BY VALUE L3.
+           DISPLAY L3
+           GOBACK.
+       END METHOD "M3".
+       END OBJECT.
+       END CLASS K.
+--- told expected
+C 1

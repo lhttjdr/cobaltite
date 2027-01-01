@@ -1,6 +1,6 @@
 # 编译后的程序与以前不同时（`cobaltite compile`）
 
-用 `cobaltite compile` 生成的程序停止，或显示的内容与用较早的 Cobaltite 生成的不同时，需要知道什么。在以下各种情况中，`cobaltite run` 的行为与以前相同，编译后的程序现在与它一致。
+用 `cobaltite compile` 生成的程序停止，或显示的内容与用较早的 Cobaltite 生成的不同时，需要知道什么。除最后一行外，以下各种情况中 `cobaltite run` 的行为与以前相同，编译后的程序现在与它一致。
 
 相关：[编译后的程序](../translation/native.md) · [程序的输入](input/README.md) · [文档目录](../README.md#文档目录)
 
@@ -10,6 +10,7 @@
 | IBM，以及 Micro Focus 的可变格式文件、设备或进程：一个程序用 `ADVANCING` 写记录顺序的 `EXTERNAL` 文件，另一个不用 | 写入文件 | 在没有 `ADVANCING` 的 `WRITE` 处结束，退出码为 3 | [在所有程序中写 `ADVANCING`](#external-文件有的用-advancing有的不用) |
 | 递归程序，其参数在前一次调用的 `LOCAL-STORAGE SECTION` 中 | 内层调用返回后，参数的值为 `X'00'` | 参数保持原值 | 无需处理 |
 | GnuCOBOL：以没有地址的记录作为参数 | 结束：`L is used, but it has no address` | 程序得到地址 `NULL`，与 cobc 3.2 相同 | 无需处理 |
+| 用较早的 Cobaltite 编译的程序（运行时的 60 版） | 可以运行 | 在运行任何内容之前结束，退出状态为 3：`the program was compiled for version 60 of the runtime, which is 61`；没有 `LOCAL-STORAGE SECTION` 的程序也一样 | [重新编译](#compiled-by-an-earlier-cobaltite) |
 
 ## 没有输入描述的 CICS 或 DL/I
 
@@ -102,3 +103,8 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
 ```
 cobaltite compile --dialect MF --unspecified UFI052=unguaranteed program.cbl -o program
 ```
+
+<a id="compiled-by-an-earlier-cobaltite"></a>
+## 用较早的 Cobaltite 编译的程序
+
+**用较早的 Cobaltite 执行 `cobaltite compile` 生成的程序，在执行任何内容之前就停止，退出状态为 3，消息为 `the program was compiled for version 60 of the runtime, which is 61`**（二进制及其运行时的版本）。所有方言都受影响，没有 `LOCAL-STORAGE SECTION` 的程序也一样：写入每个编译程序的元数据有版本号和新的 `unset` 列表。重新编译该程序。

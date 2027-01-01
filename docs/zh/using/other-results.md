@@ -192,6 +192,8 @@
 | 使用 `--debugging` 的 GnuCOBOL：`RECORD` 子句比记录长的文件，`READ` 时的 `DEBUG-CONTENTS` | 读入的记录后面是 X"00" | 是空格，与 cobc 3.2 相同 | 无需处理 |
 | IBM：方法使用[自己参数的 `ADDRESS OF`](calls.md#address-of-a-parameter-of-an-ibm-method) | 实参写到该方法存储的第一个数据项上，没有消息；或者运行停止并提示 `A is used, but it has no address` | 该数据项保持原值，参数持有实参 | 无需处理；请检查这种运行写出的数据 |
 | IBM：方法中的 [`IF ADDRESS OF A = NULL SET ADDRESS OF A TO …`](calls.md#address-of-a-parameter-of-an-ibm-method)，其中 A 是参数 | 执行了 `SET` | 不执行：参数的地址不是 NULL。在这种判断之后使用被参数重定义的数据项，会在运行之前被拒绝 | 去掉 `IF`，只写 `SET`；对被拒绝的数据项，按消息处理 |
+| Micro Focus：具有 `LOCAL-STORAGE SECTION`、并且[在数据项有值之前就使用它](#local-storage-without-a-value)的程序 | 程序不作声地继续运行 | 结果相同，并给出警告 | 给数据项加 `VALUE`，或在它被使用之前存入内容 |
+| 用较早的 Cobaltite 构建的编译程序 | 可以运行 | 在运行之前被拒绝，退出状态为 3：`the program was compiled for version 60 of the runtime, which is 61` | 重新编译该程序 |
 
 ## 中间结果超过 30 位
 
@@ -2985,3 +2987,22 @@ the RECORD clause of F needs an integer or a constant-name with an integer for i
 ```
 
 **写数字的 `RECORD VARYING TO 4` 现在也能运行。** 以前最短的记录小于 4 时会被拒绝。文件写了 `RECORD VARYING FROM 2` 的报表，也不再因为记录太短而被拒绝。
+
+<a id="local-storage-without-a-value"></a>
+## 没有值的 LOCAL-STORAGE
+
+**`LOCAL-STORAGE SECTION` 中没有 `VALUE` 的项，在程序每次被调用时内容未定义，直到有语句存入内容为止（HRLHLHCPRO01U052、HRLHLHPDF306）。** 使用这种字节的 Micro Focus 程序会继续运行，输出和退出状态与原来相同；`run` 和编译后的程序会在消息末尾给出警告。
+
+受影响的是：带有这个节、编译后运行或用 `run` 运行，并且使用了还没有值的项（或含有一个这种字节的组）的每个 Micro Focus 程序。例如只做加法而从未赋值的计数器、设置之前就被检查的开关、带有 `FILLER` 的打印行。Java 目前还不给出警告。用户函数和方法不检查。
+
+处理方法，任选其一：给该项加上 `VALUE`，程序随后显示 `+00001` 且不警告；或先存入内容。`INITIALIZE LINE-OUT` 不改变 `FILLER`，所以整个组仍会警告；`INITIALIZE LINE-OUT WITH FILLER` 和 `MOVE SPACES TO LINE-OUT` 会填上它。`INITIALIZE COUNTER` 或 `MOVE 0 TO COUNTER` 给计数器赋值。
+
+其他说明：
+
+- 按其页面，指令 `DEFAULTBYTE` 不适用于这个节。Cobaltite 在那里放的仍是它填入的字节：Micro Focus 使用 ASCII 编码时是空格（X"20"），对象引用是空（null），有 `DEFAULTBYTE` 指令时是指令的字节；程序不能依赖它们。
+- 在程序的每次调用中，同样的字节只警告一次，警告末尾的 `(reached N times)` 表示次数。项的一部分和整个项分别警告。
+- `STRING ... INTO` 一个没有值的项时，语句本身不警告：它给写入的字符赋值，项的其余部分在被使用时才警告。`UNSTRING` 写入该项会填满整个项，也不警告。
+- `BY REFERENCE` 传递该项不算使用，之后也不再警告。读取参数的程序也没有警告。`BY CONTENT` 和 `BY VALUE` 算使用。
+- 不检查：`GLOBAL` 记录，以及程序取了地址的记录。这个节里不能有 `EXTERNAL` 项（HRLHLHPDF402）。
+- `DISPLAY`（分区十进制）或 `COMP-3` 数字参与计算时，仍像以前一样以错误 163 停止。
+- 带有这个节的编译程序最多多执行约 4 % 的指令，很短的程序被频繁调用时更多。程序最初的语句所赋值的项没有开销。

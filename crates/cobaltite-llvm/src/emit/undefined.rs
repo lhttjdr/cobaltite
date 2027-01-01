@@ -16,12 +16,16 @@ use super::{is_always_there, Address, Gen};
 /// The functions of the runtime for it.
 pub(super) const DECLARATIONS: &str = "\
 declare void @cbl_used(ptr, ptr, i64, i32, i32)
+declare void @cbl_used_marks(ptr, ptr, i64, i32, i32)
 declare void @cbl_used_behind(ptr, ptr, i64, i64, i32, i32, i32)
 declare zeroext i1 @cbl_answered(ptr, i32, ptr, i64)
 declare void @cbl_used_by_answer(ptr, ptr, i64, ptr, i64, i32)
 declare void @cbl_used_with_zero(ptr, ptr, i64, i32, i32)
 declare void @cbl_passes(ptr, ptr, i64, ptr, i64)
 declare void @cbl_defines(ptr, ptr, i64)
+declare void @cbl_passed_on(ptr, ptr, i64)
+declare zeroext i8 @cbl_used_unset(ptr, ptr, i64, i32, i32, ptr, i64)
+declare zeroext i8 @cbl_sets(ptr, ptr, i64, ptr, i64)
 declare void @cbl_passed_over(ptr, ptr, i64, i32)
 declare void @cbl_no_value(ptr, ptr, i64, i32)
 declare void @cbl_writing(ptr, i32, i32)
@@ -44,24 +48,41 @@ declare void @cbl_not_known_put(ptr, ptr, i64, i1)
 
 impl Gen<'_> {
     pub(super) fn program_tracks(&self) -> bool {
-        undefined::has_tracked(&self.programs[self.program])
+        undefined::has_tracked(&self.programs[self.program]) || !self.programs[self.program].unset.is_empty()
     }
 
     /// Checks the places which are used, of those which can have undefined bytes. They are only found if there are such bytes, as in
     /// the interpreter: a place which is not valid is told by the statement itself, if it gets there.
     pub(super) fn check_used(&mut self, places: &[&Place]) {
-        self.check_used_places(places, true);
+        self.check_used_places(places, &[], true);
     }
 
     /// The same; without `passes_over` a place which cannot be found ends the run (`checks::passes_over`).
-    fn check_used_places(&mut self, places: &[&Place], passes_over: bool) {
+    /// `filled`: places of `unset_filled`, whose `unset` bytes are no use (other marks are still asked).
+    fn check_used_places(&mut self, places: &[&Place], filled: &[&Place], passes_over: bool) {
         let program = &self.programs[self.program];
         let watched: Vec<&Place> = places.iter().copied().filter(|p| undefined::is_watched(program, p)).collect();
         let which = self.program as u32;
+        let is_filled = |p: &Place| filled.iter().any(|f| std::ptr::eq(*f, p));
+        if !undefined::has_tracked(program) {
+            for p in watched.iter().copied().filter(|p| !is_filled(p)) {
+                let (flag, on) = self.if_flagged(p);
+                self.look_at(p, passes_over, |g, a| {
+                    let name = g.text(&p.name);
+                    let (at, len) = g.whole_of(p);
+                    let left = g.call("i8", "cbl_used_unset", &format!("ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which}, ptr {at}, i64 {len}", a.ptr, a.len));
+                    g.line(format!("store i8 {left}, ptr {flag}"));
+                });
+                self.line(format!("br label %{on}"));
+                self.start(&on);
+            }
+            return;
+        }
         self.if_some_undefined(&watched, |g, p| {
             g.look_at(p, passes_over, |g, a| {
                 let name = g.text(&p.name);
-                g.line(format!("call void @cbl_used(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
+                let call = if is_filled(p) { "cbl_used_marks" } else { "cbl_used" };
+                g.line(format!("call void @{call}(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
             });
         });
     }
@@ -183,7 +204,8 @@ impl Gen<'_> {
         }
         let passes_over = checks::passes_over(operation, self.rules());
         let used = undefined::used_at(&self.programs[self.program], operation, first_at_turn(operation), Moment::Before);
-        self.check_used_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), passes_over);
+        let filled = undefined::unset_filled(&self.programs[self.program], operation);
+        self.check_used_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), &filled, passes_over);
         // [MF] A locked record leaves in doubt what the RELATIVE KEY has: UFI037.
         let keeps_addresses = || self.programs.iter().any(undefined::keeps_addresses);
         if matches!(operation, Operation::Read { file, by: Reading::Next | Reading::Previous, .. } if undefined::follows_number(&self.programs[self.program], *file, keeps_addresses())) {
@@ -247,6 +269,8 @@ impl Gen<'_> {
                     self.line("call void @cbl_read_marks(ptr %ctx)");
                 }
             }
+            // They put bytes back with their marks, or move them.
+            Operation::RestoreFrame(_) | Operation::SortTable { .. } if !self.programs[self.program].unset.is_empty() => self.line(format!("call void @again{}()", self.program)),
             _ => {}
         }
     }
@@ -272,13 +296,15 @@ impl Gen<'_> {
             self.check_used(&undefined::end_uses_of_routine(&self.programs[self.program], end));
             self.line(format!("br label %{on}"));
             self.start(&program);
+            self.passes_on(end);
             self.check_used(&undefined::end_uses_before_call(&self.programs[self.program], end));
             self.forget_called(end);
             self.line(format!("br label %{on}"));
             self.start(&on);
             return;
         }
-        self.check_used_places(&undefined::end_uses_before_call(&self.programs[self.program], end), checks::end_passes_over(end));
+        self.passes_on(end);
+        self.check_used_places(&undefined::end_uses_before_call(&self.programs[self.program], end), &[], checks::end_passes_over(end));
         if undefined::called(end).is_some() {
             self.forget_called(end);
         }
@@ -377,7 +403,9 @@ impl Gen<'_> {
         if self.program_tracks() {
             let programs = self.programs;
             let used = undefined::used_at(&programs[self.program], operation, first_at_turn(operation), Moment::Turn(n));
-            self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
+            let filled = undefined::unset_filled(&programs[self.program], operation);
+            let places: Vec<&Place> = used.iter().map(|p| &**p).collect();
+            self.check_used_places(&places, &filled, true);
         }
         self.check_known_in(operation, Moment::Turn(n));
     }
@@ -421,6 +449,62 @@ impl Gen<'_> {
         if self.program_tracks() {
             self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {len})"));
         }
+    }
+
+    /// [MF] Code of the program itself stores into `to`, which is at `a`: its bytes have a value then.
+    pub(super) fn takes_unset(&mut self, to: &Place, a: &Address) {
+        if undefined::is_unset(&self.programs[self.program], to) {
+            if undefined::has_tracked(&self.programs[self.program]) {
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+                return;
+            }
+            let (flag, on) = self.if_flagged(to);
+            let (at, len) = self.whole_of(to);
+            let left = self.call("i8", "cbl_sets", &format!("ptr %ctx, ptr {}, i64 {}, ptr {at}, i64 {len}", a.ptr, a.len));
+            self.line(format!("store i8 {left}, ptr {flag}"));
+            self.line(format!("br label %{on}"));
+            self.start(&on);
+        }
+    }
+
+    /// What comes next is only done while bytes where this place can be may have no value: a byte of the code for each such storage, which is 1 when
+    /// an activation begins or comes back, and 0 once the runtime has said that none is left. Gives where that byte is, and the label after it.
+    fn if_flagged(&mut self, p: &Place) -> (String, String) {
+        let e = p.extent();
+        let all = self.flags.entry(self.program).or_default();
+        let k = all.iter().position(|r| *r == e).unwrap_or_else(|| {
+            all.push(e);
+            all.len() - 1
+        });
+        let flag = format!("getelementptr (i8, ptr @unset{}, i64 {k})", self.program);
+        let (v, c, look, on) = (self.value(), self.value(), self.label(), self.label());
+        self.line(format!("{v} = load i8, ptr {flag}"));
+        self.line(format!("{c} = icmp ne i8 {v}, 0"));
+        self.line(format!("br i1 {c}, label %{look}, label %{on}"));
+        self.start(&look);
+        (flag, on)
+    }
+
+    fn whole_of(&mut self, p: &Place) -> (String, usize) {
+        let e = p.extent();
+        let at = self.value();
+        self.line(format!("{at} = getelementptr i8, ptr %local, i64 {}", e.start));
+        (at, e.len())
+    }
+
+    /// The bytes of program `id` which [`Self::if_flagged`] asks, and what sets them.
+    pub(super) fn flags_of(&mut self, id: usize) -> String {
+        let n = self.flags.get(&id).map_or(0, |f| f.len()).max(1);
+        format!("@unset{id} = internal global [{n} x i8] [{}]\ndefine internal void @again{id}() {{\n  call void @llvm.memset.p0.i64(ptr @unset{id}, i8 1, i64 {n}, i1 false)\n  ret void\n}}\n", vec!["i8 1"; n].join(", "))
+    }
+
+    /// [MF] What a CALL passes BY REFERENCE is no use of what has no value.
+    fn passes_on(&mut self, end: &End) {
+        let program = &self.programs[self.program];
+        let passed: Vec<&Place> = undefined::called(end).into_iter().flat_map(|c| c.arguments).filter(|(p, r)| *r && undefined::is_unset(program, p)).map(|(p, _)| p).collect();
+        self.if_some_undefined(&passed, |g, p| {
+            g.look_at(p, true, |g, a| g.line(format!("call void @cbl_passed_on(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len)));
+        });
     }
 
     /// What is put at `ptr`, `len` long, is known. Alone this is right only where the marks of undefined bytes go at another place: who calls it

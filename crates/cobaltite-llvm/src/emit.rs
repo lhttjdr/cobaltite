@@ -400,6 +400,8 @@ pub(crate) struct Gen<'a> {
     /// The EXEC SQL statements of that program, each with a function `@sql<n>` which finds
     /// where its places are when the runtime uses them: its number in the metadata and its places.
     sql_locators: Vec<(usize, Vec<Place>)>,
+    /// [MF] See `if_flagged`.
+    flags: std::collections::HashMap<usize, Vec<std::ops::Range<usize>>>,
     cics_locators: Vec<(usize, Vec<cics::Entry>)>,
     dli_locators: Vec<(usize, Vec<cics::Entry>)>,
     screen_locators: Vec<(usize, Vec<cics::Entry>)>,
@@ -511,6 +513,7 @@ impl<'a> Gen<'a> {
             external_count: 0,
             locators: BTreeSet::new(),
             sql_locators: Vec::new(),
+            flags: Default::default(),
             cics_locators: Vec::new(),
             dli_locators: Vec::new(),
             screen_locators: Vec::new(),
@@ -792,6 +795,7 @@ impl<'a> Gen<'a> {
                 is_recursive: p.is_recursive,
                 has_pointers: p.uses_pointers || !p.based.is_empty(),
                 local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
+                unset: p.unset.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 frames: p.frames.iter().map(|f| f.iter().map(|r| (r.start as u64, r.end as u64)).collect()).collect(),
                 buckets: p.buckets.clone(),
                 entries: p.entries.iter().map(|e| e.name.clone()).collect(),
@@ -1118,7 +1122,7 @@ impl<'a> Gen<'a> {
         self.screen_locators.clear();
         self.markup_locators.clear();
         self.labels = cics::labels(p);
-        let tracks = cobaltite_ir::undefined::has_tracked(p);
+        let tracks = cobaltite_ir::undefined::has_tracked(p) || !p.unset.is_empty();
         for (at, block) in p.blocks.iter().enumerate() {
             self.start(&format!("b{at}"));
             for (operation, position) in &block.operations {
@@ -4526,6 +4530,9 @@ impl<'a> Gen<'a> {
         // LOCAL-STORAGE and the like, as at first.
         if !callee.local.is_empty() {
             self.call("ptr", "cbl_activation", &format!("ptr %ctx, i32 {id}, ptr @m{id}, ptr @first{id}"));
+            if !callee.unset.is_empty() {
+                self.line(format!("call void @again{id}()"));
+            }
         }
         if let Some(is_new) = is_new {
             let (fresh, on) = (self.label(), self.label());
@@ -4565,6 +4572,9 @@ impl<'a> Gen<'a> {
         self.start(&leaves);
         if let Some((id, copies)) = called {
             self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+            if !self.programs[id].unset.is_empty() {
+                self.line(format!("call void @again{id}()"));
+            }
             for p in copies {
                 let at = self.place(p);
                 self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
@@ -5158,6 +5168,9 @@ impl<'a> Gen<'a> {
             }
         }
         self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+        if !self.programs[id].unset.is_empty() {
+            self.line(format!("call void @again{id}()"));
+        }
         // The copies BY CONTENT and BY VALUE are not there for pointers any more.
         let pointers = self.pointers;
         for a in copied.iter().filter(|a| a.is_copy && pointers) {
@@ -5646,6 +5659,10 @@ impl<'a> Gen<'a> {
         out.push('\n');
         out.push_str(&self.functions);
         let unit_levels = if self.levels { self.main_levels() } else { String::new() };
+        for id in (0..self.programs.len()).filter(|&i| !self.programs[i].unset.is_empty()).collect::<Vec<_>>() {
+            let flags = self.flags_of(id);
+            out.push_str(&flags);
+        }
         out.push_str(&self.unit_enter(unit_levels));
         if self.has_chain {
             let main = self.chain_main(meta.len(), self.external_count, area, rc.address, rc.size, kind, &alters, &stop_areas);
@@ -5692,6 +5709,9 @@ impl<'a> Gen<'a> {
             self.line(format!("{l} = load ptr, ptr {cl}"));
             self.line(format!("call void @p{id}(ptr %ctx, ptr {a}, ptr {l}, i64 {c}, i1 true, i32 -1)"));
             self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+            if !self.programs[id].unset.is_empty() {
+                self.line(format!("call void @again{id}()"));
+            }
             self.line("br label %dispatch");
         }
         self.program = saved_program;

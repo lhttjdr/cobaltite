@@ -638,6 +638,7 @@ pub unsafe extern "C" fn cbl_activation(ctx: &mut Ctx, id: u32, memory: *mut u8,
     for &(start, end) in &ctx.meta.programs[id].local {
         std::ptr::copy_nonoverlapping(first.add(start as usize), to.add(start as usize), (end - start) as usize);
     }
+    ctx.undefined.marks.mark_unset(to as usize, ctx.meta.programs[id].unset.iter().map(|&(a, b)| a as usize..b as usize));
     to
 }
 

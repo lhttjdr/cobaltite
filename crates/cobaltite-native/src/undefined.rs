@@ -21,7 +21,7 @@ use crate::Ctx;
 /// What a compiled program knows about undefined bytes.
 #[derive(Default)]
 pub(crate) struct Undefined {
-    marks: Marks,
+    pub(crate) marks: Marks,
     /// What the last READ which gave a record read: where the record area is, its length, the
     /// length of the record, and the file.
     pub(crate) read: Option<(usize, usize, usize, u32)>,
@@ -281,6 +281,17 @@ impl Ctx {
         }
     }
 
+    /// The marks of other causes only: the place is filled by the statement, so `unset` is no use ([`undefined::unset_filled`]).
+    fn check_marks(&mut self, start: usize, len: usize, name: u32, program: u32) {
+        let result: Result<(), String> = {
+            let policy = &self.meta.programs[program as usize].unspecified;
+            self.undefined.marks.check_without_unset(start..start + len, self.text(name), policy)
+        };
+        if let Err(text) = result {
+            self.fail(&text);
+        }
+    }
+
     /// For the record of WRITE and REWRITE, which writes `written` bytes of it.
     pub(crate) fn check_written(&mut self, from: *const u8, length: u64, written: Option<usize>) {
         if let (Some((name, program)), Some(w)) = (self.undefined.writing.take(), written) {
@@ -377,6 +388,39 @@ pub unsafe extern "C" fn cbl_passes(ctx: *mut Ctx, from: *const u8, from_len: u6
 #[no_mangle]
 pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
     (*ctx).undefined.defines(ptr, len);
+}
+
+/// [MF] As [`cbl_used`], for a place which the statement fills: its marks of other causes are asked, those of LOCAL-STORAGE
+/// without a VALUE are not a use ([`undefined::unset_filled`]).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_used_marks(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32, program: u32) {
+    let ctx = &mut *ctx;
+    ctx.check_marks(ptr as usize, len as usize, name, program);
+}
+
+/// [MF] The bytes of the item `name` are used, in a program with no marks but those of LOCAL-STORAGE. Gives whether one of the `whole_len` bytes at
+/// `whole`, where the item can be, still has no value.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_used_unset(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32, program: u32, whole: *const u8, whole_len: u64) -> u8 {
+    let whole_of = whole as usize..whole as usize + whole_len as usize;
+    if !(*ctx).undefined.marks.is_unset(&whole_of) {
+        return 0;
+    }
+    cbl_used(ctx, ptr, len, name, program);
+    (*ctx).undefined.marks.is_unset(&(whole as usize..whole as usize + whole_len as usize)) as u8
+}
+
+/// [MF] The code stores into an item, and the same.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_sets(ctx: *mut Ctx, ptr: *const u8, len: u64, whole: *const u8, whole_len: u64) -> u8 {
+    (*ctx).undefined.defines(ptr, len);
+    (*ctx).undefined.marks.is_unset(&(whole as usize..whole as usize + whole_len as usize)) as u8
+}
+
+/// [MF] See [`Marks::passed_on`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_passed_on(ctx: *mut Ctx, ptr: *const u8, len: u64) {
+    (*ctx).undefined.marks.passed_on(ptr as usize..ptr as usize + len as usize);
 }
 
 /// Before INITIALIZE fills the item `name` at `ptr`, `len` long: what it leaves out can be used from then on ([`Marks::pass_over`]).

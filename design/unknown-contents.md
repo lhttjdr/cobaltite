@@ -2,20 +2,21 @@
 
 ## Purpose and limits
 
-A program can use bytes of which no page, no description and no measurement tells the value. Such a program is stopped where it uses them, and not where they come to be: most programs never look at them. There are four kinds.
+A program can use bytes of which no page, no description and no measurement tells the value. Such a program is stopped where it uses them, and not where they come to be: most programs never look at them. There are five kinds; the use of one is only told.
 
 | Kind | Where it comes from | Dialects | Kept in |
 | --- | --- | --- | --- |
 | Undefined by a page | READ of a record shorter than the record area ("READ statement notes", Language Reference 6.4); ACCEPT ... FROM ENVIRONMENT without the variable (HRLHLHPDF801) | IBM; Micro Focus | `Marks` |
+| Without a value since the call began | LOCAL-STORAGE without VALUE (HRLHLHCPRO01U052): a use is told and goes on, see [mf-local-storage.md](mf-local-storage.md) | Micro Focus | `Marks` |
 | Not filled since OPEN | HOSTFD: the record area is there only while the file is open (HRCDRHCDIR8S), UFI040 | Micro Focus | `Marks` |
 | One of two numbers | The `RELATIVE KEY` after READ NEXT or PREVIOUS came to a locked record with another number, 9/068 (HRLHLHPDFB03 of Visual COBOL 2.3 Update 2 ja), UFI037 | Micro Focus | `Marks` |
 | After a shorter record | HOSTFD: READ calls the rest of the record area undefined (HRLHLHPDFB02 of Enterprise Developer 2.1), UFI041 | Micro Focus | `Marks` |
 | Not known to us | A parameter the description of the input does not have, or `rest = "unknown"`; fields of the SQLCA and ORACA no page settles; the rest of a VARRAW | all | `Unknown` |
 
-A fifth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
+A sixth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
 
 - Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` (DL/I and the calls of the MQI ask only for the bytes they use: [dli.md](dli.md#the-bytes-which-a-call-uses), [mqi.md](mqi.md)), and that the item of RETURNING stays undefined when ON EXCEPTION is done; in Java not yet where a parameter which the program called uses is longer than its argument.
-- Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), and for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv).
+- Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv), and for LOCAL-STORAGE without a value [cases/mf-local-storage.tsv](cases/mf-local-storage.tsv).
 
 ## Parts
 
@@ -45,6 +46,7 @@ A byte of storage has no mark, or one or more marks with a cause.
 
 | Event | `Marks` | `Unknown` |
 | --- | --- | --- |
+| A call of a program of Micro Focus with LOCAL-STORAGE begins | the bytes without VALUE which a statement can read are unset; told once, then taken as given | - |
 | READ gives a shorter record | the bytes behind it, up to the end of the area, get `Read(file)` | - |
 | READ gives a shorter record of a file with HOSTFD (`rest_in_doubt`) | the bytes behind it get `Rest(file)`; not for lines, which are followed by spaces | - |
 | OPEN of a file with HOSTFD | the whole record area gets `Opened(file)` | - |
