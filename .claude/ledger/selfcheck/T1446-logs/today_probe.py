@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""T1446-1 evidence: what tools/dev/tests-for.py and precheck.py tell TODAY for one changed file (design probes)."""
+"""T1446-1 evidence: what the tip's tools/dev/tests-for.py and precheck.py at 231fd2fffd tell TODAY for one changed file (design probes on a detached worktree at the tip)."""
 import os, subprocess
-WT = "/tmp/t1446/wt"
+WT = "/tmp/t1446d4/wt"
+BASE = "231fd2fffd"
 PATHS = [
     "crates/cobaltite-grammars/kg/Cobol.kg",
     "crates/cobaltite-grammars/src/dialects.rs",
@@ -50,7 +51,7 @@ def git(*a, check=True):
     return subprocess.run(["git", "-C", WT, *a], capture_output=True, text=True, check=check)
 def run(cmd):
     return subprocess.run(cmd, cwd=WT, capture_output=True, text=True)
-base = git("rev-parse", "main").stdout.strip()
+base = BASE
 git("reset", "--hard", base)
 print("BASE", base)
 for path in PATHS:
@@ -65,9 +66,9 @@ for path in PATHS:
     r = git("commit", "-m", "probe " + path, check=False)
     if r.returncode:
         print("COMMIT-FAIL", path, r.stderr[-200:]); continue
-    t = run(["python3", "tools/dev/tests-for.py", "main"])
-    c = run(["python3", "tools/dev/precheck.py", "crates", "main"])
-    k = run(["python3", "tools/dev/precheck.py", "cases", "main"])
+    t = run(["python3", "tools/dev/tests-for.py", BASE])
+    c = run(["python3", "tools/dev/precheck.py", "crates", BASE])
+    k = run(["python3", "tools/dev/precheck.py", "cases", BASE])
     print("\n=== " + path)
     lines = t.stdout.splitlines()
     cmds = [l for l in lines if l.startswith(("cargo ", "COBALTITE_", "python3 "))]
