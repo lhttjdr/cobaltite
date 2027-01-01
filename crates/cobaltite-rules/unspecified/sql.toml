@@ -116,12 +116,29 @@ scope = "IBM"
 what = "SQLERRD(1) and SQLERRD(2) after the last row of a Db2 cursor which is neither INSENSITIVE nor SENSITIVE STATIC"
 searched = "the description of FETCH in the SQL Reference of Db2 for z/OS, which tells them for those two kinds only; docs/evidence/sql.md, points of EXEC SQL"
 
-[USQ030]
-name = "unspecified.sql.describe-name-too-long"
+[USQ160]
+name = "unspecified.sql.describe-cut-name-length"
 class = "unknown"
 scope = "SQL"
-what = "a name longer than its buffer, which DESCRIBE puts into an SQLDA of Oracle dynamic SQL method 4"
-searched = "Pro*COBOL Programmer's Guide 10.2, 11-9; docs/evidence/sql.md, points of EXEC SQL"
+what = "the value of CUR-VNAMEL (or BNDDI-CUR-VNAMEL) when the name was cut: the number of characters of the cut name (its stored complete characters) or of the whole name"
+searched = "Pro*C/C++ Programmer's Guide 19 and 26, 15.3.8, 15.3.9, 15.3.11 and 15.3.12; Pro*COBOL Programmer's Guide 10.2, 19 and 26, 11-9, 11-10 and 11-11; Pro*COBOL 9.2.0.1 online (pco11ody.htm); Pro*COBOL 1.8 Supplement chapter 4 (ch4.htm); the sample programs sample10.cbl and sample12.cbl; the web; docs/evidence/sql.md, Pro*COBOL: the name cut of Method 4 and DESCRIBE above WITH MAX"
+values = ["cut"]
+
+[USQ160.unguaranteed]
+value = "cut"
+why = "Pro*C/C++ Programmer's Guide 19, 15.3.8 gives the buffer the name cut to M[i] bytes and 15.3.9 gives C[i] the length of the name it put there; the whole length of the name stays refused"
+
+[USQ161]
+name = "unspecified.sql.describe-above-max-count"
+class = "unknown"
+scope = "SQL"
+what = "what DESCRIBE INPUT or DESCRIBE OUTPUT leaves in an ANSI descriptor when the statement has more items than WITH MAX"
+searched = "Pro*COBOL Programmer's Guide 10.2 and 19, 10-22 to 10-23 (Sample Program 12), 10-10, 10-11, 10-19 and 11-6; Database Error Messages 19, 154-7 (SQL-02149); the sample program sample12.cbl; the web; docs/evidence/sql.md, Pro*COBOL: the name cut of Method 4 and DESCRIBE above WITH MAX"
+values = ["minus-n"]
+
+[USQ161.unguaranteed]
+value = "minus-n"
+why = "SQLDFND of Method 4 is set to minus the number of items found (Pro*COBOL Programmer's Guide 10.2, 11-6) and Sample Program 12 tests COUNT below 0 (10-22 to 10-23), while SQL-02149 speaks of output items only (Database Error Messages 19, 154-7); no page gives the number, SQLCODE and SQLSTATE after an accepted DESCRIBE above WITH MAX, or what items the descriptor holds then"
 
 [USQ031]
 name = "unspecified.sql.bind-variables-over-sqldnum"
@@ -1187,8 +1204,10 @@ searched = "Visual COBOL and Enterprise Developer 12.0 OpenESQL: PREPARE jmt1742
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"
 USQ027 = "a statement with RETURNING ... INTO executed with INTO DESCRIPTOR: the guide tells it (10.2, 10-18: INTO DESCRIPTOR names the descriptor of the variables in the RETURNING clause), and it is executed"
 USQ085 = "a page settles it: the directives of SELECT INTO host tables of OpenESQL with more rows than the elements it is for (SELECT INTO ahi1742952516498, HRDBRHESQL0T, Host Arrays lld1742952467952, dbhost.htm, The SQLCA Data Structure iaf1742952518103, CHECKSINGLETON HRDBRHSQLO0B, ANSI92ENTRY HRDBRHSQLO05) give the first n rows (the smaller of the table size and FOR), the SQLCODE, SQLSTATE and SQLWARN4 of the directive table, and SQLERRD(3) n"
+USQ030 = "a page settles it: the name of an item of Oracle dynamic SQL Method 4 is cut to the length of its buffer (Pro*C/C++ Programmer's Guide 19 and 26, 15.3.8 and 15.3.11, the same SQLDA as Pro*COBOL Programmer's Guide 10.2, 11-9 and 11-10), and the table of lengths gets the number of complete characters of what was stored (15.3.9 and 15.3.12; 11-10 and 11-11), the length of a cut name being USQ160"
 
 # The names which they had: a setting which still has one is told why it went away.
 [retired-names]
 "unspecified.sql.returning-no-row" = "USQ013"
 "unspecified.sql.openesql-select-into-tables-more-rows" = "USQ085"
+"unspecified.sql.describe-name-too-long" = "USQ030"

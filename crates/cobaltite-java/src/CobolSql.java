@@ -753,10 +753,31 @@ final class CobolSql {
         Place indicatorName;
         Place indicatorNameMax;
         Place indicatorNameLen;
+        /** Whether the program reads the table `SELDH-CUR-VNAMEL`/`BNDDH-CUR-VNAMEL` of this SQLDA after the `DESCRIBE` (USQ160). */
+        boolean nameLenRead;
+        /** Whether the program reads the table `BNDDI-CUR-VNAMEL` of this SQLDA after the `DESCRIBE`. */
+        boolean indicatorNameLenRead;
         /** `is_little`: the buffers of INTEGER (3) and the indicators are in the order of the bytes of the machine, with the lowest byte first if true (Pro*COBOL Programmer's Guide 10.2, 11-3; 26, GUID-55C667BD). */
         boolean isLittle;
         /** `binary_floats`: COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what a buffer of FLOAT (4) is (Pro*COBOL Programmer's Guide 10.2, 11-14). */
         boolean binaryFloats;
+    }
+
+    /** One name which DESCRIBE puts into an SQLDA of Method 4, planned before anything is written (USQ160). */
+    static final class SqldaNamePlan {
+        byte[] stored;
+        long chars;
+        long addr;
+        long most;
+        Unspecified.Decision notice;
+    }
+
+    /** One bind item of `oracleDescribe`, planned before anything is written. */
+    record BindPlan(long j, SqldaNamePlan name, boolean hasIndicator, SqldaNamePlan indicator) {
+    }
+
+    /** One select-list item of `oracleDescribe`, planned before anything is written. */
+    record SelectPlan(long j, SqldaNamePlan name, int typed, long length) {
     }
 
     /** One host variable of `LobStatement`, with its `LobRole`. */
@@ -1338,6 +1359,8 @@ final class CobolSql {
             d.indicatorName = place(m.get("indicator_name"));
             d.indicatorNameMax = place(m.get("indicator_name_max"));
             d.indicatorNameLen = place(m.get("indicator_name_len"));
+            d.nameLenRead = m.get("name_len_read") != null && bool(m.get("name_len_read"));
+            d.indicatorNameLenRead = m.get("indicator_name_len_read") != null && bool(m.get("indicator_name_len_read"));
             d.isLittle = bool(m.get("is_little"));
             d.binaryFloats = bool(m.get("binary_floats"));
             return d;
@@ -2629,8 +2652,6 @@ final class CobolSql {
         /** COUNT */
         long count;
         List<AnsiEntry> items = new ArrayList<>();
-        /** After a DESCRIBE which ended with SQL-02149: no page says what it left in the descriptor. */
-        boolean unsure;
     }
 
     /** `AnsiData`: a copy of the values of the host variable when it was set (`values`), or the host variable itself (REF, `values` null). */
@@ -3193,8 +3214,8 @@ final class CobolSql {
      * TO a savepoint, or a text after EXECUTE IMMEDIATE which does it or defines data. An autonomous part does not count (`autonomousParts`).
      */
     static boolean blockEndsTransaction(List<String> words) {
-        int from = !words.isEmpty() && words.get(0).equals("EXECUTE") ? 1 : 0;
-        if (words.size() <= from || !words.get(from).equals("BEGIN") && !words.get(from).equals("DECLARE")) {
+        int from = plsqlBlockStart(words);
+        if (from < 0) {
             return false;
         }
         List<int[]> autonomous = autonomousParts(words, from);
@@ -3306,18 +3327,41 @@ final class CobolSql {
         return parts;
     }
 
-    /** `is_plsql_block`: whether a text of dynamic SQL is a block of PL/SQL. */
+    /** `plsql_block_start`: the index of `BEGIN` or `DECLARE` of a block of PL/SQL, after an optional first `EXECUTE` and zero or more labels `<< label >>`; -1 when the text is no block (PL/SQL Language Reference 19 and 26, "Block"). */
+    static int plsqlBlockStart(List<String> words) {
+        int i = !words.isEmpty() && words.get(0).equals("EXECUTE") ? 1 : 0;
+        while (true) {
+            if (i < words.size() && (words.get(i).equals("BEGIN") || words.get(i).equals("DECLARE"))) {
+                return i;
+            }
+            if (i + 4 < words.size() && words.get(i).equals("<") && words.get(i + 1).equals("<") && isLabelWord(words.get(i + 2))
+                    && words.get(i + 3).equals(">") && words.get(i + 4).equals(">")) {
+                i += 5;
+                continue;
+            }
+            return -1;
+        }
+    }
+
+    /** Whether a token of the words is a regular or a quoted identifier of a label. */
+    private static boolean isLabelWord(String w) {
+        if (w.length() >= 2 && w.startsWith("\"") && w.endsWith("\"")) {
+            String inner = w.substring(1, w.length() - 1);
+            return !inner.isEmpty() && inner.indexOf('"') < 0;
+        }
+        if (w.isEmpty()) {
+            return false;
+        }
+        int cp = w.codePointAt(0);
+        if (!(Character.isAlphabetic(cp) || cp == '_')) {
+            return false;
+        }
+        return w.codePoints().allMatch(c -> Character.isLetterOrDigit(c) || c == '_' || c == '$' || c == '#' || c == '@');
+    }
+
+    /** `is_plsql_block`: whether a text of dynamic SQL is a block of PL/SQL, which begins with BEGIN or DECLARE, possibly after an EXECUTE and labels `<< label >>`. */
     static boolean isPlsqlBlock(String text) {
-        List<String> words = CobolDescription.words(text);
-        String first = words.isEmpty() ? null : words.get(0);
-        if ("BEGIN".equals(first) || "DECLARE".equals(first)) {
-            return true;
-        }
-        if ("EXECUTE".equals(first)) {
-            String second = words.size() > 1 ? words.get(1) : null;
-            return "BEGIN".equals(second) || "DECLARE".equals(second);
-        }
-        return false;
+        return plsqlBlockStart(CobolDescription.words(text)) >= 0;
     }
 
     /** `is_call`: whether a text of SQL is a CALL of a routine. */
@@ -12952,24 +12996,77 @@ final class CobolSql {
             return room;
         }
 
-        /** `Executing::sqlda_put_name`: the name of the `j`th item into the buffer whose address is in `address`, which has `max` bytes, and its length (11-6, 11-9, 11-10). */
-        void sqldaPutName(Place address, Place max, Place length, long j, String name, String what) {
+        /** `Executing::sqlda_name_characters`: the number of complete characters which the bytes `bytes` of a name have in the character set of the client (Pro*C/C++ 19, 15.3.9 and 15.3.12; Pro*COBOL 10.2, 11-10 and 11-11): a code of `codeAt` is counted only when `Charset::decode` reads it. */
+        long sqldaNameCharacters(byte[] bytes) {
+            if (isAscii(bytes)) {
+                return bytes.length;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            Charset set = c == null ? null : c.second;
+            int at = 0;
+            long chars = 0;
+            while (at < bytes.length) {
+                int n = codeAt(set, bytes, at);
+                byte[] code = Arrays.copyOfRange(bytes, at, at + Math.min(n, bytes.length - at));
+                boolean reads;
+                if (set != null) {
+                    try {
+                        set.decode(code);
+                        reads = true;
+                    } catch (CobolDescription.Why why) {
+                        reads = false;
+                    }
+                } else {
+                    // UTF-8 when the description does not tell NLS_LANG, as `codeAt` takes it (null).
+                    reads = strictUtf8(code) != null;
+                }
+                if (reads) {
+                    chars++;
+                }
+                at += Math.max(1, n);
+            }
+            return chars;
+        }
+
+        /** `Executing::plan_sqlda_name`: plans the cut bytes, the number of their complete characters and the address, checking MAX-VNAMEL, USQ160 and the address before anything of the SQLDA is written. */
+        SqldaNamePlan sqldaPutName(Place address, Place max, long j, byte[] name, String what, String table, boolean read) {
             long most = sqldaNumber(max.occurrence(j));
-            long addr = sqldaNumber(address.occurrence(j));
             if (most < 0) {
                 throw wrong(what + ": the length of its buffer is " + most);
             }
-            // In the character set of NLS_LANG, as the text of host variables (4-33).
-            byte[] bytes0 = hostBytes(name, what);
-            if (bytes0.length > most) {
-                throw wrong(refusedAt("USQ030", "not supported: " + what + " is " + bytes0.length + " bytes, but its buffer has " + most + ": the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)"));
+            Unspecified.Decision notice = null;
+            if (name.length > most && read) {
+                String place = "not supported: " + what + " is " + name.length + " bytes, but its buffer has " + most + ": the manual does not tell whether " + table
+                        + " gets the number of characters of the cut name or of the whole name (Pro*COBOL Programmer's Guide 10.2, 11-9, 11-10; Pro*C/C++ Programmer's Guide 19, 15.3.8, 15.3.9, 15.3.11, 15.3.12)";
+                Unspecified.Decision decision = decide("USQ160");
+                if (decision != null && decision.accepted && decision.value.equals("cut")) {
+                    notice = decision;
+                } else {
+                    throw wrong(refusedAt("USQ160", place));
+                }
             }
+            long addr = sqldaNumber(address.occurrence(j));
             if (addr == 0) {
                 throw wrong(what + ": the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)");
             }
-            Place p = m.atNumberAddress(addr, (int) most, textKind(), what);
-            m.writePart(p, 0, bytes0);
-            setPlace(length.occurrence(j), whole(bytes0.length));
+            int stored = (int) Math.min(name.length, most);
+            byte[] prefix = Arrays.copyOf(name, stored);
+            SqldaNamePlan plan = new SqldaNamePlan();
+            plan.stored = prefix;
+            plan.chars = sqldaNameCharacters(prefix);
+            plan.addr = addr;
+            plan.most = most;
+            plan.notice = notice;
+            return plan;
+        }
+
+        /** `Executing::put_sqlda_name`: writes the planned name into its buffer and its length into `length`; no later byte of the buffer is touched. */
+        void putSqldaName(Place length, long j, SqldaNamePlan plan, String what) {
+            if (plan.stored.length > 0) {
+                Place p = m.atNumberAddress(plan.addr, (int) plan.most, textKind(), what);
+                m.writePart(p, 0, plan.stored);
+            }
+            setPlace(length.occurrence(j), whole(plan.chars));
         }
 
         /** `Executing::method4_format`: the precision and scale of the conversion format string of item `j` of the SQLDA `d` of Method 4, "PP.+SS or PP.-SS", if SELDFMTL(j) or BNDDFMTL(j) is not zero (11-7, 11-8). Null if none. */
@@ -13188,7 +13285,7 @@ final class CobolSql {
             return new CobolDescription.Pair<>(name.substring(0, len), end);
         }
 
-        /** `Executing::oracle_describe`: what DESCRIBE puts into the SQLDA of Oracle dynamic SQL Method 4 (Pro*COBOL Programmer's Guide 11-4 to 11-10, 11-19 to 11-27). */
+        /** `Executing::oracle_describe`: what DESCRIBE puts into the SQLDA of Oracle dynamic SQL Method 4 (Pro*COBOL Programmer's Guide 11-4 to 11-10, 11-19 to 11-27). Checks every item before it writes anything, so that a refusal leaves the SQLDA as it was. */
         void oracleDescribe(Sql s, String text, List<CobolDescription.Column> columns) {
             OracleSqlda d = s.describesOracle;
             long room = sqldaRoom(d);
@@ -13199,18 +13296,41 @@ final class CobolSql {
                     throw wrong("not supported: DESCRIBE BIND VARIABLES FOR " + shortly(text) + ": Oracle dynamic SQL Method 4 does not support DML RETURNING (Pro*COBOL Programmer's Guide 11-1)");
                 }
                 long found = names.size();
-                setPlace(d.found, whole(found > room ? -found : found));
+                List<BindPlan> plans = new ArrayList<>();
+                List<Unspecified.Decision> notices = new ArrayList<>();
                 for (int i = 0; i < names.size() && i < room; i++) {
                     long j = i + 1;
                     CobolDescription.Pair<String, String> name = names.get(i);
-                    sqldaPutName(d.name, d.nameMax, d.nameLen, j, name.first, "the name of a bind variable");
+                    // In the character set of NLS_LANG, as the text of host variables (4-33).
+                    byte[] bytes = hostBytes(name.first, "the name of a bind variable");
+                    SqldaNamePlan plan = sqldaPutName(d.name, d.nameMax, j, bytes, "the name of a bind variable", "CUR-VNAMEL", d.nameLenRead);
+                    if (plan.notice != null) {
+                        notices.add(plan.notice);
+                    }
+                    boolean hasTables = d.indicatorName != null && d.indicatorNameMax != null && d.indicatorNameLen != null;
+                    SqldaNamePlan indicatorPlan = null;
+                    if (name.second != null && hasTables) {
+                        byte[] ibytes = hostBytes(name.second, "the name of an indicator variable");
+                        indicatorPlan = sqldaPutName(d.indicatorName, d.indicatorNameMax, j, ibytes, "the name of an indicator variable", "BNDDI-CUR-VNAMEL", d.indicatorNameLenRead);
+                        if (indicatorPlan.notice != null) {
+                            notices.add(indicatorPlan.notice);
+                        }
+                    }
+                    plans.add(new BindPlan(j, plan, name.second != null, indicatorPlan));
+                }
+                setPlace(d.found, whole(found > room ? -found : found));
+                for (Unspecified.Decision notice : notices) {
+                    noted(notice);
+                }
+                for (BindPlan p : plans) {
+                    putSqldaName(d.nameLen, p.j, p.name, "the name of a bind variable");
                     // "DESCRIBE BIND VARIABLES sets the table of datatype codes to zeros" (11-11).
-                    setPlace(d.kind.occurrence(j), whole(0));
-                    if (d.indicatorName != null && d.indicatorNameMax != null && d.indicatorNameLen != null) {
-                        if (name.second != null) {
-                            sqldaPutName(d.indicatorName, d.indicatorNameMax, d.indicatorNameLen, j, name.second, "the name of an indicator variable");
+                    setPlace(d.kind.occurrence(p.j), whole(0));
+                    if (d.indicatorNameLen != null) {
+                        if (p.hasIndicator && p.indicator != null) {
+                            putSqldaName(d.indicatorNameLen, p.j, p.indicator, "the name of an indicator variable");
                         } else {
-                            setPlace(d.indicatorNameLen.occurrence(j), whole(0));
+                            setPlace(d.indicatorNameLen.occurrence(p.j), whole(0));
                         }
                     }
                 }
@@ -13228,7 +13348,8 @@ final class CobolSql {
                 throw wrong("the description of the input needs an answer with `columns` for " + shortly(s.text));
             }
             int found = columns.size();
-            setPlace(d.found, whole(found > room ? -found : found));
+            List<SelectPlan> plans = new ArrayList<>();
+            List<Unspecified.Decision> notices = new ArrayList<>();
             for (int i = 0; i < columns.size() && i < room; i++) {
                 long j = i + 1;
                 CobolDescription.Column c = columns.get(i);
@@ -13241,10 +13362,13 @@ final class CobolSql {
                     throw wrong("the description of the input needs `nullable` for the column " + c.name + " of " + shortly(s.text)
                             + ", which DESCRIBE SELECT LIST puts in the high bit of SELDVTYP (Pro*COBOL Programmer's Guide 11-15)");
                 }
-                sqldaPutName(d.name, d.nameMax, d.nameLen, j, c.name, "the name of a select-list item");
+                byte[] bytes = hostBytes(c.name, "the name of a select-list item");
+                SqldaNamePlan plan = sqldaPutName(d.name, d.nameMax, j, bytes, "the name of a select-list item", "CUR-VNAMEL", d.nameLenRead);
+                if (plan.notice != null) {
+                    notices.add(plan.notice);
+                }
                 int code = o.kind & 0x7FFF;
                 int typed = o.nullable != 0 ? code | 0x8000 : code;
-                setPlace(d.kind.occurrence(j), whole((short) typed));
                 long length;
                 if (o.kind == 2) {
                     if (o.precision == null || o.scale == null) {
@@ -13255,7 +13379,16 @@ final class CobolSql {
                 } else {
                     length = o.length;
                 }
-                setPlace(d.vlen.occurrence(j), whole(length));
+                plans.add(new SelectPlan(j, plan, typed, length));
+            }
+            setPlace(d.found, whole(found > room ? -found : found));
+            for (Unspecified.Decision notice : notices) {
+                noted(notice);
+            }
+            for (SelectPlan p : plans) {
+                putSqldaName(d.nameLen, p.j, p.name, "the name of a select-list item");
+                setPlace(d.kind.occurrence(p.j), whole((short) p.typed));
+                setPlace(d.vlen.occurrence(p.j), whole(p.length));
             }
         }
 
@@ -15814,7 +15947,7 @@ final class CobolSql {
             }
             List<String> w = CobolDescription.words(executed);
             String first = w.isEmpty() ? "" : w.get(0);
-            if (executed != s.text && (first.equals("BEGIN") || first.equals("DECLARE"))) {
+            if (executed != s.text && isPlsqlBlock(executed)) {
                 return 1L;
             }
             if (processesRowsNotTold(w)) {
@@ -16168,9 +16301,6 @@ final class CobolSql {
                 if (area == null) {
                     return settled(-2145, null, NOT_ALLOCATED);
                 }
-                if (area.unsure && s.describesAnsi == null) {
-                    throw wrong(afterTooFew(shortly(s.text), key.name()));
-                }
                 if (s.describesAnsi == null) {
                     ansiStorage(area, shortly(s.text), key.name());
                 }
@@ -16194,12 +16324,6 @@ final class CobolSql {
                     }
                 }
             }
-        }
-
-        /** `after_too_few`: the next use of a descriptor after SQL-02149. */
-        static String afterTooFew(String statement, String name) {
-            return "not supported: " + statement + ", as the last DESCRIBE into the descriptor " + name
-                    + " ended with SQL-02149 (Database Error Messages 19, 154-7), and no page says what is in it then: deallocate it and allocate it WITH MAX of more items";
         }
 
         /**
@@ -16278,9 +16402,6 @@ final class CobolSql {
                     AnsiArea area = session.descriptors.get(key);
                     if (area == null) {
                         return settled(-2145, null, NOT_ALLOCATED);
-                    }
-                    if (area.unsure) {
-                        throw wrong(afterTooFew(shortly(s.text), key.name()));
                     }
                     if (a.kind.equals("SetDescriptor")) {
                         Result2 error = ansiSet(s.oracle == null ? new OracleOptions() : s.oracle, key, area, a.set, a.descriptor.isLittle);
@@ -16907,6 +17028,11 @@ final class CobolSql {
                     throw wrong("not supported: " + rows.size() + " rows for the descriptor " + key.name() + ", which has FOR " + array + ": " + shortly(s.text));
                 }
             }
+            // After an accepted DESCRIBE above WITH MAX (USQ161), COUNT is below 0 and there are no items:
+            // no host variable is set, the cursor advances and the statement ends as the FETCH itself did.
+            if (area.count < 0) {
+                return true;
+            }
             // What the data of each item is for, which does not change from row to row.
             List<long[]> kinds = new ArrayList<>();
             for (int j = 0; j < area.items.size(); j++) {
@@ -17128,16 +17254,21 @@ final class CobolSql {
                 }
             }
             if (items.size() > area.most) {
-                // SQL-02149 is of "more output items (or columns)" (Database Error Messages 19, 154-7), not of DESCRIBE INPUT.
-                if (!isInput) {
-                    area.unsure = true;
-                    return settled(-2149, null, "SQL-02149: ANSI Dynamic insufficient item descriptor areas");
+                int n = items.size();
+                String place = isInput
+                        ? "not supported: DESCRIBE INPUT of " + n + " place-holders into the descriptor " + key.name() + ", which has WITH MAX " + area.most + ": Sample Program 12 reads a COUNT below 0 after it, and no page tells what the descriptor holds then (Pro*COBOL Programmer's Guide 10.2, 10-22 to 10-23)"
+                        : "not supported: DESCRIBE OUTPUT of " + n + " columns into the descriptor " + key.name() + ", which has WITH MAX " + area.most + ": the pages disagree on what it leaves (Pro*COBOL Programmer's Guide 10.2, 10-22 to 10-23, Sample Program 12: COUNT below 0; Database Error Messages 19, 154-7: SQL-02149)";
+                Unspecified.Decision decision = decide("USQ161");
+                if (decision != null && decision.accepted && decision.value.equals("minus-n")) {
+                    noted(decision);
+                    area.count = -n;
+                    area.items = new ArrayList<>();
+                    return null;
                 }
-                throw wrong("not supported: " + items.size() + " items for the descriptor " + key.name() + ", which has WITH MAX " + area.most + " (Pro*COBOL Programmer's Guide 10.2, 10-10)");
+                throw wrong(refusedAt("USQ161", place));
             }
             area.count = items.size();
             area.items = items;
-            area.unsure = false;
             return null;
         }
 

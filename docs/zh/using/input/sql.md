@@ -764,7 +764,6 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 - `TYPE_CODE=ANSI` 时没有值的 LENGTH（手册中没有默认长度）；VARCHAR2（1）和 LONG（8）以外的 RETURNED_LENGTH，因为它「对定长字符类型未定义」（10-12、10-19）；`PIC S9(9) COMP` 的 RETURNED_LENGTH，10-4 不允许而 10-6 的示例用了它；
 - 运行时错误是什么：n 大于 COUNT 但不大于 WITH MAX 的 SET VALUE n，COUNT 不等于绑定变量个数的描述符用于 OPEN 或 EXECUTE，以及语句有绑定变量却没有 USING 的 OPEN（10-18）。Table 8-4 有「07008 invalid descriptor count」和「07009 invalid descriptor index」，但没有说哪些语句给出它们。
   - 查过 8.1.5 到 26 各版 Programmer's Guide（第 10 章、附录 E、Table 8-4）、Release Notes 12.1 到 23、Getting Started 8.1.6 到 10.2、Pro\*COBOL Supplement 和 Pro\*C/C++ Programmer's Guide 1.8，以及 SQL Language Reference 19、23 和 26；
-- SQL-02149 之后描述符中有什么，所以此后只有 DESCRIBE 和 DEALLOCATE 接受它。
 
 `FETCH ... USING DESCRIPTOR` 按 `INTO DESCRIPTOR` 处理：10-7 的示例写 USING，10-19 的语法写 INTO。
 
@@ -778,10 +777,11 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 | -2146 | 对已分配的描述符执行 ALLOCATE | `PST102`、`PST253` |
 | -2147 | SET VALUE n 的 n 小于 1 或大于 WITH MAX；GET VALUE n 的 n 小于 1 | `PST110`、`PST111`、`PST254` |
 | -2148 | SET COUNT 小于 1 或大于 WITH MAX | `PST112`、`PST113`、`PST255` |
-| -2149 | DESCRIBE OUTPUT 的列多于 WITH MAX | `PST114`、`PST256`、`PST257` |
 | -2150 | LENGTH = 0 的 SET | `PST258` |
 
 GET VALUE n 的 n 大于 COUNT 而不超过 WITH MAX 时是“未找到数据”，即 1403 或 100（10-11）。大于 WITH MAX 时没有定论：SQL-02147 也适用于 GET，但这个数同时大于 COUNT，没有页面说明以哪个为准。程序在那里停止（`USQ124`，`PST254`）；用 `--unspecified USQ124=unguaranteed` 时得到“未找到数据”，并给出警告（`PST263`）。示例是 `apps/cobaltite-cli/tests/oracle-statements/` 的程序；测试 `errors_of_descriptors_sql_02145_to_02150`。
+
+DESCRIBE INPUT 或 OUTPUT 的项数多于 WITH MAX（它的描述符需 Pro\*COBOL 的 `--precompiler-option DYNAMIC=ANSI`）是点 `USQ161`：Sample Program 12（10-22 至 10-23）在两者之后都读取小于 0 的 `COUNT`，而 SQL-02149（Database Error Messages 19，154-7）只说输出项（或列）。默认时程序停在 `DESCRIBE`，描述符保留原有的 `COUNT` 和项。用 `--unspecified USQ161=unguaranteed` 时语句以 SQLCODE 0、SQLSTATE 00000、`COUNT` 为项数的负数且没有项结束，并给出警告；此后 `COUNT` 小于 0 的 `FETCH ... INTO DESCRIPTOR` 什么也不存入，并按 FETCH 本身结束。
 
 ### RETURNING 放入描述符
 
@@ -823,7 +823,7 @@ Method 4 在这里的其他做法：
 
 - SQLDA 按字段名找到（11-4 至 11-10）：SQLDNUM、SQLDFND，以及一张 OCCURS 的表（SELDVAR 或 BNDDVAR），含 SELD*/BNDD* 的 V、FMT、VLN、FMTL、VTYP、I、H-VNAME、H-MAX-VNAMEL、H-CUR-VNAMEL，可选 I-VNAME、I-MAX-VNAMEL 和 I-CUR-VNAMEL。SELDFCLP/BNDDFCLP 和 SELDFCRCP/BNDDFCRCP（保留，为零，11-10）不看。`DESCRIBE statement INTO group` 即 `DESCRIBE SELECT LIST FOR`（11-17）。
 - `CALL "SQLADR"` 把 BUFFER 的地址存入 ADDRESS（11-10）；`CALL "SQLPRC"` 和 `CALL "SQLPR2"` 从长度中取出精度和小数位数（11-14、11-15）；`CALL "SQLNUL"` 清除数据类型码的最高位并给出 NULL 状态（11-15）。它们与 SQLDA 一样，在解释器和编译后的程序中都可用。
-- DESCRIBE BIND VARIABLES FOR 设置 SQLDFND（多于 SQLDNUM 时为负数，11-5）、占位符的名字及其长度（指示变量的名字也一样，写作 `:NAME:IND`），并把数据类型码设为零（11-11）。`?` 占位符的名字手册没有说，这里写 `?`。比 MAX-VNAMEL 长的名字会被拒绝，因为手册没有说 Oracle 此时写什么（11-9）。带 RETURNING ... INTO 的语句会被拒绝：Method 4 不支持 DML RETURNING（11-1）。
+- DESCRIBE BIND VARIABLES FOR 设置 SQLDFND（多于 SQLDNUM 时为负数，11-5）、占位符的名字及其长度（指示变量的名字也一样，写作 `:NAME:IND`），并把数据类型码设为零（11-11）。`?` 占位符的名字手册没有说，这里写 `?`。比 MAX-VNAMEL 长的名字截断到缓冲区长度：缓冲区存放名字的前 MAX-VNAMEL 个字节（Pro\*C/C++ Programmer's Guide 19，15.3.8、15.3.11；与 Pro\*COBOL Programmer's Guide 10.2，11-9、11-10 是同一个 SQLDA；指示变量名和 BNDDI-MAX-VNAMEL 也一样）。长度表取所存内容在 NLS_LANG 字符集中的完整字符数（15.3.9、15.3.12；11-10、11-11）：能放下的名字 `あ`（JA16SJIS 的 X'82A0'）放入 MAX-VNAMEL 10 得到 1；被截断的名字取所存字节的完整字符数（`あい` 的 X'82A0' 放入 2 得到 1；`あいう` 的 X'82A082A282' 放入 5 得到 2）。被截断名字的长度是截断后的还是完整的，是点 `USQ160`：默认时程序若在此后的 DESCRIBE 之后读取该 CUR-VNAMEL 表就停在 DESCRIBE；用 `--unspecified USQ160=unguaranteed` 时以所存截断前缀的完整字符数运行，并给出警告。带 RETURNING ... INTO 的语句会被拒绝：Method 4 不支持 DML RETURNING（11-1）。
 - DESCRIBE SELECT LIST FOR 设置 SQLDFND、名字、Table 11-1 的内部数据类型码（列可为 NULL 时最高位置位，11-8、11-15），以及 SELDVLN：`oracle-length`，NUMBER 时次高字节为精度、低字节为小数位数（11-7、11-14）。手册没有说负的小数位数在那里怎么写；这里低字节是二进制补码的有符号字节。Programmer's Guide 10.1 至 26、Pro*COBOL Supplement 1.8 和 Pro*C/C++ Programmer's Guide 1.8 都没有说。
 - SQLPRC 对“某些 SQL 数据类型”给出零（11-15）：这里指小数位数为 -127 的类型，即 11-15 的 Table 11-4 中的 FLOAT、FLOAT(n)、REAL 和 DOUBLE PRECISION；SQLPR2 照样给出。
 - FETCH 把字符左对齐、数字右对齐（11-28），指示变量在 NULL 时为 -1，否则为 0，文本被截断时为其长度（11-8 只说 "a positive integer"，其含义见下）。描述的行中的 NUMBER 按描述中的写法放入字符缓冲区，因为行没有给出列的小数位数：NUMBER(7,2) 列中的 482.50 在那里是 482.5。
@@ -859,6 +859,83 @@ Method 4 在这里的其他做法：
 - 未决：SQLDA 自身的字段（SQLDNUM、SELDV、SELDVLN 等）按其 USAGE 读取，所以小端规则下 COMP 的 SQLDA 也能工作，尽管 11-3 的同一条注释要求那里用 COMP5。这类平台上真正的 SQLLIB 很可能会读错；没有页面说明它的行为，所以这里比 SQLLIB 宽松。
 - 占位符个数不等于 SQLDNUM 时的 OPEN 或 EXECUTE 会被拒绝，因为手册没有说此时会怎样。
 - 曾在一份 Method 4 字段简表中出现的 SELLN、SELTYP、SELPREC、SELSCL、SELNUL 和 SELNAM，不在 Programmer's Guide 8.0.5 至 26 的任何 Method 4 SQLDA 中：SELTYP、SELPREC、SELLEN 和 SELNAME 是 ANSI 动态 SQL 的项（10-6），SELSCL 和 SELNUL 根本没有出现。
+
+<a id="procobol-descriptor-points"></a>
+
+### 名字截断与超过 WITH MAX 的 DESCRIBE
+
+Oracle 动态 SQL Method 4 的名字比缓冲区长时截断到 MAX-VNAMEL 字节，长度表取名字在 NLS_LANG 字符集中的完整字符数：JA16SJIS 的 `あ` 放入 MAX-VNAMEL 10 得到 1（Pro\*C/C++ Programmer's Guide 19，15.3.8、15.3.9；Pro\*COBOL Programmer's Guide 10.2，11-9、11-10）。被截断名字的 CUR-VNAMEL 取截断名的长度还是整个名字的长度，是点 `USQ160`：程序在此后的 DESCRIBE 之后读取该表时停在 DESCRIBE；用 `--unspecified USQ160=unguaranteed` 时取所存截断前缀的完整字符数，并给出警告。DESCRIBE INPUT 或 OUTPUT 的项数多于 WITH MAX（它的描述符需 Pro\*COBOL 的 `--precompiler-option DYNAMIC=ANSI`）是点 `USQ161`：默认在 DESCRIBE 处停止；用 `--unspecified USQ161=unguaranteed` 时 COUNT 为项数的负数，SQLCODE 0、SQLSTATE 00000，且没有项，此后向该描述符的 FETCH 什么也不存入。
+
+算作读取 CUR-VNAMEL 的有：COBOL 语句、块结束，以及字节覆盖该字段的 EXEC SQL 语句宿主变量：PL/SQL 块（有无 `<< label >>` 标签均可）中的表达式或作为调用实参，CLOSE 或 FETCH 的游标变量，PREPARE 或 EXECUTE IMMEDIATE 的文本宿主变量，上下文，语句或已声明游标的 AT 宿主变量，描述符名宿主变量，以及 OPEN 时 USING 中除 FOR 宿主变量外为空时该游标声明的宿主变量。块只给宿主变量赋值（`:WS-N := 1`）、GET DESCRIPTOR 的目标、ALLOCATE 以及 LOB READ 的 INTO 宿主变量不算。带标签的 PL/SQL 块和其他块一样是块，在有数据库时也与无标签块一样作为块发送；带标签块在 EXECUTE IMMEDIATE 或 PREPARE 加 EXECUTE 之后的 SQLERRD(3) 中的行数是 1。
+
+```cobol
+01 DISP PIC -(8)9.
+01 BNDDSC.
+    05 SQLDNUM PIC S9(9) COMP.
+    05 SQLDFND PIC S9(9) COMP.
+    05 BNDDVAR OCCURS 1 TIMES.
+       10 BNDDV PIC S9(9) COMP.
+       10 BNDDFMT PIC S9(9) COMP.
+       10 BNDDVLN PIC S9(9) COMP.
+       10 BNDDFMTL PIC S9(4) COMP.
+       10 BNDDVTYP PIC S9(4) COMP.
+       10 BNDDI PIC S9(9) COMP.
+       10 BNDDH-VNAME PIC S9(9) COMP.
+       10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+       10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+       10 BNDDI-VNAME PIC S9(9) COMP.
+       10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+       10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+       10 BNDDFCLP PIC S9(9) COMP.
+       10 BNDDFCRCP PIC S9(9) COMP.
+01 XBNDDV. 05 BND-DV PIC X(10).
+01 XBNDDHVNAME. 05 BND-DH-VNAME PIC X(10).
+01 XBNDDIVNAME. 05 BND-DI-VNAME PIC X(10).
+01 WS-ALIAS REDEFINES BNDDSC.
+    05 FILLER PIC X(34).
+    05 WS-N PIC S9(9) COMP.
+01 DYN-STATEMENT PIC X(80) VALUE
+    "SELECT ENAME FROM EMP WHERE COMM < :DEPARTMENT".
+01 CNT PIC S9(9) COMP VALUE 77.
+PROCEDURE DIVISION.
+    MOVE 1 TO SQLDNUM IN BNDDSC.
+    MOVE SPACES TO BND-DV BND-DH-VNAME BND-DI-VNAME.
+    MOVE 5 TO BNDDH-MAX-VNAMEL(1).
+    MOVE 5 TO BNDDI-MAX-VNAMEL(1).
+    CALL "SQLADR" USING BND-DH-VNAME BNDDH-VNAME(1).
+    EXEC SQL PREPARE SQLSTMT FROM :DYN-STATEMENT END-EXEC.
+    EXEC SQL DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC END-EXEC.
+    MOVE SQLDFND IN BNDDSC TO DISP.
+    DISPLAY "DFND " DISP.
+    DISPLAY "NAME [" BND-DH-VNAME "]".
+    MOVE BNDDH-CUR-VNAMEL(1) TO DISP.
+    DISPLAY "CUR " DISP.
+    EXEC SQL EXECUTE <<LBL>> BEGIN :WS-N := 1; END; END-EXEC.
+    EXEC SQL ALLOCATE DESCRIPTOR 'out' WITH MAX 2 END-EXEC.
+    EXEC SQL PREPARE S FROM 'SELECT A, B, C FROM T' END-EXEC.
+    EXEC SQL DESCRIBE OUTPUT S USING DESCRIPTOR 'out' END-EXEC.
+    EXEC SQL GET DESCRIPTOR 'out' :CNT = COUNT END-EXEC.
+    MOVE CNT TO DISP.
+    DISPLAY "COUNT " DISP.
+    STOP RUN.
+```
+
+这个程序的输入描述的答案：
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = 'EXECUTE <<LBL>> BEGIN :WS-N := 1; END'
+sqlcode = 0
+sets = { WS-N = 1 }
+
+[[sql]]
+statement = 'DESCRIBE OUTPUT S ...'
+columns = [{ name = 'A', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'B', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'C', oracle-type = 1, oracle-length = 10, nullable = 1 }]
+```
+
+用 `--unspecified USQ160=unguaranteed USQ161=unguaranteed` 运行时程序显示 `DFND` 1、`NAME [DEPAR     ]`、`CUR` 5 和 `COUNT` -3；默认时程序停在它读取被截断名字的 DESCRIBE，或停在超过 WITH MAX 的 DESCRIBE OUTPUT。见[未指定行为](../../unspecified-behaviour.md#points-of-exec-sql)。
 
 ## Pro*COBOL 的 WHENEVER
 
@@ -1220,7 +1297,9 @@ Pro*COBOL 可以嵌入创建 PL/SQL 单元的语句，可带或不带 `OR REPLAC
 | 用大于 WITH MAX 的 `VALUE` 设置描述符的项，或者用 `VALUE` 0 取得项 | 程序停止 | -2147，程序继续运行 | 给出 1 到 WITH MAX 的数；检查 SQLCODE | `PST110`、`PST111` |
 | 用大于 WITH MAX 的 `VALUE` 从描述符取得项 | 1403 | 程序在 `GET` 处停止（`USQ124`） | 只取得 COUNT 以内的项，或者用 `--unspecified USQ124=unguaranteed` 接受 1403 | `PST254`、`PST263` |
 | 在描述符中设置大于 WITH MAX 的 `COUNT` | 程序停止 | -2148，程序继续运行；COUNT 不变 | 用更大的 WITH MAX 分配描述符；检查 SQLCODE | `PST112` |
-| 描述列数多于 WITH MAX 的语句 | 程序停止 | -2149，程序继续运行 | 用更大的 WITH MAX 分配描述符；检查 SQLCODE | `PST114` |
+| 描述列数多于 WITH MAX 的语句 | 程序停止 | 程序停在 DESCRIBE（`USQ161`） | 用更大的 WITH MAX 分配描述符，或用 `--unspecified USQ161=unguaranteed`，此时 COUNT 为 -n、SQLCODE 0，并给出警告 | `PST114`、`PST256`、`PST257` |
+| Method 4 的名字比 MAX-VNAMEL 长 | 程序在 DESCRIBE 处停止（`USQ030`） | 名字截断到 MAX-VNAMEL；程序在此后的 DESCRIBE 之后读取该 CUR-VNAMEL 时停在那里（`USQ160`） | 不读取 CUR-VNAMEL 时无需处理；否则不要读取 CUR-VNAMEL，或用 `--unspecified USQ160=unguaranteed`，此时 CUR-VNAMEL 为所存截断名的完整字符数，并给出警告 | `PST-401` 至 `PST-416` |
+| 项目文件或命令行设置 `USQ030` 或其旧名 `unspecified.sql.describe-name-too-long` | 设置被接受 | 运行前拒绝：`USQ030 is no longer a point, so remove this setting: ...` | 删除该设置 | `retired_usq030_setting_is_refused` |
 | 在描述符中设置 `COUNT = 0` | 0 | -2148；COUNT 不变 | 给出项数；没有项时不写 `USING` | `PST113`、`PST255` |
 | 在描述符中设置 `LENGTH = 0` | 0 | -2150；该语句什么也不设置 | 给出宿主变量的长度 | `PST258` |
 | 使用没有分配的描述符，或者分配两次 | 程序停止 | -2145 或 -2146，程序继续运行 | 检查 SQLCODE，或者让 WHENEVER SQLERROR 生效 | `PST108`、`PST259` |

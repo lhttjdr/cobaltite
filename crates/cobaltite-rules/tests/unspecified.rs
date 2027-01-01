@@ -72,10 +72,16 @@ fn registry_is_well_formed() {
 #[test]
 fn old_names_of_retired_points_are_told() {
     let all = registry();
-    assert_eq!(all.retired_names.len(), 9);
+    assert_eq!(all.retired_names.len(), 10);
     for (name, code) in &all.retired_names {
         let why = cobaltite_rules::unspecified::Policy::default().take(&format!("{name}=unguaranteed")).unwrap_err().to_string();
         assert!(why.contains(&format!("{name} is no longer a point, so remove this setting: {}", all.retired[code])), "{why}");
+    }
+    // T0955: a page settles the cut of a name of Method 4; USQ160 covers the length of a cut name.
+    assert_eq!(all.retired_names["unspecified.sql.describe-name-too-long"], "USQ030");
+    for (argument, written) in [("USQ030=unguaranteed", "USQ030"), ("unspecified.sql.describe-name-too-long=unguaranteed", "unspecified.sql.describe-name-too-long")] {
+        let why = cobaltite_rules::unspecified::Policy::default().take(argument).unwrap_err().to_string();
+        assert!(why.contains(&format!("{written} is no longer a point, so remove this setting: a page settles it:")), "{argument}: {why}");
     }
     let name = "unspecified.run.declaratives-after-close-mf";
     assert_eq!(all.retired_names[name], "URR014");

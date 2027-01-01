@@ -1,10 +1,9 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST256.
-      * PST256: GET DESCRIPTOR after a DESCRIBE OUTPUT which ended with
-      * SQL-02149. Expected: refused where it runs: no page says what
-      * the descriptor has then (Database Error Messages 19, 154-7;
-      * docs/evidence/README.md, "Pro\*COBOL: descriptors after an
-      * error").
+      * PST256: GET DESCRIPTOR after a DESCRIBE OUTPUT above WITH MAX
+      * accepted with --unspecified USQ161=unguaranteed. Expected: COUNT
+      * -2 and SQLCODE 0 (Pro*COBOL Programmer's Guide 10.2, 10-22 to
+      * 10-23, Sample Program 12).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.
@@ -30,6 +29,8 @@
            EXEC SQL GET DESCRIPTOR 'd' :VAL = COUNT END-EXEC.
            MOVE SQLCODE TO E1.
            DISPLAY "get" E1.
+           MOVE VAL TO E1.
+           DISPLAY "count" E1.
            GO TO FINISH.
        FINISH.
            EXEC SQL ROLLBACK END-EXEC.

@@ -764,7 +764,6 @@ NULL がエラーになるのは、標識変数のないホスト変数に入る
 - `TYPE_CODE=ANSI` で値のない LENGTH（既定の長さはマニュアルにありません）。VARCHAR2（1）と LONG（8）以外の RETURNED_LENGTH。「固定長文字型では未定義」だからです（10-12、10-19）。`PIC S9(9) COMP` の RETURNED_LENGTH。10-4 は認めず、10-6 の例は使っています；
 - 実行時のエラーが何か：COUNT より大きく WITH MAX 以下の n の SET VALUE n、COUNT がバインド変数の数と違う記述子での OPEN や EXECUTE、バインド変数のある文で USING のない OPEN（10-18）。Table 8-4 には「07008 invalid descriptor count」と「07009 invalid descriptor index」がありますが、どの文がそれを返すかはありません。
   - 8.1.5 から 26 までの Programmer's Guide（第 10 章、付録 E、Table 8-4）、Release Notes 12.1 から 23、Getting Started 8.1.6 から 10.2、Pro\*COBOL Supplement、Pro\*C/C++ Programmer's Guide 1.8、SQL Language Reference 19、23、26 を調べました；
-- SQL-02149 の後に記述子が何を持つか。そのため、その後は DESCRIBE と DEALLOCATE だけがその記述子を受け付けます。
 
 `FETCH ... USING DESCRIPTOR` は `INTO DESCRIPTOR` として扱います：10-7 の例は USING、10-19 の構文は INTO と書いています。
 
@@ -778,10 +777,11 @@ NULL がエラーになるのは、標識変数のないホスト変数に入る
 | -2146 | 割り当て済みの記述子の ALLOCATE | `PST102`、`PST253` |
 | -2147 | n が 1 より小さいか WITH MAX より大きい SET VALUE n、n が 1 より小さい GET VALUE n | `PST110`、`PST111`、`PST254` |
 | -2148 | 1 より小さいか WITH MAX より大きい SET COUNT | `PST112`、`PST113`、`PST255` |
-| -2149 | WITH MAX より多い列の DESCRIBE OUTPUT | `PST114`、`PST256`、`PST257` |
 | -2150 | LENGTH = 0 の SET | `PST258` |
 
 n が COUNT より大きく WITH MAX 以下の GET VALUE n は「データが見つからない」、つまり 1403 か 100 です（10-11）。WITH MAX より大きいときは決まっていません。SQL-02147 は GET のものでもありますが、その番号は COUNT よりも大きく、どちらになるかを述べるページがないからです。プログラムはそこで止まります（`USQ124`、`PST254`）。`--unspecified USQ124=unguaranteed` では「データが見つからない」になり、警告を出します（`PST263`）。例は `apps/cobaltite-cli/tests/oracle-statements/` のプログラムです。テスト：`errors_of_descriptors_sql_02145_to_02150`。
+
+WITH MAX より項目数の多い DESCRIBE INPUT または OUTPUT（その記述子には Pro\*COBOL の `--precompiler-option DYNAMIC=ANSI` が必要です）は点 `USQ161` です：Sample Program 12（10-22 から 10-23）はどちらの後でも 0 より小さい `COUNT` を読みますが、SQL-02149（Database Error Messages 19、154-7）は出力項目（または列）しか述べていません。既定ではプログラムは `DESCRIBE` で止まり、記述子は元の `COUNT` と項目を保ちます。`--unspecified USQ161=unguaranteed` では SQLCODE 0、SQLSTATE 00000、`COUNT` が項目数の負の数、項目なしで終わり、警告を出します。その後 `COUNT` が 0 より小さい `FETCH ... INTO DESCRIPTOR` は何も書き込まず、FETCH そのものとして終わります。
 
 ### RETURNING を記述子に受け取る
 
@@ -823,7 +823,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 - SQLDA はフィールドの名前で見つけます（11-4 から 11-10）：SQLDNUM、SQLDFND、および OCCURS の表（SELDVAR または BNDDVAR）で、SELD*/BNDD* の V、FMT、VLN、FMTL、VTYP、I、H-VNAME、H-MAX-VNAMEL、H-CUR-VNAMEL、任意で I-VNAME、I-MAX-VNAMEL、I-CUR-VNAMEL を持ちます。SELDFCLP/BNDDFCLP と SELDFCRCP/BNDDFCRCP（予約、ゼロ、11-10）は見ません。`DESCRIBE statement INTO group` は `DESCRIBE SELECT LIST FOR` と同じです（11-17）。
 - `CALL "SQLADR"` は BUFFER のアドレスを ADDRESS に入れ（11-10）、`CALL "SQLPRC"` と `CALL "SQLPR2"` は長さから精度と位取りを取り出し（11-14、11-15）、`CALL "SQLNUL"` はデータ型コードの最上位ビットを消して NULL 状態を返します（11-15）。SQLDA と同じく、インタープリタでもコンパイル済みプログラムでも動きます。
-- DESCRIBE BIND VARIABLES FOR は SQLDFND（SQLDNUM より多ければ負、11-5）、プレースホルダの名前とその長さ（標識変数の名前も同様、`:NAME:IND` と書く）を設定し、データ型コードをゼロにします（11-11）。名前が示されない `?` プレースホルダには `?` を入れます。MAX-VNAMEL より長い名前は、そのとき Oracle が何を書くかマニュアルにないため拒否されます（11-9）。RETURNING ... INTO を持つ文は拒否されます：Method 4 は DML RETURNING をサポートしません（11-1）。
+- DESCRIBE BIND VARIABLES FOR は SQLDFND（SQLDNUM より多ければ負、11-5）、プレースホルダの名前とその長さ（標識変数の名前も同様、`:NAME:IND` と書く）を設定し、データ型コードをゼロにします（11-11）。名前が示されない `?` プレースホルダには `?` を入れます。MAX-VNAMEL より長い名前はバッファの長さに切り詰められます：バッファには名前の先頭 MAX-VNAMEL バイトが入ります（Pro\*C/C++ Programmer's Guide 19、15.3.8、15.3.11。Pro\*COBOL Programmer's Guide 10.2、11-9、11-10 と同じ SQLDA です。標識変数の名前と BNDDI-MAX-VNAMEL も同じです）。長さの表には、保存された内容の NLS_LANG の文字セットでの完全な文字数が入ります（15.3.9、15.3.12；11-10、11-11）：バッファに収まる名前 `あ`（JA16SJIS の X'82A0'）を MAX-VNAMEL 10 に入れると 1 で、切り詰められた名前は保存されたバイトの完全な文字数です（`あい` の X'82A0' を 2 に入れると 1、`あいう` の X'82A082A282' を 5 に入れると 2）。切り詰められた名前の長さが切り詰めたものか全体かは点 `USQ160` です：既定では、その後でその CUR-VNAMEL の表を読むプログラムは DESCRIBE で止まり、`--unspecified USQ160=unguaranteed` では保存された切り詰められた部分の完全な文字数で実行し、警告を出します。RETURNING ... INTO を持つ文は拒否されます：Method 4 は DML RETURNING をサポートしません（11-1）。
 - DESCRIBE SELECT LIST FOR は SQLDFND、名前、Table 11-1 の内部データ型コード（列が NULL を許すなら最上位ビットを立てる、11-8、11-15）、SELDVLN を設定します。SELDVLN は `oracle-length`、NUMBER では次の上位バイトが精度、下位バイトが位取りです（11-7、11-14）。負の位取りの書き方はマニュアルにありません。ここでは下位バイトを 2 の補数の符号付きバイトとします。Programmer's Guide 10.1 から 26、Pro*COBOL Supplement 1.8、Pro*C/C++ Programmer's Guide 1.8 にもありません。
 - SQLPRC が「特定の SQL データ型」でゼロを返す（11-15）のは、ここでは位取りが -127 の型、つまり 11-15 の Table 11-4 の FLOAT、FLOAT(n)、REAL、DOUBLE PRECISION です。SQLPR2 はそのまま返します。
 - FETCH は文字を左詰め、数値を右詰めにし（11-28）、標識変数を NULL なら -1、それ以外は 0、テキストが切り詰められたらその長さにします（11-8 は "a positive integer" とだけ述べています。その意味は下記）。記述の行の NUMBER は、行が列の位取りを示さないため、記述での書き方のまま文字バッファに入ります：NUMBER(7,2) の列の 482.50 はそこでは 482.5 です。
@@ -859,6 +859,83 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 - 未解決：SQLDA 自体のフィールド（SQLDNUM、SELDV、SELDVLN など）は USAGE どおりに読むため、11-3 の同じ注記がそこにも COMP5 を求めているにもかかわらず、リトルエンディアンの規則でも COMP の SQLDA が動きます。そうしたプラットフォームの実際の SQLLIB はおそらく読み違えますが、その動作を述べたページはなく、ここでは SQLLIB より寛容です。
 - プレースホルダの数が SQLDNUM と違うときの OPEN や EXECUTE は、どうなるかマニュアルにないため拒否されます。
 - Method 4 のフィールドの短い一覧にあった SELLN、SELTYP、SELPREC、SELSCL、SELNUL、SELNAM は、Programmer's Guide 8.0.5 から 26 のどの Method 4 の SQLDA にもありません。SELTYP、SELPREC、SELLEN、SELNAME は ANSI 動的 SQL の項目で（10-6）、SELSCL と SELNUL はまったく出てきません。
+
+<a id="procobol-descriptor-points"></a>
+
+### 名前の切り詰めと WITH MAX を超える DESCRIBE
+
+Oracle の動的 SQL Method 4 の名前がバッファより長いときは MAX-VNAMEL バイトに切り詰められ、長さの表には NLS_LANG の文字セットでの名前の完全な文字数が入ります：JA16SJIS の `あ` を MAX-VNAMEL 10 に入れると 1 です（Pro\*C/C++ Programmer's Guide 19、15.3.8、15.3.9；Pro\*COBOL Programmer's Guide 10.2、11-9、11-10）。切り詰められた名前の CUR-VNAMEL が切り詰めた名前の長さか全体の名前の長さかは点 `USQ160` です：その後でその表を読むプログラムは DESCRIBE で止まり、`--unspecified USQ160=unguaranteed` では保存された切り詰められた部分の完全な文字数を警告付きで得ます。DESCRIBE INPUT または OUTPUT の項目が WITH MAX より多いの（その記述子には Pro\*COBOL の `--precompiler-option DYNAMIC=ANSI` が必要です）は点 `USQ161` です：既定では DESCRIBE でプログラムが止まり、`--unspecified USQ161=unguaranteed` では COUNT が項目数の負の数、SQLCODE 0、SQLSTATE 00000、項目なしになり、その記述子への FETCH は何も書き込みません。
+
+CUR-VNAMEL の読みとして数えるものは、COBOL の文、ブロックの終わり、およびそのバイトがフィールドを覆う EXEC SQL 文のホスト変数です：PL/SQL ブロック（`<< label >>` のラベルの有無を問わない）の式や呼び出しの引数、CLOSE や FETCH のカーソル変数、PREPARE や EXECUTE IMMEDIATE のテキストのホスト変数、コンテキスト、文や宣言したカーソルの AT のホスト変数、記述子名のホスト変数、また OPEN のとき FOR のホスト変数を除いた USING のホスト変数が空ならそのカーソルが宣言したホスト変数です。ホスト変数に値を与えるだけのブロック（`:WS-N := 1`）、GET DESCRIPTOR の対象、ALLOCATE、LOB READ の INTO のホスト変数は数えません。ラベル付きの PL/SQL ブロックは他のブロックと同じくブロックで、データベースでもラベルのないブロックと同じくブロックとして送られます。またラベル付きブロックの SQLERRD(3) の行数は EXECUTE IMMEDIATE や PREPARE と EXECUTE の後で 1 です。
+
+```cobol
+01 DISP PIC -(8)9.
+01 BNDDSC.
+    05 SQLDNUM PIC S9(9) COMP.
+    05 SQLDFND PIC S9(9) COMP.
+    05 BNDDVAR OCCURS 1 TIMES.
+       10 BNDDV PIC S9(9) COMP.
+       10 BNDDFMT PIC S9(9) COMP.
+       10 BNDDVLN PIC S9(9) COMP.
+       10 BNDDFMTL PIC S9(4) COMP.
+       10 BNDDVTYP PIC S9(4) COMP.
+       10 BNDDI PIC S9(9) COMP.
+       10 BNDDH-VNAME PIC S9(9) COMP.
+       10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+       10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+       10 BNDDI-VNAME PIC S9(9) COMP.
+       10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+       10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+       10 BNDDFCLP PIC S9(9) COMP.
+       10 BNDDFCRCP PIC S9(9) COMP.
+01 XBNDDV. 05 BND-DV PIC X(10).
+01 XBNDDHVNAME. 05 BND-DH-VNAME PIC X(10).
+01 XBNDDIVNAME. 05 BND-DI-VNAME PIC X(10).
+01 WS-ALIAS REDEFINES BNDDSC.
+    05 FILLER PIC X(34).
+    05 WS-N PIC S9(9) COMP.
+01 DYN-STATEMENT PIC X(80) VALUE
+    "SELECT ENAME FROM EMP WHERE COMM < :DEPARTMENT".
+01 CNT PIC S9(9) COMP VALUE 77.
+PROCEDURE DIVISION.
+    MOVE 1 TO SQLDNUM IN BNDDSC.
+    MOVE SPACES TO BND-DV BND-DH-VNAME BND-DI-VNAME.
+    MOVE 5 TO BNDDH-MAX-VNAMEL(1).
+    MOVE 5 TO BNDDI-MAX-VNAMEL(1).
+    CALL "SQLADR" USING BND-DH-VNAME BNDDH-VNAME(1).
+    EXEC SQL PREPARE SQLSTMT FROM :DYN-STATEMENT END-EXEC.
+    EXEC SQL DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC END-EXEC.
+    MOVE SQLDFND IN BNDDSC TO DISP.
+    DISPLAY "DFND " DISP.
+    DISPLAY "NAME [" BND-DH-VNAME "]".
+    MOVE BNDDH-CUR-VNAMEL(1) TO DISP.
+    DISPLAY "CUR " DISP.
+    EXEC SQL EXECUTE <<LBL>> BEGIN :WS-N := 1; END; END-EXEC.
+    EXEC SQL ALLOCATE DESCRIPTOR 'out' WITH MAX 2 END-EXEC.
+    EXEC SQL PREPARE S FROM 'SELECT A, B, C FROM T' END-EXEC.
+    EXEC SQL DESCRIBE OUTPUT S USING DESCRIPTOR 'out' END-EXEC.
+    EXEC SQL GET DESCRIPTOR 'out' :CNT = COUNT END-EXEC.
+    MOVE CNT TO DISP.
+    DISPLAY "COUNT " DISP.
+    STOP RUN.
+```
+
+このプログラムの入力の記述の答え：
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = 'EXECUTE <<LBL>> BEGIN :WS-N := 1; END'
+sqlcode = 0
+sets = { WS-N = 1 }
+
+[[sql]]
+statement = 'DESCRIBE OUTPUT S ...'
+columns = [{ name = 'A', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'B', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'C', oracle-type = 1, oracle-length = 10, nullable = 1 }]
+```
+
+`--unspecified USQ160=unguaranteed USQ161=unguaranteed` で実行すると、プログラムは `DFND` 1、`NAME [DEPAR     ]`、`CUR` 5、`COUNT` -3 を表示します。既定では、読み取る切り詰められた名前の DESCRIBE、または WITH MAX を超える DESCRIBE OUTPUT で止まります。[未指定の動作](../../unspecified-behaviour.md#points-of-exec-sql)を参照してください。
 
 ## Pro*COBOL の WHENEVER
 
@@ -1220,7 +1297,9 @@ Pro*COBOL には PL/SQL の単位を作る文を埋め込めます。`OR REPLACE
 | 記述子の項目を WITH MAX より大きい `VALUE` で設定する、または `VALUE` 0 で取り出す | プログラムが止まった | -2147 で、プログラムは続く | 1 から WITH MAX までの番号を与え、SQLCODE を調べる | `PST110`、`PST111` |
 | 記述子の項目を WITH MAX より大きい `VALUE` で取り出す | 1403 | `GET` でプログラムが止まる（`USQ124`） | COUNT までの項目だけを取り出すか、`--unspecified USQ124=unguaranteed` で 1403 を受け入れる | `PST254`、`PST263` |
 | 記述子に WITH MAX より大きい `COUNT` を設定する | プログラムが止まった | -2148 で、プログラムは続く。COUNT は変わらない | もっと大きい WITH MAX で記述子を割り当て、SQLCODE を調べる | `PST112` |
-| WITH MAX より列の多い文を DESCRIBE する | プログラムが止まった | -2149 で、プログラムは続く | もっと大きい WITH MAX で記述子を割り当て、SQLCODE を調べる | `PST114` |
+| WITH MAX より列の多い文を DESCRIBE する | プログラムが止まった | プログラムは DESCRIBE で止まる（`USQ161`） | もっと大きい WITH MAX で記述子を割り当てるか、`--unspecified USQ161=unguaranteed` を与える。後者では COUNT が -n、SQLCODE 0 で、警告を出す | `PST114`、`PST256`、`PST257` |
+| Method 4 の名前が MAX-VNAMEL より長い | プログラムは DESCRIBE で止まった（`USQ030`） | 名前は MAX-VNAMEL に切り詰められる。その後でその CUR-VNAMEL を読むプログラムはそこで止まる（`USQ160`） | CUR-VNAMEL を読まないなら不要。それ以外は CUR-VNAMEL を読まないか、`--unspecified USQ160=unguaranteed` を与える。後者では CUR-VNAMEL が保存された切り詰められた名前の完全な文字数で、警告を出す | `PST-401` から `PST-416` |
+| プロジェクトファイルやコマンド行で `USQ030` または古い名前 `unspecified.sql.describe-name-too-long` を設定する | 設定が受け入れられた | 実行の前に拒否：`USQ030 is no longer a point, so remove this setting: ...` | 設定を削除する | `retired_usq030_setting_is_refused` |
 | 記述子に `COUNT = 0` を設定する | 0 | -2148。COUNT は変わらない | 項目の数を与える。項目がなければ `USING` を書かない | `PST113`、`PST255` |
 | 記述子に `LENGTH = 0` を設定する | 0 | -2150。その文は何も設定しない | ホスト変数の長さを与える | `PST258` |
 | 割り当てていない記述子を使う、または 2 回割り当てる | プログラムが止まった | -2145 か -2146 で、プログラムは続く | SQLCODE を調べるか、WHENEVER SQLERROR を有効にする | `PST108`、`PST259` |

@@ -504,39 +504,7 @@ pub fn switches(text: &str) -> Result<Vec<bool>, String> {
 /// Stands for any words in the statement of an answer.
 const ANYTHING: &str = "...";
 
-/// The words and signs of an SQL statement. Those outside of quotes are in
-/// upper case, so that statements are the same if these are.
-pub fn words(text: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut rest = text;
-    while let Some(c) = rest.chars().next() {
-        let is_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '#' | '$' | '@');
-        let length = match c {
-            '"' | '\'' => rest[1..].find(c).map_or(rest.len(), |i| i + 2),
-            // A comment, also a hint of Oracle, is not a word: see `SqlComments` of `cobaltite_cobol`.
-            '/' if rest.starts_with("/*") => rest[2..].find("*/").map_or(rest.len(), |i| i + 4),
-            // And from "--" up to the end of the line.
-            '-' if rest.starts_with("--") => rest.find('\n').unwrap_or(rest.len()),
-            _ if rest.starts_with(ANYTHING) => ANYTHING.len(),
-            _ if is_word(c) => rest.find(|c| !is_word(c)).unwrap_or(rest.len()),
-            _ => c.len_utf8(),
-        };
-        let (word, after) = rest.split_at(length);
-        match c {
-            _ if c.is_whitespace() => {}
-            '/' if word.starts_with("/*") => {}
-            '-' if word.starts_with("--") => {}
-            '"' | '\'' => out.push(word.to_string()),
-            _ => out.push(word.to_uppercase()),
-        }
-        rest = after;
-    }
-    // Only programs which are not COBOL need it.
-    if out.last().is_some_and(|w| w == ";") {
-        out.pop();
-    }
-    out
-}
+pub use cobaltite_runtime::sql::words;
 
 /// The database of Pro*COBOL, `[database]`: Oracle Database where `connect` is, which executes
 /// the SQL statements, CONNECT connecting where the program says and to `connect` if it does not

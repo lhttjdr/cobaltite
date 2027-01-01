@@ -1,0 +1,3 @@
+USQ161 unspecified.sql.describe-above-max-count
+DESCRIBE OUTPUT of 3 columns into the descriptor out, which has WITH MAX 2
+!AFTER

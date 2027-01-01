@@ -397,6 +397,13 @@ pub struct OracleSqlda<P> {
     pub indicator_name: Option<P>,
     pub indicator_name_max: Option<P>,
     pub indicator_name_len: Option<P>,
+    /// Whether the program reads the table `SELDH-CUR-VNAMEL`/`BNDDH-CUR-VNAMEL` of this SQLDA
+    /// after the `DESCRIBE` (the point USQ160, docs/unspecified-behaviour.md).
+    #[serde(default)]
+    pub name_len_read: bool,
+    /// Whether the program reads the table `BNDDI-CUR-VNAMEL` of this SQLDA after the `DESCRIBE`.
+    #[serde(default)]
+    pub indicator_name_len_read: bool,
     /// The buffers of the external datatype INTEGER (3) and the indicators which the SQLDA
     /// addresses are in the order of the bytes of the machine, which the rules tell
     /// (`run.byte-order`): with the lowest byte first if this is true. "For byte-swapped
@@ -1130,6 +1137,8 @@ impl<P> OracleSqlda<P> {
             indicator_name: self.indicator_name.as_ref().map(&mut *f),
             indicator_name_max: self.indicator_name_max.as_ref().map(&mut *f),
             indicator_name_len: self.indicator_name_len.as_ref().map(&mut *f),
+            name_len_read: self.name_len_read,
+            indicator_name_len_read: self.indicator_name_len_read,
             is_little: self.is_little,
             binary_floats: self.binary_floats,
         }
@@ -1369,4 +1378,404 @@ impl<P> SqlArea<P> {
             }),
         }
     }
+}
+
+/// Whether a block gives a bind variable a value, as its text tells ([`gives`]), from the least.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Gives {
+    Not,
+    /// It is an argument of a call, whose parameter may be OUT.
+    Perhaps,
+    Surely,
+}
+
+/// Whether the block of PL/SQL (or CALL) `text` may give each of its bind variables a value ([`gives`]).
+pub fn given_values(text: &str) -> Vec<bool> {
+    gives(text).into_iter().map(|g| g != Gives::Not).collect()
+}
+
+/// For each bind variable of the block of PL/SQL (or CALL) `text`, in the order in which OCI takes
+/// them by position (each name once, from its first place), whether the block may give it a value:
+/// it is followed, after its indicator and a subscript, by `:=`; it follows INTO (of SELECT, FETCH,
+/// RETURNING, EXECUTE IMMEDIATE) or OUT (of USING); or it is an argument of a call which is no
+/// function of SQL that only reads its arguments (a procedure or function may have OUT
+/// parameters), also by a quoted name ("MyProc"), one of a schema or package, or one with a database link. Elsewhere, as in an expression or VALUES, the block only reads it. What is not
+/// known counts as given a value, so that USQ051 refuses rather than misses a cut (`usq051_before`).
+/// The functions of UTL_RAW have only IN parameters (PL/SQL Packages and Types Reference 19, UTL_RAW).
+pub fn gives(text: &str) -> Vec<Gives> {
+    gives_at(text, &mut Vec::new())
+}
+
+/// A place of a bind variable in a block, by its name: what it gives ([`gives`]), and whether the block reads
+/// the variable there, as USING IN OUT too.
+struct Use {
+    name: String,
+    gives: Gives,
+    reads: bool,
+}
+
+/// Whether the block `text` only gives the elements of its host table `name` values, by :=, INTO or OUT, in each
+/// place, so that Oracle takes the table for OUT (measured on Oracle Database Free 23.26.4, T0656). Not where one is an
+/// argument of a call, whose parameter the text does not tell.
+pub fn only_given(text: &str, name: &str) -> bool {
+    let mut uses = Vec::new();
+    gives_at(text, &mut uses);
+    let name = name.trim_start_matches(':').to_uppercase();
+    // A method, :T.COUNT, reads the table.
+    let method = format!("{name}.");
+    let mut of = uses.iter().filter(|u| u.name == name || u.name.starts_with(&method)).peekable();
+    of.peek().is_some() && of.all(|u| u.name == name && u.gives == Gives::Surely && !u.reads)
+}
+
+/// [`gives`], with each place of each bind variable into `uses`, in the order of the text.
+fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
+    use crate::sql::{PLSQL_BEFORE_OPERAND as BEFORE_OPERAND, PLSQL_NO_CALL as NO_CALL, PLSQL_READ_ONLY as READ_ONLY};
+    // Words after which a bind variable is no longer one of INTO.
+    const END_INTO: &[&str] = &[
+        "BEGIN", "ELSE", "END", "FROM", "GROUP", "HAVING", "LOOP", "ORDER", "RETURNING", "SELECT", "SET", "THEN", "USING", "VALUES", "WHEN",
+        "WHERE",
+    ];
+    #[derive(PartialEq)]
+    enum Token {
+        Word(String),
+        Bind(String, bool),
+        Assign,
+        Open,
+        Close,
+        End,
+        /// A quoted identifier.
+        Quoted,
+        /// The dot or @ (of a database link) of a name which is not in one piece.
+        Joint,
+        /// A text literal.
+        Text,
+        Other,
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let is_name = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$' || c == '#' || c == '-' || !c.is_ascii();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            _ if c.is_whitespace() => i += 1,
+            '\'' | '"' => {
+                i = literal_end(&chars, i);
+                tokens.push(if c == '"' { Token::Quoted } else { Token::Text });
+            }
+            // The range of a loop, which joins no name.
+            '.' if chars.get(i + 1) == Some(&'.') => {
+                tokens.push(Token::Other);
+                i += 2;
+            }
+            '.' | '@' => {
+                tokens.push(Token::Joint);
+                i += 1;
+            }
+            '-' if chars.get(i + 1) == Some(&'-') => {
+                while i < chars.len() && chars[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '/' if chars.get(i + 1) == Some(&'*') => {
+                i += 2;
+                while i < chars.len() && !(chars[i] == '*' && chars.get(i + 1) == Some(&'/')) {
+                    i += 1;
+                }
+                i += 2;
+            }
+            ':' if chars.get(i + 1) == Some(&'=') => {
+                tokens.push(Token::Assign);
+                i += 2;
+            }
+            ':' if chars.get(i + 1).is_some_and(|&c| is_name(c) && c != '-') => {
+                // After another one, with a blank or none (Pro*COBOL Programmer's Guide 10.2, 2-5, 4-19), or after INDICATOR after one, it is its
+                // indicator.
+                let n = tokens.len();
+                let indicator = matches!(tokens.last(), Some(Token::Bind(_, false)))
+                    || (n >= 2 && matches!(&tokens[n - 1], Token::Word(w) if w == "INDICATOR") && matches!(tokens[n - 2], Token::Bind(..)));
+                let end = host_name_end(&chars, i + 1);
+                tokens.push(Token::Bind(chars[i + 1..end].iter().collect::<String>().to_uppercase(), indicator));
+                i = end;
+            }
+            '(' => {
+                tokens.push(Token::Open);
+                i += 1;
+            }
+            ')' => {
+                tokens.push(Token::Close);
+                i += 1;
+            }
+            ';' => {
+                tokens.push(Token::End);
+                i += 1;
+            }
+            _ if is_name(c) && c != '-' => {
+                let mut end = i + chars[i..].iter().take_while(|&&c| is_name(c) || c == '.').count();
+                // A hyphen at the end is the sign in `1-(:A)`, which is no call.
+                while chars[end - 1] == '-' {
+                    end -= 1;
+                }
+                tokens.push(Token::Word(chars[i..end].iter().collect::<String>().to_uppercase()));
+                i = end;
+            }
+            _ => {
+                tokens.push(Token::Other);
+                i += 1;
+            }
+        }
+    }
+    let mut names: Vec<String> = Vec::new();
+    let mut given: Vec<Gives> = Vec::new();
+    // For each open parenthesis, whether it is the arguments of a call which may give values.
+    let mut calls: Vec<bool> = Vec::new();
+    // And whether it can be a call or the index of a collection.
+    let mut holds: Vec<bool> = Vec::new();
+    let mut into = false;
+    let mut into_depth = 0;
+    // In a statement of SQL or a query, how many parentheses are open around it: a function which SQL calls has no OUT parameter (ORA-06572,
+    // Database Error Messages 19), so that only INTO gives a value there. But the text does not tell a function from a collection of PL/SQL,
+    // whose index PL/SQL works out before (measured at Oracle Database Free 23.26.4): a call in the parentheses of another name, ARR(F(:A)), counts as one of PL/SQL.
+    let mut sql: Option<usize> = None;
+    let word = |p: Option<usize>| match p.and_then(|p| tokens.get(p)) {
+        Some(Token::Word(w)) => w.as_str(),
+        _ => "",
+    };
+    // Whether the word at p is a piece of a longer name, such as "S".LENGTH or P@LINK, but not the first.
+    let is_piece = |p: usize| match p.checked_sub(1).map(|q| &tokens[q]) {
+        Some(Token::Joint) => true,
+        Some(Token::Word(w)) => w.ends_with('.') && !w.ends_with(".."),
+        _ => false,
+    };
+    // SELECT, INSERT and UPDATE are reserved words; DELETE and MERGE are not, so only where a statement surely begins. WITH begins no more than
+    // the SELECT after it does, and is also in TIMESTAMP WITH TIME ZONE.
+    let begins_sql = |p: usize, w: &str| {
+        !is_piece(p)
+            && match w {
+                "SELECT" | "INSERT" | "UPDATE" => true,
+                "DELETE" | "MERGE" => {
+                    word(Some(p + 1)) == if w == "DELETE" { "FROM" } else { "INTO" }
+                        && (p == 0 || tokens[p - 1] == Token::End || matches!(word(Some(p - 1)), "BEGIN" | "THEN" | "ELSE" | "LOOP"))
+                }
+                _ => false,
+            }
+    };
+    // The clause USING (:A) of EXECUTE IMMEDIATE and OPEN comes after an operand, a call of a name USING does not.
+    let is_using = |p: usize| match p.checked_sub(1).map(|q| &tokens[q]) {
+        Some(Token::Bind(..) | Token::Close | Token::Quoted | Token::Text) => true,
+        Some(Token::Word(w)) => !NO_CALL.contains(&w.as_str()) && !BEFORE_OPERAND.contains(&w.as_str()),
+        _ => false,
+    };
+    for (p, token) in tokens.iter().enumerate() {
+        if let Token::Word(w) = token {
+            if sql.is_none() && begins_sql(p, w) {
+                sql = Some(calls.len());
+            }
+            // The parentheses of a query are neither a call nor an index.
+            if w == "SELECT" && p > 0 && tokens[p - 1] == Token::Open {
+                calls.pop();
+                calls.push(false);
+                holds.pop();
+                holds.push(false);
+            }
+        }
+        match token {
+            Token::Open => {
+                // The last piece of a name of more pieces is that of no function of SQL.
+                let joined = p > 0 && is_piece(p - 1);
+                let call = match p.checked_sub(1).map(|q| &tokens[q]) {
+                    Some(Token::Quoted) => true,
+                    Some(Token::Word(w)) if w == "USING" && !joined => !is_using(p - 1),
+                    Some(Token::Word(w)) => joined || !NO_CALL.contains(&w.as_str()) && !READ_ONLY.contains(&w.as_str()),
+                    _ => false,
+                };
+                calls.push(call);
+                holds.push(call || matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Close | Token::Bind(..))));
+            }
+            Token::Close => {
+                calls.pop();
+                holds.pop();
+                sql = sql.filter(|depth| calls.len() >= *depth);
+            }
+            Token::End => {
+                into = false;
+                sql = None;
+            }
+            Token::Word(w) if w == "INTO" => {
+                into = true;
+                into_depth = calls.len();
+            }
+            // LIMIT of FETCH ... BULK COLLECT INTO (PL/SQL Language Reference 19, "FETCH Statement"), whose number the block reads. It is no
+            // reserved word, so a target can have the name, after INTO or a comma (T0686).
+            Token::Word(w) if w == "LIMIT" && !matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Text | Token::Other)) && !matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "INTO") => into = false,
+            Token::Word(w) if END_INTO.contains(&w.as_str()) => into = false,
+            Token::Bind(name, false) => {
+                // After its indicator (:X:I or :X INDICATOR :I) and a subscript, :=.
+                let mut q = p + 1;
+                if matches!(tokens.get(q), Some(Token::Bind(_, true))) {
+                    q += 1;
+                } else if matches!(tokens.get(q), Some(Token::Word(w)) if w == "INDICATOR") && matches!(tokens.get(q + 1), Some(Token::Bind(..))) {
+                    q += 2;
+                }
+                if tokens.get(q) == Some(&Token::Open) {
+                    let mut depth = 0;
+                    while let Some(t) = tokens.get(q) {
+                        q += 1;
+                        match t {
+                            Token::Open => depth += 1,
+                            Token::Close if depth == 1 => break,
+                            Token::Close => depth -= 1,
+                            _ => {}
+                        }
+                    }
+                }
+                let out = matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "OUT");
+                let in_index = |depth: usize| calls.len() > depth && holds[depth..calls.len() - 1].contains(&true);
+                let gets = match () {
+                    _ if tokens.get(q) == Some(&Token::Assign) || into || out => Gives::Surely,
+                    _ if calls.last() == Some(&true) && sql.is_none_or(in_index) => Gives::Perhaps,
+                    _ => Gives::Not,
+                };
+                // In the subscript of a variable of INTO, INTO :A(:B(1)), it is read.
+                let subscript = into && calls.len() > into_depth;
+                let in_out = out && matches!(p.checked_sub(2).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "IN");
+                uses.push(Use { name: name.clone(), gives: gets, reads: gets == Gives::Not || in_out || subscript });
+                match names.iter().position(|n| n == name) {
+                    Some(at) => given[at] = given[at].max(gets),
+                    None => {
+                        names.push(name.clone());
+                        given.push(gets);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    given
+}
+
+/// Where the literal or quoted identifier which begins at `i` of `chars`, a quote, ends: after its closing
+/// quote. A text literal after Q or NQ ends with its own delimiter and a quote, and a quote in it is a
+/// character: q'[it's]' (SQL Language Reference 19, "Text Literals").
+pub fn literal_end(chars: &[char], i: usize) -> usize {
+    let c = chars[i];
+    let word = chars[..i].iter().rev().take_while(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '#')).count();
+    let q = c == '\'' && matches!(chars[i - word..i], ['q' | 'Q'] | ['n' | 'N', 'q' | 'Q']);
+    if let (true, Some(open)) = (q, chars.get(i + 1)) {
+        let close = match open {
+            '[' => ']',
+            '{' => '}',
+            '<' => '>',
+            '(' => ')',
+            other => *other,
+        };
+        return (i + 2..chars.len()).find(|&j| chars[j] == close && chars.get(j + 1) == Some(&'\'')).map_or(chars.len(), |j| j + 2);
+    }
+    let mut j = i + 1;
+    while j < chars.len() {
+        if chars[j] == c {
+            if chars.get(j + 1) != Some(&c) {
+                return j + 1;
+            }
+            j += 1;
+        }
+        j += 1;
+    }
+    chars.len()
+}
+
+/// Whether `c` is a character of the name of a host variable.
+pub fn is_host_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '$' | '#') || !c.is_ascii()
+}
+
+/// Where the name of a host variable, qualified or not, ends which begins at `start` of `chars`, after its colon. The two dots of a range do not
+/// belong to it, as in `FORALL i IN :lower..:upper` (PL/SQL Language Reference 19, Example 12-28), nor a hyphen at the end, the sign in `:A-:B`.
+pub fn host_name_end(chars: &[char], start: usize) -> usize {
+    let mut i = start;
+    while i < chars.len() && (is_host_char(chars[i]) || chars[i] == '.' && chars.get(i + 1).is_some_and(|&c| is_host_char(c) && c != '-')) {
+        i += 1;
+    }
+    while i > start && chars[i - 1] == '-' {
+        i -= 1;
+    }
+    i
+}
+
+/// Stands for any words in the statement of an answer.
+const ANYTHING: &str = "...";
+
+/// The words and signs of an SQL statement. Those outside of quotes are in
+/// upper case, so that statements are the same if these are.
+pub fn words(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        let is_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '#' | '$' | '@');
+        let length = match c {
+            '"' | '\'' => rest[1..].find(c).map_or(rest.len(), |i| i + 2),
+            // A comment, also a hint of Oracle, is not a word: see `SqlComments` of `cobaltite_cobol`.
+            '/' if rest.starts_with("/*") => rest[2..].find("*/").map_or(rest.len(), |i| i + 4),
+            // And from "--" up to the end of the line.
+            '-' if rest.starts_with("--") => rest.find('\n').unwrap_or(rest.len()),
+            _ if rest.starts_with(ANYTHING) => ANYTHING.len(),
+            _ if is_word(c) => rest.find(|c| !is_word(c)).unwrap_or(rest.len()),
+            _ => c.len_utf8(),
+        };
+        let (word, after) = rest.split_at(length);
+        match c {
+            _ if c.is_whitespace() => {}
+            '/' if word.starts_with("/*") => {}
+            '-' if word.starts_with("--") => {}
+            '"' | '\'' => out.push(word.to_string()),
+            _ => out.push(word.to_uppercase()),
+        }
+        rest = after;
+    }
+    // Only programs which are not COBOL need it.
+    if out.last().is_some_and(|w| w == ";") {
+        out.pop();
+    }
+    out
+}
+
+
+/// The index of `BEGIN` or `DECLARE` in the words of a text of dynamic SQL, after an optional
+/// first `EXECUTE` and zero or more labels `<< label >>` of the block (PL/SQL Language Reference 19
+/// and 26, "Block"). `None` when the text is no block.
+pub fn plsql_block_start(words: &[String]) -> Option<usize> {
+    let mut i = usize::from(words.first().is_some_and(|w| w == "EXECUTE"));
+    loop {
+        match words.get(i).map(String::as_str) {
+            Some("BEGIN" | "DECLARE") => return Some(i),
+            Some("<") if words.get(i + 1).map(String::as_str) == Some("<") => {
+                let labelled = words.get(i + 2).is_some_and(|w| is_label_word(w))
+                    && words.get(i + 3).map(String::as_str) == Some(">")
+                    && words.get(i + 4).map(String::as_str) == Some(">");
+                if !labelled {
+                    return None;
+                }
+                i += 5;
+            }
+            _ => return None,
+        }
+    }
+}
+
+/// Whether a token of [`words`] is a regular or a quoted identifier of a label.
+fn is_label_word(w: &str) -> bool {
+    if let Some(inner) = w.strip_prefix('"').and_then(|r| r.strip_suffix('"')) {
+        return !inner.is_empty() && !inner.contains('"');
+    }
+    let mut chars = w.chars();
+    match chars.next() {
+        Some(c) if c.is_alphabetic() || c == '_' => w.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '#' | '@')),
+        _ => false,
+    }
+}
+
+/// Whether a text of dynamic SQL is a block of PL/SQL, which begins with BEGIN or DECLARE, possibly
+/// after an EXECUTE of embedded SQL and labels `<< label >>`.
+pub fn is_plsql_block(text: &str) -> bool {
+    plsql_block_start(&words(text)).is_some()
 }

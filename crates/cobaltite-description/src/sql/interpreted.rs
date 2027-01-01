@@ -12,6 +12,7 @@ use cobaltite_plsql_base::{Answered, Bind, BindKind, Failed, Zoned};
 
 use super::database::{self, Bound, Chars, Database, Described, LobData, LobDone, LobInto, LobOp, Returning, Scroll, TableKind};
 use super::nls::Charset;
+use cobaltite_runtime::sql::{given_values, literal_end};
 use super::sizes::{given_bytes, long_element, plsql_bytes, table_size, text_bind, widest, DPI_MAX_BASIC_BUFFER_SIZE};
 use crate::{words, Cell, Description, Value};
 
@@ -947,7 +948,7 @@ impl Interpreted {
         if database.eq_ignore_ascii_case(client) {
             return Ok(());
         }
-        let given = super::to_database::given_values(text);
+        let given = given_values(text);
         if !charf.iter().enumerate().any(|(i, c)| *c && given.get(i).copied().unwrap_or(true)) {
             return Ok(());
         }
@@ -1068,7 +1069,7 @@ impl Interpreted {
         if text_bind(client, &database).is_some() {
             return Ok(());
         }
-        let given = super::to_database::given_values(text);
+        let given = given_values(text);
         if !texts.iter().enumerate().any(|(i, t)| *t && given.get(i).copied().unwrap_or(true)) {
             return Ok(());
         }
@@ -1091,7 +1092,7 @@ impl Interpreted {
             return Ok(());
         }
         let p = self.client;
-        let given = super::to_database::given_values(text);
+        let given = given_values(text);
         for (i, values) in binds.into_iter().enumerate() {
             let Some((cut, char)) = self.text_cuts.get(i).copied().flatten().filter(|_| given.get(i).copied().unwrap_or(true)) else { continue };
             for value in values.iter_mut().flatten().filter(|v| v.0.len() > cut as usize) {
@@ -1885,7 +1886,7 @@ fn call_block(text: &str) -> Result<String, Failed> {
                         i += 1;
                     }
                     // A text literal, also q'[...]' with a quote in it (SQL Language Reference 19, "Text Literals").
-                    '\'' | '"' => i = database::literal_end(&chars, i),
+                    '\'' | '"' => i = literal_end(&chars, i),
                     _ => i += 1,
                 }
             }
@@ -1925,7 +1926,7 @@ fn bind_order(block: &str, count: usize) -> Vec<usize> {
     let mut i = 0;
     while i < chars.len() {
         if chars[i] == '\'' || chars[i] == '"' {
-            i = database::literal_end(&chars, i);
+            i = literal_end(&chars, i);
         } else if chars[i] == ':' {
             let mut j = i + 1;
             let mut digits = String::new();
