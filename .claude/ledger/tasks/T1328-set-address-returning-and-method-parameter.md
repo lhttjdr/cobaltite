@@ -2,8 +2,8 @@
 id: T1328
 title: SET ADDRESS OF an item whose storage is a RETURNING item or a parameter of a method
 short: "IBM 方法：用到传值参数的地址时改写了别的数据"
-state: review
-updated: 2027-01-01 13:19
+state: merge-queue
+updated: 2027-01-01 13:38
 priority: high
 size: M
 estimate_h: 1.5
@@ -13,7 +13,7 @@ worktree: koopa-rs-t1328
 branch: t1328
 depends: [T1140]
 claims: []
-progress: 85   # S1 code submitted; review and unit test left
+progress: 100
 batch: -
 sprint: 2027-01-01
 ---
@@ -61,3 +61,4 @@ S1 of T1328 (IBM, run) at e4155e931a in t1328: the value of a parameter BY VALUE
 - 2026-12-31 22:17 pm: also S2 of studies/T1321.md: IBM method with SET ADDRESS OF a BY VALUE parameter writes over another item, status 0 (wrong data, first).
 - 2026-12-31 22:49 pm: D1 yes (UCA078 in methods too), D2 yes (STICKY-LINKAGE for methods as for programs), D3 refuse by default until searched. S1 (IBM, 0.8 h) first and alone; S2 after T1140; S3 after T1135; S4 later. T1325 closes with T1135.
 - 2027-01-01 00:11 pm: this task is S1 now (IBM, run; 1.5 h with rows and guide), on delivery 308; S2 is T1383, S3 and S4 are T1384.
+- 2027-01-01 13:38 pm: unit passed (conditions for the delivery: MUT=11 Area::Based filter and MUT=12 guard to run when a machine returns, mut-extra.py; suites listed by tests-for.py absent from the log go to the delivery full test). No of machine today: ready for 312.
