@@ -5,7 +5,7 @@ description: How to build and test Cobaltite in the build pool (Spot machines on
 
 # Building and testing in the pool
 
-All builds, checks and tests run on pool machines, not on the development machine (user, 2026-12-29). They have 32 cores (61 GB of memory), 16 or 8 (32 GB), and a disk of 96 GB, with the tools, two Oracle databases and MQ. Details: `~/.cobaltite/ec2/POOL.md`.
+Builds, checks and tests of the whole program run on pool machines, not on the development machine (user, 2026-12-29); what is small runs on the development machine, also when no machine is free (`.claude/rules/build-ec2.md`). Pool machines have 32 cores (61 GB of memory), 16 or 8 (32 GB), and a disk of 96 GB, with the tools, two Oracle databases and MQ. Details: `~/.cobaltite/ec2/POOL.md`.
 
 ```
 ~/.cobaltite/ec2/pool.sh list                                    # machines which are up
@@ -18,7 +18,7 @@ All builds, checks and tests run on pool machines, not on the development machin
 - `~/t` starts empty on a machine where your task has not run yet; what others have compiled comes from sccache. Only where the PM has built a seed (`pool-run.sh --seed`, not usual) it starts as the finished build of main, and `~/t-<name>` holds, seen from outside, only what your task built.
 - Another target dir only below `$HOME/t` (`$HOME/t/oracle`): one outside is refused, since tasks would take each other's code there. Backtraces have no line numbers: the debug settings are those of the full test, and others build everything again.
 - At most 3 builds run at once on a machine of 32 cores, one on a smaller one; a further one waits and says so; tests do not count. Nothing is built with less than 8 GB free.
-- The PM starts and ends machines and says which one a task uses. None up, or yours is gone: log it, go on without tests, tell the PM. Do not build locally instead.
+- The PM starts and ends machines and says which one a task uses. None up, or yours is gone: log it, tell the PM, and go on on the 4-core development machine with what is small (`.claude/rules/build-ec2.md`: targeted `cargo check` and tests with `-j 2`, one build at a time, no whole-workspace builds, no `three_ways` or golden). Full runs and `three_ways` wait for the pool.
 - Several tasks share a machine. Run only the tests your change touches (`.claude/rules/testing.md`), always with `--locked --no-fail-fast`.
 - A machine that does not answer ("timed out during banner exchange") has run out of memory: tell the PM. Before a wide run look at `uptime` and `free -g`; with less than 15 GB available use `-j 8`.
 - Fetch what you need (logs, regenerated files, `Cargo.lock`) before the machine ends: after about 7 minutes without cargo or an SSH connection, at 3 hours, or when Spot takes it. Then the disk is gone.

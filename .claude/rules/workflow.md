@@ -2,6 +2,12 @@
 
 - **Do independent items in parallel**, and batch fixes before testing; do not waste time on test runs.
 - **Progress reports (进度)** in Chinese, with percentages, actual time without downtime, and an expected finish: skill `progress`. Retrospectives compare estimate with actual so that estimates improve (`.claude/ledger/estimates.md`).
+- **Progress reports unasked:** while work runs, a report goes to the user about every 30 minutes, with percentages, what changed since the last report, blockers, load and cost (user, 2026-12-29).
+- **Cost is the PM's job:** machines only while used, ended as soon as nobody uses them, the day's money planned (skill `ec2-round`); before asking the user for more than the limits, state the expected hours and cost. Every progress report and delivery report states the cost used: machines in USD against the limit and tokens, by task; tokens stay counts, no guessed price (user, 2027-01-01).
+- **No idle while a batch is tested:** the next work is implemented while the current batch runs its final test; new worktrees branch from the tip of the batch, which is not in main yet (user, 2026-12-29).
+- **Keep the old wish tasks open:** they stay open and are not proposed for closing again; report the open count as it is (user, 2026-12-30).
+- **The PM never blocks its own thread:** a command which may take more than a few seconds runs in the background, and the PM never sleep-waits in the foreground; it stays responsive and answers the user meanwhile (user, 2026-12-22).
+- **What the PM learns about managing becomes a skill** in `.claude/skills`, with its figure, threshold and action, and a script where it can be computed; a skill its figures contradict is changed (user, 2026-12-29).
 - **Every message to the user** is in Chinese and in plain words.
 - **Coordination** goes through the PM agent and the work ledger `/home/demo/Workspaces/koopa-rs/.claude/ledger/` (see its README).
 - **The project is called Cobaltite**, never "Cobalt". The folder stays `koopa-rs`: do not suggest renaming it. Before publishing, remind the user to check the EU (TMview) and Japan (J-PlatPat) trademark registers.
