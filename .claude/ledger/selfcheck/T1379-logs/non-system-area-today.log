@@ -1,0 +1,192 @@
+date: 2027-01-01 12:29
+binary: /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (2026-12-31 21:52:16.884720790 +0900)
+built from main (no T1379 slice C run_at look); compiled code of the branch has the same End::Leave code as main
+### IBM mid.cbl: run
+$ cobaltite run --dialect IBM --format FIXED --input in.toml mid.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+IN MID
+mid.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### IBM mid.cbl: compiled
+$ cobaltite compile --dialect IBM --format FIXED --clang /usr/lib/llvm/23/bin/clang mid.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+IN MID
+BACK
+RC         5
+status=5
+### IBM midibm_exit.cbl: run
+$ cobaltite run --dialect IBM --format FIXED --input in.toml midibm_exit.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+IN MID
+midibm_exit.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### IBM midibm_exit.cbl: compiled
+$ cobaltite compile --dialect IBM --format FIXED --clang /usr/lib/llvm/23/bin/clang midibm_exit.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+IN MID
+BACK
+RC         5
+status=5
+### IBM midibm_stop.cbl: run
+$ cobaltite run --dialect IBM --format FIXED --input in.toml midibm_stop.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+IN MID
+status=5
+### IBM midibm_stop.cbl: compiled
+$ cobaltite compile --dialect IBM --format FIXED --clang /usr/lib/llvm/23/bin/clang midibm_stop.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+IN MID
+midibm_stop.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### IBM firstibm.cbl: run
+$ cobaltite run --dialect IBM --format FIXED --input in.toml firstibm.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+AFTER
+status=5
+### IBM firstibm.cbl: compiled
+$ cobaltite compile --dialect IBM --format FIXED --clang /usr/lib/llvm/23/bin/clang firstibm.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+AFTER
+firstibm.cbl:12:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### IBM stopibm.cbl: run
+$ cobaltite run --dialect IBM --format FIXED --input in.toml stopibm.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+AFTER
+status=5
+### IBM stopibm.cbl: compiled
+$ cobaltite compile --dialect IBM --format FIXED --clang /usr/lib/llvm/23/bin/clang stopibm.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+AFTER
+stopibm.cbl:12:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### IBM valid firstibm_given.cbl: run
+$ cobaltite run --dialect IBM --format FIXED --input in.toml firstibm_given.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+AFTER
+status=0
+### IBM valid firstibm_given.cbl: compiled
+$ cobaltite compile --dialect IBM --format FIXED --clang /usr/lib/llvm/23/bin/clang firstibm_given.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+AFTER
+status=0
+### IBM valid firstibm_exit.cbl: run
+$ cobaltite run --dialect IBM --format FIXED --input in.toml firstibm_exit.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+GOES ON
+status=0
+### IBM valid firstibm_exit.cbl: compiled
+$ cobaltite compile --dialect IBM --format FIXED --clang /usr/lib/llvm/23/bin/clang firstibm_exit.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+GOES ON
+status=0
+### IBM valid midibm_given.cbl: run
+$ cobaltite run --dialect IBM --format FIXED --input in.toml midibm_given.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+IN MID
+BACK
+RC         0
+status=0
+### IBM valid midibm_given.cbl: compiled
+$ cobaltite compile --dialect IBM --format FIXED --clang /usr/lib/llvm/23/bin/clang midibm_given.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+IN MID
+BACK
+RC         0
+status=0
+### GC midgc.cbl: run
+$ cobaltite run --dialect GC --format FIXED --input in.toml midgc.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+IN MID
+midgc.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### GC midgc.cbl: compiled
+$ cobaltite compile --dialect GC --format FIXED --clang /usr/lib/llvm/23/bin/clang midgc.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+IN MID
+BACK
+RC         5
+status=5
+### GC midgc_exit.cbl: run
+$ cobaltite run --dialect GC --format FIXED --input in.toml midgc_exit.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+IN MID
+midgc_exit.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### GC midgc_exit.cbl: compiled
+$ cobaltite compile --dialect GC --format FIXED --clang /usr/lib/llvm/23/bin/clang midgc_exit.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+IN MID
+BACK
+RC         5
+status=5
+### GC midgc_stop.cbl: run
+$ cobaltite run --dialect GC --format FIXED --input in.toml midgc_stop.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+IN MID
+status=5
+### GC midgc_stop.cbl: compiled
+$ cobaltite compile --dialect GC --format FIXED --clang /usr/lib/llvm/23/bin/clang midgc_stop.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+IN MID
+midgc_stop.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### GC gc.cbl: run
+$ cobaltite run --dialect GC --format FIXED --input in.toml gc.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+AFTER
+status=5
+### GC gc.cbl: compiled
+$ cobaltite compile --dialect GC --format FIXED --clang /usr/lib/llvm/23/bin/clang gc.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+AFTER
+gc.cbl:12:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### GC valid midgc_given.cbl: run
+$ cobaltite run --dialect GC --format FIXED --input in.toml midgc_given.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES
+BEFORE
+IN MID
+BACK
+RC         0
+status=0
+### GC valid midgc_given.cbl: compiled
+$ cobaltite compile --dialect GC --format FIXED --clang /usr/lib/llvm/23/bin/clang midgc_given.cbl --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES -o p.out
+BEFORE
+IN MID
+BACK
+RC         0
+status=0
+### ONI-063 MF giv.cbl (GOBACK GIVING N, rest=unknown), run
+$ cobaltite run --dialect MF --format FIXED --input giv.toml giv.cbl
+What the program does may depend on rules which are only assumed: run.byte-order
+BEFORE
+status=0
+### ONI-063 MF giv.cbl: compiled
+$ cobaltite compile --dialect MF --format FIXED --clang /usr/lib/llvm/23/bin/clang giv.cbl -o p.out; COBALTITE_INPUT=giv.toml ./p.out
+What the program does may depend on rules which are only assumed: run.byte-order
+not supported in compiled programs: `rest = "unknown"` for the parameter P
+status=3
+### ONI-063 MF giv_stop.cbl: compiled
+$ cobaltite compile --dialect MF --format FIXED --clang /usr/lib/llvm/23/bin/clang giv_stop.cbl -o p.out; COBALTITE_INPUT=giv.toml ./p.out
+What the program does may depend on rules which are only assumed: run.byte-order
+not supported in compiled programs: `rest = "unknown"` for the parameter P
+status=3
+### ONI-063 MF giv_given.cbl: compiled
+$ cobaltite compile --dialect MF --format FIXED --clang /usr/lib/llvm/23/bin/clang giv_given.cbl -o p.out; COBALTITE_INPUT=giv.toml ./p.out
+What the program does may depend on rules which are only assumed: run.byte-order
+not supported in compiled programs: `rest = "unknown"` for the parameter P
+status=3
+### RM with mid.cbl (dialect without a system area, rules not settled)
+$ cobaltite run --dialect RM --format FIXED --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES --input in.toml mid.cbl
+mid.cbl:11:12: it is not known how RM executes this: there is no rule for run.program-names (URR042 unspecified.run.program-names-rm, unknown: whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names) is not settled by the manuals (searched: RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper case, neither tells the case of a literal; the manuals of 7.5, 8.0 and 9 too (docs/evidence/README.md#rm-run-rules)); no level accepts it)
+mid.cbl:24:12: it is not known how RM executes this: there is no rule for run.program-names (URR042 unspecified.run.program-names-rm, unknown: whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names) is not settled by the manuals (searched: RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper case, neither tells the case of a literal; the manuals of 7.5, 8.0 and 9 too (docs/evidence/README.md#rm-run-rules)); no level accepts it)
+status=1
+### HITACHI with mid.cbl
+$ cobaltite run --dialect HITACHI --format FIXED --sql oracle --preprocess --precompiler-option UNSAFE_NULL=YES --input in.toml mid.cbl
+mid.cbl:6:8: it is not known how HITACHI executes this: there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+mid.cbl:11:12: it is not known how HITACHI executes this: there is no rule for run.program-names (calls of Hitachi programs are not done yet)
+mid.cbl:21:8: it is not known how HITACHI executes this: there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+mid.cbl:24:12: it is not known how HITACHI executes this: there is no rule for run.program-names (calls of Hitachi programs are not done yet)
+mid.cbl:36:36: it is not known how HITACHI executes this: there is no rule for run.by-value (calls of Hitachi programs are not done yet)
+mid.cbl:37:36: not supported: PN, as it does not have storage of its own, nor is it a parameter
+status=1

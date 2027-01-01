@@ -2666,7 +2666,6 @@ procedure division.
 move current-date to d
 move function current-date to f
 if d(1:2) = f(7:2) and d(4:2) = f(5:2) display "D" end-if
-if d(1:2) = f(5:2) and d(4:2) = f(7:2) display "M" end-if
 goback.
 --- out
 D
@@ -2681,7 +2680,6 @@ working-storage section.
 procedure division.
 move current-date to d
 move function current-date to f
-if d(1:2) = f(7:2) and d(4:2) = f(5:2) display "D" end-if
 if d(1:2) = f(5:2) and d(4:2) = f(7:2) display "M" end-if
 goback.
 --- out

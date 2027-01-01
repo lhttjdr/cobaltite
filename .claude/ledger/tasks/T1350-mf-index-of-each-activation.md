@@ -2,7 +2,8 @@
 id: T1350
 title: "Micro Focus: the index of a table in LOCAL-STORAGE or LINKAGE is shared by the activations of a recursive program"
 short: "Micro Focus、IBM：递归程序中表的索引、PERFORM TIMES 的计数、节函数的结果被各层共用"
-state: running
+state: blocked
+wait_reason: "代码已提交；等机器跑测试（今天的机器额度用完）"
 priority: high
 size: M
 estimate_h: 5
@@ -20,7 +21,7 @@ claims:
   - design/cases/control-flow.tsv
   - apps/cobaltite-cli/tests/control_cases.rs
   - apps/cobaltite-cli/tests/control_cases.txt
-progress: 0
+progress: 80
 batch: -
 kind: code
 phases: [study, design, code, unit]
@@ -36,7 +37,17 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 - **Left out:** Functions: T1352.
 - Ground: main after delivery 308. Guide in three languages.
 
+## Where it stands
+
+- Committed on t1350: c9a535f5d3, 5ce6f4523a, 10b3577b9b. T1350 code, tests cases (control_cases.txt/rs, graph.rs) and guide en/zh/ja committed on t1350. Next: run control_cases selected CTL-373..401,415..425, graph test, index_json test, then selfcheck code.tsv, tests.log/suites.log/precheck.log and gate.py submit. Blocked: no pool machine (list empty at 12:49 JST).
+- Uncommitted: none in the worktree; this ledger note only.
+
 ## Log
+
+- 2027-01-01 12:53 runtime-engineer: code loop: Lifetime Statement/Call/Program; unset index flags/tell/SEARCH/subscript; own span; frames; Java; graph; cases CTL-373..401,415..425 (39+graph+json); guide en/zh/ja; docs tests 11/11 green locally; compile check of all changed crates + cli tests green locally. Tests/precheck NOT run: pool has no machine (12:49 JST, i-0c931adf3c7be009b reserved b311 and now list empty). commits c9a535f5d3, 5ce6f4523a; blocked on the pool for loop 3 (needs a machine: tests and precheck in the pool).
+
+- 2027-01-01 12:05 runtime-engineer: started code loop; joined main cd1acc9869 into t1350 (clean); reading design/control-flow.md sections and rows CTL-373..401,415..425; feasibility patch at ~/.cobaltite/scratch-moved/T1350-feas as reference.
+
 
 - 2027-01-01 12:04 design-reviewer: pass on db440d82a7 (read from c3efd53920): design and guide no longer attribute the index's 1 to data-without-value (1 in GnuCOBOL/ISO 1985 from initial_values/FirstValue::Initialized, X"00" for data without a VALUE; 538976288 RM/COBOL; 0 Hitachi); CTL-425 asserts values only for RM and ISO:1985, others status 0 and nothing told with the rules named; the earlier seven points stay answered.
 
@@ -60,6 +71,9 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 
 ## Time
 
+- 2027-01-01 12:05 → 2027-01-01 12:53 runtime-engineer (49 min)
+
+
 - 2027-01-01 11:50 → 2027-01-01 11:57 internal-designer, design return 1 P11 to P13
 
 - 2027-01-01 11:17 → 2027-01-01 11:27 internal-designer, design return P11 to P13 (the design and trials of 08:38 to 10:00, before the provider change, are in T1350d and the worktree)
@@ -73,3 +87,4 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 ## Result
 
 ## Notes for others
+- Needs a pool machine for loop 3: rows T1350 cases, three_ways subset, precheck.sh; no machine is running (12:49 JST, budget note says new machines after 00:00 JST). Branch t1350 has commits c9a535f5d3, 5ce6f4523a; worktree clean.

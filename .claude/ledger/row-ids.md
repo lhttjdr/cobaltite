@@ -367,3 +367,7 @@
 | DAT | 982 to 984 | T1402 |
 | DFL | 1122 | T1406 |
 | CHK | 267 to 277 | T1228 (FASTINIT copy keeps the marks) |
+| IDX | 058 onwards | T1393 |
+| GRF | 175 onwards | T1393 |
+| FML | 151 onwards | T1393 |
+| RAD | 089 onwards | T1404 |

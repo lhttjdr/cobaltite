@@ -5,12 +5,12 @@ description: The progress report (进度) of Cobaltite in Chinese - percent done
 
 # 进度
 
-In Chinese, conclusion first, short: tables and lists. Read the numbers from the ledger (`board.md`, `estimates.md`, frontmatter of the task files, `ec2.md`), not from memory. Rebuild the board first if it is older than the last report.
+In Chinese, conclusion first, short: tables and lists. Read the numbers from the ledger (`$PM next`, `$PM sprint show`, `$PM machines` of the skill `pm-service`; `progress.py` and `estimates.md` in the ledger), not from memory. Rebuild the board first if it is older than the last report.
 
 | 项 | 内容 |
 | --- | --- |
 | 完成度 | Per goal and per running task: done/total and percent. Goals by estimated hours (sum of `estimate_h` of done tasks ÷ total, running tasks counted by `progress`), with the task count beside it. State the basis, and which tested commits are in main. |
-| 实际用时 | Active hours so far (sum of `actual_min`), downtime excluded; per task for those that moved. |
+| 实际用时 | Active hours so far (`$PM show <task>`), downtime excluded; per task for those that moved. |
 | 关键路径 | From `network.md`: the critical path, its hours, what changed since the last report; a link to it. |
 | 剩余与预计 | Remaining estimated hours (× factors); the finish as a date: remaining hours ÷ throughput (active hours per day), with the parallelism assumed. A range while there is little history, and the number of finished tasks the factors rest on. |
 | 偏差 | Tasks over their estimate, with the reason and the new estimate. |

@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P.
+         05 K PIC X.
+         05 N PIC S9(9) COMP-5.
+       PROCEDURE DIVISION USING P.
+           DISPLAY "BEFORE"
+           MOVE 0 TO N
+           GOBACK GIVING N.

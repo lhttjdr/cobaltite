@@ -2,9 +2,9 @@
 id: T1317
 title: Micro Focus: RECORD CONTAINS with a level 78 constant gives the file variable length
 short: MF：RECORD CONTAINS 写常量名时文件格式错，数据多出头部
-state: blocked
+state: merge-queue
 wait_reason: "等空出人手：单元评审（T1272、T1317）或补测试行（T1262）"
-updated: 2027-01-01 11:31
+updated: 2027-01-01 13:46
 priority: high
 size: S
 estimate_h: 2
@@ -13,7 +13,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1317
 branch: t1317
 depends: []
 claims: []
-progress: 80
+progress: 100
 batch: -
 sprint: 2027-01-01
 ---
@@ -23,6 +23,8 @@ sprint: 2027-01-01
 Found by FILES-1380 of T1298 (branch t1298). RECORD CONTAINS L with 78 L VALUE 4: record_lengths (crates/cobaltite-ir/src/files.rs:128) reads numbers only, so the file gets variable length with headers: 144 bytes in place of 8 (FILES-1090, HRLHLHPDFB02). Look at every clause which takes a number and may name a constant (BLOCK CONTAINS, RECORD VARYING, OCCURS, LINAGE, and constant-names of ISO 2002 and GnuCOBOL), in run, compiled, Java, lint FIL003 (KNOWN of mf_plain_write.rs).
 
 ## Log
+
+- 2027-01-01 13:25 test-reviewer: unit PASS at f224d8cd44. Read the rows FILES-1400..1459, 1490, 1491, 1570, file_cases.rs and the 228 new cases, T1317-code.tsv, points, logs tests.log (file_cases 49/49, rules 5+3+3), unit.log (plain_write 1/1), precheck.log (results ok; rules 46, file_cases 49, java --lib 10, semantics --lib 48; plain_write not built, disk full, rerun green), first-precheck-red-rule.log (mf_plain_write 2/2, ir --lib 29), review.log (interp 10 suites 612 passed, 5 ignored pre-existing), guide en/zh/ja. 228 cases: 227 compare the bytes of the files or refuse at the place with the page message; 1403c displays OCCURS length 4; expected bytes from the format rules and pages/cobc measurements. RENEW: the guide program is run as 187 programs in three ways (run/compiled/Java), new.dat and old.dat bytes, exit 1 for every end but complete, DIALECT unset; rows 1440/1441/1570 tested; FILES-1090/1091 green without KNOWN. Guide tells the count check with the number of records (step 4 "the right number"; "Compare the number of the records"). No Skipped/error/overflow/signal. Conditions for the batch/delivery: golden full, NIST, whole three_ways; the tests-for.py suites not in the logs (cli two_runs/java_names/flow_trace/compile/arithmetic_cases/strings_cases/table_cases/rules/user_rules/semantics/check_for; java mf_record_locks/run_records/programs/micro_focus/gnucobol/filled_binaries/keyed_and_sorted; guide tests of other-results.md; three_ways tests) run in the delivery full test; Windows read after push.
 
 - 2027-01-01 08:52 runtime-engineer: corrected after the return, f224d8cd44 on t1317. RENEW writes new.dat, reads old.dat to its end first, DIALECT starts unset; KeyedFile.asWritten taken along (FILES-1570). file_cases 49/49. Precheck against 7eec5e7bda: ok but for plain_write, not built (disk of the machine full), run again alone: ok.
 
@@ -66,3 +68,4 @@ Found in batch310 and corrected here, as rows 1448 g to i need it: javac refused
 ## Notes for others
 - T1298 joined: the commit of T1317 takes FILES-1090 out of KNOWN in mf_plain_write.rs, or that test is red.
 - 2026-12-31 23:01 pm: blocked: design passed (98a56b9719); the code starts when delivery 308 is on main (same files).
+- 2027-01-01 13:46 pm: unit passed (conditions for the delivery: golden full, NIST, whole three_ways, the suites tests-for names not in the logs go to the full test of 312). Ready for 312.

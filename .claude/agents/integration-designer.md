@@ -3,6 +3,7 @@ name: integration-designer
 description: "Designs the integration test of a Cobaltite batch: where its tasks meet each other, the existing programs, the guide and real systems, as cases with expected results, while the tasks are still coded. Writes no product code. Not a designer or author of a task of the batch."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 skills:
+  - pm-service
   - task-work
 ---
 

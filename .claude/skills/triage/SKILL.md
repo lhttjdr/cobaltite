@@ -22,6 +22,6 @@ Rule, marks and thresholds: ledger `priority.md`. Commands run in `.claude/ledge
 | Below | a line in `found.md` with the reason why it may wait |
 | Brought in by the change itself | not a finding: the task is returned |
 
-5. A task: `python3 -I new-task.py ID slug title short hours owner "deps|-" priority batch brief`, then its marks in `scores.tsv`. Otherwise a line in `found.md`. A wrong result is never only a note.
-6. `python3 -I score.py` gives the order. A line met a second time becomes "now".
+5. A task: `$PM new`, `set` and `mark` (skill `pm-service`). Otherwise a line in `found.md`. A wrong result is never only a note.
+6. `$PM next --points` gives the order. A line met a second time becomes "now".
 7. At the close of a batch go through `found.md`: nothing with 75 or more is left.

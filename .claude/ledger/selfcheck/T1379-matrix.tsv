@@ -234,3 +234,27 @@ Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: the others	ja
 messages of a CD, INVOKE, EXEC CICS, EXEC DLI with OpenESQL	no	names, numbers, areas	run	none: read, not tried: known_range_at and end_places (design/openesql-null.md)
 messages of a CD, INVOKE, EXEC CICS, EXEC DLI with OpenESQL	no	names, numbers, areas	compiled	none: read, not tried: known_range_at and end_places (design/openesql-null.md)
 messages of a CD, INVOKE, EXEC CICS, EXEC DLI with OpenESQL	no	names, numbers, areas	java	none: read, not tried: known_range_at and end_places (design/openesql-null.md)
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK and EXIT PROGRAM without an item, IBM as-described: called program	run	ONI-064
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK and EXIT PROGRAM without an item, IBM as-described: called program	compiled	ONI-064
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK and EXIT PROGRAM without an item, IBM as-described: called program	java	none: Java ends earlier, when SUB comes back and names PN (ONI-064, Known limits)
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK without an item, IBM as-described: first program	run	ONI-064
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK without an item, IBM as-described: first program	compiled	ONI-064
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK without an item, IBM as-described: first program	java	none: Java ends earlier, when SUB comes back (ONI-064, Known limits)
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK and EXIT PROGRAM without an item, GnuCOBOL integers: called program	run	ONI-065
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK and EXIT PROGRAM without an item, GnuCOBOL integers: called program	compiled	ONI-065
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK and EXIT PROGRAM without an item, GnuCOBOL integers: called program	java	none: Java ends earlier, when SUB comes back and names PN (ONI-065, Known limits)
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK without an item, GnuCOBOL integers: first program	run	ONI-065
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK without an item, GnuCOBOL integers: first program	compiled	ONI-065
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at GOBACK without an item, GnuCOBOL integers: first program	java	none: Java ends earlier, when SUB comes back (ONI-065, Known limits)
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at STOP RUN without GIVING, IBM and GnuCOBOL	run	ONI-064 ONI-065
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at STOP RUN without GIVING, IBM and GnuCOBOL	compiled	ONI-064 ONI-065
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE at STOP RUN without GIVING, IBM and GnuCOBOL	java	none: Java ends earlier, when SUB comes back (ONI-064, ONI-065)
+Pro*COBOL with UNSAFE_NULL=YES	-	valid without a stop: MOVE 0 TO RETURN-CODE before the end; CALL without RETURNING giving the known code 0; EXIT PROGRAM in the first program goes on	run	ONI-066 ONI-044
+Pro*COBOL with UNSAFE_NULL=YES	-	valid without a stop: MOVE 0 TO RETURN-CODE before the end; CALL without RETURNING giving the known code 0; EXIT PROGRAM in the first program goes on	compiled	ONI-066 ONI-044
+Pro*COBOL with UNSAFE_NULL=YES	-	valid without a stop: MOVE 0 TO RETURN-CODE before the end; CALL without RETURNING giving the known code 0; EXIT PROGRAM in the first program goes on	java	ONI-044 (its select form is java yes; the parameter forms end earlier, ONI-066)
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE without an item, RM giving-by-reference and Hitachi as-described	run	none: the program of ONI-064 needs a CALL, refused by rules not settled (run.program-names-rm; no calls of Hitachi yet), log non-system-area-today.log
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE without an item, RM giving-by-reference and Hitachi as-described	compiled	none: same; the same End::Leave code as IBM and GnuCOBOL
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE without an item, RM giving-by-reference and Hitachi as-described	java	none: same as run
+description of the input, rest=unknown: GOBACK GIVING N in the first program	-	ONI-063: run stops with the parameter as reason; compiled refuses the description before the program starts	run	ONI-063
+description of the input, rest=unknown: GOBACK GIVING N in the first program	-	ONI-063: run stops with the parameter as reason; compiled refuses the description before the program starts	compiled	ONI-063
+description of the input, rest=unknown: GOBACK GIVING N in the first program	-	ONI-063: run stops with the parameter as reason; compiled refuses the description before the program starts	java	ONI-063 (Java does not look at GOBACK GIVING, ends 0)

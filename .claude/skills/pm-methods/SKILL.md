@@ -34,7 +34,7 @@ Four figures: work in progress, throughput (a count, not hours), cycle time (of 
 
 ## Theory of constraints
 
-1. Identify the bottleneck: where work piles up in front (`gate.py list`: count the tasks per loop; pool load). 2. Exploit it: no idle minute, nothing sent there that a cheaper check could have refused. 3. Subordinate: others produce only what it can take. 4. Elevate: more capacity, money last. 5. Look again: it has moved.
+1. Identify the bottleneck: where work piles up in front (`$PM wake`: reviews waiting, tasks through; `$PM machines`). 2. Exploit it: no idle minute, nothing sent there that a cheaper check could have refused. 3. Subordinate: others produce only what it can take. 4. Elevate: more capacity, money last. 5. Look again: it has moved.
 - Here it has been the pool (hours and dollars of a day), the design review, or the PM, who dispatches the next step. A report not answered is a bottleneck too.
 
 ## Small batches
@@ -44,7 +44,7 @@ Queues grow steeply near full use: machines and agents planned at 100 % leave no
 
 ## WSJF: value of not waiting ÷ duration
 
-`score.py` holds the value (`priority.md`: consequence, met again, reach, grows, goal) and weights it by the remaining hours. Between tasks of the same threshold the short one goes first; a large valuable task is cut so that its valuable part becomes short. Roots carry the points of what waits for them.
+`$PM next --points` holds the value (`priority.md`: consequence, met again, reach, grows, goal) and weights it by the remaining hours. Between tasks of the same threshold the short one goes first; a large valuable task is cut so that its valuable part becomes short. Roots carry the points of what waits for them.
 
 ## Critical path, critical chain, limited resources
 
@@ -92,9 +92,9 @@ The whole text is in [references/scrum-guide-2020.md](references/scrum-guide-202
 | An item which is not done returns to the Product Backlog and is ordered again; no automatic carry-over | Same, under the same task id with `from_sprint` |
 | An item can be done in one sprint; work is cut to a day or less | Tasks over 2 h with several fronts are cut |
 | Definition of Done: only what meets it counts | Four loops passed, integration test green, docs checked, pushed. No part marks |
-| Product Owner is one person and may delegate the work, not the accountability; only he cancels a sprint | The user. The PM orders the backlog for him by `score.py` |
+| Product Owner is one person and may delegate the work, not the accountability; only he cancels a sprint | The user. The PM orders the backlog for him by `$PM next` |
 | Scrum Master: removes impediments, sees that the events take place | The PM |
 | Developers choose the items, their plan and who does what | Differs on purpose: agents have no memory between runs, so the PM assigns |
-| Daily Scrum, 15 minutes | `wake.py` every 15 minutes, report every 30 |
+| Daily Scrum, 15 minutes | `$PM wake` every 15 minutes, report every 30 |
 | Review with stakeholders; retrospective whose best improvement is taken up at once | Report at the end of the sprint; retrospective by `process-coach`, who is not the PM |
 | Typically 10 people or fewer, else several teams with one backlog | No limit (user, 2026-12-31); what waits for review and tests is the limit |

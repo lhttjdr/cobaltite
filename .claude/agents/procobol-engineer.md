@@ -3,6 +3,7 @@ name: procobol-engineer
 description: "Works on Pro*COBOL and embedded SQL in Cobaltite: precompiler options, EXEC SQL execution against a real Oracle database (ODPI-C/JDBC), and the PL/SQL interpreter. Use for anything Oracle, Pro*COBOL, OpenESQL or EXEC SQL."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill, mcp__playwright__*
 skills:
+  - pm-service
   - task-work
   - ec2
 ---

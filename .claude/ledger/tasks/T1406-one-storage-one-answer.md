@@ -3,7 +3,7 @@ id: T1406
 title: "One storage, one answer: SAME AREA of Micro Focus and an EXTERNAL record described again are the same storage for every caller"
 short: "SAME AREA 和重复描述的 EXTERNAL 记录：认不出是同一块存储，结果取决于先后顺序"
 state: running
-updated: 2027-01-01 10:16
+updated: 2027-01-01 12:53
 priority: high
 size: S
 estimate_h: 3
@@ -33,6 +33,16 @@ sprint: 2027-01-01
 - 2027-01-01 11:15 runtime-engineer: cb8d256493 submitted for code. Precheck against 4b96e0153d ok (commit, text, check, clippy, rules, results, tests; 814 s). tests-for list 21 commands green after one guide test corrected for seven blocks (user_function_cases.rs); logs tests.log, precheck.log, sweep-*.log in selfcheck/T1406-logs.
 
 - 2027-01-01 10:29 runtime-engineer: correction cb8d256493 on t1338 (the code return of 1baac7ae76): ItemEntry (area description and item) for every comparison of an area with an item number or name (P18 search fix, shared/held/when/looked_at/pointers/statements/java); P19 ISO 1985 changes for an EXTERNAL record or file described again (4000 twice, END, no point; GnuCOBOL unchanged), design/guide/rows; P20 MOVE T (K) TO N G1: 33 twice (main 33 then 35), design/guide/rows; rows SHS-251, 252 and 16 new cases; sweep 25 statements x 21 ways x 13 dialects against main on pool: 63 differences, all told (T1406: initialize/unstring/movesendergroup/sum/sum2 for EXTERNAL ways; batch310: MF exit 3->255 and RM string-subscripts message). Tests to run: tests-for list and precheck.
+
+- 2027-01-01 12:08 runtime-engineer: second code return (11:43) addressed in the worktree: the TRUNC"ACU" refusal of statements.rs:1148 kept (the two descriptions of one EXTERNAL record are one record, as one description always was) and told: row SHS-253 and cases (two descriptions refused, one description refused, two MOVEs show 0501234), guide rows/example en/zh/ja (10 blocks), design item 3/4 and affected table, RM/COBOL row and paragraph (EXTERNAL record refused by fill character, file needs run.files.*, UNSTRING names run.string-subscripts), selfcheck line 4/40 corrected. Docs tests green locally; on pool the changed tests queued behind batch311 (t1379, t1273 ahead); then precheck and the MUT=1 control of statements.rs:1148.
+
+- 2027-01-01 12:49 runtime-engineer: second correction committed f7e2a18c1d on t1338. Pool: the changed tests waited from 11:48 behind batch311 and its full test; at 12:48 all machines were ended (request ended: the last machine went away, nothing ran). Not done: shared_storage_cases subset + guide tests, full call_cases/user_function_cases, precheck against cb8d256493, MUT=1 control of statements.rs:1148 in koopa-rs-t1406ctl2 (script /tmp/t1406-runtime/t1406_control.sh), logs, gate proof/submit.
+
+## Where it stands
+
+- Commit f7e2a18c1d on t1338 (worktree clean): TRUNC"ACU" refusal told (SHS-253, cases and guide 10 blocks, design item 3/4/table), RM/COBOL told (design and guide rows/paragraph), selfcheck lines 4/40 and new reader/refusal/told/control/claim lines.
+- Local: docs tests pass (design_cases, docs_contents, manual_pages). Main binary verified one-description refusal message in run/compile/java and remedy 0501234; branch structural check of the 10 guide blocks and SHS-253 sources passes.
+- Blocked: no pool machine after 12:48 (batch311 full test ended all machines); next: subset test script /tmp/t1406-runtime/t1406r2_test.sh, precheck `tools/dev/precheck.sh cb8d256493`, control on /home/demo/Workspaces/koopa-rs-t1406ctl2, copy logs, gate proof/submit, update Result commit list.
 
 ## Time
 

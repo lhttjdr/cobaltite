@@ -3,6 +3,7 @@ name: rules-reviewer
 description: "Code reviewer of Cobaltite: reviews a diff against the passed internal design, its case table and the project rules, by reading before it is compiled, and for correctness bugs. Read-only. Never the agent that reviewed the design of the same task."
 tools: Read, Grep, Glob, Bash, Skill
 skills:
+  - pm-service
   - task-work
 ---
 
