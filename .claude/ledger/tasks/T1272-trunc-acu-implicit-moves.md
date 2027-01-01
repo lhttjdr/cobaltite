@@ -10,7 +10,7 @@ depends: [T1254]
 worktree: koopa-rs-t1272
 claims: []
 progress: 45
-updated: 2027-01-01 09:04
+updated: 2027-01-01 09:31
 kind: code
 phases: [study, design, code, unit]
 sprint: 2027-01-01
