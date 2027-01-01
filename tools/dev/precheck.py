@@ -608,7 +608,7 @@ def program_fault(program, tree):
             tables = [f for f in tree.files if "/tests/" in f and (f == file or f.endswith("/" + file))]
             if not tables:
                 return f"the program {program} is in no test: {file} does not exist"
-            if not any(case.lower() in {i.lower() for i in tf.blocks(tree.read(f))} for f in tables):
+            if not any(case in {i for i in tf.blocks(tree.read(f)) if i} for f in tables):
                 return f"the program {program} is in no test: {file} is no cases table"
             return None
         if place.endswith(".cbl"):
@@ -643,6 +643,9 @@ def table_checks(tree, read=None):
     """The faults of the three-way tables and reads/not-lowered.tsv; [] when they are consistent."""
     read = read or tree.read
     out, seen = [], {}
+    for path in (NOT_YET, MESSAGES, DIFFERENCES, NOT_LOWERED):
+        if path not in tree.files:
+            out.append(f"{path}: the table file is missing")
 
     def empty(cells):
         return any(not c.strip() for c in cells)

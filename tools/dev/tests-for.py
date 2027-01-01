@@ -375,8 +375,6 @@ def three_ways_fault(name, tree):
     """Why a name of `three_ways:<names>` is no selection name of `selection.rs`, or None."""
     if not name:
         return "names no three_ways name (empty)"
-    if name == "*":
-        return None
     bad = f"names no three_ways name {name}"
     if name.startswith("generated::"):
         return None if name[len("generated::"):] else bad
@@ -402,7 +400,7 @@ def three_ways_fault(name, tree):
             tables = [t for t in tree.files if "/tests/" in t and (t == file or t.endswith("/" + file))]
             if not tables:
                 return bad
-            in_table = lambda t: case.lower() in {i.lower() for i in blocks(tree.read(t))}
+            in_table = lambda t: case in {i for i in blocks(tree.read(t)) if i}
             return None if any(in_table(t) for t in tables) else bad
         if place.endswith(".cbl"):
             return None if any("/tests/" in t and (t == place or t.endswith("/" + place)) for t in tree.files) else bad
@@ -462,6 +460,8 @@ def selector_fault(selector, tree):
         names = selector[len("three_ways:"):]
         if not names:
             return "names no three_ways name (empty)"
+        if names.strip() == "*":
+            return None
         for name in names.split(","):
             why = three_ways_fault(name.strip(), tree)
             if why:

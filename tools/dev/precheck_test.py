@@ -552,6 +552,10 @@ class TableTree:
 
 
 TABLE_FILES = {
+    p.NOT_YET: "",
+    p.MESSAGES: "",
+    p.DIFFERENCES: "",
+    p.NOT_LOWERED: "",
     "crates/cobaltite-x/tests/t.rs": "#[test]\nfn t() {}\n#[test]\nfn t_two() {}\n",
     "crates/cobaltite-x/tests/a_cases.txt": "=== x-001 one\nX\n",
     "crates/cobaltite-x/tests/p.cbl": "x\n",
@@ -578,6 +582,12 @@ class Tables(unittest.TestCase):
             self.assertEqual((done.returncode, done.stdout.strip()), (0, "the three-way and reads tables are consistent"))
         finally:
             os.chdir(before)
+
+    def test_a_missing_table_is_a_fault_and_an_empty_one_passes(self):
+        for path in (p.NOT_YET, p.MESSAGES, p.DIFFERENCES, p.NOT_LOWERED):
+            files = {k: v for k, v in {**TABLE_FILES, path: ""}.items() if k != path}
+            self.assertEqual(p.table_checks(TableTree({**TABLE_FILES, path: ""})), [], path)
+            self.assertEqual(p.table_checks(TableTree(files)), [f"{path}: the table file is missing"], path)
 
     def test_not_yet_rows(self):
         self.assertEqual(table_faults(p.NOT_YET, "compiled\tpart\twhy\n"), [])
@@ -615,6 +625,8 @@ class Tables(unittest.TestCase):
                 ("crates/cobaltite-x/tests/t.rs::nope#deadbeef", "is in no test: crates/cobaltite-x/tests/t.rs has no test nope"),
                 ("crates/cobaltite-x/tests/t.rs::zzz*", "is in no test: crates/cobaltite-x/tests/t.rs has no test beginning zzz"),
                 ("crates/cobaltite-x/tests/a_cases.txt::nope#deadbeef", "is in no test: crates/cobaltite-x/tests/a_cases.txt is no cases table"),
+                ("crates/cobaltite-x/tests/a_cases.txt::#deadbeef", "is in no test: crates/cobaltite-x/tests/a_cases.txt is no cases table"),
+                ("crates/cobaltite-x/tests/a_cases.txt::X-001#deadbeef", "is in no test: crates/cobaltite-x/tests/a_cases.txt is no cases table"),
                 ("crates/cobaltite-x/tests/gone.txt::x-001#deadbeef", "is in no test: crates/cobaltite-x/tests/gone.txt does not exist"),
                 ("compile/does-not-exist.cbl#deadbeef", "is in no test: compile/does-not-exist.cbl does not exist"),
                 ("deadbeef", "is not generated::…, path::test#hash, path::test* or path.cbl#hash"),
