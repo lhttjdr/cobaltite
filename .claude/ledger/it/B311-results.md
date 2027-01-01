@@ -1,13 +1,13 @@
 # B311: joins and results
 
-State at 09:29, 2027-01-01. **Tip 01745dc71c**, branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. All members but T1402 and T1390 are joined. The workspace with its tests compiles with 0 warnings at 01745dc71c; the text step and the docs tests are green. No full test before the PM says so.
+State at 09:38, 2027-01-01. **Tip 37c2b78cb0**, branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. All members but T1390 are joined (8eae5ebdc0, in review, only when the PM says so). The workspace with its tests compiles with 0 warnings at 01745dc71c; the text step and the docs tests are green. No full test before the PM says so.
 
 **Join check** (base 6445da55d4) on 218296dd69, ended 09:11: **red, 5 of 311 binaries**, 6550 tests passed. Left to the full test: golden, three_ways, NIST. Two earlier starts gave nothing: the source could not be unpacked, and a wrong base of mine.
 
 | Red | Task | Cause | State |
 | --- | --- | --- | --- |
 | `call_cases` `chain_values_cases`: calls-2055, 1 of 192 | T1391 with T1276 (309) | the case expects X"00" behind the first description in WORKING-STORAGE; Micro Focus has spaces there (HRCDRHCDIR2L) | corrected by cf1c9a5a29; green with the same correction |
-| `file_cases`: CHK-098, 1 of 1981 | T1232 | Java was marked `wrong`, and holds now: T1232 corrected it | one of the four rows of T1232, to come on b311-passed |
+| `file_cases`: CHK-098, 1 of 1981 | T1232 | Java was marked `wrong`, and holds now: T1232 corrected it | corrected by 7417b23b16; runs now |
 | `library_routines_java` `examples_of_the_guide_in_java` | T1285 | the test counts the blocks of `library-routines.md`, and T1285 added some | 7e8003c3d1 finds them by their content; joined, green |
 | `source_cases`: no case `source_cases` | the tool, by T1306 | `tests-for.py` takes the name of the changed table `source_cases.json` for the id of a case | no fault of the tree: the suite whole is green, 21 tests. The tool needs a task |
 | `arithmetic_cases`: no result | none | cut off after 900 s; the tests shown until then were `ok` | green when run alone |
@@ -27,7 +27,10 @@ State at 09:29, 2027-01-01. **Tip 01745dc71c**, branch batch311, worktree `/home
 | b311-2055 (T1391 with T1276) | cf1c9a5a29 | none |
 | T1282, a test | a1ad1d4535, taken as one commit (9a6c172b5d): below it on t1272 lies d28003bc26 of T1272, which is not in | none |
 | T1285, guide and tests | 7e8003c3d1 | other-results.md in three languages, one row each: both sides |
-| T1402, T1390 | | to come |
+| T1402 | 0e0776ebf8 | none; review running |
+| T1228, tests | a53230bb3e | a comment of `file_cases.rs`: both words |
+| b311-passed, rows of T1232 | 7417b23b16 | none; code pass running |
+| T1390 | 8eae5ebdc0 | to come |
 
 **T1228 against 308, T1135 and T1232:**
 

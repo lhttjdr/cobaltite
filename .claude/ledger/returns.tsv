@@ -1097,3 +1097,4 @@ batch	task	first review	cause of each return
 311	T1228	return	unit test-reviewer: rows which say that nothing is told cannot go red for a false warning; a count the same with and without the rule
 311	T1232	return	code rules-reviewer: a new form of the case files left three cases in the old form, which nobody reads any more
 312	T1406	return	code rules-reviewer: an equality made wider while other comparisons use it with a second key: valid programs refused; a changed result and a dialect not told
+311	T1390	return	code rules-reviewer: level 78 not taken for the beginning of a part as the design says; OPTIONS with clauses was in the sweep only as a bare header
