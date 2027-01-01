@@ -3,7 +3,7 @@ id: T1406
 title: "One storage, one answer: SAME AREA of Micro Focus and an EXTERNAL record described again are the same storage for every caller"
 short: "SAME AREA 和重复描述的 EXTERNAL 记录：认不出是同一块存储，结果取决于先后顺序"
 state: running
-updated: 2027-01-01 08:06
+updated: 2027-01-01 09:33
 priority: high
 size: S
 estimate_h: 3
@@ -26,12 +26,20 @@ sprint: 2027-01-01
 
 ## Log
 
+- 2027-01-01 09:33 runtime-engineer: 1baac7ae76 on t1338, submitted. The Java case of SHS-245 is SHS-247: its own program gives the same refused line of the class (selfcheck/T1406-logs/java-245-is-247.log). 15 controls, each red. Precheck ok.
+
 - 2027-01-01 08:55 runtime-engineer: code and tests committed, 20b3e81ea8 on t1338, behind the join of batch310 (07ad625399) c7669ce691. Green: shared_storage_cases (the new rows), graph_cases 69/69, user_function_cases (3 tests of it), uses 55/55. P17: DAT001 and DAT003 do not change in 14 programs for each of four dialects; DAT010 is told less, as with SAME RECORD AREA (SHS-250, guide). Not done: precheck, controls.log, selfcheck, submit.
 
 ## Time
 
-- 2027-01-01 08:16 → (open) runtime-engineer (code)
+- 2027-01-01 08:16 → 2027-01-01 09:33 runtime-engineer (code; from 09:10 with T1338 beside it while tests waited)
 
 ## Result
+
+20b3e81ea8 and 1baac7ae76 on t1338, behind the join of batch310. `File::area` is the one place which joins files, for the run and the analysis; `ExternalId` makes two descriptions of an EXTERNAL record one area; `Place::is_same_item` tells two descriptions apart.
+
+Affected: docs/using/other-results.md (en, zh, ja), "Two names of one storage" and its five rows: INITIALIZE and UNSTRING with both names (MF, IBM), URR061 for a statement which reads the one and changes the other, a function beside the record of a file with SAME AREA (MF), check and lint. The graph: docs/ai/graph-export/README.md.
+
+Left as it is: SHS-247, Java alone.
 
 ## Notes for others

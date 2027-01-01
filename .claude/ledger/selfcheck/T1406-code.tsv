@@ -29,4 +29,5 @@ control	12 the same in is_one_place	red without it: SHS-244, set; selfcheck/T140
 control	13 FDCLEAR: RECORD	red without it: DFL-432; selfcheck/T1406-logs/controls.log
 control	14 FDCLEAR: SAME AREA	red without it: DFL-433; selfcheck/T1406-logs/controls.log
 control	15 FDCLEAR: another file	red without it: DFL-1121; selfcheck/T1406-logs/controls.log
+claim	prechecks: 20b3e81ea8 against c7669ce691 had commit, text, check, clippy and results ok; rules red by one row (SHS-246 named no way), tests not built as the disk of the machine was full. Row corrected, all suites it names run whole on the tree of 1baac7ae76, precheck of that against 20b3e81ea8 ok	selfcheck/T1406-logs/first-precheck-disk-full.log, selfcheck/T1406-logs/tests.log, selfcheck/T1406-logs/precheck.log
 question	a shared predicate at every caller; one description longer than the other; second run: no state is new	rows SHS-245, MUF-658; selfcheck/T1406-logs/tests.log

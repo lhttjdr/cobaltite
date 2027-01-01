@@ -215,3 +215,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2027-01-01 T1232 (author): IBM, DISPLAY of a national item shows its UTF-16 bytes in all three ways; whether the page wants them converted (DISPLAY statement, LR 6.4: national operands) is not checked. Check first: a wrong output if so.
 - 2027-01-01 T1317 (author): GnuCOBOL, READ ... INTO of an indexed file with RECORD VARYING: cobc 3.2 keeps the rest of the receiver (`BBxydefg`), our three ways fill it with spaces. A wrong result in GC: a task when GC's turn comes.
 - 2027-01-01 delivery 310: IBM, Java ends when ACCEPT puts letters into a number, run keeps the characters; told at the translation (differences.tsv, 18ae8686fc). With T1312.
+- 2027-01-01 T1406 (author): SHS-247, Java: a contained program which describes the record of a GLOBAL EXTERNAL file again gives a class javac refuses (its area has no name); right when the outer program names the record. With T1312.
