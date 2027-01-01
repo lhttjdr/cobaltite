@@ -31,6 +31,8 @@
 | IBM、Micro Focus、ISO 1985：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、`INITIALIZE … REPLACING` や `UNSTRING` の最初の受取り側が、もう一方の名前で次の受取り側の添字になっている | 新しい添字の要素 `T (4)` に入った | 文の前の添字の要素 `T (1)` に入る。名前が 1 つのときと同じ | 何もしない。もう一方の要素が必要なら文を 2 つに分ける |
 | 同じプログラム、IBM と Micro Focus：[一方の名前で読み、もう一方の名前で変える](#1-つの記憶域の-2-つの名前)文。例えば `MOVE K TO N` | 動いた | `URR061` で実行が止まる | 2 つの間に別の項目を置くか、この点を受け入れる |
 | IBM、Micro Focus、ISO 1985：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、`MOVE T (K) TO N G1` の最初の受取り側が送出し側の添字 `K` を変え、2 番目の受取り側が集団項目である | 集団項目に対して送出し側を求め直した：`33` の次に `35`、または添字が 0 | 最初の受取り側の前に送出し側を 1 度だけ求める：`33` を 2 度 | 何もしない |
+| Micro Focus と `TRUNC"ACU"`（`DIALECT"ACU"` もそれを設定します）：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、記録の `COMP-5` の項目とその同じレコードの別の項目への `MOVE`、例えば `MOVE 1234 TO K N` | 動いた：2 つの記述は 2 つのレコードだった | 実行前に拒否：`not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them`。記述が 1 つの同じプログラムは以前から拒否されていた | 文を 2 つに分け、`COMP-5` の項目を自分の `MOVE` にする |
+| RM/COBOL：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前) | `EXTERNAL` レコードは、RM/COBOL がその充填文字を入れるため以前から拒否された（User's Guide 第 2 版 205、367 ページ）。`EXTERNAL` ファイルには RM/COBOL が持たないファイルの規則が要る | 実行前に拒否、以前と同じ。受取り側が次の受取り側の添字でもある `UNSTRING` では、RM/COBOL が持たない規則 `run.string-subscripts` も実行が名指しする | 何もしない。RM/COBOL にはまだファイルと `run.string-subscripts` の規則がない |
 | Micro Focus：[`SAME AREA`](#1-つの記憶域の-2-つの名前) のファイルのレコードを `CALL` に渡していて、同じ句の別のファイルのレコードが、プログラムを呼ぶ関数と並んでいる | 動いた。値は評価の順序で決まった | 実行前に拒否 | 先に関数の結果を `MOVE` する |
 | `SAME AREA` の Micro Focus と、索引ファイルまたは相対ファイルに `SAME AREA` を書いた IBM：[あるファイルのレコードを読み、別のファイルのレコードを変える文](#1-つの記憶域の-2-つの名前)の `check` と `lint` | 実行はそこで止まるのに、何も知らせなかった | 警告 `check.storage.shared`。終了状態は 0 のまま | 2 つの間に別の項目を置く |
 | `SAME AREA` の Micro Focus と RM/COBOL、および索引ファイルまたは相対ファイルに `SAME AREA` を書いた IBM：どの文も使わない項目で、そのバイトが[別のファイルのレコード](#1-つの記憶域の-2-つの名前)の使われている項目と重なるものの `lint` | `DAT010`（参照されていない） | 知らせない。`SAME RECORD AREA` と同じ | 何もしない |
@@ -2587,6 +2589,48 @@ not supported yet: the function PRICE can change the operand BILL-FEE beside it;
 ```cobol
     MOVE PRICE (QTY) TO Z.
     COMPUTE Z = BILL-FEE + Z.
+```
+
+Micro Focus と `TRUNC"ACU"`（`DIALECT"ACU"` もそれを設定します）では、`EXTERNAL` レコードの `COMP-5` の項目とその同じレコードの別の項目への `MOVE` は実行前に拒否されます。内側のプログラムがそのレコードをもう一度記述し、2 つの名前を使う場合も同じです。記述が 1 つの同じプログラムは以前から拒否されていました。
+
+```cobol
+$SET TRUNC"ACU"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PAD PIC X.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9(4) COMP-5.
+   05 FILLER PIC X(2).
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 FILLER PIC X(2).
+   05 N PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE 1234 TO K N.
+    DISPLAY N K.
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+```text
+not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them
+```
+
+文を 2 つに分け、`COMP-5` の項目を自分の `MOVE` にすると、`0501234` を表示します。
+
+```cobol
+    MOVE 1234 TO K.
+    MOVE 5 TO N.
 ```
 
 ## Java での FROM が式の AFTER

@@ -29,6 +29,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | IBM, Micro Focus and ISO 1985: a contained program which [describes an `EXTERNAL` record or file of the program around it again](#two-names-of-one-storage), and `INITIALIZE … REPLACING` or `UNSTRING` whose first receiver is the subscript of the next one by the other name | The element of the new subscript was set, `T (4)` | The element of the subscript before the statement, `T (1)`, as with one name | Nothing. If the other element is wanted, write two statements |
 | The same programs, IBM and Micro Focus: a statement which [reads the item by one name and changes it by the other](#two-names-of-one-storage), as `MOVE K TO N` | It ran | The run stops with `URR061` | An item of its own between the two, or accept the point |
 | IBM, Micro Focus and ISO 1985: a contained program which [describes an `EXTERNAL` record or file of the program around it again](#two-names-of-one-storage), and `MOVE T (K) TO N G1` whose first receiver changes the subscript `K` of the sender and whose second receiver is a group | The sender was found again for the group: `33` and then `35`, or a subscript of 0 | The sender is found once, before the first receiver: `33` twice | Nothing |
+| Micro Focus with `TRUNC"ACU"` (`DIALECT"ACU"`): a contained program which [describes an `EXTERNAL` record or file of the program around it again](#two-names-of-one-storage), and a `MOVE` to a `COMP-5` item of the record and to another item of the same record, as `MOVE 1234 TO K N` | It ran: the two descriptions were two records | Refused before the run: `not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them`; the same program with one description was refused before too | Two statements, the `COMP-5` item in a `MOVE` of its own |
+| RM/COBOL: a contained program which [describes an `EXTERNAL` record or file of the program around it again](#two-names-of-one-storage) | An `EXTERNAL` record was refused, as RM/COBOL fills it with its fill character (User's Guide, second edition, pp. 205, 367); an `EXTERNAL` file needs rules for files which RM/COBOL has not | Refused before the run, as before; in `UNSTRING` whose receiver is also the subscript of the next, the run also names the rule `run.string-subscripts`, which RM/COBOL has not | Nothing; RM/COBOL has no rules for files and for `run.string-subscripts` yet |
 | Micro Focus: a file with [`SAME AREA`](#two-names-of-one-storage) whose record was given to a `CALL`, and the record of another file of the clause beside a function which calls a program | It ran, with a value which the order decides | Refused before the run | `MOVE` the result of the function first |
 | Micro Focus with `SAME AREA`, IBM with `SAME AREA` for indexed or relative files: `check` and `lint` of [a statement which reads the record of one file and changes that of another](#two-names-of-one-storage) | Told nothing, though the run stopped there | The warning `check.storage.shared`; the exit status stays 0 | An item of its own between the two |
 | Micro Focus and RM/COBOL with `SAME AREA`, IBM with `SAME AREA` for indexed or relative files: `lint` of an item which no statement names, over the bytes of a used item [in the record of another file](#two-names-of-one-storage) | `DAT010`, never referenced | Not told, as with `SAME RECORD AREA` | Nothing |
@@ -2584,6 +2586,48 @@ With these two statements for the `COMPUTE` it shows `000400`:
 ```cobol
     MOVE PRICE (QTY) TO Z.
     COMPUTE Z = BILL-FEE + Z.
+```
+
+With Micro Focus and `TRUNC"ACU"` (set by `DIALECT"ACU"` too), a `MOVE` to a `COMP-5` item of an `EXTERNAL` record and to another item of the same record is refused before the run, also where the two names describe the record again in a contained program. The same program with one description was refused before too:
+
+```cobol
+$SET TRUNC"ACU"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PAD PIC X.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9(4) COMP-5.
+   05 FILLER PIC X(2).
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 FILLER PIC X(2).
+   05 N PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE 1234 TO K N.
+    DISPLAY N K.
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+```text
+not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them
+```
+
+Write two statements, the `COMP-5` item in a `MOVE` of its own, and it shows `0501234`:
+
+```cobol
+    MOVE 1234 TO K.
+    MOVE 5 TO N.
 ```
 
 ## AFTER with an expression in FROM in Java

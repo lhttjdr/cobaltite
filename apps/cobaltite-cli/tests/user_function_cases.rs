@@ -703,7 +703,7 @@ fn same_area_beside_a_function_as_the_guide_tells_hrlhlhpdf20a() {
     let page = include_str!("../../../docs/using/other-results.md").replace("\r\n", "\n");
     let section = page.split_once("\n## Two names of one storage\n").unwrap().1.split("\n## ").next().unwrap().to_string();
     let blocks: Vec<&str> = section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
-    let [_, _, _, _, fees, refused, before] = blocks[..] else { panic!("{} blocks", blocks.len()) };
+    let [_, _, _, _, fees, refused, before, ..] = blocks[..] else { panic!("{} blocks", blocks.len()) };
     const REFUSED: &str = "not supported yet: the function PRICE can change the operand BILL-FEE beside it; MOVE its result to an item in a statement before, and use the item";
     assert_eq!(refused.trim(), REFUSED);
     let all = vec![case("MUF-658", fees.to_string(), Refused(REFUSED)), case("MUF-658", with(fees, &[("    COMPUTE Z = BILL-FEE + PRICE (QTY).\n", before)]), Runs("000400"))];

@@ -31,6 +31,8 @@
 | IBM、Micro Focus 和 ISO 1985：内含程序[再次描述外围程序的 `EXTERNAL` 记录或文件](#同一存储的两个名称)，而 `INITIALIZE … REPLACING` 或 `UNSTRING` 的第一个接收项用另一个名称充当下一个接收项的下标 | 设置新下标的元素 `T (4)` | 设置语句之前的下标的元素 `T (1)`，与只用一个名称时相同 | 无需处理。如果需要另一个元素，请写成两条语句 |
 | 同样的程序，IBM 和 Micro Focus：[用一个名称读取该项、用另一个名称改变它](#同一存储的两个名称)的语句，例如 `MOVE K TO N` | 可以运行 | 运行停止，规则点为 `URR061` | 在两者之间使用单独的项，或接受该规则点 |
 | IBM、Micro Focus 和 ISO 1985：内含程序[再次描述外围程序的 `EXTERNAL` 记录或文件](#同一存储的两个名称)，而 `MOVE T (K) TO N G1` 的第一个接收项改变发送项的下标 `K`，第二个接收项是组项 | 对组项重新求发送项：`33` 然后 `35`，或下标为 0 | 在第一个接收项之前只求一次发送项：两次 `33` | 无需处理 |
+| Micro Focus 和 `TRUNC"ACU"`（`DIALECT"ACU"` 也会设置它）：内含程序[再次描述外围程序的 `EXTERNAL` 记录或文件](#同一存储的两个名称)，而对记录中的 `COMP-5` 项和同一记录中的另一个项执行 `MOVE`，例如 `MOVE 1234 TO K N` | 可以运行：两个描述是两条记录 | 运行前拒绝：`not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them`；只用一个描述时，该程序以前也已被拒绝 | 写成两条语句，把 `COMP-5` 项放在单独的 `MOVE` 中 |
+| RM/COBOL：内含程序[再次描述外围程序的 `EXTERNAL` 记录或文件](#同一存储的两个名称) | `EXTERNAL` 记录以前就被拒绝，因为 RM/COBOL 用其填充字符填充它（User's Guide 第 2 版第 205、367 页）；`EXTERNAL` 文件需要 RM/COBOL 所没有的文件规则 | 运行前拒绝，与以前相同；在接收项同时是下一个接收项下标的 `UNSTRING` 中，运行还会指出 RM/COBOL 所没有的规则 `run.string-subscripts` | 无需处理；RM/COBOL 还没有文件和 `run.string-subscripts` 的规则 |
 | Micro Focus：[`SAME AREA`](#同一存储的两个名称) 中某个文件的记录曾传给 `CALL`，而该子句中另一个文件的记录与会调用程序的函数并列 | 可以运行，值取决于求值次序 | 运行前拒绝 | 先 `MOVE` 函数的结果 |
 | 使用 `SAME AREA` 的 Micro Focus，以及对索引或相对文件使用 `SAME AREA` 的 IBM：对[读取一个文件的记录并改变另一个文件的记录的语句](#同一存储的两个名称)执行 `check` 和 `lint` | 不作提示，尽管运行在该处停止 | 警告 `check.storage.shared`；退出状态仍为 0 | 在两者之间使用单独的项 |
 | 使用 `SAME AREA` 的 Micro Focus 和 RM/COBOL，以及对索引或相对文件使用 `SAME AREA` 的 IBM：没有语句使用的项，但其字节与[另一个文件的记录](#同一存储的两个名称)中被使用的项相同，对它执行 `lint` | `DAT010`，从未引用 | 不再提示，与 `SAME RECORD AREA` 相同 | 无需处理 |
@@ -2587,6 +2589,48 @@ not supported yet: the function PRICE can change the operand BILL-FEE beside it;
 ```cobol
     MOVE PRICE (QTY) TO Z.
     COMPUTE Z = BILL-FEE + Z.
+```
+
+对 Micro Focus 和 `TRUNC"ACU"`（`DIALECT"ACU"` 也会设置它），对 `EXTERNAL` 记录中的 `COMP-5` 项和同一记录中的另一个项执行 `MOVE` 时，运行前拒绝；包含程序再次描述该记录、使用两个名称时也是如此。只用一个描述时，该程序以前也已被拒绝：
+
+```cobol
+$SET TRUNC"ACU"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PAD PIC X.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9(4) COMP-5.
+   05 FILLER PIC X(2).
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 FILLER PIC X(2).
+   05 N PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE 1234 TO K N.
+    DISPLAY N K.
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+```text
+not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them
+```
+
+写成两条语句，把 `COMP-5` 项放在单独的 `MOVE` 中，就会显示 `0501234`：
+
+```cobol
+    MOVE 1234 TO K.
+    MOVE 5 TO N.
 ```
 
 ## Java 中 FROM 为表达式的 AFTER

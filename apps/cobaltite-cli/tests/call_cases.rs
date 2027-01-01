@@ -255,8 +255,9 @@ fn two_names_of_one_storage_as_the_guide_tells_hrlhlhpdf409() {
         let section = page.split_once(title).unwrap().1.split("\n## ").next().unwrap().to_string();
         section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
     });
-    assert!(blocks.iter().all(|b| *b == blocks[0]) && blocks[0].len() == 7, "{} blocks", blocks[0].len());
+    assert!(blocks.iter().all(|b| *b == blocks[0]) && blocks[0].len() == 10, "{} blocks", blocks[0].len());
     let (counts, stop, between, moves) = (&blocks[0][0], blocks[0][1].trim(), &blocks[0][2], &blocks[0][3]);
+    let (trunc, trunc_told, trunc_fix) = (&blocks[0][7], blocks[0][8].trim(), &blocks[0][9]);
     let all = cases("shared_storage_cases.txt");
     let remedy = counts.replacen("    MOVE K TO N.\n", between, 1).replacen("01 S PIC X(3)", "01 W PIC 9.\n01 S PIC X(3)", 1);
     for dialect in ["mf", "ibm"] {
@@ -273,6 +274,12 @@ fn two_names_of_one_storage_as_the_guide_tells_hrlhlhpdf409() {
         let case = of(&format!("shs-252-{dialect}"));
         assert_eq!((case.source.trim(), case.out.as_str()), (moves.trim(), "33\n33"));
     }
+    let two = of("shs-253-mf");
+    assert_eq!((two.source.trim(), two.told.as_deref(), two.out.as_str()), (trunc.trim(), Some(trunc_told), ""));
+    let one = of("shs-253-mf-one");
+    assert_eq!(one.told.as_deref(), Some(trunc_told));
+    let fix = of("shs-253-mf-remedy");
+    assert_eq!(fix.source.trim(), trunc.replacen("    MOVE 1234 TO K N.\n", trunc_fix, 1).trim());
 }
 
 /// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,
