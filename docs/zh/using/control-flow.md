@@ -239,13 +239,9 @@ rules = { UDT061 = "unguaranteed" }
 
 ## IBM 拒绝的 ALTER
 
-**IBM 在带 `RECURSIVE` 的程序和方法中拒绝 `ALTER`。** 其手册说：“Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option”（Enterprise COBOL 6.4 Language Reference，第 317 页）。Cobaltite 在运行前拒绝，`run`、编译后的程序、Java 和 `check --for` 都是如此：
+**IBM 在带 `RECURSIVE` 的程序和方法中拒绝 `ALTER`。** 其手册说：“Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option”（Enterprise COBOL 6.4 Language Reference，第 317 页）。Cobaltite 在运行前拒绝，`run`、编译后的程序、Java 和 `check --json --for run,compile,java` 都是如此。消息是 `not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF`；在方法中是 `ALTER in a method, as …`。
 
-```
-not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
-```
-
-修改前的程序（CTL-411），会被拒绝：
+这样的程序会被拒绝：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -268,19 +264,16 @@ not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allo
        END PROGRAM R.
 ```
 
-修改后用 `GO TO P1 P2 P3 DEPENDING ON W`，并在 `LOCAL-STORAGE` 中写 `01 W PIC 9 VALUE 1.`（用 `MOVE 2 TO W` 代替 `ALTER`）：
+用 `LOCAL-STORAGE` 中的数据项写 `GO TO P1 P2 P3 DEPENDING ON W`，或用 `IF`。在 `GO TO` 前写 `MOVE 2 TO W` 时，这个程序以状态 0 运行并显示 `P2`：
 
 ```cobol
        IDENTIFICATION DIVISION.
        PROGRAM-ID. R.
        DATA DIVISION.
-       WORKING-STORAGE SECTION.
-       01 D PIC 9 VALUE 0.
        LOCAL-STORAGE SECTION.
        01 W PIC 9 VALUE 1.
        PROCEDURE DIVISION.
-           ADD 1 TO D
-           MOVE D TO W
+           MOVE 2 TO W
            GO TO P1 P2 P3 DEPENDING ON W
            GOBACK.
        P1.
@@ -291,5 +284,3 @@ not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allo
            DISPLAY "P3" GOBACK.
        END PROGRAM R.
 ```
-
-它以状态 0 运行并显示 `P1`。

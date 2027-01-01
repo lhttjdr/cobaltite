@@ -62,17 +62,16 @@ impl<'a> World<'a> {
             let by = piece.program;
             let is_entered = self.is_library_calling(piece);
             for &id in programs.iter().filter(|&id| (is_entered || next[n].contains(id)) && reached[*id].contains(&n)) {
-                let called = self.all[id].1;
                 if next[n].contains(&id) {
                     out.called.insert((by, id));
                 }
                 if is_entered {
                     out.entered.insert(id);
                 }
-                // Another call of a recursive program has a frame of its own, but not with pointers.
-                if !called.is_recursive || has_addresses(called) {
-                    out.counted.insert(id);
-                }
+                // Every one which can run again while it is running is counted: a call of it keeps a
+                // frame of its own only while an activation of it is running, and else keeps what it
+                // left, as the interpreter does (`Cobol.isRunning` in `saveFrame`).
+                out.counted.insert(id);
             }
             for (o, _) in self.blocks_of(piece).into_iter().flat_map(|b| &b.operations) {
                 let Operation::Cancel { programs: names } = o else { continue };

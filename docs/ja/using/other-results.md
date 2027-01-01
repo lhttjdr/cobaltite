@@ -8,7 +8,7 @@
 
 | 影響を受けるプログラム | 以前の Cobaltite | 現在 | すること |
 | --- | --- | --- | --- |
-| Micro Focus：`LOCAL-STORAGE SECTION` のあるプログラムが自分を呼び出し、ALTER で GO TO を変える | 1 回の呼び出しの変更がほかの呼び出しに見えた | 各呼び出しは書かれたとおりの GO TO で始まり、内側の呼び出しの後も自分の変更を持つ。[詳細](control-flow.md#ibm-が拒否する-alter) | 何もしない |
+| Micro Focus：`LOCAL-STORAGE SECTION` のあるプログラムが自分を呼び出し、ALTER で GO TO を変える | 1 回の呼び出しの変更がほかの呼び出しに見えた | 各呼び出しは書かれたとおりの GO TO で始まり、内側の呼び出しの後も自分の変更を持つ。[詳細](control-flow.md#以前のビルドと現在の結果) | 何もしない |
 | Micro Focus：同じく独立セグメント（50 以上）にある場合 | 内側の呼び出しの後で変更が失われた | 変更が残る | 何もしない |
 | Micro Focus：メソッドの ALTER、`run` とコンパイルしたプログラム | 変更が次の INVOKE まで残った | 各 INVOKE は書かれたとおりの GO TO で始まる | 状態をオブジェクトの項目に保存する |
 | IBM：`RECURSIVE` のあるプログラムかメソッドの ALTER | 実行できた | 実行前に拒否される。[詳細](control-flow.md#ibm-が拒否する-alter) | `LOCAL-STORAGE` の項目で `GO TO … DEPENDING ON` を書くか、`IF` にする |

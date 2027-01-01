@@ -1449,3 +1449,45 @@ fn a_chain_with_the_point_uar021_hrlhlhpdf40q() {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+/// IBM refuses ALTER in a program with RECURSIVE and in a method (Enterprise COBOL 6.4 Language Reference, p. 317):
+/// run, compile and java refuse it at the ALTER, before anything runs, and check --json --for names all three.
+/// Rows CTL-411 and CTL-413 of design/cases/control-flow.tsv.
+#[test]
+fn alter_of_ibm_in_a_recursive_program_and_a_method() {
+    let recursive = "IDENTIFICATION DIVISION.\nPROGRAM-ID. R IS RECURSIVE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nPERFORM J THRU PX\nALTER J TO PROCEED TO P2\nGOBACK.\nJ.\nGO TO P1.\nP1.\nDISPLAY \"P1\" GO TO PX.\nP2.\nDISPLAY \"P2\".\nPX.\nEXIT.\nEND PROGRAM R.\n";
+    let method = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nCLASS-ID. K INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\nCLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nIDENTIFICATION DIVISION.\nMETHOD-ID. \"m1\".\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nJ.\nGO TO P1.\nP1.\nALTER J TO PROCEED TO P2\nDISPLAY \"P1\".\nGOBACK.\nP2.\nDISPLAY \"P2\".\nEND METHOD \"m1\".\nEND OBJECT.\nEND CLASS K.\n";
+    for (name, text, line, words) in [
+        (
+            "recursive",
+            recursive,
+            8,
+            "not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF",
+        ),
+        (
+            "method",
+            method,
+            23,
+            "not supported: ALTER in a method, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF",
+        ),
+    ] {
+        let file = format!("{name}.cbl");
+        let dir = folder(&format!("alter-ibm-{name}"), &[(file.as_str(), text)]);
+        let options = ["--format", "free", "--dialect", "ibm", file.as_str()];
+        for command in [&["run"][..], &["compile", "-o", "made"], &["java", "-o", "made"]] {
+            let out = cobaltite(&dir, &[command, &options].concat());
+            let errors = String::from_utf8_lossy(&out.stderr);
+            assert_eq!((out.status.code(), out.stdout.len()), (Some(1), 0), "{name} {command:?}: {errors}");
+            assert!(errors.contains(&format!("{file}:{line}:")) && errors.contains(words), "{name} {command:?}: {errors}");
+            assert!(!dir.join("made").exists(), "{name} {command:?}");
+        }
+        let (all, code) = document(&dir, &[&["check", "--json", "--for", "run,compile,java"][..], &options].concat());
+        assert_eq!(code, Some(1), "{name}: {all}");
+        let told: Vec<&Value> = refusals(&all).into_iter().filter(|d| d["text"].as_str().is_some_and(|m| m.contains(words))).collect();
+        assert_eq!(told.len(), 1, "{name}: {all}");
+        for command in ["run", "compile", "java"] {
+            assert!(told[0]["refused_by"].as_array().unwrap().contains(&json!(command)), "{name} {command}: {all}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

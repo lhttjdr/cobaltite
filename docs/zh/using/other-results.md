@@ -8,7 +8,7 @@
 
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
-| Micro Focus：带 `LOCAL-STORAGE SECTION` 的程序调用自身，并用 ALTER 修改 GO TO | 一次调用的修改会被其他调用看到 | 每次调用从原样的 GO TO 开始，内层调用返回后仍有自己的修改。[详情](control-flow.md#ibm-拒绝的-alter) | 无需处理 |
+| Micro Focus：带 `LOCAL-STORAGE SECTION` 的程序调用自身，并用 ALTER 修改 GO TO | 一次调用的修改会被其他调用看到 | 每次调用从原样的 GO TO 开始，内层调用返回后仍有自己的修改。[详情](control-flow.md#早期构建与现在的结果) | 无需处理 |
 | Micro Focus：同上，在独立段（50 及以上）中 | 内层调用之后修改丢失 | 修改仍在 | 无需处理 |
 | Micro Focus：方法中的 ALTER，在 `run` 和编译后的程序中 | 修改保留到下一次 INVOKE | 每次 INVOKE 都从原样的 GO TO 开始 | 把状态保存在对象的数据项中 |
 | IBM：带 `RECURSIVE` 的程序或方法中的 ALTER | 可以运行 | 运行前拒绝。[详情](control-flow.md#ibm-拒绝的-alter) | 用 `LOCAL-STORAGE` 中的数据项写 `GO TO … DEPENDING ON`，或用 `IF` |

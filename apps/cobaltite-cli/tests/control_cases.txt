@@ -8045,7 +8045,7 @@ DISPLAY " " WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 1-03 1 00 1 03 2-03 2 00 2 03 /1-03 1 00 1 03 2-03 2 00 2 03 /1-03 1 00 1 03 2-03 2 00 2 03 /1-03 1 00 1 03 2-03 2 00 2 03 /
-=== CTL-402 MF: a program with LOCAL-STORAGE calls itself, three calls deep; each one shows where J goes, does ALTER J (the first to P2, the second to P3), calls the next one, and shows where J goes. J has GO TO P1. Ended by GOBACK, EXIT PROGRAM, the end of the program, and with CALL and CANCEL of another program behind the inner call (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en); HRLHLHPDF907 (ED 7.0 en))
+=== CTL-402 MF: a program with LOCAL-STORAGE calls itself, three calls deep; each one shows where J goes, does ALTER J (the first to P2, the second to P3), calls the next one, and shows where J goes. J has GO TO P1. Ended by GOBACK (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en); HRLHLHPDF907 (ED 7.0 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8089,7 +8089,7 @@ END PROGRAM R.
 2 P3
 1 P2
 
-=== CTL-403 the same with GO TO without a name in J, before P1; and with two paragraphs which one ALTER changes (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en); HRLHLHPDF909 (ED 2.1 en))
+=== CTL-403 the same with GO TO without a name in J, before P1 (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en); HRLHLHPDF909 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8179,6 +8179,8 @@ PERFORM J THRU PX IF N = 1 OR N > 3 ALTER J TO PROCEED TO P2
 ELSE IF N = 2 ALTER J TO PROCEED TO P3 END-IF END-IF
 IF N < 3 INVOKE SELF "m1" END-IF
 PERFORM J THRU PX
+IF N = 3 EXIT METHOD END-IF
+IF N = 4 GO TO FIN END-IF
 GOBACK.
 J.
 GO TO P1.
@@ -8189,6 +8191,8 @@ DISPLAY N " P2" GO TO PX.
 P3.
 DISPLAY N " P3".
 PX.
+EXIT.
+FIN.
 EXIT.
 END METHOD "m1".
 END OBJECT.
@@ -8210,26 +8214,76 @@ END
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 PROCEDURE DIVISION.
-    CALL "S" CALL "S"
-    STOP RUN.
+CALL "S1" CALL "S1"
+CALL "S2" CALL "S2"
+CALL "R"
+CALL "R"
+STOP RUN.
 END PROGRAM M.
 IDENTIFICATION DIVISION.
-PROGRAM-ID. S.
+PROGRAM-ID. S1.
 DATA DIVISION.
 LOCAL-STORAGE SECTION.
 01 L PIC X VALUE "L".
 PROCEDURE DIVISION.
-J.
-    GO TO P1.
+J1.
+GO TO P1.
 P1.
-    DISPLAY "P1" ALTER J TO PROCEED TO P2 GOBACK.
+DISPLAY "A P1" ALTER J1 TO PROCEED TO P2 GOBACK.
 P2.
-    DISPLAY "P2" GOBACK.
-END PROGRAM S.
+DISPLAY "A P2" GOBACK.
+END PROGRAM S1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+DATA DIVISION.
+PROCEDURE DIVISION.
+J2.
+GO TO Q1.
+Q1.
+DISPLAY "B P1" ALTER J2 TO PROCEED TO Q2 GOBACK.
+Q2.
+DISPLAY "B P2" GOBACK.
+END PROGRAM S2.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+S0 SECTION 0.
+A1.
+ADD 1 TO D MOVE D TO N
+PERFORM J THRU PX IF N = 1 OR N > 3 ALTER J TO PROCEED TO P2
+ELSE IF N = 2 ALTER J TO PROCEED TO P3 END-IF END-IF
+IF N < 3 CALL "R" END-IF
+PERFORM J THRU PX
+GOBACK.
+J.
+GO TO P1.
+P1.
+DISPLAY N " P1" GO TO PX.
+P2.
+DISPLAY N " P2" GO TO PX.
+P3.
+DISPLAY N " P3".
+PX.
+EXIT.
+END PROGRAM R.
 --- out
-P1
-P2
-
+A P1
+A P2
+B P1
+B P2
+1 P1
+2 P1
+3 P1
+3 P1
+2 P3
+1 P2
+4 P2
+4 P2
 === CTL-406 MF: J is in a section 60, which does the ALTER and the CALL; and the section is performed a second time in each call (HRLHLHCPRO01U958 (ED 2.1 en); HRLHLHPDF907 (ED 7.0 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
@@ -8323,7 +8377,7 @@ END PROGRAM R.
 2 P3
 STOP
 
-=== CTL-408 MF: a USE procedure whose paragraph has a GO TO, changed by ALTER in it, in the third call and again in a later one; and a GLOBAL one for a contained program, changed in the first of two calls (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en))
+=== CTL-408 MF: a USE procedure whose paragraph has a GO TO, changed by ALTER in it, in the third call and again in a later one (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8435,7 +8489,7 @@ END PROGRAM R.
 --- told
 R is cancelled before it came back
 
-=== CTL-411 IBM: ALTER in a program with RECURSIVE, three times (Enterprise COBOL 6.4 Language Reference, p. 317; ours: the remedy)
+=== CTL-411 IBM: ALTER in a program with RECURSIVE (Enterprise COBOL 6.4 Language Reference, p. 317)
 --- status stops dialect IBM run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. R IS RECURSIVE.
@@ -8466,26 +8520,39 @@ not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allo
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 PROCEDURE DIVISION.
-    CALL "S" CALL "S"
-    STOP RUN.
+CALL "S1" CALL "S1"
+CALL "S2" CALL "S2"
+STOP RUN.
 END PROGRAM M.
 IDENTIFICATION DIVISION.
-PROGRAM-ID. S.
+PROGRAM-ID. S1.
 DATA DIVISION.
 LOCAL-STORAGE SECTION.
 01 L PIC X VALUE "L".
 PROCEDURE DIVISION.
-J.
-    GO TO P1.
+J1.
+GO TO P1.
 P1.
-    DISPLAY "P1" ALTER J TO PROCEED TO P2 GOBACK.
+DISPLAY "A P1" ALTER J1 TO PROCEED TO P2 GOBACK.
 P2.
-    DISPLAY "P2" GOBACK.
-END PROGRAM S.
+DISPLAY "A P2" GOBACK.
+END PROGRAM S1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+DATA DIVISION.
+PROCEDURE DIVISION.
+J2.
+GO TO Q1.
+Q1.
+DISPLAY "B P1" ALTER J2 TO PROCEED TO Q2 GOBACK.
+Q2.
+DISPLAY "B P2" GOBACK.
+END PROGRAM S2.
 --- out
-P1
-P2
-
+A P1
+A P2
+B P1
+B P2
 === CTL-413 IBM: ALTER in a method (Enterprise COBOL 6.4 Language Reference, p. 317)
 --- status stops dialect IBM run yes compiled yes java yes
 IDENTIFICATION DIVISION.
@@ -8533,3 +8600,218 @@ STOP RUN.
 END PROGRAM M.
 --- out
 DONE
+=== CTL-415 MF: the same two calls deep: the inner call ends by the end of the program with CALL and CANCEL of another program behind it, the outer by EXIT PROGRAM (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en); HRLHLHPDF907 (ED 7.0 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+01 K PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 L PIC X VALUE "L".
+PROCEDURE DIVISION.
+S0.
+ADD 1 TO D MOVE D TO K
+IF K = 1
+   ALTER J TO PROCEED TO P2
+   CALL "R"
+   MOVE 1 TO K
+   PERFORM J THRU PX
+   EXIT PROGRAM
+END-IF
+PERFORM J THRU PX
+ALTER J TO PROCEED TO P3
+PERFORM J THRU PX
+CALL "OTH"
+CANCEL "OTH"
+GO TO PE.
+J.
+GO TO P1.
+P1.
+DISPLAY K " P1" GO TO PX.
+P2.
+DISPLAY K " P2" GO TO PX.
+P3.
+DISPLAY K " P3".
+PX.
+EXIT.
+PE.
+CONTINUE.
+END PROGRAM R.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. OTH.
+PROCEDURE DIVISION.
+GOBACK.
+END PROGRAM OTH.
+--- out
+2 P1
+2 P3
+1 P2
+
+=== CTL-416 MF: a program with LOCAL-STORAGE calls itself; one ALTER changes the GO TOs of two paragraphs at once (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en); HRLHLHPDF909 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "R"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+A1.
+ADD 1 TO D MOVE D TO N
+PERFORM J THRU PX
+IF N = 1
+   ALTER J TO PROCEED TO P2 J2 TO PROCEED TO P5
+   CALL "R"
+END-IF
+PERFORM J THRU PX
+PERFORM J2 THRU PY
+GOBACK.
+J.
+GO TO P1.
+P1.
+DISPLAY N " P1" GO TO PX.
+P2.
+DISPLAY N " P2" GO TO PX.
+P3.
+DISPLAY N " P3".
+PX.
+EXIT.
+J2.
+GO TO P4.
+P4.
+DISPLAY N " P4" GO TO PY.
+P5.
+DISPLAY N " P5".
+PY.
+EXIT.
+END PROGRAM R.
+--- out
+1 P1
+2 P1
+2 P1
+2 P4
+1 P2
+1 P5
+
+=== CTL-417 MF: a GLOBAL USE procedure for a contained program, whose GO TO another paragraph changes by ALTER, in the recursive call and in the call around it: where the last call of its program has it (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "nofile.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F GLOBAL.
+01 FR PIC X.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+DECLARATIVES.
+DS SECTION.
+USE GLOBAL AFTER ERROR PROCEDURE ON F.
+D1.
+GO TO D2.
+D2.
+DISPLAY N " D2" GO TO D4.
+D3.
+DISPLAY N " D3".
+D4.
+EXIT.
+END DECLARATIVES.
+M SECTION.
+M1.
+ADD 1 TO D MOVE D TO N
+IF N = 1 ALTER D1 TO PROCEED TO D3 CALL "R" END-IF
+CALL "IN1" GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+PROCEDURE DIVISION.
+OPEN INPUT F.
+END PROGRAM IN1.
+END PROGRAM R.
+--- out
+2 D2
+1 D3
+
+=== CTL-418 IBM: the remedy which the message names, GO TO P1 P2 P3 DEPENDING ON W with W in LOCAL-STORAGE, in the program of CTL-411 with RECURSIVE (Enterprise COBOL 6.4 Language Reference, p. 317; ours: the remedy)
+--- status 0 dialect IBM run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "R"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+S0.
+ADD 1 TO D
+MOVE D TO N
+IF N = 1 MOVE 2 TO W CALL "R" END-IF
+IF N = 2 PERFORM J THRU PX MOVE 3 TO W PERFORM J THRU PX GOBACK END-IF
+PERFORM J THRU PX
+GOBACK.
+J.
+GO TO P1 P2 P3 DEPENDING ON W.
+P1.
+DISPLAY N " P1" GO TO PX.
+P2.
+DISPLAY N " P2" GO TO PX.
+P3.
+DISPLAY N " P3".
+PX.
+EXIT.
+END PROGRAM R.
+--- out
+2 P1
+2 P3
+1 P2
+
+=== CTL-419 MF: a recursive program which can reach its caller, called twice while no call of it is running and its CALL of the caller not taken: it keeps the ALTER change (HRLHLHPDF804 (ED 7.0 en); ours, where lyz1742953030681 (VC 12.0 en) says otherwise)
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "R" CALL "R"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 L PIC X VALUE "L".
+PROCEDURE DIVISION.
+J.
+GO TO P1.
+P1.
+DISPLAY "P1" ALTER J TO PROCEED TO P2
+IF X = 1 CALL "M" END-IF
+GOBACK.
+P2.
+DISPLAY "P2" GOBACK.
+END PROGRAM R.
+--- out
+P1
+P2

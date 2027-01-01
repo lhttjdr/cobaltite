@@ -1159,6 +1159,11 @@ final class Cobol {
         RUNNING.merge(program, -1, Integer::sum);
     }
 
+    /** Whether an activation of it is running: only then does a call of it keep a frame of its own. */
+    static boolean isRunning(String program) {
+        return RUNNING.getOrDefault(program, 0) > 0;
+    }
+
     /** The first program of the run, or what the test runner calls. */
     static void counted(String program, java.lang.Runnable run) {
         enters(program);

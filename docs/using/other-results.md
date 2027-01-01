@@ -6,7 +6,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 
 | Who is affected | An earlier Cobaltite | Now | What to do |
 | --- | --- | --- | --- |
-| Micro Focus: a program with a `LOCAL-STORAGE SECTION` which calls itself, and changes a GO TO by ALTER | The change of one call was seen by the others | Each call begins with the GO TO as written, and has its own change behind the inner call. [Details](control-flow.md#an-alter-which-ibm-refuses) | nothing |
+| Micro Focus: a program with a `LOCAL-STORAGE SECTION` which calls itself, and changes a GO TO by ALTER | The change of one call was seen by the others | Each call begins with the GO TO as written, and has its own change behind the inner call. [Details](control-flow.md#results-of-earlier-builds-and-now) | nothing |
 | Micro Focus: the same in an independent segment (50 and above) | The change was lost behind the inner call | It is there | nothing |
 | Micro Focus: a method with ALTER, in `run` and compiled programs | The change stayed for the next INVOKE | Each INVOKE begins with the GO TO as written | Keep the state in an item of the object |
 | IBM: ALTER in a program with `RECURSIVE`, or in a method | It ran | Refused before the run. [Details](control-flow.md#an-alter-which-ibm-refuses) | `GO TO … DEPENDING ON` with an item of `LOCAL-STORAGE`, or an `IF` |

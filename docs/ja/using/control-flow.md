@@ -239,13 +239,9 @@ rules = { UDT061 = "unguaranteed" }
 
 ## IBM が拒否する ALTER
 
-**IBM は `RECURSIVE` のあるプログラムとメソッドで `ALTER` を拒否する。** そのページは言う："Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option"（Enterprise COBOL 6.4 Language Reference、317 ページ）。Cobaltite は何かが動く前に拒否する。`run`、コンパイルしたプログラム、Java、`check --for` のすべてで同じである：
+**IBM は `RECURSIVE` のあるプログラムとメソッドで `ALTER` を拒否する。** そのページは言う："Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option"（Enterprise COBOL 6.4 Language Reference、317 ページ）。Cobaltite は何かが動く前に拒否する。`run`、コンパイルしたプログラム、Java、`check --json --for run,compile,java` のすべてである。メッセージは `not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF`、メソッドでは `ALTER in a method, as …` である。
 
-```
-not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
-```
-
-変更前のプログラム（CTL-411）は拒否される：
+そのようなプログラムは拒否される：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -268,19 +264,16 @@ not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allo
        END PROGRAM R.
 ```
 
-変更後は `GO TO P1 P2 P3 DEPENDING ON W` と `LOCAL-STORAGE` の `01 W PIC 9 VALUE 1.` を使う（`ALTER` の代わりに `MOVE 2 TO W`）：
+`LOCAL-STORAGE` の項目で `GO TO P1 P2 P3 DEPENDING ON W` を書くか、`IF` にする。`GO TO` の前に `MOVE 2 TO W` を書くと、このプログラムは状態 0 で実行され、`P2` を表示する：
 
 ```cobol
        IDENTIFICATION DIVISION.
        PROGRAM-ID. R.
        DATA DIVISION.
-       WORKING-STORAGE SECTION.
-       01 D PIC 9 VALUE 0.
        LOCAL-STORAGE SECTION.
        01 W PIC 9 VALUE 1.
        PROCEDURE DIVISION.
-           ADD 1 TO D
-           MOVE D TO W
+           MOVE 2 TO W
            GO TO P1 P2 P3 DEPENDING ON W
            GOBACK.
        P1.
@@ -291,5 +284,3 @@ not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allo
            DISPLAY "P3" GOBACK.
        END PROGRAM R.
 ```
-
-状態 0 で実行され、`P1` を表示する。

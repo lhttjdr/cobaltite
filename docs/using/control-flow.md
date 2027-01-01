@@ -237,13 +237,9 @@ rules = { UDT061 = "unguaranteed" }
 
 ## An ALTER which IBM refuses
 
-**IBM refuses `ALTER` in a program with `RECURSIVE` and in a method.** Its page says: "Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option" (Enterprise COBOL 6.4 Language Reference, p. 317). Cobaltite refuses it before anything runs, in `run`, compiled programs, Java and `check --for`:
+**IBM refuses `ALTER` in a program with `RECURSIVE` and in a method.** Its page says: "Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option" (Enterprise COBOL 6.4 Language Reference, p. 317). Cobaltite refuses it before anything runs, in `run`, compiled programs, Java and `check --json --for run,compile,java`. The message is `not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF`; in a method it says `ALTER in a method, as …`.
 
-```
-not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
-```
-
-The program of CTL-411 before, which is refused:
+Such a program:
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -266,19 +262,16 @@ The program of CTL-411 before, which is refused:
        END PROGRAM R.
 ```
 
-And after, with `GO TO P1 P2 P3 DEPENDING ON W` with `01 W PIC 9 VALUE 1.` in `LOCAL-STORAGE` (`MOVE 2 TO W` in place of the `ALTER`):
+Write `GO TO P1 P2 P3 DEPENDING ON W` with `01 W PIC 9 VALUE 1.` in `LOCAL-STORAGE`, or an `IF`. With `MOVE 2 TO W` before the `GO TO`, this program runs with status 0 and shows `P2`:
 
 ```cobol
        IDENTIFICATION DIVISION.
        PROGRAM-ID. R.
        DATA DIVISION.
-       WORKING-STORAGE SECTION.
-       01 D PIC 9 VALUE 0.
        LOCAL-STORAGE SECTION.
        01 W PIC 9 VALUE 1.
        PROCEDURE DIVISION.
-           ADD 1 TO D
-           MOVE D TO W
+           MOVE 2 TO W
            GO TO P1 P2 P3 DEPENDING ON W
            GOBACK.
        P1.
@@ -289,5 +282,3 @@ And after, with `GO TO P1 P2 P3 DEPENDING ON W` with `01 W PIC 9 VALUE 1.` in `L
            DISPLAY "P3" GOBACK.
        END PROGRAM R.
 ```
-
-It runs with status 0 and shows `P1`.

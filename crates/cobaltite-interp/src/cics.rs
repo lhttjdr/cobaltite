@@ -510,8 +510,11 @@ impl<'a> Machine<'a> {
     }
 
     /// Gives up all programs which were called after the one with so many before
-    /// it.
+    /// it. The frames of a link level which goes are dropped with it: what they have of the
+    /// GO TOs which ALTER changed is not that of the level which stays, also where that one
+    /// has the same program loaded.
     fn unwind(&mut self, depth: usize) {
+        let leaving = self.cics.levels.iter().find(|l| l.depth > depth).map_or(usize::MAX, |l| l.depth);
         while let Some(l) = self.cics.levels.pop_if(|l| l.depth > depth) {
             (self.loaded, self.there_by, self.externals) = (l.loaded, l.there_by, l.externals);
             self.leave_channels(self.cics.levels.len(), None);
@@ -519,9 +522,12 @@ impl<'a> Machine<'a> {
             self.eib_number("EIBCALEN", l.length);
         }
         while self.callers.len() > depth {
+            let at = self.callers.len();
             let left = std::mem::replace(&mut self.current, self.callers.pop().expect("there are more"));
-            if let Some(altered) = &left.altered {
-                self.loaded[left.program].as_mut().expect("it was called").altered = altered.clone();
+            if at < leaving {
+                if let (Some(altered), Some(loaded)) = (&left.altered, self.loaded.get_mut(left.program).and_then(|l| l.as_mut())) {
+                    loaded.altered = altered.clone();
+                }
             }
             // The frame of a GLOBAL declarative only looks at the storage of a call.
             if left.local != left.base && left.declarative.is_none() {
