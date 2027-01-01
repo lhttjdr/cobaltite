@@ -852,7 +852,7 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
     let both: &[&str] = &["T DAT001", "TAIL DAT003"];
     let rows: Vec<(&str, &str, String, &[&str])> = vec![
         ("993 and 1011", "IBM", uncovered.clone(), none),
-        ("994 and 1080", "MF", format!("$SET ODOSLIDE\n{uncovered}"), none),
+        ("994 and 1121", "MF", format!("$SET ODOSLIDE\n{uncovered}"), none),
         ("1081", "MF", uncovered.clone(), both),
         ("1082", "GC", uncovered.clone(), none),
         ("1083", "ISO:1985", uncovered.clone(), none),
@@ -936,7 +936,7 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
         ("1089, a write beside the count", "IBM", program("01 G.\n 05 N PIC 9.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.", "MOVE 4 TO N. MOVE '3' TO T(3). MOVE 'q' TO G(2:1). DISPLAY TAIL."), &["T DAT001"]),
         // Items which share storage by name make no pair: what is said of them is as without the count.
         (
-            "1011, a group read by name",
+            "1122, a group read by name",
             "IBM",
             program("01 N PIC 9.\n01 R.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 H.\n  10 TAIL PIC 9.", "MOVE 4 TO N. ADD 1 TO TAIL. MOVE 2 TO N. DISPLAY H."),
             &["H DAT003", "TAIL DAT003"],
