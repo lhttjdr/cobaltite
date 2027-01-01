@@ -1,0 +1,7 @@
+pool-run: took i-02c2adf9610d80acd: held for it: load 4 of 96, 0 runs
+    Finished `dev` profile [optimized] target(s) in 11.53s
+    Finished `dev` profile [optimized] target(s) in 11.55s
+f23bb0941 Ledger 07:05: T1306 code in review, T1390 code, T1395 checked
+fe7b2adfc Join main, with the PM service and the ledger, into delivery 310
+check big.cbl: 308 22,983,227,532, 310 23,218,103,755, +1.02 % equal
+Terminated

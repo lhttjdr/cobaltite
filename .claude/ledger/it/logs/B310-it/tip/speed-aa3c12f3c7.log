@@ -1,0 +1,39 @@
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/t/w308/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 14.27s
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/t/w310/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 1m 03s
+total 171868
+drwxr-xr-x  2 ubuntu ubuntu      4096 Jan  1 00:00 .
+drwxrwxrwt 20 root   root       24576 Jan  1 00:00 ..
+-rwxr-xr-x  1 ubuntu ubuntu  72359560 Jan  1 00:00 cobaltite
+-rw-r-----  1 ubuntu ubuntu 103809530 Jan  1 00:00 libcobaltite_native.a
+f23bb0941 Ledger 07:05: T1306 code in review, T1390 code, T1395 checked
+total 172564
+drwxr-xr-x  2 ubuntu ubuntu      4096 Jan  1 00:00 .
+drwxrwxrwt 21 root   root       24576 Jan  1 00:00 ..
+-rwxr-xr-x  1 ubuntu ubuntu  72875848 Jan  1 00:00 cobaltite
+-rw-r-----  1 ubuntu ubuntu 104008296 Jan  1 00:00 libcobaltite_native.a
+aa3c12f3c Join ef1febf3bd: UNSTRING of characters which are no number ends with 255 in run and compiled programs too
+quiet=yes load 1.88 28.95 30.78 1/813 801892
+load (1.87890625, 28.9462890625, 30.77880859375) clang /usr/bin/clang rounds 9
+check big.cbl (45,505 lines): 308 16.326 s, 310 16.598 s, +1.7 %
+    308: 16.408 16.326 16.353 16.535 16.521 16.314 16.152 16.257 16.232   [0]
+    310: 16.455 16.477 16.598 16.572 16.640 16.772 16.579 16.645 16.668   [0]
+PLAIN run, 799,000 rounds: 308 3.343 s, 310 3.330 s, -0.4 %
+    308: 3.345 3.318 3.343 3.342 3.333 3.348 3.366 3.323 3.354   [(0, b'0040349500 abcdabcd 0010000\n')]
+    310: 3.383 3.319 3.383 3.311 3.330 3.340 3.317 3.322 3.378   [(0, b'0040349500 abcdabcd 0010000\n')]
+PLAIN compiled, 1,857,400 rounds: 308 3.220 s, 310 3.179 s, -1.3 %
+    308: 3.238 3.217 3.198 3.202 3.223 3.245 3.261 3.220 3.196   [(0, b'0093798700 abcdabcd 0010000\n')]
+    310: 3.189 3.207 3.205 3.170 3.173 3.179 3.143 3.161 3.190   [(0, b'0093798700 abcdabcd 0010000\n')]
+PLAIN java, 16,357,700 rounds: 308 2.523 s, 310 2.501 s, -0.9 %
+    308: 2.541 2.483 2.583 2.523 2.505 2.588 2.563 2.485 2.517   [(0, b'0826063850 abcdabcd 0010000\n')]
+    310: 2.518 2.485 2.501 2.691 2.495 2.480 2.504 2.476 2.514   [(0, b'0826063850 abcdabcd 0010000\n')]
+NEWMEM run, 375,100 rounds: 308 2.512 s, 310 2.481 s, -1.2 %
+    308: 2.499 2.561 2.531 2.521 2.512 2.493 2.529 2.506 2.509   [(0, b'0018942550 00100 00100\n')]
+    310: 2.474 2.454 2.495 2.481 2.448 2.492 2.496 2.466 2.489   [(0, b'0018942550 00100 00100\n')]
+NEWMEM compiled, 1,297,400 rounds: 308 3.169 s, 310 3.038 s, -4.1 %
+    308: 3.270 3.104 3.131 3.169 3.108 3.107 3.170 3.191 3.174   [(0, b'0065518700 00100 00100\n')]
+    310: 3.051 3.080 3.022 3.068 3.028 3.029 2.993 3.038 3.045   [(0, b'0065518700 00100 00100\n')]
+NEWMEM java, 794,100 rounds: 308 2.589 s, 310 2.673 s, +3.2 %
+    308: 2.594 2.696 2.586 2.589 2.595 2.587 2.591 2.583 2.588   [(0, b'0040102050 00100 00100\n')]
+    310: 2.659 2.664 2.673 2.693 2.708 2.708 2.697 2.670 2.666   [(0, b'0040102050 00100 00100\n')]

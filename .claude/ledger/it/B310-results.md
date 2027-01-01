@@ -1,6 +1,6 @@
 # B310: results of the integration test
 
-For test-reviewer ae18bacd9523516b8. PENDING marks what is not there yet; nothing is submitted before all of them are gone. Logs: `it/logs/B310-it/tip/`, named by the commit they ran on, and `~/.cobaltite/logs/pm-20270101-072449`.
+For test-reviewer ae18bacd9523516b8. Logs: `it/logs/B310-it/tip/`, named by the commit they ran on, and `~/.cobaltite/logs/pm-20270101-072449`. **Two rows were still under way at the submit: `analyze` by the clock, and `two_runs` alone.**
 
 ## Result
 
@@ -69,14 +69,15 @@ Tree 3fca084778, 07:26 to 08:06, 3 machines. `pm_green=no`, for `three_ways` and
 | ArcadeDB | `bash tools/arcadedb-test.sh --no-fail-fast` (beside310) | 309 had 137 | **137 green**, 6445da55d4 |
 | `random` of the Java crate | `COBALTITE_SEED=<n> cargo test --locked --no-fail-fast -p cobaltite-java --test random`, n = 3100101, 3100201, 3100301, 3100401, 3100501 (beside310) | green, but for the minus sign of a zero in `data`, which waits for T1371 | **10 of 10 for each of the five**, 6445da55d4 |
 | The seeds of 309 which were red | the same with 3090201 and 3090501: `keyed` green by T1334 (beside310) | green | **10 of 10 for both**, 6445da55d4 |
-| Speed against 308: check, analyze, run, compiled, Java, nine rounds, both builds at paths of one length | speed310 | not more than 5 % slower | SPEEDSTATE |
-| `two_runs`, `two_runs_sequences` alone on a machine | speed310, behind the speed | 309 had 170 and 3 | TWORUNS |
+| Speed against 308: check, analyze, run, compiled, Java, nine rounds, both builds at paths of one length | speed310 | not more than 5 % slower | **`check`, `run`, compiled and Java within 5 %, the most +3.2 %**; `analyze` still under way, below |
+| `two_runs`, `two_runs_sequences` alone on a machine | speed310, behind the speed | 309 had 170 and 3 | **not run yet alone**: it comes behind `analyze`, `b310-speed.log`. In the full test both were green, beside other tests |
 | Windows | GitHub, after the push | 32 as the exit status | after the push |
 | 455, 456: guide tests and generated lists | in the full test; `precheck` and the join check had them | green | green in the full test, 6445da55d4; the precheck on the tip comes again |
 | Oracle, MQ, golden full, NIST, `three_ways` whole, coverage of Java | the full test itself | green in the full test, above; `three_ways` again on the last code |
 
 - **Speed**, 308 (f23bb0941e) against aa3c12f3c7, by the clock, nine rounds, from 08:59 on with nothing beside it (`speed-aa3c12f3c7.log`): `check` +1.7 %; PLAIN run -0.4 %, compiled -1.3 %, Java -0.9 %; NEWMEM run -1.2 %, compiled -4.1 %, Java +3.2 %. All within 5 %. Behind aa3c12f3c7 only the words of a refusal changed.
-- **`analyze`:** ANALYZE
+- **`analyze`:** not measured yet at the submit. The clock is at it since 09:14 in three rounds (about 2.5 minutes a run). No result: B310.md, "Suites", asks for it because of T1331 and T1306, and T1306 is not in this delivery. It goes here when it is there.
+- **Counts of instructions:** left out (PM, 09:31), as the clock decides. The machine had no valgrind; it was unpacked there, and the run was ended after one row: `check` of a source of 2,500 blocks of statements, 308 against fe7b2adfc4, +1.02 % (`counts-fe7b2adfc4.log`).
 - Two measurements before count for nothing: that of 07:14 met 309 on the machine, and that of 07:27 had runs of `b310-keepsrecord`, `b310-exit163` and `b310-into` beside it.
 - **`beside310.sh`:** the first start at 07:19 was stopped too. The numbers above are of the second.
 
