@@ -23,7 +23,7 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one`（`UCA030`） | 指令 `PROTOTYPE` 带有 `REQUIRED` | [修改指令](#the-directive-prototype)，或加上原型 |
 | `… gives back … with RETURNING, so it has to be called by another program` | 最先给出的程序首部有 `RETURNING` | [把调用它的程序放在最前](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` 带有 `SEVERE` | 想接受 `UCA030` 时，[修改指令](#the-directive-prototype) |
-| `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`），或 `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一个形参得到两个实参 | [让每个实参有自己的名称](#一个参数得到两个实参)，或接受该点 |
+| `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`），或 `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一个形参得到两个实参（`CALL` 或对函数的引用） | [让每个实参有自己的名称](#一个参数得到两个实参)，或接受该点 |
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`），或 `… are parameters with one storage: …` | 两个形参共用一个存储，旁边有 `SET` 或 `ADDRESS OF` | [从 `USING` 中去掉其中一个](#address-beside-redefined-parameters)，或接受该点 |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` 之后有 `PROGRAM` 一词 | [去掉该词](#the-word-program-after-call)：`CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` 作用于带 `REDEFINES` 但不在 `LINKAGE SECTION` 的数据项、从属数据项，或不是 01 级或 77 级的数据项 | [设置整个记录的地址](#setting-the-address-of-a-redefining-item)；对 `LINKAGE SECTION` 之外的数据项，先在 `LINKAGE SECTION` 中描述一个 01 级数据项 |
@@ -555,7 +555,9 @@ unspecified = { rules = { UCA031 = "unguaranteed" } }
 
 ## 一个参数得到两个实参
 
-**对 Micro Focus，如果一个 `CALL` 把两个不同的存储给同一个形参，该 `CALL` 会使程序停止。** 当首部把一个名称写了两次，或写了存储相同的两个数据项时，就会这样：一个数据项和重定义它的数据项、同一文件的两个记录，或带 `SAME RECORD AREA` 的文件的记录。Language Reference 允许这样写（HRLHLHDPF602），但没有页面说明这时哪个实参有效。
+**对 Micro Focus，如果一个 `CALL` 或对函数的引用把两个不同的存储给同一个形参，程序会停止。** 当首部把一个名称写了两次，或写了存储相同的两个数据项时，就会这样：一个数据项和重定义它的数据项、同一文件的两个记录，或带 `SAME RECORD AREA` 的文件的记录。Language Reference 允许这样写（HRLHLHDPF602），但没有页面说明这时哪个实参有效。
+
+对函数的引用对存储相同两个形参遵循同样的规则，包括 `USING` 之后重定义另一个数据项的数据项（HRLHLHDPF602、rxe1765796229471），以及重定义返回项的形参。对 `USING A B` 且 `B REDEFINES A` 的 `F (X Y)`，运行前以 `not supported: A and B, which have the same storage, are both after USING of F, and the reference to F gives them two storages, X as argument 1 and Y as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA067 …)` 拒绝；`F (X X)` 和 `F (X)` 运行。形参与返回项的情形是 `the parameter P and the returning item R, which have the same storage, are after USING and RETURNING of F, and the reference to F gives them two storages, X as argument 1 and the result of F as the returning item`。办法相同：只给一个实参，或各自有自己的描述（[函数](functions.md#两个存储的引用)）。编译程序在这里像对 `CALL` 一样拒绝 `unguaranteed`，Java 拒绝含有函数的每个源程序。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -584,12 +586,12 @@ unspecified = { rules = { UCA031 = "unguaranteed" } }
 not supported: NAME-IN is more than once after USING of GREET, and the CALL gives them two storages, FIRST-NAME as argument 1 and SECOND-NAME as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA066 …)
 ```
 
-- **只要源程序表明两个存储不同，就在运行之前拒绝，即使控制永远不会到达该 `CALL`：** 两个数据项、副本（`BY CONTENT`、`BY VALUE`、字面量）或 `OMITTED`，且 `CALL` 使用字面量。其他情况下，运行在该 `CALL` 处结束：带下标，程序名在数据项中，或 `OMITTED` 与调用者的形参并列，而该形参自身也可能被省略。
+- **只要源程序表明两个存储不同，就在运行之前拒绝，即使控制永远不会到达该 `CALL`：** 两个数据项、副本（`BY CONTENT`、`BY VALUE`、字面量）或 `OMITTED`，且 `CALL` 使用字面量，或引用的是函数。其他情况下，运行在该 `CALL` 处结束：带下标，程序名在数据项中，或 `OMITTED` 与调用者的形参并列，而该形参自身也可能被省略。
 - **办法：** 让每个实参有自己的名称：`USING NAME-IN NAME-2`，并描述 `NAME-2`。如果需要重定义，只传递一个实参，`USING` 之后只写被重定义的数据项。
 - 早先的 Cobaltite 会运行这些程序，没有消息，`run` 用第一个实参，Java 用最后一个。对同一文件的两个记录，`run` 在两者中都显示最后一个实参。
 - **数据项和重定义它的数据项只得到一个实参时：** 程序运行到第一次使用第二个名称为止，并在那里以 `… is used, but the program was called without it` 停止，与任何没有实参的形参相同。早先的 Cobaltite 在那里显示该实参。请从 `USING` 中去掉重定义的数据项：它使用被重定义的数据项的存储。
 - 用 `unguaranteed` 接受时：对 `UCA066`，最后一个实参有效，与 IBM 相同。对 `UCA067`，每个名称有自己的实参；同一记录区的记录仍是一个存储，其中是最后一个实参。`run` 这样执行并给出警告。`java` 拒绝该级别。源程序表明两个存储不同时，`compile` 拒绝该级别；否则编译后的程序在该 `CALL` 处结束。
-- 不受影响：两处是同一个数据项，如 `CALL "GREET" USING FIRST-NAME FIRST-NAME`；只有一个实参的 `CALL`；首部如此但没有被调用的程序。
+- 不受影响：两处是同一个数据项，如 `CALL "GREET" USING FIRST-NAME FIRST-NAME`；只有一个实参的 `CALL`；两个名次都用同一个数据项或实参更少的函数引用；首部如此但没有被调用的程序或函数。
 - 首部有存储相同的两个数据项时，即使两者得到同一个实参，`java` 也会拒绝；程序把一个名称写了两次，而 `CALL` 的程序名在数据项中时也会拒绝。
 
 其他方言：

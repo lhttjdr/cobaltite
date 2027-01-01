@@ -105,6 +105,22 @@ fn uses(items: &str, statements: &str) -> String {
     with(F, &[(ITEMS, items), (USE, statements)])
 }
 
+/// A function `name` and a program M, for the cases of a parameter which can be left. `data` is the DATA DIVISION of the
+/// function up to LINKAGE SECTION, `linkage` its parameters (`result` its returning item), `body` the statements before GOBACK,
+/// and `more` programs after M.
+#[allow(clippy::too_many_arguments)]
+fn made(name: &str, sets: &str, data: &str, linkage: &str, result: &str, header: &str, body: &str, items: &str, statements: &str, more: &str) -> String {
+    format!(
+        "{sets}IDENTIFICATION DIVISION.\nFUNCTION-ID. {name}.\nDATA DIVISION.\n{data}LINKAGE SECTION.\n{linkage}{result}PROCEDURE DIVISION {header}.\nF-BEGIN.\n{body}    GOBACK.\nEND FUNCTION {name}.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\nM-BEGIN.\n{statements}    STOP RUN.\nEND PROGRAM M.\n{more}"
+    )
+}
+
+/// The returning item of the number which many functions give back.
+const NUM: &str = "01 R PIC 9(4).\n";
+
+/// The WORKING-STORAGE of a function which uses none of it.
+const NO_DATA: &str = "WORKING-STORAGE SECTION.\n01 W PIC 9(4) VALUE 0.\n";
+
 enum Ends {
     /// Shows this, and ends with the status 0.
     Runs(&'static str),
@@ -269,6 +285,33 @@ fn all_hold(name: &str, cases: Vec<Case>) {
     .concat();
     fs::remove_dir_all(&work).unwrap();
     assert!(wrong.is_empty(), "{} of {} programs:\n{}", wrong.len(), numbered.len(), wrong.join("\n\n"));
+}
+
+/// `UCA067=unguaranteed`: the run accepts the reference with a warning, and the compiled program refuses it at emission where
+/// the two storages are known (`compile_refusal`), or runs it where they depend on the run (`compile_refusal` empty).
+fn accepted_by_run(name: &str, id: &str, source: String, shows: &str, compile_refusal: &str, warnings: usize) {
+    let here = folder(name);
+    fs::write(here.join("m.cbl"), &source).unwrap();
+    let level = ["--format", "FREE", "--dialect", "MF", "--unspecified", "UCA067=unguaranteed"];
+    let run = cobaltite(&here, &[&["run"][..], &level, &["m.cbl"]].concat());
+    assert!(run.status.success() && shown(&run) == shows, "{id}, run: {}", told(&run));
+    let warning = errors(&run).lines().find(|l| l.starts_with("warning: UCA067 ")).unwrap_or_else(|| panic!("{id}, warning: {}", told(&run))).to_string();
+    assert!(warning.ends_with(&format!("(reached {warnings} times)")), "{id}, {warnings} warning(s): {}", told(&run));
+    match native::options() {
+        Ok(native) => {
+            let native: Vec<&str> = native.iter().map(String::as_str).collect();
+            let made = cobaltite(&here, &[&["compile"][..], &level, &native, &["-o", "program", "m.cbl"]].concat());
+            if compile_refusal.is_empty() {
+                assert!(made.status.success(), "{id}, compile: {}", told(&made));
+                let ran = Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+                assert!(ran.status.success() && shown(&ran) == shows, "{id}, the compiled program: {}", told(&ran));
+            } else {
+                assert!(!made.status.success() && errors(&made).contains(compile_refusal) && !here.join("program").exists(), "{id}, compile: {}", told(&made));
+            }
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    fs::remove_dir_all(&here).unwrap();
 }
 
 /// The names: HRLHLHPDFX08, HRLHLHPDF101, HRLHLHCLANU013 (`yga1742953018859` of Visual COBOL 12.0), HRLHLHPDF206, HRLHLHEXAM05.
@@ -691,7 +734,9 @@ fn a_function_calls_a_program() {
         case("MUF-353", one("    CALL \"S\" USING RETURN-CODE.\n", &adds()), Refused("not supported yet: the function F uses RETURN-CODE")),
         case("MUF-353", one("    CALL \"S\" GIVING RETURN-CODE.\n", &adds()), Refused("not supported yet: the function F uses RETURN-CODE")),
         case("MUF-353", one("    CALL \"S\" USING ADDRESS OF P.\n", &adds()), Refused("not supported yet: the function F has ADDRESS OF")),
-        case("MUF-353", one("    MOVE 2 TO W.\n    CALL \"S\" USING P (1:W).\n", &adds()), Refused("not supported yet: the function F has P (1:W), which can go beyond P")),
+        // MUF-353 and 469: CALL "S" USING P (1:W) in a function is taken, and reaches the level 01 of the argument.
+        case("MUF-353", made("F", "", NO_DATA, "01 P PIC X(4).\n", NUM, "USING P RETURNING R", "    MOVE 2 TO W.\n    CALL \"S\" USING P (1:W).\n    MOVE 1 TO R.\n", "01 X PIC X(4) VALUE \"abcd\".\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (X) TO Z.\n    DISPLAY Z.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION USING Q.\n    MOVE \"1234\" TO Q.\n    GOBACK.\nEND PROGRAM S.\n"), Runs("0001")),
+        case("MUF-469", made("F", "", NO_DATA, "01 P PIC X.\n", NUM, "USING P RETURNING R", "    CALL \"S2\" USING P (1:2).\n    MOVE 1 TO R.\n", "01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (A) TO Z.\n    DISPLAY A B.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. S2.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q2 PIC X.\nPROCEDURE DIVISION USING Q2.\n    MOVE \"z9\" TO Q2 (1:2).\n    GOBACK.\nEND PROGRAM S2.\n"), Runs("z9")),
     ];
     all_hold("calls", all);
 }
@@ -1308,6 +1353,29 @@ fn graph_of(here: &Path, source: &str) -> Vec<Value> {
     fs::read_to_string(here.join("out/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
+
+/// The summary `can_leave` of each program of a project, and the `unknown` of every statement, with its program.
+fn leaves_summary(here: &Path, source: &str) -> (Vec<(String, bool)>, Vec<(String, String, Vec<String>)>) {
+    let lines = graph_of(here, source);
+    let manifest: Value = serde_json::from_str(&fs::read_to_string(here.join("out/manifest.json")).unwrap()).unwrap();
+    let mut programs = Vec::new();
+    for unit in manifest["units"].as_object().into_iter().flat_map(|u| u.values()) {
+        for s in unit["summary"].as_array().into_iter().flatten() {
+            programs.push((s["program"].as_str().unwrap_or_default().to_string(), s["can_leave"] == serde_json::json!(true)));
+        }
+    }
+    let statements = lines
+        .iter()
+        .filter_map(|l| {
+            let (program, _) = l["id"].as_str()?.strip_prefix("statement:")?.split_once("//")?;
+            let text = l["properties"]["text"].as_str().unwrap_or_default().to_string();
+            let unknown: Vec<String> = l["properties"]["unknown"].as_array().into_iter().flatten().filter_map(|u| u.as_str().map(str::to_string)).collect();
+            Some((program.to_string(), text, unknown))
+        })
+        .collect();
+    (programs, statements)
+}
+
 /// The accesses of the statements to an item, by the edges USES.
 fn accesses(lines: &[Value], item: &str) -> BTreeSet<String> {
     let of_item = |l: &&Value| l["label"] == "USES" && l.to_string().contains(&format!("/{item}\""));
@@ -1639,29 +1707,188 @@ fn definitions_not_yet() {
         case("MUF-311", format!("$SET DEFAULTCALLS\"1024\"\n{F}"), Refused("not supported yet: the function F with the call convention 1024 of DEFAULTCALLS; give $SET DEFAULTCALLS\"0\" in front of the function")),
         case("MUF-311", format!("$SET DEFAULTCALLS\"0\"\n{F}"), Runs("0006")),
         case("MUF-280", format!("$SET REPOSITORY\"UPDATE ON\"\n{F}"), Refused("not supported yet: the function F with the directive REPOSITORY")),
-        case("MUF-294", two("01 B REDEFINES A PIC X(4).\n", "USING A B RETURNING R", "X Y"), Refused("not supported yet: the function F has the parameters A and B, which have the same storage")),
-        case("MUF-294", two("01 B REDEFINES A PIC X(4).\n", "USING A B RETURNING R", "X X"), Refused("not supported yet: the function F has the parameters A and B, which have the same storage")),
-        case("MUF-294", two("01 B REDEFINES A PIC X(4).\n01 C REDEFINES A PIC X(4).\n", "USING B C RETURNING R", "X Y"), Refused("not supported yet: the function F has the parameters B and C, which have the same storage")),
-        case("MUF-294", two("01 B REDEFINES A PIC X(4).\n01 C REDEFINES A PIC X(4).\n", "USING B C RETURNING R", "X X"), Refused("not supported yet: the function F has the parameters B and C, which have the same storage")),
-        case("MUF-294", with(F, &[("01 P PIC 9(4).\n01 R PIC 9(4).\n", "01 R PIC 9(4).\n01 P REDEFINES R PIC 9(4).\n")]), Refused("not supported yet: the function F has the parameter P, which has the storage of the returning item R")),
         case("MUF-301", with(F, &[(RESULT, "01 R REDEFINES P PIC 9(4).\n")]), Refused("the returning item R has REDEFINES, which its description must not have (HRLHLHDPF602)")),
         case("MUF-301", with(F, &[(HEADER, "USING P RETURNING P"), (DO, "    ADD 1 TO P.\n")]), Refused("P is the returning item and a parameter, which has to be another item (HRLHLHDPF602)")),
     ];
     all_hold("definitions", all);
 }
 
-/// A function with the item A and `more` behind it in LINKAGE, and the arguments X and Y.
-fn two(more: &str, header: &str, arguments: &str) -> String {
-    with(
-        F,
-        &[
-            (PARAMETER, &format!("01 A PIC X(4).\n{more}")),
-            (HEADER, header),
-            (DO, "    MOVE 1 TO R.\n"),
-            (ITEMS, "01 X PIC X(4) VALUE \"abcd\".\n01 Y PIC X(4) VALUE \"efgh\".\n01 Z PIC 9(4) VALUE 0.\n"),
-            ("F (X)", &format!("F ({arguments})")),
-        ],
-    )
+/// Two parameters of a function with one storage, or a parameter and the returning item: UCA067 at a reference to a function;
+/// HRLHLHDPF602, rxe1765796229471; rows 294, 295, 474, 475.
+#[test]
+fn two_parameters_with_one_storage() {
+    let ws = NO_DATA;
+    let ab_link = "01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n";
+    let bc_link = "01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n01 C REDEFINES A PIC X(4).\n";
+    let gxy = "01 G.\n   05 X PIC X(4) VALUE \"abcd\".\n   05 W PIC 9 VALUE 7.\n01 H.\n   05 Y PIC X(4) VALUE \"efgh\".\n   05 V PIC 9 VALUE 8.\n01 Z PIC 9(4) VALUE 0.\n";
+    let p_ab_xy = "not supported: A and B, which have the same storage, are both after USING of F, and the reference to F gives them two storages, X as argument 1 and Y as argument 2: no page tells which one counts (HRLHLHDPF602)";
+    let p_bc_xy = "not supported: B and C, which have the same storage, are both after USING of F, and the reference to F gives them two storages, X as argument 1 and Y as argument 2: no page tells which one counts (HRLHLHDPF602)";
+    let p_ar_x = "not supported: the parameter A and the returning item R, which have the same storage, are after USING and RETURNING of F, and the reference to F gives them two storages, X as argument 1 and the result of F as the returning item: no page tells which one counts (HRLHLHDPF602)";
+    let p_pr_x = "not supported: the parameter P and the returning item R, which have the same storage, are after USING and RETURNING of F, and the reference to F gives them two storages, X as argument 1 and the result of F as the returning item: no page tells which one counts (HRLHLHDPF602)";
+    let p_pr_2 = "not supported: the parameter P and the returning item R, which have the same storage, are after USING and RETURNING of F, and the reference to F gives them two storages, X as argument 2 and the result of F as the returning item: no page tells which one counts (HRLHLHDPF602)";
+    let compile_words = "not supported when compiling: a reference to the function F which gives one parameter two storages: UCA067 is accepted, which compiled programs do not follow yet, as they cannot give its warning";
+    let muf = |b: &str| -> &'static str {
+        match b {
+            "V" => "not supported yet: the function F can change the operand V beside it; MOVE its result to an item in a statement before, and use the item",
+            "W" => "not supported yet: the function F can change the operand W beside it; MOVE its result to an item in a statement before, and use the item",
+            _ => "not supported yet: the function F can change the operand B beside it; MOVE its result to an item in a statement before, and use the item",
+        }
+    };
+    let mut all = vec![
+        // MUF-294 and 295: USING A B with B REDEFINES A.
+        case("MUF-294", made("F", "", ws, ab_link, NUM, "USING A B RETURNING R", "    MOVE 1 TO R.\n", &gxy, "    MOVE F (X Y) TO Z.\n    DISPLAY Z.\n", ""), Refused(p_ab_xy)),
+        case("MUF-295", made("F", "", ws, ab_link, NUM, "USING A B RETURNING R", "    MOVE 1 TO R.\n", &gxy, "    MOVE F (X Y) TO Z.\n    DISPLAY Z.\n", ""), Refused(p_ab_xy)),
+        case("MUF-294", made("F", "", ws, ab_link, NUM, "USING A B RETURNING R", "    MOVE 1 TO R.\n", &gxy, "    MOVE F (X X) TO Z.\n    DISPLAY Z X.\n", ""), Runs("0001abcd")),
+        case("MUF-294", made("F", "", ws, ab_link, NUM, "USING A B RETURNING R", "    MOVE 1 TO R.\n", &gxy, "    MOVE F (X) TO Z.\n    DISPLAY Z.\n", ""), Runs("0001")),
+        // MUF-294 and 295: USING B C, both redefine A.
+        case("MUF-294", made("F", "", ws, bc_link, NUM, "USING B C RETURNING R", "    MOVE 1 TO R.\n", &gxy, "    MOVE F (X Y) TO Z.\n    DISPLAY Z.\n", ""), Refused(p_bc_xy)),
+        case("MUF-294", made("F", "", ws, bc_link, NUM, "USING B C RETURNING R", "    MOVE 1 TO R.\n", &gxy, "    MOVE F (X X) TO Z.\n    DISPLAY Z X.\n", ""), Runs("0001abcd")),
+        // MUF-295 and 474: F (T (I) T (J)): equal addresses run, different ones stop at the activation as UCA067.
+        case("MUF-295", made("F", "", ws, ab_link, NUM, "USING A B RETURNING R", "    MOVE 1 TO R.\n", "01 T PIC X(4) OCCURS 2.\n01 I PIC 9 VALUE 1.\n01 J PIC 9 VALUE 1.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (T (I) T (J)) TO Z.\n    DISPLAY Z.\n", ""), Runs("0001")),
+        case("MUF-295", made("F", "", ws, ab_link, NUM, "USING A B RETURNING R", "    MOVE 1 TO R.\n", "01 T PIC X(4) OCCURS 2.\n01 I PIC 9 VALUE 1.\n01 J PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (T (I) T (J)) TO Z.\n    DISPLAY Z.\n", ""), Stops("", "UCA067")),
+        // MUF-474: the positions after USING are the arguments' positions.
+        case("MUF-474", made("F", "", ws, "01 N PIC 9.\n01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n", NUM, "USING N A B RETURNING R", "    MOVE 1 TO R.\n", "01 X PIC 9 VALUE 1.\n01 Y PIC X(4) VALUE \"abcd\".\n01 Z PIC X(4) VALUE \"efgh\".\n01 W PIC 9(4) VALUE 0.\n", "    MOVE F (X Y Z) TO W.\n    DISPLAY W.\n", ""), Refused("not supported: A and B, which have the same storage, are both after USING of F, and the reference to F gives them two storages, Y as argument 2 and Z as argument 3: no page tells which one counts (HRLHLHDPF602)")),
+        // MUF-475: a parameter with the storage of the returning item.
+        case("MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC 9(4).\n", "", "USING P RETURNING R", "    MOVE 1 TO R.\n", "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (X) TO Z.\n    DISPLAY Z.\n", ""), Refused(p_pr_x)),
+        case("MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC 9(4).\n", "", "USING P RETURNING R", "    MOVE 1 TO R.\n", "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F () TO Z.\n    DISPLAY Z.\n", ""), Runs("0001")),
+        case("MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC 9(4).\n", "", "USING P RETURNING R", "    MOVE P TO R.\n", "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F () TO Z.\n    DISPLAY Z.\n", ""), Stops("", "P is used, but the program was called without it")),
+        case("MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC X(4).\n01 N PIC 9.\n", "", "USING P N RETURNING R", "    MOVE 1 TO R.\n", "01 G.\n   05 X PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 7.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = B + F (X N).\n    DISPLAY Z X B.\n", ""), Refused(p_pr_x)),
+        case("MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC X(4).\n01 N PIC 9.\n", "", "USING N P RETURNING R", "    MOVE 1 TO R.\n", "01 G.\n   05 Y PIC 9 VALUE 2.\n   05 W PIC 9 VALUE 3.\n01 X PIC X(4) VALUE \"abcd\".\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (Y X) TO Z.\n    DISPLAY Z.\n", ""), Refused(p_pr_2)),
+    ];
+    // MUF-474(e): USING A B RETURNING R, one storage for all three; the pair Asks come before the returning item's Asks.
+    let abr_link = "01 R PIC 9(4).\n01 A REDEFINES R PIC X(4).\n01 B REDEFINES A PIC X(4).\n";
+    let abr = |body: &str, statements: &str| made("F", "", ws, abr_link, "", "USING A B RETURNING R", body, &gxy, statements, "");
+    all.extend([
+        case("MUF-474", abr("    MOVE 1 TO R.\n", "    COMPUTE Z = W + F (X Y).\n    DISPLAY Z X Y W V.\n"), Refused(p_ab_xy)),
+        case("MUF-474", abr("    MOVE 1 TO R.\n", "    MOVE F (X X) TO Z.\n    DISPLAY Z X W.\n"), Refused(p_ar_x)),
+        case("MUF-474", abr("    MOVE 1 TO R.\n", "    MOVE F (X) TO Z.\n    DISPLAY Z X W.\n"), Refused(p_ar_x)),
+    ]);
+    // MUF-474 and 475: a parameter which leaves widens only the level 01 of its own argument (UCA067=unguaranteed).
+    let ung = Some("UCA067=unguaranteed");
+    let ung_case = |id: &'static str, source: String, ends: Ends| Case { level: ung, ..case(id, source, ends) };
+    let g_xy_n = "01 G.\n   05 X PIC X(4) VALUE \"abcd\".\n   05 W PIC 9 VALUE 7.\n01 H.\n   05 Y PIC X(4) VALUE \"efgh\".\n   05 V PIC 9 VALUE 8.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let leave_b = |body: &str, statements: &str| made("F", "", ws, "01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n01 N PIC 9.\n", NUM, "USING A B N RETURNING R", body, &g_xy_n, statements, "");
+    let leave_bc = |body: &str, statements: &str| made("F", "", ws, "01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n01 C REDEFINES A PIC X(4).\n01 N PIC 9.\n", NUM, "USING B C N RETURNING R", body, &g_xy_n, statements, "");
+    let v_b = |statements: &str| made("F", "", ws, "01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n01 V REDEFINES B PIC X(6).\n01 N PIC 9.\n", NUM, "USING A B N RETURNING R", "    MOVE \"zzzzzz\" TO V.\n    MOVE 1 TO R.\n", &g_xy_n, statements, "");
+    all.extend([
+        // USING A B with B REDEFINES A, a leave of B: its argument Y is widened, X is not.
+        ung_case("MUF-474", leave_b("    MOVE \"z\" TO B (1:N).\n    MOVE 1 TO R.\n", "    COMPUTE Z = V + F (X Y N).\n    DISPLAY Z.\n"), Refused(muf("V"))),
+        ung_case("MUF-474", v_b("    COMPUTE Z = V + F (X Y N).\n    DISPLAY Z.\n"), Refused(muf("V"))),
+        // USING B C, a leave of B: its argument X is widened, Y is not; a leave of C widens only Y.
+        ung_case("MUF-474", leave_bc("    MOVE \"z\" TO B (1:N).\n    MOVE 1 TO R.\n", "    COMPUTE Z = W + F (X Y N).\n    DISPLAY Z.\n"), Refused(muf("W"))),
+        ung_case("MUF-474", leave_bc("    MOVE \"z\" TO C (1:N).\n    MOVE 1 TO R.\n", "    COMPUTE Z = V + F (X Y N).\n    DISPLAY Z.\n"), Refused(muf("V"))),
+        // MUF-475: USING P N RETURNING R, a leave of P widens the level 01 of X (argument 1), and the look-alike runs.
+        ung_case("MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC X(4).\n01 N PIC 9.\n", "", "USING P N RETURNING R", "    MOVE \"z\" TO P (1:N).\n    MOVE 1 TO R.\n", "01 G.\n   05 X PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 7.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = B + F (X N).\n    DISPLAY Z.\n", ""), Refused(muf("B"))),
+        // USING N P RETURNING R: a leave of P widens the level 01 of X (argument 2), not W behind Y.
+        ung_case("MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC X(4).\n01 N PIC 9.\n", "", "USING N P RETURNING R", "    MOVE \"z\" TO P (1:N).\n    MOVE 1 TO R.\n", "01 G.\n   05 Y PIC 9 VALUE 2.\n   05 W PIC 9 VALUE 3.\n01 H.\n   05 X PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 7.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = B + F (Y X).\n    DISPLAY Z.\n", ""), Refused(muf("B"))),
+    ]);
+    // The same cases which run under UCA067=unguaranteed with a warning, and are refused by the compiled program at emission
+    // where the two storages are known.
+    let items_xy = "01 X PIC X(4) VALUE \"abcd\".\n01 Y PIC X(4) VALUE \"efgh\".\n01 Z PIC 9(4) VALUE 0.\n";
+    accepted_by_run("two-ab-run", "MUF-474", made("F", "", ws, ab_link, NUM, "USING A B RETURNING R", "    DISPLAY A \" \" B.\n    MOVE 1 TO R.\n", items_xy, "    MOVE F (X Y) TO Z.\n    DISPLAY Z.\n", ""), "abcd efgh\n0001", compile_words, 1);
+    accepted_by_run("two-abr-run", "MUF-474", made("F", "", ws, abr_link, "", "USING A B RETURNING R", "    DISPLAY A \" \" B.\n    MOVE 1 TO R.\n", items_xy, "    MOVE F (X Y) TO Z.\n    DISPLAY Z.\n", ""), "abcd efgh\n0001", compile_words, 3);
+    accepted_by_run("two-ab-neighbour", "MUF-474", leave_b("    MOVE \"z\" TO B (1:N).\n    MOVE 1 TO R.\n", "    COMPUTE Z = W + F (X Y N).\n    DISPLAY Z W.\n"), "00087", compile_words, 1);
+    accepted_by_run("two-bc-neighbour", "MUF-474", leave_bc("    MOVE \"z\" TO B (1:N).\n    MOVE 1 TO R.\n", "    COMPUTE Z = V + F (X Y N).\n    DISPLAY Z.\n"), "0009", compile_words, 1);
+    accepted_by_run("two-abr-lookalike", "MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC X(4).\n01 N PIC 9.\n", "", "USING P N RETURNING R", "    MOVE 1 TO R.\n", "01 G.\n   05 X PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 7.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = B + F (X N).\n    DISPLAY Z X B.\n", ""), "0008abcd7", compile_words, 1);
+    accepted_by_run("two-pr-run", "MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC 9(4).\n", "", "USING P RETURNING R", "    MOVE P TO R.\n", "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (X) TO Z.\n    DISPLAY Z.\n", ""), "0005", compile_words, 1);
+    accepted_by_run("two-np-run", "MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC X(4).\n01 N PIC 9.\n", "", "USING N P RETURNING R", "    DISPLAY P.\n    MOVE 1 TO R.\n", "01 G.\n   05 Y PIC 9 VALUE 2.\n   05 W PIC 9 VALUE 3.\n01 H.\n   05 X PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 7.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (Y X) TO Z.\n    DISPLAY Z.\n", ""), "abcd\n0001", compile_words, 1);
+    accepted_by_run("two-np-w", "MUF-475", made("F", "", ws, "01 R PIC 9(4).\n01 P REDEFINES R PIC X(4).\n01 N PIC 9.\n", "", "USING N P RETURNING R", "    MOVE \"z\" TO P (1:N).\n    MOVE 1 TO R.\n", "01 G.\n   05 Y PIC 9 VALUE 2.\n   05 W PIC 9 VALUE 3.\n01 H.\n   05 X PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 7.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = W + F (Y X).\n    DISPLAY Z W.\n", ""), "00043", compile_words, 1);
+    // MUF-474: F (T (I) T (J)) with different addresses compiles, and the compiled program stops at the activation.
+    let here = folder("two-dynamic");
+    let dynamic = made("F", "", ws, ab_link, NUM, "USING A B RETURNING R", "    MOVE 1 TO R.\n", "01 T PIC X(4) OCCURS 2.\n01 I PIC 9 VALUE 1.\n01 J PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (T (I) T (J)) TO Z.\n    DISPLAY Z.\n", "");
+    fs::write(here.join("m.cbl"), &dynamic).unwrap();
+    let level = ["--format", "FREE", "--dialect", "MF", "--unspecified", "UCA067=unguaranteed"];
+    let run = cobaltite(&here, &[&["run"][..], &level, &["m.cbl"]].concat());
+    assert!(run.status.success() && shown(&run) == "0001" && errors(&run).contains("warning: UCA067 "), "MUF-474, run: {}", told(&run));
+    match native::options() {
+        Ok(native) => {
+            let native: Vec<&str> = native.iter().map(String::as_str).collect();
+            let made = cobaltite(&here, &[&["compile"][..], &level, &native, &["-o", "program", "m.cbl"]].concat());
+            assert!(made.status.success(), "MUF-474, compile: {}", told(&made));
+            let ran = Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            assert!(!ran.status.success() && shown(&ran).is_empty() && errors(&ran).contains("not supported in a compiled program yet: a reference to the function F which gives one parameter two storages: UCA067 is accepted, which compiled programs do not follow yet, as they cannot give its warning"), "MUF-474, the compiled program: {}", told(&ran));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    fs::remove_dir_all(&here).unwrap();
+    all_hold("two-params", all);
+}
+
+/// F's own summary `can_leave` and its own statements' `linkage-memory` (D4): true for a longer redefinition, an unchecked
+/// table and a part leaving a parameter; false for the look-alikes; the caller's remarks and linkage-memory stay for all;
+/// HRLHLHEXAM04, HRLHLHDPF602, rxe1765796229471, HRCDRHCDIR1I; row 473.
+#[test]
+fn leaves_of_a_parameter() {
+    let ws = NO_DATA;
+    let free = "$SET NOBOUND NOBOUNDOPT\n";
+    let ss = "$SET SSRANGE\"2\"\n";
+    let source_of = |sets: &str, linkage: &str, result: &str, header: &str, body: &str, argument: &str, a_pic: &str| {
+        let items = format!("01 G.\n   05 A PIC {a_pic}.\n   05 B PIC 9.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n");
+        let statements = format!("    MOVE 7 TO B.\n    MOVE F ({argument}) TO Z.\n    DISPLAY Z.\n");
+        made("F", sets, ws, linkage, result, header, body, &items, &statements, "")
+    };
+    let odo = "01 P PIC X(6).\n01 V REDEFINES P.\n   05 K PIC 9.\n   05 A OCCURS 1 TO 2 DEPENDING ON K.\n      10 C PIC X.\n   05 T OCCURS 3.\n      10 D PIC X.\n";
+    let tab3 = "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n";
+    let nest3 = "01 P PIC X(3).\n01 V REDEFINES P.\n   05 H OCCURS 2.\n      10 G OCCURS 3.\n         15 C PIC X.\n01 N PIC 9.\n";
+    let f78 = "WORKING-STORAGE SECTION.\n78 ONE VALUE 1.\n01 W PIC 9(4) VALUE 0.\n";
+    let source78 = |body: &str| {
+        let items = "01 G.\n   05 A PIC X(3).\n   05 B PIC 9.\n01 Z PIC 9(4) VALUE 0.\n";
+        made("F", "", f78, "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n", NUM, "USING P RETURNING R", body, items, "    MOVE 7 TO B.\n    MOVE F (A) TO Z.\n    DISPLAY Z.\n", "")
+    };
+    let cases: Vec<(&str, bool, String)> = vec![
+        // True: each way in which a parameter is left.
+        ("longer redefinition", true, source_of("", "01 P PIC X.\n01 V REDEFINES P PIC XX.\n", NUM, "USING P RETURNING R", "    MOVE \"z9\" TO V.\n    MOVE 1 TO R.\n", "A", "X")),
+        ("unchecked table", true, source_of(free, tab3, NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("part P (1:N)", true, source_of("", "01 P PIC X.\n01 N PIC 9.\n", NUM, "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE 1 TO R.\n", "A N", "X")),
+        ("part with P REDEFINES A", true, source_of("", "01 A2 PIC X.\n01 P REDEFINES A2 PIC X.\n01 N PIC 9.\n", NUM, "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE 1 TO R.\n", "A N", "X")),
+        ("ODO item with part", true, source_of("", odo, NUM, "USING P RETURNING R", "    MOVE \"z\" TO D (3) (1:2).\n    MOVE 1 TO R.\n", "A", "X(6)")),
+        ("table C (N) BOUND inside longer V", true, source_of("", "01 P PIC X(2).\n01 V REDEFINES P.\n   05 G OCCURS 6.\n      10 C PIC X.\n01 N PIC 9.\n", NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (N).\n    MOVE 1 TO R.\n", "A N", "X(2)")),
+        ("SSRANGE V (1:5) over P X(4)", true, source_of(ss, "01 P PIC X(4).\n01 V REDEFINES P PIC X(6).\n", NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:5).\n    MOVE 1 TO R.\n", "A", "X(4)")),
+        ("nested C (1 N) (1:2) BOUND", true, source_of("", nest3, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (1 N) (1:2).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("SSRANGE V (1:N) of V X(6)", true, source_of(ss, "01 P PIC X(4).\n01 V REDEFINES P PIC X(6).\n01 N PIC 9.\n", NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", "A N", "X(4)")),
+        ("SSRANGE V (2:) of V X(6)", true, source_of(ss, "01 P PIC X(4).\n01 V REDEFINES P PIC X(6).\n", NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (2:).\n    MOVE 1 TO R.\n", "A", "X(4)")),
+        // False: the look-alikes.
+        ("same-size redefinition", false, source_of("", "01 P PIC X(4).\n01 V REDEFINES P PIC X(4).\n", NUM, "USING P RETURNING R", "    MOVE \"abcd\" TO V.\n    MOVE 1 TO R.\n", "A", "X(4)")),
+        ("literal subscript C (1)", false, source_of(free, tab3, NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (1).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("C (I) with BOUND", false, source_of("", tab3, NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("part P (1:1)", false, source_of("", "01 P PIC X(3).\n", NUM, "USING P RETURNING R", "    MOVE \"z\" TO P (1:1).\n    MOVE 1 TO R.\n", "A", "X(3)")),
+        ("part P (1:ONE)", false, source78("    MOVE \"z\" TO P (1:ONE).\n    MOVE 1 TO R.\n")),
+        ("part P (1:(1))", false, source78("    MOVE \"z\" TO P (1:(1)).\n    MOVE 1 TO R.\n")),
+        ("part P (1:+1)", false, source78("    MOVE \"z\" TO P (1:+1).\n    MOVE 1 TO R.\n")),
+        ("longer redefinition never used", false, source_of("", "01 P PIC X.\n01 V REDEFINES P PIC XX.\n", NUM, "USING P RETURNING R", "    MOVE 1 TO R.\n", "A", "X")),
+        ("table on the returning item", false, made("F", free, ws, "01 R.\n   05 T PIC X OCCURS 3.\n01 P PIC X(4).\n01 N PIC 9.\n", "", "USING P N RETURNING R", "    MOVE \"abc\" TO R.\n    MOVE \"z\" TO T (N).\n", "01 G.\n   05 A PIC X(4).\n   05 B PIC 9.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE 7 TO B.\n    MOVE F (A N) TO Z.\n    DISPLAY Z.\n", "")),
+        ("part of V (1:3) within P", false, source_of("", "01 P PIC X(4).\n01 V REDEFINES P PIC X(2).\n", NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:3).\n    MOVE 1 TO R.\n", "A", "X(4)")),
+        ("part of the returning item R (1:5)", false, source_of("", "01 P PIC X(4).\n", "01 R PIC X(4).\n", "USING P RETURNING R", "    MOVE \"z\" TO R (1:5).\n", "A", "X(4)")),
+        ("ODO item D (3) whole", false, source_of("", odo, NUM, "USING P RETURNING R", "    MOVE \"z\" TO D (3).\n    MOVE 1 TO R.\n", "A", "X(6)")),
+        ("table C (N) on P X(6)", false, source_of("", "01 P PIC X(6).\n01 V REDEFINES P.\n   05 G OCCURS 6.\n      10 C PIC X.\n01 N PIC 9.\n", NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (N).\n    MOVE 1 TO R.\n", "A N", "X(6)")),
+        ("SSRANGE V (1:2) over P X(2)", false, source_of(ss, "01 P PIC X(2).\n01 V REDEFINES P PIC X(4).\n", NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:2).\n    MOVE 1 TO R.\n", "A", "X(2)")),
+        ("C (K) with 01 K CONSTANT 1.", false, source_of(free, "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n01 K CONSTANT 1.\n", NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (K).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("C (ONE) with 78 ONE", false, source78("    MOVE \"z\" TO C (ONE).\n    MOVE 1 TO R.\n")),
+        ("nested C (1 N) BOUND", false, source_of("", nest3, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (1 N).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("SSRANGE V (1:N) of V X(4)", false, source_of(ss, "01 P PIC X(4).\n01 V REDEFINES P PIC X(4).\n01 N PIC 9.\n", NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", "A N", "X(4)")),
+        ("whole MOVE 1 TO R", false, source_of("", "01 P PIC X(4).\n", NUM, "USING P RETURNING R", "    MOVE 1 TO R.\n", "A", "X(4)")),
+    ];
+    for (what, leaves, source) in cases {
+        let here = folder("leaves");
+        let (programs, statements) = leaves_summary(&here, &source);
+        let can = |name: &str| programs.iter().find(|(p, _)| p == name).map(|(_, c)| *c);
+        assert_eq!(can("program:F"), Some(leaves), "MUF-473, {what}: {programs:?}\n{source}");
+        assert_eq!(can("program:M"), Some(true), "MUF-473, {what}: {programs:?}");
+        let f_link = statements.iter().any(|(p, _, u)| p == "F" && u.iter().any(|x| x == "linkage-memory"));
+        assert_eq!(f_link, leaves, "{what}: {statements:?}\n{source}");
+        // D4 changes only F's own answers: M's statement keeps `linkage-memory` for a reference to a function, look-alikes included.
+        let m_link = statements.iter().any(|(p, _, u)| p == "M" && u.iter().any(|x| x == "linkage-memory"));
+        assert!(m_link, "MUF-473, {what}: M's statement: {statements:?}\n{source}");
+        let o = cobaltite(&here, &["lint", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+        assert!(
+            told(&o).contains("B is given a value, but it is never used, unless it is reached through A, which F gets"),
+            "MUF-473, {what}: {}",
+            told(&o)
+        );
+        let o = cobaltite(&here, &["check", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+        assert!(told(&o).contains("B is given a value, but it is never used, unless it is reached through A, which F gets"), "MUF-473, {what}, check: {}", told(&o));
+        fs::remove_dir_all(&here).unwrap();
+    }
 }
 
 /// Parameters, arguments and results which are not built: HRLHLHDPF602, HRLHLHPDF620S004.
@@ -1847,24 +2074,90 @@ fn places_not_yet() {
     all_hold("places", all);
 }
 
-/// What can go beyond a parameter: HRLHLHEXAM04, HRCDRHCDIR6Q, HRCDRHCDIR1H, HRCDRHCDIR1I, and the point UDI073.
+/// What can go beyond a parameter and a returning item: HRLHLHEXAM04, HRCDRHCDIR6Q, HRCDRHCDIR1H, HRCDRHCDIR1I, HRCDRHCDIR6S,
+/// HRLHLHDPF602, rxe1765796229471; rows 290, 291, 292, 299, 300, 302, 466-472.
 #[test]
 fn beyond_a_parameter() {
-    let part = |statement: &str| {
-        with(
-            F,
-            &[
-                (PARAMETER, "01 P PIC X.\n01 N PIC 9.\n"),
-                (HEADER, "USING P N RETURNING R"),
-                (DO, &format!("    {statement}.\n    MOVE 1 TO R.\n")),
-                (ITEMS, "01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 1.\n01 I PIC 9 VALUE 1.\n01 TS.\n   05 T PIC 9(4) OCCURS 3 VALUE 1.\n01 Z PIC 9(4) VALUE 0.\n"),
-                (USE, "    PERFORM 2 TIMES\n        COMPUTE Z = B + F (A N)\n        DISPLAY Z A B\n        ADD 1 TO N\n    END-PERFORM.\n"),
-            ],
-        )
+    let muf278 = "not supported yet: the function F can change the operand B beside it; MOVE its result to an item in a statement before, and use the item";
+    let muf279 = "not supported yet: the function F can change I, which tells where the receiver T (I) is; MOVE its result to an item in a statement before, and use the item";
+    let ws = NO_DATA;
+    let free = "$SET NOBOUND NOBOUNDOPT\n";
+    let g = "01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 1.\n01 I PIC 9 VALUE 1.\n01 TS.\n   05 T PIC 9(4) OCCURS 3 VALUE 1.\n01 Z PIC 9(4) VALUE 0.\n";
+    let gi = "01 G.\n   05 A PIC X VALUE \"a\".\n   05 I PIC 9 VALUE 1.\n01 TS.\n   05 T PIC 9(4) OCCURS 3 VALUE 1.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let gx = "01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let p = "    MOVE \"z9\" TO P (1:N).\n    MOVE 1 TO R.\n";
+    let part = |body: &str, items: &str, statements: &str| made("F", "", ws, "01 P PIC X.\n01 N PIC 9.\n", NUM, "USING P N RETURNING R", body, items, statements, "");
+    let mut all = vec![
+        // MUF-290 and 466(a): a part of a parameter, the level 01 record it reaches, and what is left out of it.
+        case("MUF-290", part(p, g, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n"), Refused(muf278)),
+        case("MUF-290", part(p, gi, "    MOVE F (A N) TO T (I).\n    DISPLAY Z.\n"), Refused(muf279)),
+        case("MUF-290", part(p, g, "    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n    MOVE 2 TO N.\n    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n"), Runs("0001z2\n0001z9")),
+        case("MUF-290", part("    MOVE \"z\" TO P (1:2).\n    MOVE 1 TO R.\n", g, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n"), Refused(muf278)),
+        case("MUF-290", part("    DISPLAY P (1:N).\n    MOVE 1 TO R.\n", g, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n"), Refused(muf278)),
+        // MUF-291 and 292: the neighbour beside the part is refused before the run.
+        case("MUF-291", made("F", "", ws, "01 P PIC X.\n01 N PIC 9.\n", NUM, "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE 5 TO R.\n", "01 R.\n   02 A PIC X.\n   02 B PIC 9 VALUE 1.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = B + F (A N).\n    DISPLAY Z.\n", ""), Refused(muf278)),
+        case("MUF-292", part(p, gi, "    MOVE F (A N) TO T (I).\n    DISPLAY Z.\n"), Refused(muf279)),
+        case("MUF-290", made("F", "", ws, "01 P PIC X(3).\n", NUM, "USING P RETURNING R", "    DISPLAY P (1:1).\n    MOVE 1 TO R.\n", "01 X PIC X(3) VALUE \"abc\".\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (X) TO Z.\n    DISPLAY Z.\n", ""), Runs("a\n0001")),
+        case("MUF-290", made("F", "", ws, "01 P PIC X(3).\n", NUM, "USING P RETURNING R", "    DISPLAY P (2:).\n    MOVE 1 TO R.\n", "01 X PIC X(3) VALUE \"abc\".\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (X) TO Z.\n    DISPLAY Z.\n", ""), Runs("bc\n0001")),
+        // MUF-296: a same-size redefinition uses the storage of the argument.
+        case("MUF-296", with(F, &[(PARAMETER, "01 A PIC X(4).\n01 V REDEFINES A.\n   05 V1 PIC XX.\n   05 V2 PIC XX.\n"), (HEADER, "USING A RETURNING R"), (DO, "    DISPLAY V1 \" \" V2.\n    MOVE \"yy\" TO V2.\n    MOVE 1 TO R.\n"), ("01 X PIC 9(4) VALUE 5.\n", "01 X PIC X(4) VALUE \"abcd\".\n"), ("DISPLAY Z", "DISPLAY X")]), Runs("ab cd\nabyy")),
+        // MUF-297: SSRANGE"2" checks the part against the parameter, which therefore leaves nothing.
+        case("MUF-297", format!("$SET SSRANGE\"2\"\n{}", part(p, g, "    PERFORM 2 TIMES\n        COMPUTE Z = B + F (A N)\n        DISPLAY Z A B\n        ADD 1 TO N\n    END-PERFORM.\n")), Stops("0003z2", "P(1:2) is not within its 1 characters")),
+    ];
+    // MUF-290, 466(i): numbers written as a constant, in parentheses or with +: inside P, so nothing leaves.
+    let f78 = "WORKING-STORAGE SECTION.\n78 ONE VALUE 1.\n01 W PIC 9(4) VALUE 0.\n";
+    let g78 = "01 G.\n   05 A PIC X(3) VALUE \"abc\".\n   05 B PIC 9 VALUE 7.\n01 Z PIC 9(4) VALUE 0.\n";
+    for (n, bound) in ["1:ONE", "1:(1)", "1:+1", "ONE:1", "(1):1", "+1:1"].into_iter().enumerate() {
+        let body = format!("    MOVE \"z\" TO P ({bound}).\n    MOVE 1 TO R.\n");
+        let id = if n < 3 { "MUF-290" } else { "MUF-466" };
+        all.push(case(id, made("F", "", f78, "01 P PIC X(3).\n", NUM, "USING P RETURNING R", &body, g78, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", ""), Runs("0008zbc7")));
+    }
+    // MUF-299, 300, 466(b), 472: a longer redefinition V REDEFINES P PIC XX, used and unused.
+    let long = "01 P PIC X.\n01 V REDEFINES P PIC XX.\n";
+    let long_body = "    MOVE \"z9\" TO V.\n    MOVE 1 TO R.\n";
+    let long_f = |body: &str, items: &str, statements: &str| made("F", "", ws, long, NUM, "USING P RETURNING R", body, items, statements, "");
+    all.extend([
+        case("MUF-299", long_f(long_body, &g, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n"), Refused(muf278)),
+        case("MUF-300", long_f(long_body, &g, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n"), Refused(muf278)),
+        case("MUF-472", long_f(long_body, &gx, "    MOVE F (A) TO Z.\n    DISPLAY Z A B.\n"), Runs("0001z9")),
+        // A redefinition which nothing uses leaves nothing: B beside runs.
+        case("MUF-466", long_f("    MOVE 1 TO R.\n", &gx, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n"), Runs("0003a2")),
+        // A longer redefinition of a group which is no parameter (in WORKING-STORAGE), on a parameter which is not used: runs.
+        case("MUF-472", made("F", "", &format!("{ws}01 A.\n   05 A1 PIC X(2).\n01 V REDEFINES A PIC X(4).\n"), "01 P PIC X(2).\n", NUM, "USING P RETURNING R", "    MOVE \"1234\" TO V.\n    MOVE 1 TO R.\n", "01 G.\n   05 A PIC X(2) VALUE \"ab\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = B + F (A).\n    DISPLAY Z A.\n", ""), Runs("0003ab")),
+    ]);
+    // MUF-299, 300, 466(c), 472: a table on the parameter with free subscripts, and the look-alikes.
+    let tab = "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n";
+    let gt = "01 G.\n   05 A PIC X(3) VALUE \"abc\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 1.\n01 Z PIC 9(4) VALUE 0.\n";
+    let tab_f = |sets: &str, body: &str, items: &str, statements: &str| made("F", sets, ws, tab, NUM, "USING P I RETURNING R", body, items, statements, "");
+    all.extend([
+        case("MUF-299", tab_f(free, "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", &gt, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n"), Refused(muf278)),
+        case("MUF-300", tab_f(free, "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", &gt, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n"), Refused(muf278)),
+        case("MUF-472", tab_f(free, "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", &gt, "    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n    MOVE 2 TO N.\n    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n    MOVE 4 TO N.\n    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n"), Runs("0001zbc2\n0001zzc2\n0001zzcz")),
+        // BOUND (no directive): C (I) is checked and leaves nothing; the literal and the constants are numbers.
+        case("MUF-472", tab_f("", "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", &gt, "    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n    MOVE 2 TO N.\n    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n"), Runs("0001zbc2\n0001zzc2")),
+        case("MUF-299", tab_f(free, "    MOVE \"z\" TO C (1).\n    MOVE 1 TO R.\n", &gt, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n    MOVE 2 TO N.\n    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n    MOVE 4 TO N.\n    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n"), Runs("0003zbc2\n0003zbc2\n0003zbc2")),
+        case("MUF-472", tab_f(free, "    MOVE \"z\" TO C (1).\n    MOVE 1 TO R.\n", &gt, "    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n"), Runs("0001zbc2")),
+    ]);
+    let k_const = "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n01 K CONSTANT 1.\n";
+    let with78 = "WORKING-STORAGE SECTION.\n78 ONE VALUE 1.\n01 W PIC 9(4) VALUE 0.\n";
+    all.extend([
+        case("MUF-466", made("F", free, ws, k_const, NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (K).\n    MOVE 1 TO R.\n", &gt, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n    MOVE 2 TO N.\n    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n    MOVE 4 TO N.\n    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n", ""), Runs("0003zbc2\n0003zbc2\n0003zbc2")),
+        case("MUF-472", made("F", free, ws, k_const, NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (K).\n    MOVE 1 TO R.\n", &gt, "    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n", ""), Runs("0001zbc2")),
+        case("MUF-466", made("F", free, with78, "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n", NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (ONE).\n    MOVE 1 TO R.\n", &gt, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n", ""), Runs("0003zbc2")),
+        case("MUF-472", made("F", free, with78, "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n", NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (ONE).\n    MOVE 1 TO R.\n", &gt, "    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n", ""), Runs("0001zbc2")),
+    ]);
+    // MUF-299: a subscript which is not checked is still refused beside a reference and as an argument.
+    let beside = |statement: &str| {
+        format!("{free}{}", uses("01 X PIC 9(4) VALUE 5.\n01 TS.\n   05 T PIC 9(4) OCCURS 3 VALUE 1.\n01 I PIC 9 VALUE 1.\n01 Z PIC 9(4) VALUE 0.\n", &format!("    {statement}.\n    DISPLAY Z.\n")))
     };
-    let long = |statement: &str| with(F, &[(PARAMETER, "01 P PIC X(3).\n"), (DO, &format!("    {statement}.\n    MOVE 1 TO R.\n")), ("01 X PIC 9(4) VALUE 5.\n", "01 X PIC X(3) VALUE \"abc\".\n")]);
-    let result = with(F, &[(RESULT, "01 R PIC X(4).\n"), (DO, "    MOVE \"abcd\" TO R.\n    MOVE \"z\" TO R (1:P).\n"), ("MOVE F (X) TO Z.\n    DISPLAY Z", "DISPLAY F (X)")]);
-    let ways = "with SSRANGE\"2\" in the function its end is checked";
+    let not_checked = "not supported yet: the function F beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND";
+    all.extend([
+        case("MUF-299", beside("MOVE F (T (I)) TO Z"), Refused(not_checked)),
+        case("MUF-299", beside("COMPUTE Z = F (X) + T (I)"), Refused(not_checked)),
+        case("MUF-299", beside("COMPUTE Z = F (X) + T (1)"), Runs("0007")),
+        case("MUF-299", with(&beside("COMPUTE Z = F (X) + T (I)"), &[(free, "")]), Runs("0007")),
+    ]);
+    // MUF-303: C (I) with BOUND runs for 1 and 2, and stops at 4 (at VC 2.3 U2 and at 12.0).
     let table = |sets: &str| {
         let source = with(
             F,
@@ -1878,41 +2171,209 @@ fn beyond_a_parameter() {
         );
         format!("{sets}{source}")
     };
-    let free = "$SET NOBOUND NOBOUNDOPT\n";
-    let beside = |statement: &str| {
-        format!("{free}{}", uses("01 X PIC 9(4) VALUE 5.\n01 TS.\n   05 T PIC 9(4) OCCURS 3 VALUE 1.\n01 I PIC 9 VALUE 1.\n01 Z PIC 9(4) VALUE 0.\n", &format!("    {statement}.\n    DISPLAY Z.\n")))
-    };
-    let not_checked = "not supported yet: the function F beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND";
-    let mut all = vec![
-        case("MUF-290", part("MOVE \"z9\" TO P (1:N)"), Refused("not supported yet: the function F has P (1:N), which can go beyond P; with SSRANGE\"2\" in the function its end is checked")),
-        case("MUF-290", with(&part("MOVE \"z9\" TO P (1:N)"), &[("COMPUTE Z = B + F (A N)", "MOVE F (A N) TO T (I)")]), Refused(ways)),
-        case("MUF-290", part("MOVE \"z9\" TO P (1:2)"), Refused("not supported yet: the function F has P (1:2), which can go beyond P")),
-        case("MUF-290", part("DISPLAY P (1:N)"), Refused("not supported yet: the function F has P (1:N), which can go beyond P")),
-        case("MUF-290", result, Refused("not supported yet: the function F has R (1:P), which can go beyond R")),
-        case("MUF-290", long("DISPLAY P (1:1)"), Runs("a\n0001")),
-        case("MUF-290", long("DISPLAY P (2:)"), Runs("bc\n0001")),
-        case("MUF-296", with(F, &[(PARAMETER, "01 A PIC X(4).\n01 V REDEFINES A.\n   05 V1 PIC XX.\n   05 V2 PIC XX.\n"), (HEADER, "USING A RETURNING R"), (DO, "    DISPLAY V1 \" \" V2.\n    MOVE \"yy\" TO V2.\n    MOVE 1 TO R.\n"), ("01 X PIC 9(4) VALUE 5.\n", "01 X PIC X(4) VALUE \"abcd\".\n"), ("DISPLAY Z", "DISPLAY X")]), Runs("ab cd\nabyy")),
-        case("MUF-297", format!("$SET SSRANGE\"2\"\n{}", part("MOVE \"z\" TO P (1:N)")), Stops("0003z2", "P(1:2) is not within its 1 characters")),
-        case("MUF-299", with(F, &[(PARAMETER, "01 P PIC X.\n01 V REDEFINES P PIC XX.\n"), (DO, "    MOVE 1 TO R.\n"), ("01 X PIC 9(4) VALUE 5.\n", "01 X PIC X.\n")]), Refused("not supported yet: the function F has V, which is longer than the parameter P; describe it no longer than P")),
-        case("MUF-299", table(free), Refused("not supported yet: the function F has C (I), whose subscript is not checked with NOBOUNDOPT; give BOUND")),
-        case("MUF-299", with(&table(free), &[("C (I)", "C (1)")]), Runs("0003zbc2\n0003zbc2\n0003zbc2")),
-        case("MUF-299", beside("MOVE F (T (I)) TO Z"), Refused(not_checked)),
-        case("MUF-299", beside("COMPUTE Z = F (X) + T (I)"), Refused(not_checked)),
-        case("MUF-299", beside("COMPUTE Z = F (X) + T (1)"), Runs("0007")),
-        // The same statement with BOUND, which holds without a directive.
-        case("MUF-299", with(&beside("COMPUTE Z = F (X) + T (I)"), &[(free, "")]), Runs("0007")),
-        Case { dialect: EARLY, ..case("MUF-302", part("MOVE \"z9\" TO P (1:N)"), Refused("not supported yet: the function F has P (1:N), which can go beyond P; a table which redefines P, 01 V REDEFINES P with 05 C PIC X OCCURS, has the characters as C (I)")) },
-    ];
     all.extend(at_both("MUF-303", table(""), || Stops("0003zbc2\n0003zzc2", "a subscript of C is 4, and has to be from 1 to 3")));
+    // MUF-302: the part is taken at every release before 3.0, where SSRANGE"2" is not there.
+    let early = part(p, g, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n");
+    all.extend(at_both("MUF-302", early.clone(), || Refused(muf278)));
+    all.push(Case { dialect: "MF:VC-2.1", ..case("MUF-302", early.clone(), Refused(muf278)) });
+    // MUF-466(d): the parameter REDEFINES an item which is no parameter: the owner is the parameter, not the head.
+    let d_ws = ws;
+    let d_part = |linkage: &str, items: &str, statements: &str| made("F", "", d_ws, linkage, NUM, "USING P N RETURNING R", p, items, statements, "");
+    all.extend([
+        case("MUF-466", d_part("01 A PIC X.\n01 P REDEFINES A PIC X.\n01 N PIC 9.\n", &g, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n"), Refused(muf278)),
+        case("MUF-466", d_part("01 A PIC X.\n01 P REDEFINES A PIC X.\n01 N PIC 9.\n", &g, "    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n    MOVE 2 TO N.\n    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n"), Runs("0001z2\n0001z9")),
+        case("MUF-466", made("F", "", ws, "01 A PIC X.\n01 P REDEFINES A PIC X.\n01 V REDEFINES P PIC XX.\n", NUM, "USING P RETURNING R", long_body, &g, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", "", ws, "01 A PIC X.\n01 P REDEFINES A PIC X.\n01 V REDEFINES P PIC XX.\n", NUM, "USING P RETURNING R", long_body, &gx, "    MOVE F (A) TO Z.\n    DISPLAY Z A B.\n", ""), Runs("0001z9")),
+        case("MUF-466", made("F", free, ws, "01 A PIC X(3).\n01 P REDEFINES A PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n", NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", &gt, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", free, ws, "01 A PIC X(3).\n01 P REDEFINES A PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n", NUM, "USING P I RETURNING R", "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", &gt, "    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n    MOVE 2 TO N.\n    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n    MOVE 4 TO N.\n    MOVE F (A N) TO Z.\n    DISPLAY Z A B.\n", ""), Runs("0001zbc2\n0001zzc2\n0001zzcz")),
+    ]);
+    // MUF-466(d): a group around A, a REDEFINES over it, the byte of a longer 01 redefinition, another record, an outer program,
+    // and only the parameter which leaves is widened.
+    let g_gx = "01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC 9 VALUE 2.\n01 GX REDEFINES G PIC X(3).\n01 H PIC 9 VALUE 5.\n01 N PIC 9 VALUE 1.\n01 Z PIC X(4) VALUE SPACES.\n";
+    let text_f = made("F", "", ws, "01 P PIC X.\n01 N PIC 9.\n", "01 R PIC X(4).\n", "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE \"0001\" TO R.\n", g_gx, "    DISPLAY G F (A N).\n", "");
+    let text_gx = made("F", "", ws, "01 P PIC X.\n01 N PIC 9.\n", "01 R PIC X(4).\n", "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE \"0001\" TO R.\n", g_gx, "    DISPLAY GX F (A N).\n", "");
+    let text_byte = made("F", "", ws, "01 P PIC X.\n01 N PIC 9.\n", "01 R PIC X(4).\n", "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE \"0001\" TO R.\n", g_gx, "    DISPLAY GX (2:1) F (A N).\n", "");
+    let text_h = made("F", "", ws, "01 P PIC X.\n01 N PIC 9.\n", "01 R PIC X(4).\n", "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE \"0001\" TO R.\n", g_gx, "    DISPLAY H F (A N).\n", "");
+    let text_z = {
+        let g_z = "01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC 9 VALUE 2.\n01 H.\n   05 X2 PIC 9(4) VALUE 3.\n   05 W PIC 9(4) VALUE 4.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+        made("F", "", ws, "01 P PIC X.\n01 Q PIC 9(4).\n01 N PIC 9.\n", NUM, "USING P Q N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE 1 TO R.\n", g_z, "    COMPUTE Z = W + F (A X2 N).\n    DISPLAY Z W.\n    DISPLAY A B.\n", "")
+    };
+    all.extend([
+        case("MUF-466", text_f, Refused("not supported yet: the function F can change the operand G beside it; MOVE its result to an item in a statement before, and use the item")),
+        case("MUF-466", text_gx, Refused("not supported yet: the function F can change the operand GX beside it; MOVE its result to an item in a statement before, and use the item")),
+        case("MUF-466", text_byte, Refused("not supported yet: the function F can change the operand GX (2:1) beside it; MOVE its result to an item in a statement before, and use the item")),
+        case("MUF-466", text_h, Runs("50001")),
+        case("MUF-466", text_z, Runs("00050004\nz9")),
+    ]);
+    // MUF-466(d): an item of an outer program is not reached by the widened record of a contained program.
+    let f_text = format!("IDENTIFICATION DIVISION.\nFUNCTION-ID. F.\nDATA DIVISION.\n{ws}LINKAGE SECTION.\n01 P PIC X.\n01 N PIC 9.\n01 R PIC X(4).\nPROCEDURE DIVISION USING P N RETURNING R.\nF-BEGIN.\n    MOVE \"z9\" TO P (1:N).\n    MOVE \"0001\" TO R.\n    GOBACK.\nEND FUNCTION F.\n");
+    let text_ox = format!("{f_text}IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 OX PIC X VALUE \"o\" GLOBAL.\n01 Z PIC X(4) VALUE SPACES.\nPROCEDURE DIVISION.\nO-BEGIN.\n    CALL \"INNER\".\n    DISPLAY OX.\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G1.\n   05 A1 PIC X VALUE \"a\".\n   05 B1 PIC 9 VALUE 2.\n01 N PIC 9 VALUE 1.\nPROCEDURE DIVISION.\nI-BEGIN.\n    DISPLAY OX F (A1 N).\n    GOBACK.\nEND PROGRAM INNER.\nEND PROGRAM OUTER.\n");
+    all.push(case("MUF-466", text_ox, Runs("o0001\no")));
+    // MUF-466(e): SSRANGE"2" checks the part against the item itself.
+    let ss = "$SET SSRANGE\"2\"\n";
+    let g2 = "01 G.\n   05 A PIC X(2) VALUE \"ab\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let g2n = "01 G.\n   05 A PIC X(2) VALUE \"ab\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let x2_3 = "01 A PIC X(2) VALUE \"ab\".\n01 N PIC 9 VALUE 3.\n01 Z PIC 9(4) VALUE 0.\n";
+    let x2_5 = "01 A PIC X(2) VALUE \"ab\".\n01 N PIC 9 VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n";
+    let ss2 = "01 P PIC X(2).\n01 V REDEFINES P PIC X(4).\n";
+    let ss2n = "01 P PIC X(2).\n01 V REDEFINES P PIC X(4).\n01 N PIC 9.\n";
+    all.extend([
+        case("MUF-466", made("F", ss, ws, ss2, NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:2).\n    MOVE 1 TO R.\n", &g2, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A \"|\".\n", ""), Runs("0003z |")),
+        case("MUF-466", made("F", ss, ws, ss2, NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:2).\n    MOVE 1 TO R.\n", &g2, "    MOVE F (A) TO Z.\n    DISPLAY Z A \"|\".\n", ""), Runs("0001z |")),
+        case("MUF-466", made("F", ss, ws, ss2n, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &g2n, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A \"|\".\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", ss, ws, ss2n, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &g2n, "    MOVE F (A N) TO Z.\n    DISPLAY Z A \"|\".\n", ""), Runs("0001z |")),
+        case("MUF-466", made("F", ss, ws, ss2n, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &x2_3, "    MOVE F (A N) TO Z.\n    DISPLAY Z A \"|\".\n", ""), Stops("", "V goes up to byte 3, but the program was called with something of 2 bytes")),
+        case("MUF-466", made("F", ss, ws, ss2n, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &x2_5, "    MOVE F (A N) TO Z.\n    DISPLAY Z A \"|\".\n", ""), Stops("", "V(1:5) is not within its 4 characters")),
+    ]);
+    let g4n = "01 G.\n   05 A PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let ss_same = "01 P PIC X(4).\n01 V REDEFINES P PIC X(4).\n01 N PIC 9.\n";
+    all.extend([
+        case("MUF-466", made("F", ss, ws, ss_same, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &g4n, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A.\n", ""), Runs("0003z cd")),
+        case("MUF-466", made("F", ss, ws, ss_same, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &g4n, "    MOVE F (A N) TO Z.\n    DISPLAY Z A.\n", ""), Runs("0001z cd")),
+    ]);
+    // MUF-466(f): a longer redefinition beyond P, with SSRANGE"2".
+    let g4 = "01 G.\n   05 A PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let g4n5 = "01 G.\n   05 A PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n";
+    let a4 = "01 A PIC X(4) VALUE \"abcd\".\n01 Z PIC 9(4) VALUE 0.\n";
+    let a4n5 = "01 A PIC X(4) VALUE \"abcd\".\n01 N PIC 9 VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n";
+    let ss4 = "01 P PIC X(4).\n01 V REDEFINES P PIC X(6).\n";
+    let ss4n = "01 P PIC X(4).\n01 V REDEFINES P PIC X(6).\n01 N PIC 9.\n";
+    all.extend([
+        case("MUF-466", made("F", ss, ws, ss4, NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:5).\n    MOVE 1 TO R.\n", &g4, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", ss, ws, ss4, NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:5).\n    MOVE 1 TO R.\n", &a4, "    MOVE F (A) TO Z.\n    DISPLAY Z A.\n", ""), Stops("", "V goes up to byte 5, but the program was called with something of 4 bytes")),
+        case("MUF-466", made("F", ss, ws, ss4n, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &g4n5, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", ss, ws, ss4n, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &a4n5, "    MOVE F (A N) TO Z.\n    DISPLAY Z A.\n", ""), Stops("", "V goes up to byte 5, but the program was called with something of 4 bytes")),
+        case("MUF-466", made("F", ss, ws, ss4n, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO V (1:N).\n    MOVE 1 TO R.\n", &a4n5, "    MOVE 7 TO N.\n    MOVE F (A N) TO Z.\n    DISPLAY Z A.\n", ""), Stops("", "V(1:7) is not within its 6 characters")),
+        case("MUF-466", made("F", ss, ws, ss4, NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (2:).\n    MOVE 1 TO R.\n", &g4, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", ss, ws, ss4, NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (2:).\n    MOVE 1 TO R.\n", &a4, "    MOVE F (A) TO Z.\n    DISPLAY Z A.\n", ""), Stops("", "V goes up to byte 6, but the program was called with something of 4 bytes")),
+    ]);
+    // MUF-466(g): OCCURS DEPENDING ON before the item: the base is that at the greatest counts.
+    let odo = |p: &str| format!("01 P PIC X({p}).\n01 V REDEFINES P.\n   05 K PIC 9.\n   05 A OCCURS 1 TO 2 DEPENDING ON K.\n      10 C PIC X.\n   05 T OCCURS 3.\n      10 D PIC X.\n");
+    let gx6 = "01 G.\n   05 A PIC X(6) VALUE \"2bcdef\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let gx5 = "01 G.\n   05 A PIC X(5) VALUE \"2bcde\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let a6o = "01 A PIC X(6) VALUE \"2bcdef\".\n01 Z PIC 9(4) VALUE 0.\n";
+    let a5o = "01 A PIC X(5) VALUE \"2bcde\".\n01 Z PIC 9(4) VALUE 0.\n";
+    all.extend([
+        case("MUF-466", made("F", "", ws, &odo("6"), NUM, "USING P RETURNING R", "    MOVE \"z\" TO D (3) (1:2).\n    MOVE 1 TO R.\n", &gx6, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", "", ws, &odo("6"), NUM, "USING P RETURNING R", "    MOVE \"z\" TO D (3) (1:2).\n    MOVE 1 TO R.\n", &a6o, "    MOVE F (A) TO Z.\n", ""), Stops("", "D goes up to byte 7, but the program was called with something of 6 bytes")),
+        case("MUF-466", made("F", "", ws, &odo("5"), NUM, "USING P RETURNING R", "    MOVE \"z\" TO D (3).\n    MOVE 1 TO R.\n", &gx5, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", "", ws, &odo("5"), NUM, "USING P RETURNING R", "    MOVE \"z\" TO D (3).\n    MOVE 1 TO R.\n", &a5o, "    MOVE F (A) TO Z.\n", ""), Stops("", "D goes up to byte 6, but the program was called with something of 5 bytes")),
+        case("MUF-466", made("F", "", ws, &odo("6"), NUM, "USING P RETURNING R", "    MOVE \"z\" TO D (3).\n    MOVE 1 TO R.\n", &gx6, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", ""), Runs("00032bcdez2")),
+        case("MUF-466", made("F", "", ws, &odo("6"), NUM, "USING P RETURNING R", "    MOVE \"z\" TO D (3).\n    MOVE 1 TO R.\n", &a6o, "    MOVE F (A) TO Z.\n    DISPLAY Z A.\n", ""), Runs("00012bcdez")),
+    ]);
+    // MUF-466(h): an item inside an enclosing table, nested or not, and the look-alikes.
+    let tab6 = "01 P PIC X(2).\n01 V REDEFINES P.\n   05 G OCCURS 6.\n      10 C PIC X.\n01 N PIC 9.\n";
+    let g2_6 = "01 G.\n   05 A PIC X(2) VALUE \"ab\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 6.\n01 Z PIC 9(4) VALUE 0.\n";
+    let nest2 = "01 P PIC X(2).\n01 V REDEFINES P.\n   05 H OCCURS 2.\n      10 G OCCURS 3.\n         15 C PIC X.\n01 N PIC 9.\n";
+    let a2_6 = "01 A PIC X(2) VALUE \"ab\".\n01 N PIC 9 VALUE 6.\n01 Z PIC 9(4) VALUE 0.\n";
+    let a2_1 = "01 A PIC X(2) VALUE \"ab\".\n01 N PIC 9 VALUE 1.\n01 Z PIC 9(4) VALUE 0.\n";
+    all.extend([
+        case("MUF-466", made("F", "", ws, tab6, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (N).\n    MOVE 1 TO R.\n", &g2_6, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", "", ws, tab6, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (N).\n    MOVE 1 TO R.\n", &a2_6, "    MOVE F (A N) TO Z.\n", ""), Stops("", "C goes up to byte 6, but the program was called with something of 2 bytes")),
+        case("MUF-466", made("F", "", ws, tab6, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (N) (1:2).\n    MOVE 1 TO R.\n", &a2_6, "    MOVE F (A N) TO Z.\n", ""), Stops("", "C goes up to byte 7, but the program was called with something of 2 bytes")),
+        case("MUF-466", made("F", "", ws, nest2, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (2 2).\n    MOVE 1 TO R.\n", &a2_1, "    MOVE F (A N) TO Z.\n", ""), Stops("", "C goes up to byte 5, but the program was called with something of 2 bytes")),
+        case("MUF-466", made("F", "", ws, nest2, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (2 2) (1:2).\n    MOVE 1 TO R.\n", &a2_1, "    MOVE F (A N) TO Z.\n", ""), Stops("", "C goes up to byte 6, but the program was called with something of 2 bytes")),
+        case("MUF-466", made("F", "", ws, nest2, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (2 1).\n    MOVE 1 TO R.\n", &a2_1, "    MOVE F (A N) TO Z.\n", ""), Stops("", "C goes up to byte 4, but the program was called with something of 2 bytes")),
+        case("MUF-466", made("F", "", ws, nest2, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (1 2).\n    MOVE 1 TO R.\n", &a2_1, "    MOVE F (A N) TO Z.\n    DISPLAY Z A.\n", ""), Runs("0001az")),
+    ]);
+    let nest3 = "01 P PIC X(3).\n01 V REDEFINES P.\n   05 H OCCURS 2.\n      10 G OCCURS 3.\n         15 C PIC X.\n01 N PIC 9.\n";
+    let g3_2 = "01 G.\n   05 A PIC X(3) VALUE \"abc\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let g3_3 = "01 G.\n   05 A PIC X(3) VALUE \"abc\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 3.\n01 Z PIC 9(4) VALUE 0.\n";
+    let a3_2 = "01 A PIC X(3) VALUE \"abc\".\n01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let a3_3 = "01 A PIC X(3) VALUE \"abc\".\n01 N PIC 9 VALUE 3.\n01 Z PIC 9(4) VALUE 0.\n";
+    all.extend([
+        case("MUF-466", made("F", "", ws, nest3, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (1 N).\n    MOVE 1 TO R.\n", &g3_2, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n", ""), Runs("0003azc2")),
+        case("MUF-466", made("F", "", ws, nest3, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (1 N).\n    MOVE 1 TO R.\n", &a3_2, "    MOVE F (A N) TO Z.\n    DISPLAY Z A.\n", ""), Runs("0001azc")),
+        case("MUF-466", made("F", free, ws, nest3, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (1 N).\n    MOVE 1 TO R.\n", &g3_2, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", "", ws, nest3, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (1 N) (1:2).\n    MOVE 1 TO R.\n", &g3_3, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n", ""), Refused(muf278)),
+        case("MUF-466", made("F", "", ws, nest3, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (1 N) (1:2).\n    MOVE 1 TO R.\n", &a3_3, "    MOVE F (A N) TO Z.\n", ""), Stops("", "C goes up to byte 4, but the program was called with something of 3 bytes")),
+    ]);
+    let tab6fits = "01 P PIC X(6).\n01 V REDEFINES P.\n   05 G OCCURS 6.\n      10 C PIC X.\n01 N PIC 9.\n";
+    let g6_6 = "01 G.\n   05 A PIC X(6) VALUE \"abcdef\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 6.\n01 Z PIC 9(4) VALUE 0.\n";
+    let a6_6 = "01 A PIC X(6) VALUE \"abcdef\".\n01 N PIC 9 VALUE 6.\n01 Z PIC 9(4) VALUE 0.\n";
+    all.extend([
+        case("MUF-466", made("F", "", ws, tab6fits, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (N).\n    MOVE 1 TO R.\n", &g6_6, "    COMPUTE Z = B + F (A N).\n    DISPLAY Z A B.\n", ""), Runs("0003abcdez2")),
+        case("MUF-466", made("F", "", ws, tab6fits, NUM, "USING P N RETURNING R", "    MOVE \"z\" TO C (N).\n    MOVE 1 TO R.\n", &a6_6, "    MOVE F (A N) TO Z.\n    DISPLAY Z A.\n", ""), Runs("0001abcdez")),
+    ]);
+    // MUF-467: through a function which receives the parameter (the gate of arguments in LINKAGE), and through a CALL.
+    let through_g = "IDENTIFICATION DIVISION.\nFUNCTION-ID. G.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\n01 R PIC 9(4).\nPROCEDURE DIVISION USING Q RETURNING R.\nG-BEGIN.\n    MOVE Q (1:2) TO Q.\n    MOVE 1 TO R.\n    GOBACK.\nEND FUNCTION G.\nIDENTIFICATION DIVISION.\nFUNCTION-ID. F.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION G.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X(4).\n01 R PIC 9(4).\nPROCEDURE DIVISION USING P RETURNING R.\nF-BEGIN.\n    COMPUTE R = G (P).\n    GOBACK.\nEND FUNCTION F.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n   05 A PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 7.\n01 Z PIC 9(4) VALUE 0.\nPROCEDURE DIVISION.\nM-BEGIN.\n    COMPUTE Z = F (A).\n    DISPLAY Z A B.\n    STOP RUN.\nEND PROGRAM M.\n";
+    let through_call = made("F", "", ws, "01 P PIC X(4).\n", NUM, "USING P RETURNING R", "    CALL \"S\" USING P.\n    MOVE 1 TO R.\n", "01 G.\n   05 A PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 7.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION USING Q.\n    MOVE \"1234\" TO Q.\n    GOBACK.\nEND PROGRAM S.\n");
+    all.extend([
+        case("MUF-467", through_g.to_string(), Refused("not supported yet: the function G with P as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that")),
+        case("MUF-467", through_call, Refused(muf278)),
+    ]);
+    // MUF-468: STICKY-LINKAGE"2": a parameter left out is the argument of a reference before.
+    let sticky = "$SET STICKY-LINKAGE\"2\"\n";
+    let fq_link = "01 P PIC X.\n01 Q PIC X.\n";
+    let sticky_f = |body: &str, statements: &str| {
+        made("F", sticky, ws, fq_link, NUM, "USING P Q RETURNING R", body, "01 G.\n   05 A PIC X VALUE \"a\".\n   05 Y PIC X VALUE \"y\".\n01 H.\n   05 K PIC X VALUE \"k\".\n   05 B2 PIC 9 VALUE 7.\n01 Z PIC 9(4) VALUE 0.\n01 W PIC 9(4) VALUE 0.\n", statements, "")
+    };
+    let fq = "    MOVE \"z9\" TO Q (1:2).\n    MOVE 1 TO R.\n";
+    let fq3 = "    MOVE 1 TO R.\n";
+    all.extend([
+        case("MUF-468", sticky_f(fq, "    MOVE F (A K) TO Z.\n    MOVE F (Y) TO Z.\n    DISPLAY Z K B2.\n"), Runs("0001z9")),
+        case("MUF-468", sticky_f(fq, "    MOVE F (A K) TO Z.\n    COMPUTE W = B2 + F (Y).\n    DISPLAY W.\n"), Refused("not supported yet: the function F beside B2, as the argument for Q of F is left out there and is that of a reference before with STICKY-LINKAGE\"2\"; give the argument, or MOVE its result to an item in a statement before, and use the item")),
+        case("MUF-468", sticky_f(fq, "    MOVE F (A K) TO Z.\n    COMPUTE W = B2 + F (Y K).\n    DISPLAY W.\n"), Refused("not supported yet: the function F can change the operand B2 beside it; MOVE its result to an item in a statement before, and use the item")),
+        case("MUF-468", sticky_f(fq, "    MOVE F (A K) TO Z.\n    COMPUTE W = B2 + F (A K).\n    DISPLAY W.\n"), Refused("not supported yet: the function F can change the operand B2 beside it; MOVE its result to an item in a statement before, and use the item")),
+        // A function which only computes does not read the link and reaches nothing: the reference runs.
+        case("MUF-468", sticky_f(fq3, "    MOVE F (A K) TO Z.\n    COMPUTE W = B2 + F (Y).\n    DISPLAY W B2.\n"), Runs("00087")),
+    ]);
+    // MUF-469: CALL "S" USING P (1:W) in a function is taken; the part reaches the level 01 of the argument.
+    let s4 = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION USING Q.\n    MOVE \"1234\" TO Q.\n    GOBACK.\nEND PROGRAM S.\n";
+    let call_part = made("F", "", ws, "01 P PIC X(4).\n", NUM, "USING P RETURNING R", "    MOVE 2 TO W.\n    CALL \"S\" USING P (1:W).\n    MOVE 1 TO R.\n", "01 X PIC X(4) VALUE \"abcd\".\n01 Z PIC 9(4) VALUE 0.\n", "    MOVE F (X) TO Z.\n    DISPLAY Z.\n", s4);
+    let s2 = |more: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S2.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q2 PIC X.\nPROCEDURE DIVISION USING Q2.\n    MOVE \"{more}\" TO Q2 (1:{}).\n    GOBACK.\nEND PROGRAM S2.\n", more.len());
+    let g_ab = "01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    let call_part2 = made("F", "", ws, "01 P PIC X.\n", NUM, "USING P RETURNING R", "    CALL \"S2\" USING P (1:2).\n    MOVE 1 TO R.\n", &g_ab, "    MOVE F (A) TO Z.\n    DISPLAY A B.\n", &s2("z9"));
+    let call_part3 = made("F", "", ws, "01 P PIC X.\n", NUM, "USING P RETURNING R", "    CALL \"S2\" USING P (1:2).\n    MOVE 1 TO R.\n", &g_ab, "    MOVE F (A) TO Z.\n    DISPLAY A B.\n", &s2("z9x"));
+    let beside_b = made("F", "", ws, "01 P PIC X.\n", NUM, "USING P RETURNING R", "    MOVE 2 TO W.\n    CALL \"S\" USING P (1:W).\n    MOVE 1 TO R.\n", "01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n", "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", s4);
+    all.extend([
+        case("MUF-469", call_part, Runs("0001")),
+        case("MUF-469", call_part2, Runs("z9")),
+        case("MUF-469", call_part3, Stops("", "Q2 goes up to byte 3, but the program was called with something of 2 bytes")),
+        case("MUF-469", beside_b, Refused(muf278)),
+    ]);
+    // MUF-470: a part of the returning item R: beyond R stops at its end, inside leaves nothing, and the caller's neighbours are not reached.
+    let rnum_part = |sets: &str, value: &str, display: &str| {
+        made("F", sets, ws, "01 P PIC 9(4).\n", "01 R PIC X(4).\n", "USING P RETURNING R", "    MOVE \"z\" TO R (1:P).\n", &format!("01 X PIC 9(4) VALUE {value}.\n01 Z PIC X(4) VALUE SPACES.\n"), display, "")
+    };
+    all.extend([
+        case("MUF-470", rnum_part("", "5", "    DISPLAY \"[\" F (X) \"]\".\n"), Stops("", "R goes up to byte 5, but the program was called with something of 4 bytes")),
+        case("MUF-470", rnum_part("", "4", "    DISPLAY \"[\" F (X) \"]\".\n"), Runs("[z   ]")),
+        case("MUF-470", rnum_part("$SET SSRANGE\"2\"\n", "5", "    DISPLAY \"[\" F (X) \"]\".\n"), Stops("", "R(1:5) is not within its 4 characters")),
+    ]);
+    let rcaller = made("F", "", ws, "01 P PIC X(4).\n01 N PIC 9.\n", "01 R PIC X(4).\n", "USING P N RETURNING R", "    MOVE \"z\" TO R (1:N).\n", "01 G.\n   05 A PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 4.\n01 Z PIC X(4) VALUE SPACES.\n", "    MOVE F (A N) TO Z.\n    DISPLAY \"[\" Z \"]\" A B.\n", "");
+    all.push(case("MUF-470", rcaller, Runs("[z   ]abcd2")));
+    let change = "IDENTIFICATION DIVISION.\nFUNCTION-ID. CHANGE.\nDATA DIVISION.\nLINKAGE SECTION.\n01 B PIC X(4).\n01 R PIC X(4).\nPROCEDURE DIVISION USING B RETURNING R.\nCHANGE-BEGIN.\n    MOVE \"wxyz\" TO B.\n    MOVE \"abcd\" TO R.\n    GOBACK.\nEND FUNCTION CHANGE.\n";
+    let main_change = |second: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION {second}.\n    FUNCTION CHANGE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(4) VALUE \"abcd\".\n01 B PIC X(4) VALUE \"efgh\".\n01 Z PIC X(4) VALUE SPACES.\nPROCEDURE DIVISION.\nM-BEGIN.\n{statements}    STOP RUN.\nEND PROGRAM M.\n"
+        )
+    };
+    let rdb_head = "IDENTIFICATION DIVISION.\nFUNCTION-ID. RDB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(4).\n01 R PIC X(4).\nPROCEDURE DIVISION USING A RETURNING R.\nRDB-BEGIN.\n    MOVE \"z\" TO R (1:5).\n    GOBACK.\nEND FUNCTION RDB.\n";
+    let rdf_head = "IDENTIFICATION DIVISION.\nFUNCTION-ID. RDF.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(4).\n01 R PIC X(4).\nPROCEDURE DIVISION USING A RETURNING R.\nRDF-BEGIN.\n    MOVE \"z\" TO R (1:4).\n    GOBACK.\nEND FUNCTION RDF.\n";
+    let rdf_disp = format!("{rdf_head}{change}{}", main_change("RDF", "    DISPLAY \"[\" RDF (A) CHANGE (B) \"]\".\n    DISPLAY B.\n"));
+    let rdb_disp = format!("{rdb_head}{change}{}", main_change("RDB", "    DISPLAY \"[\" RDB (A) CHANGE (B) \"]\".\n    DISPLAY B.\n"));
+    let rdb_alone = format!("{rdb_head}{change}{}", main_change("RDB", "    MOVE RDB (A) TO Z.\n    DISPLAY \"[\" Z \"]\".\n"));
+    all.extend([
+        case("MUF-470", rdf_disp, Runs("[z   abcd]\nwxyz")),
+        case("MUF-470", rdb_disp, Refused("not supported yet: the functions RDB and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item")),
+        case("MUF-470", rdb_alone, Stops("", "R goes up to byte 5, but the program was called with something of 4 bytes")),
+    ]);
+    // MUF-471 (D5): a table on the returning item's group, and a part of a non-parameter redefinition of a parameter.
+    let ret_group = "01 R.\n   05 T PIC X OCCURS 3.\n01 P PIC X(4).\n01 N PIC 9.\n";
+    let gtab = "01 G.\n   05 A PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 2.\n01 N PIC 9 VALUE 1.\n01 Z PIC 9(4) VALUE 0.\n";
+    let ret_f = |sets: &str, body: &str, items: &str, statements: &str| made("F", sets, ws, ret_group, "", "USING P N RETURNING R", body, items, statements, "");
+    all.extend([
+        case("MUF-471", ret_f(free, "    MOVE \"abc\" TO R.\n    MOVE \"z\" TO T (N).\n", &gtab, "    MOVE 1 TO N.\n    DISPLAY F (A N) B.\n"), Runs("zbc2")),
+        case("MUF-471", ret_f(free, "    MOVE \"abc\" TO R.\n    MOVE \"z\" TO T (N).\n", &gtab, "    MOVE 4 TO N.\n    DISPLAY F (A N) B.\n"), Stops("", "T goes up to byte 4, but the program was called with something of 3 bytes")),
+    ]);
+    let v_redef = "01 P PIC X(4).\n01 V REDEFINES P PIC X(2).\n";
+    let gv = "01 G.\n   05 A PIC X(4) VALUE \"abcd\".\n   05 B PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n";
+    all.extend([
+        case("MUF-471", made("F", "", ws, v_redef, NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:3).\n    MOVE 1 TO R.\n", &gv, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", ""), Runs("0003z  d2")),
+        case("MUF-471", made("F", "", ws, v_redef, NUM, "USING P RETURNING R", "    MOVE \"z\" TO V (1:5).\n    MOVE 1 TO R.\n", &gv, "    COMPUTE Z = B + F (A).\n    DISPLAY Z A B.\n", ""), Refused(muf278)),
+    ]);
     all_hold("beyond", all);
-    // "SSRANGE is not named", as it is refused there.
-    let here = folder("before-parts");
-    fs::write(here.join("m.cbl"), part("MOVE \"z9\" TO P (1:N)")).unwrap();
-    for release in [EARLY, "MF:VC-2.1"] {
-        let o = cobaltite(&here, &["run", "--format", "FREE", "--dialect", release, "m.cbl"]);
-        assert!(errors(&o).contains("01 V REDEFINES P with 05 C PIC X OCCURS") && !errors(&o).contains("SSRANGE"), "MUF-302, {release}: {}", told(&o));
-    }
-    fs::remove_dir_all(&here).unwrap();
 }
 
 /// A source with a function and a called program: what slice 1 refuses of the parameters of a function is not refused of the program, and the item
@@ -2268,13 +2729,13 @@ fn guide_on_functions() {
         }
         programs += 1;
     }
-    assert_eq!(programs, 20);
+    assert_eq!(programs, 24);
     // The function which calls a program runs at the oldest release and at the newest one, also as a compiled program (MUF-355).
     let priced = english.iter().find(|(kind, source)| kind == "cobol" && source.contains("CALL \"TARIFF\" USING KIND R")).unwrap().1.clone();
     all_hold("priced", at_both("MUF-355", priced, || Runs("0100\n0250")).into());
     // What the page says of the points and of Java.
     for page in pages {
-        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "has P (1:N), which can go beyond P", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5", "not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told", "not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item", "not supported yet: the function NEXT in the subscript of a receiver", "not supported yet: the function CHANGE can change the operand X beside it", "not supported yet: the functions COUNT and COUNT in one statement", "in the reference modification of a receiver", "not supported yet: the function PUREF beside PUREF (Y K2), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE\"2\"; give the argument, or MOVE its result to an item in a statement before, and use the item", "the function CALLER beside Y, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE\"2\"", "not supported yet: the functions PUREF and PUREF in one statement", "not supported yet: the function PUREF in EVALUATE"] {
+        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "the function PUT9 can change the operand B beside it", "not supported: A and B, which have the same storage, are both after USING of DIFF", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5", "not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told", "not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item", "not supported yet: the function NEXT in the subscript of a receiver", "not supported yet: the function CHANGE can change the operand X beside it", "not supported yet: the functions COUNT and COUNT in one statement", "in the reference modification of a receiver", "not supported yet: the function PUREF beside PUREF (Y K2), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE\"2\"; give the argument, or MOVE its result to an item in a statement before, and use the item", "the function CALLER beside Y, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE\"2\"", "not supported yet: the functions PUREF and PUREF in one statement", "not supported yet: the function PUREF in EVALUATE"] {
             assert!(page.contains(word), "{word}");
         }
     }

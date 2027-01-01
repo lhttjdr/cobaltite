@@ -23,7 +23,7 @@
 | `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one`（`UCA030`） | 指令 `PROTOTYPE` に `REQUIRED` がある | [指令を変える](#the-directive-prototype)か、プロトタイプを加える |
 | `… gives back … with RETURNING, so it has to be called by another program` | 最初に渡したプログラムの見出しに `RETURNING` がある | [呼び出す側を最初に渡す](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` に `SEVERE` がある | `UCA030` を受け入れたいなら[指令を変える](#the-directive-prototype) |
-| `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`）、または `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一つのパラメーターに二つの引数が渡る | [引数ごとに名前を付ける](#1-つのパラメーターに-2-つの引数)か、その点を受け入れる |
+| `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`）、または `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一つのパラメーターに二つの引数が渡る（`CALL` または関数の参照） | [引数ごとに名前を付ける](#1-つのパラメーターに-2-つの引数)か、その点を受け入れる |
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`）、または `… are parameters with one storage: …` | 二つのパラメーターが一つの記憶域を共有し、`SET` か `ADDRESS OF` がある | [一つを `USING` から取り除く](#address-beside-redefined-parameters)か、その点を受け入れる |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` の後に語 `PROGRAM` がある | [その語を取り除く](#the-word-program-after-call)：`CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `LINKAGE SECTION` の外で `REDEFINES` を持つ項目、従属する項目、01 級でも 77 級でもない項目への `SET ADDRESS OF` | [全体のレコードのアドレスを設定する](#setting-the-address-of-a-redefining-item)。`LINKAGE SECTION` の外の項目は、まず `LINKAGE SECTION` に 01 級の項目として記述する |
@@ -555,7 +555,9 @@ unspecified = { rules = { UCA031 = "unguaranteed" } }
 
 ## 1 つのパラメーターに 2 つの引数
 
-**Micro Focus では、二つの異なる記憶域を一つのパラメーターに渡す `CALL` はプログラムを止めます。** 見出しに同じ名前が 2 回あるとき、または記憶域が同じ二つの項目があるときに起こります。項目とそれを再定義する項目、一つのファイルの二つのレコード、`SAME RECORD AREA` のあるファイルのレコードです。Language Reference はこれを許しています（HRLHLHDPF602）が、そのときどの引数が有効かを述べるページはありません。
+**Micro Focus では、二つの異なる記憶域を一つのパラメーターに渡す `CALL` または関数の参照はプログラムを止めます。** 見出しに同じ名前が 2 回あるとき、または記憶域が同じ二つの項目があるときに起こります。項目とそれを再定義する項目、一つのファイルの二つのレコード、`SAME RECORD AREA` のあるファイルのレコードです。Language Reference はこれを許しています（HRLHLHDPF602）が、そのときどの引数が有効かを述べるページはありません。
+
+関数の参照も、記憶域が同じ二つのパラメーターについて同じ規則に従います。`USING` の後に別の項目を再定義する項目（HRLHLHDPF602、rxe1765796229471）と、返却項目を再定義するパラメーターも同じです。`USING A B` で `B REDEFINES A` のときの `F (X Y)` は、実行の前に `not supported: A and B, which have the same storage, are both after USING of F, and the reference to F gives them two storages, X as argument 1 and Y as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA067 …)` と拒否されます。`F (X X)` と `F (X)` は動きます。パラメーターと返却項目では `the parameter P and the returning item R, which have the same storage, are after USING and RETURNING of F, and the reference to F gives them two storages, X as argument 1 and the result of F as the returning item` です。直し方は同じで、引数を一つにするか、それぞれに記述を与えます（[関数](functions.md#二つの記憶域の参照)）。コンパイルしたプログラムはここでも `CALL` と同じく `unguaranteed` を拒否し、Java は関数を含むソースをすべて拒否します。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -584,12 +586,12 @@ unspecified = { rules = { UCA031 = "unguaranteed" } }
 not supported: NAME-IN is more than once after USING of GREET, and the CALL gives them two storages, FIRST-NAME as argument 1 and SECOND-NAME as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA066 …)
 ```
 
-- **二つの記憶域が違うことがソースから分かるときは、制御がその `CALL` に決して来なくても、実行の前に拒否します。** 二つの項目、写し（`BY CONTENT`、`BY VALUE`、定数）、`OMITTED` で、`CALL` が定数を使うときです。それ以外は、その `CALL` で実行が終わります。添え字がある場合、プログラム名が項目にある場合、それ自身が省略されているかもしれない呼び出し側のパラメーターと `OMITTED` が並ぶ場合です。
+- **二つの記憶域が違うことがソースから分かるときは、制御がその `CALL` に決して来なくても、実行の前に拒否します。** 二つの項目、写し（`BY CONTENT`、`BY VALUE`、定数）、`OMITTED` で、`CALL` が定数を使うとき、または関数の参照のときです。それ以外は、その `CALL` で実行が終わります。添え字がある場合、プログラム名が項目にある場合、それ自身が省略されているかもしれない呼び出し側のパラメーターと `OMITTED` が並ぶ場合です。
 - **直し方：** 引数ごとに名前を付けます。`USING NAME-IN NAME-2` と書き、`NAME-2` を記述します。再定義が必要なら、引数を一つだけ渡し、`USING` の後には再定義される項目だけを書きます。
 - 以前の Cobaltite はこれらのプログラムをメッセージなしで実行し、`run` は最初の引数、Java は最後の引数を使いました。一つのファイルの二つのレコードでは、`run` は両方に最後の引数を表示しました。
 - **項目とそれを再定義する項目に引数が一つだけのとき：** プログラムは二つ目の名前を最初に使うところまで動き、引数のないほかのパラメーターと同じく、そこで `… is used, but the program was called without it` と示して止まります。以前の Cobaltite はそこでその引数を表示しました。再定義する項目を `USING` から取り除いてください。その項目は、再定義される項目の記憶域を使います。
 - `unguaranteed` で受け入れると、`UCA066` では IBM と同じく最後の引数が有効です。`UCA067` では名前ごとに自分の引数を持ちますが、同じレコード領域のレコードは一つの記憶域のままで、最後の引数が入ります。`run` は警告付きでそう動きます。`java` はこのレベルを拒否します。`compile` は、二つの記憶域が違うことがソースから分かるときに拒否し、それ以外ではコンパイルしたプログラムがその `CALL` で終わります。
-- 影響がないもの：`CALL "GREET" USING FIRST-NAME FIRST-NAME` のように両方が同じ項目の場合、引数が一つの `CALL`、このような見出しがあってもどこからも呼ばれないプログラム。
+- 影響がないもの：`CALL "GREET" USING FIRST-NAME FIRST-NAME` のように両方が同じ項目の場合、引数が一つの `CALL`、両方に同じ項目を渡すか引数の少ない関数の参照、このような見出しがあってもどこからも呼ばれないプログラムや関数。
 - 見出しに記憶域が同じ二つの項目があると、両方が同じ引数を受け取る場合でも `java` は拒否します。プログラムに同じ名前が 2 回あり、`CALL` のプログラム名が項目にある場合も拒否します。
 
 ほかの方言：

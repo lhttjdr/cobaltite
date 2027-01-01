@@ -397,7 +397,7 @@ why = "the last argument for the name counts, as for IBM"
 name = "unspecified.calls.parameter-beside-redefined-mf"
 class = "unknown"
 scope = "MF"
-what = "a CALL which gives two storages to two parameters with the same storage, by REDEFINES or in one record area"
+what = "a CALL or a reference to a function which gives two storages to two parameters with the same storage, or to a parameter and the returning item, by REDEFINES or in one record area"
 searched = "docs/evidence/micro-focus.md#mf-parameter-which-redefines: the header may have both (HRLHLHDPF602), and no page tells whether they are then one storage; for IBM each name has its own argument (Enterprise COBOL 6.4 Language Reference, p. 261)"
 values = ["own"]
 

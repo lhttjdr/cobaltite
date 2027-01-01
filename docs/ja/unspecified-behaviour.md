@@ -878,9 +878,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA076`：`CBL_ALLOC_MEM` のメモリの番地でないもの、または解放済みのメモリの番地を渡す `CBL_FREE_MEM`（HRCLRHCALL27）。どのレベルでも受け入れません。
   - `UCA077`：`INITIAL` のプログラムが終わった後での、その `CBL_ALLOC_MEM` のメモリの使用や解放（HRCLRHCALL1B、HRLHLHPDF907、HRLHLHPDF805）。`unguaranteed`：メモリは残っていて、解放できます。
   - `UCA057` から `UCA059` は、プログラムが状態や詳細を見るところで問われます。実行の終わりに実行の状態として見るときも同じです。ほかは `CALL` で、ファイルが変わる前に問われます。コンパイルしたプログラムと Java も同じです。
-- `UCA066` と `UCA067`（MF）：1 つのパラメーターに 2 つの記憶域を渡す `CALL`。対処は[呼び出し](using/calls.md#1-つのパラメーターに-2-つの引数)にあります。検索の記録は証拠にあります：[2 回書かれた名前](../evidence/micro-focus.md#mf-parameter-named-twice)、[同じ記憶域](../evidence/micro-focus.md#mf-parameter-which-redefines)。
+- `UCA066` と `UCA067`（MF）：1 つのパラメーターに 2 つの記憶域を渡す `CALL` または関数の参照。対処は[呼び出し](using/calls.md#1-つのパラメーターに-2-つの引数)と[関数](using/functions.md#二つの記憶域の参照)にあります。検索の記録は証拠にあります：[2 回書かれた名前](../evidence/micro-focus.md#mf-parameter-named-twice)、[同じ記憶域](../evidence/micro-focus.md#mf-parameter-which-redefines)。
   - `UCA066`：見出しの `USING` の後に同じ名前が 2 回以上ある（HRLHLHDPF602）。`unguaranteed`：最後の引数を使います。
-  - `UCA067`：`USING` の後に、記憶域が同じ二つの項目がある。ある項目とそれを再定義する項目、または同じレコード領域のレコードです（HRLHLHDPF602）。`unguaranteed`：それぞれの名前が自分の引数を使います。同じレコード領域のレコードには最後の引数が入ります。
+  - `UCA067`：`USING` の後に、記憶域が同じ二つの項目（二つのパラメーター、またはパラメーターと返却項目）がある。ある項目とそれを再定義する項目、または同じレコード領域のレコードです（HRLHLHDPF602）。`unguaranteed`：それぞれの名前が自分の引数を使います。同じレコード領域のレコードには最後の引数が入ります。
   - リテラルの `CALL` で、引数が異なると分かっていれば実行の前に拒否し、ほかは `CALL` で拒否します。2 つの引数が同じバイトから始まる場合は問われません。コンパイルしたプログラムと Java は `unguaranteed` にまだ対応していません。
 - `UCA078`（MF、IBM）：複数のレコードが `REDEFINES` で一つの記憶域を共有し、その一つのアドレスを設定するか読み、そのときその中のパラメーターがどこにあるかで結果が変わる場合。パラメーターが二つ以上あるときか、`STICKY-LINKAGE` を使うときです。対処は[呼び出し](using/calls.md#address-beside-redefined-parameters)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-parameter-which-redefines)にあります。
   - 実行の前に、そのような記憶域ごとに 1 回拒否します。IBM の古いマニュアルではすべてのレコードに一つのレジスターがあり（Enterprise COBOL 3.2 Language Reference、p. 11）、新しいマニュアルでは名前ごとに引数があります（Enterprise COBOL 6.4 Language Reference、p. 261）。Micro Focus では、HRLHLHPDFC03 は書かれた項目のアドレスだけを述べています。

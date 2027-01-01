@@ -4882,6 +4882,8 @@ impl<'a> Gen<'a> {
         let text = self.text(&cobaltite_ir::undefined::no_value_text(&programs[id]));
         self.line(format!("call void @cbl_no_value(ptr %ctx, ptr {}, i64 {}, i32 {text})", at.ptr, at.len));
         let returning = Returning::Item(result.clone());
+        // The function is fixed by `function_named` at compile time: a literal reference, as a CALL by a literal.
+        self.calls_literal = true;
         self.call_found_to(id, false, false, CallArguments::Arguments(arguments), Some(&returning), &format!("b{then}"));
     }
 
@@ -5047,7 +5049,7 @@ impl<'a> Gen<'a> {
             places.push((ptr, len));
         }
         for ask in taken.iter().flat_map(|t| &t.asks) {
-            if !self.asks_for_storages(ask, passed, &callee.name, is_literal) {
+            if !self.asks_for_storages(ask, passed, &callee.name, is_literal, matches!(callee.unit, Unit::Function)) {
                 return;
             }
         }

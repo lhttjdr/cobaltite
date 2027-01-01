@@ -640,3 +640,42 @@ fn what_a_family_gives_away() {
     assert_eq!(kept("CONTINUE.", "CALL 'S' USING B."), ("B".into(), false));
     assert_eq!(of("EXEC SQL WHENEVER SQLERROR DO CALL 'S' USING C END-EXEC."), ("C".into(), false));
 }
+
+/// T1341 row 473 and D4: for check, lint and the graph, `Program::can_leave` of a function asks its parameters which it can
+/// leave (a longer redefinition, a free-subscript table, a part beyond one, and `P REDEFINES A`); the look-alikes and the
+/// returning item do not; the caller's remarks on B stay for all of them (HRLHLHEXAM04, HRLHLHDPF602, HRCDRHCDIR1I).
+#[test]
+fn function_leaves_a_parameter() {
+    let set = |sets: &str, linkage: &str, header: &str, body: &str, arg: &str, a_pic: &str| {
+        format!(
+            "{sets}IDENTIFICATION DIVISION.\nFUNCTION-ID. F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC 9(4) VALUE 0.\nLINKAGE SECTION.\n{linkage}01 R PIC 9(4).\nPROCEDURE DIVISION {header}.\nF-BEGIN.\n{body}    GOBACK.\nEND FUNCTION F.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n   05 A PIC {a_pic}.\n   05 B PIC 9 VALUE 7.\n01 Z PIC 9(4) VALUE 0.\nPROCEDURE DIVISION.\nM-BEGIN.\n    MOVE 7 TO B.\n    MOVE F ({arg}) TO Z.\n    DISPLAY Z.\n    STOP RUN.\nEND PROGRAM MAIN.\n"
+        )
+    };
+    let free = "$SET NOBOUND NOBOUNDOPT\n";
+    let cases: Vec<(&str, bool, bool, String)> = vec![
+        ("longer redefinition", true, false, set("", "01 P PIC X.\n01 V REDEFINES P PIC XX.\n", "USING P RETURNING R", "    MOVE \"z9\" TO V.\n    MOVE 1 TO R.\n", "A", "X")),
+        ("unchecked table", true, false, set(free, "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n", "USING P I RETURNING R", "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("part P (1:N)", true, false, set("", "01 P PIC X.\n01 N PIC 9.\n", "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE 1 TO R.\n", "A N", "X")),
+        ("P REDEFINES A with part", true, false, set("", "01 A2 PIC X.\n01 P REDEFINES A2 PIC X.\n01 N PIC 9.\n", "USING P N RETURNING R", "    MOVE \"z9\" TO P (1:N).\n    MOVE 1 TO R.\n", "A N", "X")),
+        ("same-size redefinition", false, false, set("", "01 P PIC X(4).\n01 V REDEFINES P PIC X(4).\n", "USING P RETURNING R", "    MOVE \"abcd\" TO V.\n    MOVE 1 TO R.\n", "A", "X(4)")),
+        ("literal subscript", false, false, set(free, "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n", "USING P I RETURNING R", "    MOVE \"z\" TO C (1).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("BOUND", false, false, set("", "01 P PIC X(3).\n01 V REDEFINES P.\n   05 C PIC X OCCURS 3.\n01 I PIC 9.\n", "USING P I RETURNING R", "    MOVE \"z\" TO C (I).\n    MOVE 1 TO R.\n", "A N", "X(3)")),
+        ("part inside the parameter", false, false, set("", "01 P PIC X(3).\n", "USING P RETURNING R", "    MOVE \"z\" TO P (1:1).\n    MOVE 1 TO R.\n", "A", "X(3)")),
+        ("unused redefinition", false, false, set("", "01 P PIC X.\n01 V REDEFINES P PIC XX.\n", "USING P RETURNING R", "    MOVE 1 TO R.\n", "A", "X")),
+        ("part of the returning item", false, true, set("", "01 P PIC X(4).\n", "USING P RETURNING R", "    MOVE \"z\" TO R (1:5).\n", "A", "X(4)")),
+    ];
+    for (what, leaves, returning, source) in cases {
+        // The caller has an item N for the second parameter, which the program declares where it needs it.
+        let source = if source.contains("F (A N)") { source.replace("01 Z PIC 9(4) VALUE 0.\n", "01 N PIC 9 VALUE 2.\n01 Z PIC 9(4) VALUE 0.\n") } else { source };
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let model = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let f = model.programs.iter().find(|p| p.name == "F").unwrap();
+        let m = model.programs.iter().find(|p| p.name == "MAIN").unwrap();
+        assert_eq!((f.can_leave, f.leaves_parameters.is_empty(), f.leaves_returning), (leaves, !leaves, returning), "{what}");
+        assert!(m.can_leave, "{what}: the caller refers to a function");
+        let words = "B is given a value, but it is never used, unless it is reached through A, which F gets";
+        assert_eq!(told(&["B"], &[&source]), [words], "{what}");
+    }
+}

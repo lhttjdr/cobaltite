@@ -18,6 +18,8 @@ pub(crate) struct Reached {
     changes_nothing: bool,
     /// The arguments BY REFERENCE.
     by_reference: Vec<Place>,
+    /// [MF] The whole level 01 records of the arguments whose parameter the function can leave.
+    leaves: Vec<Place>,
     /// The function can call a program.
     can_call: bool,
     /// The outermost unit around this one can be called again before it came back.
@@ -25,10 +27,11 @@ pub(crate) struct Reached {
 }
 
 impl Lowerer<'_> {
-    /// What the function of `a` can reach, whose arguments BY REFERENCE are at `by_reference`.
-    pub(crate) fn reached_by(&self, a: &Activation, by_reference: &[Place]) -> Reached {
+    /// What the function of `a` can reach, whose arguments BY REFERENCE are at `by_reference`. `leaves`: the level 01 records of the
+    /// arguments whose parameter the function can leave.
+    pub(crate) fn reached_by(&self, a: &Activation, by_reference: &[Place], leaves: Vec<Place>) -> Reached {
         let is_entered_again = self.outwards().last().is_some_and(|l| l.is_recursive);
-        Reached { changes_nothing: a.computes_only, by_reference: by_reference.to_vec(), can_call: a.can_call, is_entered_again }
+        Reached { changes_nothing: a.computes_only, by_reference: by_reference.to_vec(), leaves, can_call: a.can_call, is_entered_again }
     }
 
     /// What the family of this unit gives away, found once for all its units.
@@ -43,7 +46,7 @@ impl Lowerer<'_> {
             return false;
         }
         let is_anywhere = matches!(p.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_));
-        if is_anywhere || by.by_reference.iter().any(|a| can_share(p, a)) {
+        if is_anywhere || by.by_reference.iter().any(|a| can_share(p, a)) || by.leaves.iter().any(|a| can_share(p, a)) {
             return true;
         }
         if !by.can_call {

@@ -118,12 +118,87 @@ not supported: the returning item R of the function PRICE is used, but nothing h
 | `UCA081` | 使用了结果，而函数没有给它赋值 | 在每个分支中给返回项赋值。`--unspecified UCA081=unguaranteed` 对数值取零，对其他取空格，并给出警告 |
 | `UCA079` | 对函数的名称使用 `CALL` 或 `CANCEL` | 改为引用函数；没有级别接受它 |
 | `UCA080` | 程序与函数同名 | 给其中一个换个名称；没有级别接受它 |
+| `UCA067` | 两个形参，或形参与返回项，共用一个存储 | [给每个实参自己的存储](#两个存储的引用)，或接受该点 |
 
 如何设置级别，见[没有手册说明的行为](../unspecified-behaviour.md)。
 
+### 两个存储的引用
+
+函数 `USING` 中含有一个数据项和重定义它的数据项，或形参重定义返回项时，首部可以使用（HRLHLHDPF602）。引用给这两个名称两个存储时，按 `CALL` 的同样方式询问点 `UCA067`（[calls](calls.md#一个参数得到两个实参)）：引用在运行前被拒绝；使用 `--unspecified UCA067=unguaranteed` 时，每个名称有自己的实参并给出警告，编译程序在写出前拒绝该级别。两个名称使用同一个数据项，或省略最后一个形参时，只有一个存储，程序运行。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. DIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC X(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING R.
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION DIFF.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION DIFF.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4) VALUE "abcd".
+01 Y PIC X(4) VALUE "efgh".
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE DIFF (X Y) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported: A and B, which have the same storage, are both after USING of DIFF, and the reference to DIFF gives them two storages, X as argument 1 and Y as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA067 …
+```
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. DIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC X(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING R.
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION DIFF.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION DIFF.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4) VALUE "abcd".
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE DIFF (X X) TO Z.
+    DISPLAY Z X.
+    MOVE DIFF (X) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+0001abcd
+0001
+```
+
 ## 形参的一部分
 
-函数中含有像 `P (1:N)` 这样可能超出形参的部分时，目前还不支持。从 3.0 起，请在函数之前写 `$SET SSRANGE"2"`：这样，运行会在超出数据项的部分处结束（HRCDRHCDIR6Q）。
+形参或返回项的一部分（如 `P (1:N)` 或 `R (1:4)`）可以使用；形参的更长的重定义，以及形参存储中下标不受检查的表也可以使用。能够离开某个形参的函数会到达实参所在的整个 01 级记录；该记录中实参旁边的数据项在运行前被拒绝（HRLHLHEXAM04），消息为 `the function F can change the operand B beside it`，解决办法是在前一条语句中把结果 `MOVE` 到数据项。函数中的 `SSRANGE"2"` 仍会在超出数据项的部分处结束运行（HRCDRHCDIR6Q）。
 
 ```cobol
 $SET SSRANGE"2"
@@ -165,7 +240,85 @@ END PROGRAM MAIN.
 P(1:4) is not within its 3 characters
 ```
 
-在 3.0 之前，请在形参上描述一个表，即 `01 V REDEFINES P. 05 C PIC X OCCURS n.`，并使用 `C (I)`（HRCDRHCDIR1H）：
+没有 `SSRANGE"2"` 时，该部分可以使用，形参后面的字节就是实参周围记录的那些字节。位于引用旁边的相邻数据项在运行前被拒绝：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PUT9.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X.
+01 N PIC 9.
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P N RETURNING R.
+    MOVE "z9" TO P (1:N).
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION PUT9.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PUT9.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X VALUE "a".
+   05 B PIC 9 VALUE 2.
+01 N PIC 9 VALUE 2.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    COMPUTE Z = B + PUT9 (A N).
+    DISPLAY Z A B.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported yet: the function PUT9 can change the operand B beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+在前一条语句中把结果 `MOVE` 到数据项，引用即可运行：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PUT9.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X.
+01 N PIC 9.
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P N RETURNING R.
+    MOVE "z9" TO P (1:N).
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION PUT9.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PUT9.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X VALUE "a".
+   05 B PIC 9 VALUE 2.
+01 N PIC 9 VALUE 2.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE PUT9 (A N) TO Z.
+    DISPLAY Z A B.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+0001z9
+```
+
+3.0 之前，访问形参后面字符的办法是在它上面定义表 `01 V REDEFINES P. 05 C PIC X OCCURS n.` 并用 `C (I)`（HRCDRHCDIR1H）。该写法可以使用，其下标和其他表一样在运行时检查；它不再是绕过被拒绝的相邻数据项的办法：
 
 ```cobol
 IDENTIFICATION DIVISION.
@@ -207,6 +360,8 @@ END PROGRAM MAIN.
 a*c
 a subscript of C is 4, and has to be from 1 to 3
 ```
+
+以前能运行的程序都不会停止：这些写法以及形参共用一个存储的首部以前都在运行前被拒绝。在 `check`、`lint` 和图中，能离开形参的函数在其摘要中显示 `can_leave`，并在自己的语句上显示 `linkage-memory`；调用方的提示与以前相同。
 
 ## 调用程序的函数
 
@@ -268,7 +423,7 @@ END PROGRAM TARIFF.
 | 引用之后查看程序的 `RETURN-CODE`，而[函数从它的 `CALL` 得到了另一个值](#函数之后的-return-code) | `RETURN-CODE is used after the function F, …`；在查看处 | 在函数中写 `CALL … GIVING` 一个数据项 |
 | 被调用的程序在函数返回之前又引用该函数 | `not supported yet: the function F is activated again by S before it came back; write it as a loop`；在第二次引用处 | 写成循环 |
 | 返回项还没有值就被传递 | `the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 …)`；在 `CALL` 处 | 在 `CALL` 之前写 `MOVE 0 TO R` 或 `MOVE SPACES TO R` |
-| `CALL` 传递 `P (1:N)`、`ADDRESS OF P` 或 `RETURN-CODE` | 函数 `has P (1:N), which can go beyond P`、`has ADDRESS OF`、`uses RETURN-CODE`；运行之前 | 改用 `WORKING-STORAGE` 中的数据项 |
+| `ADDRESS OF P` 或 `RETURN-CODE` | 函数 `has ADDRESS OF`、`uses RETURN-CODE`；运行之前 | 改用 `WORKING-STORAGE` 中的数据项 |
 
 ### 被调用的程序可能改变什么
 
@@ -960,7 +1115,7 @@ X AS BEFORE
 - **引用的位置：** 引用可以写在 `MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY` 中，写在任意条件的 `IF`、`PERFORM UNTIL` 和 `PERFORM VARYING ... UNTIL`、`SEARCH` 的 `WHEN` 中，以及 `EVALUATE` 的主题、`WHEN` 条件和选择对象中。在其他语句、下标、函数的实参中，以及带有 `ON SIZE ERROR` 时：请在前一条语句中把结果用 `MOVE` 送到数据项，再使用该数据项。
 - **引用旁边的内容：** 函数可以通过实参改变的数据项，如 `X + CHANGE (X)`；以及[第二个不只是计算的函数](#引用旁边的操作数和其他函数)。替代办法相同。
 - **不在程序的 `WORKING-STORAGE` 中的实参，** 例如 `LINKAGE` 的数据项：`not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`。请把它 `MOVE` 到 `WORKING-STORAGE` 的数据项，再用该数据项作实参。如果函数会改变它的形参，请在该语句之后把数据项 `MOVE` 回去。
-- **不检查的下标，** 即 [`NOBOUND` 和 `NOBOUNDOPT`](table-bounds.md) 生效时：`T (I)` 作为实参或位于引用旁边，给出 `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT`；函数中重定义形参的表也是如此。请设置 `BOUND`，对函数则写在函数之前。字面量下标（如 `T (1)`）可以使用。
+- **不检查的下标，** 即 [`NOBOUND` 和 `NOBOUNDOPT`](table-bounds.md) 生效时：`T (I)` 作为实参或位于引用旁边，给出 `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT`。请设置 `BOUND`。字面量下标（如 `T (1)`）可以使用。函数中形参上的表可以使用，并且会到达实参所在的 01 级记录。
 - **函数中的内容：** 文件、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` 和 `GLOBAL` 数据项、指针、对自身的引用，以及 `DEFAULTCALLS` 的调用约定 1024。
 - **形参和结果：** 作为形参的组项、编辑项和国家字符项、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL` 和 `OMITTED`。带 `SIGN` 子句的形参或结果也不可用，如 `the function F gives back R, which has SIGN`：描述时请去掉该子句。作为结果的组项如果带有 88 层、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、指针或对象引用，或者被另一个记录重定义，也不可用。可以使用的是 `PIC X` 和其他所有数值：`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X` 和 `COMP-6`，也包括带 `COMP-5` 或 `COMP-X` 的 `PIC X(n)`，以及 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE`。
 - **其他源文件：** 原型、`AS`，以及使用指令 `REPOSITORY` 的外部存储库。请用 `COPY` 把定义放到程序之前。

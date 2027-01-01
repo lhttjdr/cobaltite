@@ -365,6 +365,54 @@ pub(crate) fn check(model: &mut Model, options: &Options) {
         unit.references();
     }
     // A function stands in front of the units which refer to it, so its own answer is there when it is asked for.
+    // [MF] What each function can leave of its parameters and of its returning item (design/mf-user-functions.md, slice 2b).
+    let mut leaves: HashMap<ProgramId, (BTreeSet<ItemId>, bool)> = HashMap::new();
+    for &f in &functions {
+        let p = &model.programs[f];
+        let mut parameters: BTreeSet<ItemId> = BTreeSet::new();
+        let mut returning_left = false;
+        let returning = header(p).returning.as_ref().and_then(|(_, i)| *i);
+        for r in p.references.iter().filter(|r| r.node.ancestor("statement").is_some()) {
+            let Outcome::Resolved(Target { program, definition: Definition::Item(item) }) = &r.outcome else { continue };
+            if *program != f {
+                continue;
+            }
+            let Some(owner) = crate::parts::owner_of(p, *item) else { continue };
+            if !crate::parts::use_leaves(p, p, *item, &r.node, owner) {
+                continue;
+            }
+            if returning == Some(owner) {
+                returning_left = true;
+            } else {
+                parameters.insert(owner);
+            }
+        }
+        // Through a function which receives the parameter: `G` stands before `f`, so its answer is known.
+        for (_, a) in found.activations.iter().filter(|(id, _)| *id == f) {
+            let Some((callee_leaves, _)) = leaves.get(&a.function) else { continue };
+            for argument in a.arguments.iter().filter(|x| x.way == Way::Reference) {
+                if !callee_leaves.contains(&argument.parameter) {
+                    continue;
+                }
+                let item = p.references.iter().find_map(|r| match &r.outcome {
+                    Outcome::Resolved(Target { program, definition: Definition::Item(i) }) if *program == f && is_below(&r.node, &argument.node) => Some(*i),
+                    _ => None,
+                });
+                if let Some(item) = item {
+                    if let Some(owner) = crate::parts::owner_of(p, item) {
+                        if returning != Some(owner) {
+                            parameters.insert(owner);
+                        }
+                    }
+                }
+            }
+        }
+        leaves.insert(f, (parameters, returning_left));
+    }
+    for (&f, (parameters, returning_left)) in &leaves {
+        model.programs[f].leaves_parameters = parameters.clone();
+        model.programs[f].leaves_returning = *returning_left;
+    }
     let mut computes_only: HashMap<ProgramId, bool> = HashMap::new();
     for &f in &functions {
         let own_ok = computes_only_function(model, f);
@@ -483,6 +531,9 @@ pub fn links_read(model: &Model) -> BTreeSet<Link> {
 /// Whether a function writes only its `RETURNING` item and uses no volatile name (design/mf-user-functions.md, "`EVALUATE` without points").
 fn computes_only_function(model: &Model, f: ProgramId) -> bool {
     let p = &model.programs[f];
+    if !p.leaves_parameters.is_empty() || p.leaves_returning {
+        return false;
+    }
     let Some((_, Some(returning))) = header(p).returning else { return false };
     let outcomes: HashMap<*const Tree, usize> = p.references.iter().enumerate().map(|(n, r)| (Rc::as_ptr(&r.node), n)).collect();
     // `dataName` | `functionName` references which are registers or intrinsic names with a changing value.
@@ -973,31 +1024,6 @@ impl Unit<'_> {
         }
         let known: Vec<(&Parameter, ItemId)> = header.parameters.iter().filter_map(|q| Some((q, q.item?))).collect();
         let returning = header.returning.as_ref().and_then(|(n, i)| Some((n.clone(), (*i)?)));
-        for (n, &(b, second)) in known.iter().enumerate() {
-            let same = known[..n].iter().find(|(a, first)| a.name != b.name && first_of(p, *first) == first_of(p, second));
-            if let Some((a, _)) = same {
-                self.not_yet(&b.node, name, &format!("has the parameters {} and {}, which have the same storage", a.name, b.name), "give each a description of its own");
-            }
-            if let Some((node, _)) = returning.as_ref().filter(|(_, r)| *r != second && first_of(p, *r) == first_of(p, second)) {
-                self.not_yet(&b.node, name, &format!("has the parameter {}, which has the storage of the returning item {}", b.name, name_of(node)), "give each a description of its own");
-            }
-        }
-        let is_taken = |i: ItemId| known.iter().any(|(_, k)| *k == i) || returning.as_ref().is_some_and(|(_, r)| *r == i);
-        for (v, i) in p.items.iter().enumerate().filter(|(v, i)| i.parent.is_none() && i.section == Section::Linkage && !is_taken(*v)) {
-            let first = first_of(p, v);
-            if first == v && !known.iter().any(|(_, k)| *k != v && first_of(p, *k) == v) {
-                continue;
-            }
-            let size = |i: &DataItem| i.layout.map(|l| l.total());
-            if let Some((q, k)) = known.iter().find(|(_, k)| first_of(p, *k) == first) {
-                let node = i.name_node.clone().unwrap_or_else(|| i.node.clone());
-                // A size which is not known has an issue of its own.
-                if size(i) > size(&p.items[*k]) {
-                    let own = i.name.clone().unwrap_or_else(|| "a record without a name".into());
-                    self.not_yet(&node, name, &format!("has {own}, which is longer than the parameter {}", q.name), &format!("describe it no longer than {}", q.name));
-                }
-            }
-        }
         let Some((node, r)) = returning else { return };
         let i = &p.items[r];
         let own = name_of(&node);

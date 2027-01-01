@@ -29,6 +29,8 @@ pub struct Takes {
     pub by_value: Vec<Option<Place>>,
     /// For each name: the first item which has its storage, by REDEFINES or as a record of the same record area.
     pub storages: Vec<ItemId>,
+    /// [MF] The returning item of a function, by the first item which has its storage.
+    pub returning: Option<ItemId>,
     /// [MF] No page tells what a parameter with two storages has: the points UCA066 and UCA067.
     pub is_open: bool,
 }
@@ -50,7 +52,8 @@ pub struct Taken {
 pub struct Ask {
     /// Indexes into the arguments of the CALL.
     pub first: usize,
-    pub second: usize,
+    /// None: the returning item of a function reference, which is always a second storage.
+    pub second: Option<usize>,
     /// The two storages are known to differ; otherwise it depends on where the arguments are when the CALL is executed.
     pub is_known: bool,
     /// What a CALL with two storages does: the text it ends with, or the warning of a level which accepts it.
@@ -123,7 +126,10 @@ pub fn taken(caller: &Program, called: &Program, entry: Option<usize>, arguments
     let (rule, policy) = (caller.rules.by_value, &caller.unspecified);
     let takes = called.takes_at(entry);
     let is_in_order = takes.numbers.iter().enumerate().all(|(i, &n)| i == n);
-    let shares = takes.is_open && (0..takes.storages.len()).any(|i| takes.storages[..i].contains(&takes.storages[i]));
+    let is_function = matches!(called.unit, Unit::Function);
+    let shares = takes.is_open
+        && ((0..takes.storages.len()).any(|i| takes.storages[..i].contains(&takes.storages[i]))
+            || takes.returning.is_some_and(|r| takes.storages.contains(&r)));
     if entry.is_none() && is_in_order && !shares && (called.entry_parameters.is_empty() || arguments.len() <= takes.numbers.len()) {
         return Ok(None);
     }
@@ -160,8 +166,12 @@ pub fn taken(caller: &Program, called: &Program, entry: Option<usize>, arguments
                 true => (registry().decide("UCA066", policy), format!("{} is more than once after USING of {whom}", names[0])),
                 false => (registry().decide("UCA067", policy), format!("{} and {}, which have the same storage, are both after USING of {whom}", names[0], names[1])),
             };
+            let how = match is_function {
+                true => format!("the reference to {whom} gives them two storages"),
+                false => "the CALL gives them two storages".to_string(),
+            };
             let place = format!(
-                "not supported: {what}, and the CALL gives them two storages, {} as argument {} and {} as argument {}: no page tells which one counts (HRLHLHDPF602)",
+                "not supported: {what}, and {how}, {} as argument {} and {} as argument {}: no page tells which one counts (HRLHLHDPF602)",
                 arguments[first].place.name,
                 first + 1,
                 arguments[second].place.name,
@@ -171,7 +181,28 @@ pub fn taken(caller: &Program, called: &Program, entry: Option<usize>, arguments
                 Decision::Refuse(r) => Err(r.with(&place)),
                 Decision::Accept { notice, .. } => Ok(notice),
             };
-            asks.push(Ask { first, second, is_known, decision });
+            asks.push(Ask { first, second: Some(second), is_known, decision });
+        }
+    }
+    // [MF] The returning item of a function: the hidden result temporary in the caller is always a second storage.
+    if let Some(r) = takes.returning.filter(|_| is_function) {
+        for i in 0..count {
+            if takes.storages[i] != r {
+                continue;
+            }
+            let name = called.parameter_name(takes.numbers[i]);
+            let returning = called.returning.as_ref().map_or("", |p| p.name.as_str());
+            let decided = registry().decide("UCA067", policy);
+            let place = format!(
+                "not supported: the parameter {name} and the returning item {returning}, which have the same storage, are after USING and RETURNING of {whom}, and the reference to {whom} gives them two storages, {} as argument {} and the result of {whom} as the returning item: no page tells which one counts (HRLHLHDPF602)",
+                arguments[i].place.name,
+                i + 1
+            );
+            let decision = match decided {
+                Decision::Refuse(r) => Err(r.with(&place)),
+                Decision::Accept { notice, .. } => Ok(notice),
+            };
+            asks.push(Ask { first: i, second: None, is_known: true, decision });
         }
     }
     let nothing = || {
@@ -294,6 +325,7 @@ impl Lowerer<'_> {
             numbers: items.iter().map(|&(i, _)| self.number_of_parameter(i).expect("it is a parameter")).collect(),
             by_value: items.iter().map(|&(i, by_value)| by_value.then(|| self.value_parameter(i)).transpose()).collect::<Result<_>>()?,
             storages: items.iter().map(|&(i, _)| self.first_with_storage(i)).collect(),
+            returning: self.is_function.then_some(self.returning).flatten().map(|r| self.redefined_record(r)),
             is_open: self.dialect().repeated_parameters == RepeatedParameters::Point,
         })
     }
@@ -379,5 +411,78 @@ fn entries_below(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
         Some("entryStatement") => out.push(node.clone()),
         Some("sourceUnit") => {}
         _ => node.children().iter().for_each(|c| entries_below(c, out)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::taken;
+    use crate::End;
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+    use cobaltite_semantics::{analyze, Dialect, Options as Semantics, Rules};
+
+    /// UCA067, row MUF-474(e): with A, B and R on one storage (01 R PIC 9(4). 01 A REDEFINES R PIC X(4). 01 B REDEFINES A
+    /// PIC X(4).), the Asks of a reference to F come in the order A–B, A–R, B–R: the default policy refuses with the A–B words,
+    /// and `unguaranteed` accepts all three, so that the run warns three times.
+    #[test]
+    fn returning_asks_follow_the_pair_asks_uca067() {
+        let source = "\
+IDENTIFICATION DIVISION.
+FUNCTION-ID. F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4) VALUE 0.
+LINKAGE SECTION.
+01 R PIC 9(4).
+01 A REDEFINES R PIC X(4).
+01 B REDEFINES A PIC X(4).
+PROCEDURE DIVISION USING A B RETURNING R.
+F-BEGIN.
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4) VALUE \"abcd\".
+01 Y PIC X(4) VALUE \"efgh\".
+01 Z PIC 9(4) VALUE 0.
+PROCEDURE DIVISION.
+M-BEGIN.
+    MOVE F (X Y) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM M.
+";
+        let parsed = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(source);
+        assert!(parsed.valid, "{:?}", parsed.errors);
+        let model = analyze(&parsed.tree.unwrap(), Semantics { rules: Rules::of(Dialect::MicroFocus), ..Default::default() });
+        let mut programs = crate::lower::lower(&model, crate::Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{e:?}"));
+        let (caller, callee) = (programs.iter().position(|p| p.name == "M").unwrap(), programs.iter().position(|p| p.name == "F").unwrap());
+        let arguments = programs[caller].blocks.iter().find_map(|b| match &b.end {
+            End::Activate { arguments, .. } => Some(arguments.clone()),
+            _ => None,
+        }).expect("an activation of F");
+        let order = vec![(0, Some(1)), (0, None), (1, None)];
+        // The default policy: each Ask is refused with the names of its two storages, pairs before the returning item.
+        let refused = taken(&programs[caller], &programs[callee], None, &arguments).unwrap().expect("two storages");
+        assert_eq!(refused.asks.iter().map(|a| (a.first, a.second)).collect::<Vec<_>>(), order);
+        let texts: Vec<String> = refused.asks.iter().map(|a| match &a.decision {
+            Err(text) => text.clone(),
+            Ok(_) => panic!("UCA067 is refused by default"),
+        }).collect();
+        assert!(texts[0].starts_with("not supported: A and B, which have the same storage, are both after USING of F, and the reference to F gives them two storages, X as argument 1 and Y as argument 2"), "{texts:?}");
+        assert!(texts[1].starts_with("not supported: the parameter A and the returning item R, which have the same storage, are after USING and RETURNING of F, and the reference to F gives them two storages, X as argument 1 and the result of F as the returning item"), "{texts:?}");
+        assert!(texts[2].starts_with("not supported: the parameter B and the returning item R, which have the same storage, are after USING and RETURNING of F, and the reference to F gives them two storages, Y as argument 2 and the result of F as the returning item"), "{texts:?}");
+        // `unguaranteed`: each of the three is accepted with its notice.
+        programs[caller].unspecified.take("UCA067=unguaranteed").unwrap();
+        let accepted = taken(&programs[caller], &programs[callee], None, &arguments).unwrap().expect("two storages");
+        assert_eq!(accepted.asks.iter().map(|a| (a.first, a.second)).collect::<Vec<_>>(), order);
+        assert!(accepted.asks.iter().all(|a| matches!(&a.decision, Ok(n) if n.code == "UCA067")), "asks: {:?}", accepted.asks.iter().map(|a| &a.decision).collect::<Vec<_>>());
     }
 }

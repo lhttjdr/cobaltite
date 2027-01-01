@@ -231,9 +231,9 @@ A run-time error ends a Micro Focus program with the status 255 on UNIX and 32 o
 
 For Micro Focus each contained program has a `RETURN-CODE` of its own (HRLHLHCLANU020), for IBM and GnuCOBOL the program around it and those in it share one ([who is affected](../../using/directive-results.md#return-code-of-a-contained-program)).
 
-A parameter with two arguments, by the headers of programs ([what to do](../../using/calls.md#a-parameter-with-two-arguments)):
+A parameter with two arguments, by the headers of programs and functions ([what to do](../../using/calls.md#a-parameter-with-two-arguments)):
 
-- Micro Focus: a name more than once after `USING`, or two items with the same storage (one redefines the other, or both are records of one record area), is allowed (HRLHLHDPF602). Where the `CALL` gives both the same storage the program runs. Two storages are refused by [`UCA066` and `UCA067`](../../unspecified-behaviour.md#registered-points), as no page tells which one counts.
+- Micro Focus: a name more than once after `USING`, or two items with the same storage (one redefines the other, or both are records of one record area), is allowed (HRLHLHDPF602). Where the `CALL` or the reference to a function gives both the same storage the program runs. Two storages are refused by [`UCA066` and `UCA067`](../../unspecified-behaviour.md#registered-points), as no page tells which one counts; for a function the reference is refused before the run, also between a parameter and the returning item.
 - IBM: the last value passed counts, and each name has its own argument (Enterprise COBOL 6.4 Language Reference, p. 261).
 - GnuCOBOL: both are refused, as by cobc 3.2. The other dialects: refused.
 - Micro Focus: not more than 62 names after `USING` (HRLHLHDPF602, HRLHLHPDF902).

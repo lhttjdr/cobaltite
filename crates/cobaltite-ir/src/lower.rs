@@ -152,7 +152,7 @@ pub(crate) struct Lowerer<'a> {
     /// which are not parameters.
     pub(crate) records: HashMap<ItemId, (Area, usize)>,
     /// Where records of the program itself end, by where they start.
-    extents: HashMap<usize, usize>,
+    pub(crate) extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
     pub based: Vec<Based>,
     /// [MF] The names which stand for the storage at the address in a pointer: the record of
@@ -3988,7 +3988,6 @@ impl<'a> Lowerer<'a> {
         let is_composite = settings.rules.composite_subscripts == Some(true);
         let is_free = is_composite && !settings.checks_bounds;
         let (area, start) = record;
-        self.check_table_of_function(&area, &values, name)?;
         let within = match tables.first() {
             Some(&(table, stride, max)) if is_composite && !is_checked && (is_free || tables.len() > 1 || self.record_word(table, start, name)? > 0) => {
                 let word = self.record_word(table, start, name)?;

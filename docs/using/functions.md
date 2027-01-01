@@ -118,12 +118,87 @@ not supported: the returning item R of the function PRICE is used, but nothing h
 | `UCA081` | the result is used, and the function has not given it a value | give the returning item a value in each branch. `--unspecified UCA081=unguaranteed` takes zero for a number and spaces for others, with a warning |
 | `UCA079` | `CALL` or `CANCEL` of the name of a function | refer to the function; no level accepts it |
 | `UCA080` | a program and a function with one name | give one of them another name; no level accepts it |
+| `UCA067` | two parameters, or a parameter and the returning item, with one storage | [give each argument its own storage](#a-reference-with-two-storages), or accept the point |
 
 How to set a level: [behaviour no manual settles](../unspecified-behaviour.md).
 
+### A reference with two storages
+
+A function whose `USING` names an item and the item which it `REDEFINES`, or a parameter which redefines the returning item, is taken (HRLHLHDPF602). Where the reference gives the two names two storages, the point `UCA067` is asked, as for a `CALL` ([calls](calls.md#a-parameter-with-two-arguments)): the reference is refused before the run; with `--unspecified UCA067=unguaranteed` each name has its own argument, with a warning, and a compiled program refuses the level before it is written. One item for both, or the last parameter left out, has one storage and runs.
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. DIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC X(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING R.
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION DIFF.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION DIFF.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4) VALUE "abcd".
+01 Y PIC X(4) VALUE "efgh".
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE DIFF (X Y) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported: A and B, which have the same storage, are both after USING of DIFF, and the reference to DIFF gives them two storages, X as argument 1 and Y as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA067 …
+```
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. DIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC X(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING R.
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION DIFF.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION DIFF.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4) VALUE "abcd".
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE DIFF (X X) TO Z.
+    DISPLAY Z X.
+    MOVE DIFF (X) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+0001abcd
+0001
+```
+
 ## Parts of a parameter
 
-A function with a part such as `P (1:N)`, which can go beyond its parameter, is not taken yet. From 3.0 on, give `$SET SSRANGE"2"` in front of the function: the run then ends at a part which goes beyond its item (HRCDRHCDIR6Q).
+A part of a parameter or of the returning item, as `P (1:N)` or `R (1:4)`, is taken, and so are a redefinition of a parameter which is longer and a table in the storage of a parameter whose subscript is not checked. A function which can leave a parameter reaches the whole level 01 record of the argument; a neighbour of the argument in that record is refused before the run (HRLHLHEXAM04): `the function F can change the operand B beside it`, with `MOVE` of the result to an item in a statement before as the way out. `SSRANGE"2"` in the function still ends the run at a part which goes beyond its item (HRCDRHCDIR6Q).
 
 ```cobol
 $SET SSRANGE"2"
@@ -165,7 +240,85 @@ END PROGRAM MAIN.
 P(1:4) is not within its 3 characters
 ```
 
-Before 3.0, describe a table on the parameter, `01 V REDEFINES P. 05 C PIC X OCCURS n.`, and use `C (I)` (HRCDRHCDIR1H):
+Without `SSRANGE"2"` the part is taken, and the bytes behind the parameter are those of the record around the argument. The neighbour beside the reference is refused before the run:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PUT9.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X.
+01 N PIC 9.
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P N RETURNING R.
+    MOVE "z9" TO P (1:N).
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION PUT9.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PUT9.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X VALUE "a".
+   05 B PIC 9 VALUE 2.
+01 N PIC 9 VALUE 2.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    COMPUTE Z = B + PUT9 (A N).
+    DISPLAY Z A B.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported yet: the function PUT9 can change the operand B beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+`MOVE` the result to an item in a statement before, and the reference runs:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PUT9.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X.
+01 N PIC 9.
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P N RETURNING R.
+    MOVE "z9" TO P (1:N).
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION PUT9.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PUT9.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X VALUE "a".
+   05 B PIC 9 VALUE 2.
+01 N PIC 9 VALUE 2.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE PUT9 (A N) TO Z.
+    DISPLAY Z A B.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+0001z9
+```
+
+Before 3.0 the way to the characters behind a parameter was a table on it, `01 V REDEFINES P. 05 C PIC X OCCURS n.`, with `C (I)` (HRCDRHCDIR1H). It is taken, and its subscript is checked at the run as any table; it is no longer a way around a neighbour which is refused:
 
 ```cobol
 IDENTIFICATION DIVISION.
@@ -207,6 +360,8 @@ END PROGRAM MAIN.
 a*c
 a subscript of C is 4, and has to be from 1 to 3
 ```
+
+Nothing that ran before stops: these forms and a header whose parameters share one storage were refused before the run. In `check`, `lint` and the graph, a function which can leave a parameter shows `can_leave` in its summary and `linkage-memory` on its own statements; the caller's remarks are as they were.
 
 ## A function which calls a program
 
@@ -268,7 +423,7 @@ Five kinds of programs stop, each with its message:
 | `RETURN-CODE` of the program is looked at behind the reference, and [the function has another one](#return-code-behind-the-function) from its `CALL` | `RETURN-CODE is used after the function F, …`; at the look | `CALL … GIVING` an item in the function |
 | The program called refers to the function again, before it came back | `not supported yet: the function F is activated again by S before it came back; write it as a loop`; at the second reference | A loop |
 | The returning item is passed before it has a value | `the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 …)`; at the `CALL` | `MOVE 0 TO R` or `MOVE SPACES TO R` before the `CALL` |
-| `CALL` passes `P (1:N)`, `ADDRESS OF P` or `RETURN-CODE` | the function `has P (1:N), which can go beyond P`, `has ADDRESS OF`, `uses RETURN-CODE`; before the run | An item of `WORKING-STORAGE` in its place |
+| `ADDRESS OF P` or `RETURN-CODE` | the function `has ADDRESS OF`, `uses RETURN-CODE`; before the run | An item of `WORKING-STORAGE` in its place |
 
 ### What the program called could change
 
@@ -960,7 +1115,7 @@ Each of these is refused before the run, with a message which begins with `not s
 - **Where the reference stands:** a reference is taken in `MOVE`, `COMPUTE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `DISPLAY`, in `IF` with any condition, in `PERFORM UNTIL` and `PERFORM VARYING ... UNTIL`, in the `WHEN` of `SEARCH`, and in the subject, `WHEN` condition and selection object of `EVALUATE`. In other statements, in a subscript or an argument of a function, and with `ON SIZE ERROR`: `MOVE` the result to an item in a statement before, and use the item.
 - **What stands beside it:** an item which the function can change by its argument, as in `X + CHANGE (X)`, and [a second function which does more than compute](#operands-and-other-functions-beside-a-reference). The way out is the same.
 - **An argument which is not in `WORKING-STORAGE` of the program,** such as an item of `LINKAGE`: `not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`. `MOVE` it to an item of `WORKING-STORAGE`, and give that. If the function changes its parameter, `MOVE` the item back behind the statement.
-- **A subscript which is not checked,** with [`NOBOUND` and `NOBOUNDOPT`](table-bounds.md) in effect: `T (I)` as argument or beside the reference, `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT`, and in the function a table which redefines a parameter. Give `BOUND`, for the function in front of it. A literal subscript, as `T (1)`, is taken.
+- **A subscript which is not checked,** with [`NOBOUND` and `NOBOUNDOPT`](table-bounds.md) in effect: `T (I)` as argument or beside the reference, `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT`. Give `BOUND`. A literal subscript, as `T (1)`, is taken. In the function a table on a parameter is taken, and reaches the level 01 of the argument.
 - **What the function has:** files, `ACCEPT`, `SORT`, `EXEC SQL`, `EXEC CICS`, `RETURN-CODE`, `LOCAL-STORAGE`, `EXTERNAL` and `GLOBAL` items, pointers, a reference to itself, and the call convention 1024 of `DEFAULTCALLS`.
 - **Parameters and results:** a group as parameter, edited and national items, `COMP-1`, `COMP-2`, `BY VALUE`, `OPTIONAL` and `OMITTED`. A parameter or a result with the clause `SIGN`, as `the function F gives back R, which has SIGN`: describe it without the clause. As result a group with a level 88, with `BIT`, with `OCCURS UNBOUNDED`, of `GROUP-USAGE NATIONAL`, with a pointer or an object reference, or which another record redefines. Taken are `PIC X` and every other number: `DISPLAY`, `COMP`, `COMP-3`, `COMP-5`, `COMP-X` and `COMP-6`, also `PIC X(n)` with `COMP-5` or `COMP-X`, and `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` and `BINARY-DOUBLE`.
 - **Other sources:** prototypes, `AS`, and the external repository with the directive `REPOSITORY`. `COPY` the definition in front of the program.
