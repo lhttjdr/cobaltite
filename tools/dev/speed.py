@@ -5,8 +5,9 @@ speed.py <old folder> <new folder>              the measurement itself; speed.sh
 
 What makes a program slow is found in the task which brings it, by counting instructions: valgrind tells the same number each time, whatever runs
 beside it. Each folder has cobaltite and libcobaltite_native.a of one build, made at paths of one length. Rows: check and analyze of large
-sources, and loops with run, compiled and Java. A row of more than 2 % is OVER for a task; a delivery has 5 % (ours, no page).
-Java runs without its compilers (-Xint), so its count is that of the code which was written and not of what the JVM makes of it.
+sources, and loops with run, compiled and Java. A row of more than 2 % is OVER for a task, and 5 % for a delivery
+(SPEED_BOUND=5; ours, no page). Java runs without its compilers (-Xint), so its count is that of the code which was written and
+not of what the JVM makes of it.
 
 The paths which need it are in the line `=speed` of tests-for.tsv: beginnings, and with `-` names of parts which no row reaches.
 """
@@ -21,6 +22,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOUND = 2.0
+
+
+def bound():
+    """The bound in percent: 2 for a task; a delivery sets SPEED_BOUND=5."""
+    return float(os.environ.get("SPEED_BOUND") or BOUND)
 
 
 def git(*args):
@@ -334,7 +340,7 @@ class Measured:
 
     def told(self, only=()):
         rows = [r for r in self.rows() if not only or set(only) & set(r)]
-        over, missing = [], []
+        over, missing, limit = [], [], bound()
         with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 3)) as pool:
             jobs = {(*r, w): pool.submit(self.one, *r, w) for r in rows for w in self.of}
             for way, name in rows:
@@ -348,7 +354,7 @@ class Measured:
                     print(f"{title:18} new {b:>15,}   the base does not do it: {x!r}", flush=True)
                     continue
                 percent = 100 * (b / a - 1)
-                word = "OVER" if percent > BOUND else "less" if percent < -BOUND else ""
+                word = "OVER" if percent > limit else "less" if percent < -limit else ""
                 if word == "OVER":
                     over.append(f"{title} {percent:+.1f} %")
                 print(f"{title:18} old {a:>15,}  new {b:>15,}  {percent:+6.2f} %  {word}{'' if x == y else '  (another output)'}".rstrip(), flush=True)
@@ -361,7 +367,7 @@ class Measured:
         shutil.rmtree(self.folder, ignore_errors=True)
         if missing:
             return f"not measured: {', '.join(missing)}", 2
-        return (f"over the {BOUND:.0f} % of a task: {', '.join(over)}", 1) if over else (f"within {BOUND:.0f} %, {len(rows)} rows", 0)
+        return (f"over the {limit:g} % bound: {', '.join(over)}", 1) if over else (f"within {limit:g} %, {len(rows)} rows", 0)
 
 
 def main(args):

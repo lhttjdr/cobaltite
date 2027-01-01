@@ -10,6 +10,7 @@
 # Ends with 0: no row is more than 2 % over the base; 1: one is, so the task looks why (or says in its hand-in why it has to be); 2: not measured.
 #
 # SPEED_MACHINE=<id>: on this one. SPEED_LOG=<file>: another place for the log. SPEED_ROWS="check MOVES": only these.
+# SPEED_BOUND=5: a delivery against the bound of 5 % instead of the 2 % of a task.
 set -euo pipefail
 [ $# = 1 ] || [ $# = 2 ] || { sed -n '2,/^set/{/^set/d;s/^# \{0,1\}//p}' "$0" >&2; exit 2; }
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd) tree=$(cd "$1" && git rev-parse --show-toplevel) name=$(basename "$1")

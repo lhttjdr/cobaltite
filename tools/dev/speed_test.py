@@ -48,6 +48,19 @@ Ir                     file:function
         self.assertEqual(speed.grown({"a": 5, "b": 9, "gone": 3}, {"a": 7, "b": 9, "new": 4}), [(4, "new"), (2, "a")])
 
 
+class Bounds(unittest.TestCase):
+    def test_the_bound_of_a_delivery(self):
+        before = os.environ.pop("SPEED_BOUND", None)
+        try:
+            self.assertEqual(speed.bound(), 2.0)
+            os.environ["SPEED_BOUND"] = "5"
+            self.assertEqual(speed.bound(), 5.0)
+        finally:
+            os.environ.pop("SPEED_BOUND", None)
+            if before is not None:
+                os.environ["SPEED_BOUND"] = before
+
+
 class Commits(unittest.TestCase):
     def setUp(self):
         self.folder, self.before = tempfile.TemporaryDirectory(), os.getcwd()
