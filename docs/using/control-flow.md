@@ -28,6 +28,10 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | `O` performs `P`, `P` leaves by `GO TO O`, and `O` comes to its end the second time ([example](#a-perform-within-a-loop-made-by-go-to)) | MF, GC, ISO:1985 | goes back behind `PERFORM O` | goes on to the paragraph after `O` |
 | A `PERFORM` left by `GO TO` 10,000,000 times in one run, as in a loop over the records of a large file | MF, GC, ISO:1985 | runs to its end; in Java, ends after some thousands with a stack overflow | stops with the text of error 154; in Java this comes earlier, when a stack of 512 MB is full |
 | `PERFORM P 3 TIMES`, where `P` calls a contained program which needs a `GLOBAL` declarative, and that executes the same `PERFORM`; in `run` and compiled programs | all | ends after the first round | is executed three times |
+| `ALTER J TO PROCEED TO P2` in a program with a `LOCAL-STORAGE SECTION` which calls itself | MF | the change of one call was seen by the others | each call begins with the GO TO as written, and has its own change behind the inner call |
+| The same in an independent segment (50 and above) | MF | the change was lost behind the inner call | it is there |
+| `ALTER` in a method, with two `INVOKE`s, in `run` and compiled programs | MF | the change stayed for the next `INVOKE` | each `INVOKE` begins with the GO TO as written. Keep the state in an item of the object |
+| `ALTER` in a program with `RECURSIVE`, or in a method | IBM | it ran | refused before the run: `not supported: ALTER in R, which is RECURSIVE, …`; [what to do](#an-alter-which-ibm-refuses) |
 | A `RECURSIVE` program, one with a `LOCAL-STORAGE SECTION`, or a method, which calls itself without end | all | crashes when the memory or the stack is full | stops, and the message has the name of the program |
 | `IF A = 9 OR NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
 | `IF A NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
@@ -74,6 +78,7 @@ For the row of `ADD`, calculate in a numeric item and move the result: `ADD 1 TO
 | `YES has no FALSE phrase in its VALUE clause, and cannot be set to FALSE` | Add the phrase, `88 YES VALUE "Y" FALSE "N".`, or move the value |
 | `not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than "MF"` | Run the program with `cobaltite run` or `compile`, or do not leave the `PERFORM` by `GO TO` |
 | `not supported in Java yet: PERFORM-TYPE other than "MF" in a program with …` | Run it with `cobaltite run` or `compile`: with `DECLARATIVES`, `ENTRY` or parameterized sections Java has only `PERFORM-TYPE"MF"` |
+| `not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). …`, or `ALTER in a method, as …` | [Write `GO TO … DEPENDING ON` with an item of `LOCAL-STORAGE`, or an `IF`](#an-alter-which-ibm-refuses) |
 
 ## GO TO out of a PERFORM
 
@@ -229,3 +234,60 @@ In a project, `cobaltite.toml` has it:
 [unspecified]
 rules = { UDT061 = "unguaranteed" }
 ```
+
+## An ALTER which IBM refuses
+
+**IBM refuses `ALTER` in a program with `RECURSIVE` and in a method.** Its page says: "Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option" (Enterprise COBOL 6.4 Language Reference, p. 317). Cobaltite refuses it before anything runs, in `run`, compiled programs, Java and `check --for`:
+
+```
+not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
+```
+
+The program of CTL-411 before, which is refused:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. R IS RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           PERFORM J THRU PX
+           ALTER J TO PROCEED TO P2
+           GOBACK.
+       J.
+           GO TO P1.
+       P1.
+           DISPLAY "P1" GO TO PX.
+       P2.
+           DISPLAY "P2".
+       PX.
+           EXIT.
+       END PROGRAM R.
+```
+
+And after, with `GO TO P1 P2 P3 DEPENDING ON W` with `01 W PIC 9 VALUE 1.` in `LOCAL-STORAGE` (`MOVE 2 TO W` in place of the `ALTER`):
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. R.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 W PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           ADD 1 TO D
+           MOVE D TO W
+           GO TO P1 P2 P3 DEPENDING ON W
+           GOBACK.
+       P1.
+           DISPLAY "P1" GOBACK.
+       P2.
+           DISPLAY "P2" GOBACK.
+       P3.
+           DISPLAY "P3" GOBACK.
+       END PROGRAM R.
+```
+
+It runs with status 0 and shows `P1`.

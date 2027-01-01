@@ -3688,3 +3688,12 @@ Searched without result:
 - **What no page tells:** the status after `CHAIN` to a program of another dialect, and that of a `RETURN-CODE` set before the error.
 - **Other vendors:** the books of IBM, ISO, GnuCOBOL, Fujitsu, Hitachi, ACUCOBOL and RM/COBOL in `reference/` have no number for the exit status after a run-time error.
 - **The web:** DuckDuckGo, Bing, Google and Yahoo! JAPAN gave no further page; the article was found in the list of topics of the Rocket community.
+
+## ALTER in a program called again after it came back
+
+**Question:** Micro Focus, a program which is not recursive is called again: does a GO TO which ALTER changed go where ALTER sent it?
+
+- Stays: HRLHLHPDF804 (ED 7.0 en), "on all other entries […] the state of the program […] remains unchanged from its state when last exited"; HRLHLHPDF907 excepts the ranges of PERFORM only; `lrpdf1` 4.2.3.1 of Object COBOL 4.1 and FIPS 21-2, PDF p. 522, set it to its first state only with the initial state.
+- As written: `lyz1742953030681` (VC 12.0 en), HRLHLHCPRO01U958 (ED 2.1 en): "Whenever an instance of a function, method or program is activated".
+- Searched on the web without a result: Bing (English, Japanese, Chinese), Yahoo! JAPAN (Japanese), DuckDuckGo (English; the page came without results). Google asked for a captcha.
+- Result: the pages contradict each other; Cobaltite keeps the change. No example of a page has ALTER and a second CALL.

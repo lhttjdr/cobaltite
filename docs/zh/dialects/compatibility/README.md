@@ -1001,7 +1001,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | 长度与记录不同的 `RECORD CONTAINS` | ✔ 与 `cobaltite run` 相同：记录区与该子句一样长；所有记录都是该长度时，`WRITE` 较短的记录会把记录区的其余部分也交给文件。`SORT` 文件除外，带它时会被拒绝（IBM：SC27-8713-03，第 186-187 页；Micro Focus：HRLHLHPDF40J、HRCDRHCDIR5H） |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ◐ 与 `cobaltite run` 相同，也包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程。说明性过程在执行到结束之前再次被需要，只在它因错误而被执行时才能发现，`PERFORM` 执行它时发现不了 |
-| `ALTER` | ✔ 与 `cobaltite run` 相同，也包括独立段，在规则要求的地方更新它们 |
+| `ALTER` | ✔ 与 `cobaltite run` 相同，也包括独立段，在规则要求的地方更新它们。对 IBM，带 `RECURSIVE` 的程序和方法中的 ALTER 在运行前拒绝（Enterprise COBOL 6.4 Language Reference，第 317 页） |
 | 报表：`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ 与 `cobaltite run` 相同，适用于 GnuCOBOL、按 COBOL 85 的 IBM 和 Micro Focus |
 | `CLASS`、用于表的 `SORT`、`SORT-RETURN`、`SORT` 文件中长度与记录不同的 `RECORD CONTAINS`、通信模块、Micro Focus 的 `SIGN"EBCDIC"` 和 `CHARSET"EBCDIC"` | ✘ |
 | 开关 | ✔ 初值由 `cobaltite java --switches` 给出，所有程序共用类 `CobolSwitches` 中的开关 |

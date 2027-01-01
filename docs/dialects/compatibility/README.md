@@ -1255,7 +1255,7 @@ For Micro Focus these are also:
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | `RECORD CONTAINS` with another length than the records have | ✔ as with `cobaltite run`: the record area is as long as the clause, and where all records have its length, `WRITE` of a shorter one gives the file the rest of the area. Not for `SORT` files, which are refused with it (IBM: SC27-8713-03, pp. 186-187; Micro Focus: HRLHLHPDF40J, HRCDRHCDIR5H) |
 | Declaratives for errors of files: `USE AFTER ERROR` | ◐ the same as with `cobaltite run`, also `USE GLOBAL` ones of a program around the one of the file. That one is needed again before it has come to its end is only found while it was performed after an error, not while a `PERFORM` executes it |
-| `ALTER` | ✔ as with `cobaltite run`, also in independent segments, which it renews where the rules say so |
+| `ALTER` | ✔ as with `cobaltite run`, also in independent segments, which it renews where the rules say so. For IBM, ALTER in a program with `RECURSIVE` and in a method is refused before the run (Enterprise COBOL 6.4 Language Reference, p. 317) |
 | Reports: `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ as with `cobaltite run`, for GnuCOBOL, IBM by COBOL 85, and Micro Focus |
 | `CLASS`, `SORT` for tables, `SORT-RETURN`, `RECORD CONTAINS` with another length than the records have in a `SORT` file, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
 | Switches | ✔ at first as `cobaltite java --switches` tells, which all programs have together in the class `CobolSwitches` |

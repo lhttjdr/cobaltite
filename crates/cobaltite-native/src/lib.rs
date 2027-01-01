@@ -185,6 +185,9 @@ pub struct Ctx {
     /// For each program, of each call which came before the program came back: the storage of
     /// what each call has of its own, which the first call has in the program's memory.
     activations: Vec<Vec<Box<[u8]>>>,
+    /// For each program, of each call which came before it came back, and of a method: the values of the GO TOs
+    /// which ALTER changed in the call around (T1351).
+    altered: Vec<Vec<Vec<i32>>>,
     /// [MF] For each function of the user, whether a CALL of its activation gave its RETURN-CODE a code, as `Frame::has_given_code` of the
     /// interpreter: it has one activation at a time.
     has_given_code: Vec<bool>,
@@ -395,6 +398,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         last_program: 0,
         called: vec![false; count],
         activations: (0..count).map(|_| Vec::new()).collect(),
+        altered: (0..count).map(|_| Vec::new()).collect(),
         has_given_code: vec![false; count],
         renew: vec![false; count],
         ways: vec![Default::default(); count],

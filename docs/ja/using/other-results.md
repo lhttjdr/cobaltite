@@ -8,6 +8,10 @@
 
 | 影響を受けるプログラム | 以前の Cobaltite | 現在 | すること |
 | --- | --- | --- | --- |
+| Micro Focus：`LOCAL-STORAGE SECTION` のあるプログラムが自分を呼び出し、ALTER で GO TO を変える | 1 回の呼び出しの変更がほかの呼び出しに見えた | 各呼び出しは書かれたとおりの GO TO で始まり、内側の呼び出しの後も自分の変更を持つ。[詳細](control-flow.md#ibm-が拒否する-alter) | 何もしない |
+| Micro Focus：同じく独立セグメント（50 以上）にある場合 | 内側の呼び出しの後で変更が失われた | 変更が残る | 何もしない |
+| Micro Focus：メソッドの ALTER、`run` とコンパイルしたプログラム | 変更が次の INVOKE まで残った | 各 INVOKE は書かれたとおりの GO TO で始まる | 状態をオブジェクトの項目に保存する |
+| IBM：`RECURSIVE` のあるプログラムかメソッドの ALTER | 実行できた | 実行前に拒否される。[詳細](control-flow.md#ibm-が拒否する-alter) | `LOCAL-STORAGE` の項目で `GO TO … DEPENDING ON` を書くか、`IF` にする |
 | GnuCOBOL：レベル 88 のない `PIC X(n) COMP-5` の項目 | `MOVE 65` は文字 `65` を格納して `DISPLAY` し、`CORRESPONDING` はその組を飛ばし、集団項目を移すと文字が入った | cobc 3.2 と同じく数値です。`MOVE 65` は X"4100" を格納し `DISPLAY` は 00065 を出します。`CORRESPONDING` はその組を含め、集団項目を移すとそのバイトが入ります。[詳細](#gnucobolpic-xn-comp-5-は数値) | 以前の Cobaltite が書いたファイルは変換します。古いレコードを `PIC X(n)` で記述し、新しい項目へ個々に移してからレコードを書き直します |
 | GnuCOBOL：符号なしのカウンタが負に減る場合：`COMP-5`、`BINARY-SHORT UNSIGNED` など、`GC,GC+MF`、`GC,GC+IBM`、`GC,GC+MVS` の `COMP`、およびどの規則集合でも `PERFORM VARYING` の `COMP` | 1 になり、起点より大きい数を待つループは終わらない | cobc 3.2 と同じく 65535、ループは終わる。[詳細](#gnucobol-の-2-進項目に整数を一つ加える) | `COMPUTE N = N - 1` で以前の結果を保つか、`S` で項目を記述する |
 | GnuCOBOL：PICTURE の最大値まで数える `PERFORM VARYING N`：`UNTIL N > 99`、`N PIC 99 COMP`。`GC`、`GC,GC+ACU`、`GC,GC+RM` の `COMP-4` と `BINARY` も同じ | 99 の次が 0 になり、ループは終わらない | cobc 3.2 と同じく N は 100 になりループは終わる。`DISPLAY` は `GC` で 00、`GC,GC+RM` と `GC,GC+BS2000` で 00100、より大きい項目への `MOVE` は 100 になる | 何もしなくてよい |
