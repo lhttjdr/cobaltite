@@ -2589,7 +2589,6 @@ display f
 --- out
 20205566
 === WHN-223b MF
---- java initialize fe(l)
 identification division.
 program-id. M.
 data division.
