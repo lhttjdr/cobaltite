@@ -98,7 +98,26 @@ test("the stored choice survives a reload and a new tab, and open is stored too"
   await second.close();
 });
 
-test("Tab, Enter and Space reach and flip the toggle, and folded links keep their names over clipped labels", async ({ page }) => {
+async function expectFocusStyle(page: Page) {
+  const acc = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--acc)";
+    document.body.appendChild(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+  const s = await toggle(page).evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { style: c.outlineStyle, width: c.outlineWidth, offset: c.outlineOffset, color: c.outlineColor };
+  });
+  expect(s.style).toBe("solid");
+  expect(s.width).toBe("2px");
+  expect(s.offset).toBe("1px");
+  expect(s.color).toBe(acc);
+}
+
+test("Tab, Enter and Space reach and flip the toggle; focus style, chevron d, and folded links keep their names over clipped labels", async ({ page }) => {
   await board(page);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   for (let i = 0; i < 5; i++) {
@@ -106,18 +125,25 @@ test("Tab, Enter and Space reach and flip the toggle, and folded links keep thei
     if (await toggle(page).evaluate((el) => el === document.activeElement)) break;
   }
   const t = toggle(page);
+  const chevron = t.locator("svg.icon path");
   await expect(t).toBeFocused();
   await expect(page.getByRole("button", { name: "折叠侧边栏", exact: true })).toBeFocused();
+  await expectFocusStyle(page);
+  await expect(chevron).toHaveAttribute("d", "M15 6l-6 6 6 6");
   await page.keyboard.press("Enter");
   await expect(frame(page)).toHaveClass(/folded/);
   await expect(page.getByRole("button", { name: "展开侧边栏", exact: true })).toBeFocused();
   await expect(t).toHaveAttribute("aria-expanded", "false");
+  await expectFocusStyle(page);
+  await expect(chevron).toHaveAttribute("d", "M9 6l6 6-6 6");
   await labelsClipped(page);
   for (const label of LABELS) await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();
   await page.keyboard.press("Space");
   await expect(frame(page)).not.toHaveClass(/folded/);
   await expect(page.getByRole("button", { name: "折叠侧边栏", exact: true })).toBeFocused();
   await expect(t).toHaveAttribute("aria-expanded", "true");
+  await expectFocusStyle(page);
+  await expect(chevron).toHaveAttribute("d", "M15 6l-6 6 6 6");
 });
 
 test("at 900 px the folded menu is a compact bar above the page with no horizontal overflow", async ({ page }) => {
