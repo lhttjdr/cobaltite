@@ -970,6 +970,60 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
             &["G1 DAT001", "B DAT003"],
         ),
         ("1100 and 1008", "IBM", program(numbers, "MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM N TAIL."), &["TAIL DAT001"]),
+        // A covering write is only a MOVE without CORRESPONDING: the matching item of a MOVE CORRESPONDING does not
+        // surely end the write before the count changes.
+        (
+            "1131, a covering write by MOVE CORRESPONDING",
+            "IBM",
+            program(
+                "01 N PIC 9.\n01 SRC.\n 05 W PIC XX.\n01 G.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 W PIC XX.\n 05 TAIL PIC XX.",
+                "MOVE 'y' TO W OF SRC. MOVE 4 TO N. MOVE 'x' TO W OF G. MOVE CORRESPONDING SRC TO G. MOVE 2 TO N. DISPLAY TAIL.",
+            ),
+            none,
+        ),
+        // A record with more than 64 changed counts is left as today: the relation is not applied to it.
+        (
+            "1132, more than 64 changed counts",
+            "IBM",
+            {
+                let mut source = String::from("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n");
+                for i in 1..=65 {
+                    source.push_str(&format!("01 N{i} PIC 9.\n"));
+                }
+                source.push_str("01 G.\n");
+                for i in 1..=65 {
+                    source.push_str(&format!(" 05 T{i} PIC X OCCURS 1 TO 2 DEPENDING ON N{i}.\n"));
+                }
+                source.push_str(" 05 TAIL PIC X.\nPROCEDURE DIVISION.\n");
+                for i in 1..=65 {
+                    source.push_str(&format!("MOVE 2 TO N{i}.\n"));
+                }
+                source.push_str("MOVE 'x' TO T1(1). MOVE 1 TO N1. DISPLAY TAIL.\nSTOP RUN.\n");
+                source
+            },
+            &["T1 DAT001", "TAIL DAT003"],
+        ),
+        // A literal subscript beyond the occurrences gives no bytes of a part: the room is that of the whole table.
+        (
+            "1133, a subscript beyond the occurrences",
+            "IBM",
+            program(
+                "01 N PIC 9.\n01 G.\n 05 A PIC X.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC X.",
+                "MOVE 4 TO N. MOVE 'x' TO T(+7). MOVE 2 TO N. DISPLAY TAIL.",
+            ),
+            none,
+        ),
+        // A part by a reference modifier is only on a group without PICTURE or a DISPLAY item of category alphabetic or
+        // alphanumeric: a numeric item has the bytes of the whole item.
+        (
+            "1134, a part of a numeric item by reference modification",
+            "IBM",
+            program(
+                "01 M PIC 9.\n01 G.\n 05 C PIC 9(2) OCCURS 1 TO 3 DEPENDING ON M.\n 05 TAIL PIC X.",
+                "MOVE 3 TO M. MOVE '9' TO C (1) (1:1). MOVE 1 TO M. DISPLAY TAIL.",
+            ),
+            none,
+        ),
     ];
     let mut wrong = Vec::new();
     for (id, dialect, source, expected) in &rows {
