@@ -1037,7 +1037,10 @@ impl Translator<'_> {
 
     /// The part of a place in the area `code` of its item, if it has one.
     fn part_of_area(&mut self, item: ItemId, p: &Place, code: String, size: usize) -> Result<String> {
-        let Some(part) = &p.part else { return Ok(code) };
+        let Some(part) = &p.part else {
+            // The first bytes of an item, as `undefined::as_moved` gives a MOVE to a shorter item: its place has a size smaller than the item.
+            return Ok(if p.size < size { format!("{code}.part(1, {})", p.size) } else { code });
+        };
         if let Some(length) = part.length.as_ref().filter(|_| part.can_leave_item) {
             let record = self.record_of(item);
             let all = self.area_of(record, &Place { item: Some(record), part: None, subscripts: Vec::new(), cut: None, slides: None, ..p.clone() })?;
