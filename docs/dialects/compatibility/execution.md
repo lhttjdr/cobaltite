@@ -1209,6 +1209,9 @@ program which neither declares `OUTNAME` nor has it in a statement or a `SOURCE`
   warning `PRT004`, as other versions differ.
 - All other versions: the point `UFI027`, refused by default before anything runs. HRCDRHCDIR1D has a data name there, and
   no page tells what `OPEN` does with an item which the program could never set. `unguaranteed` opens the file of the word.
+- Micro Focus 9.0 only: the message says that the compiler makes an item of `PIC X(255)` for the word, which the program
+  must set before `OPEN` (eci1743705375553, HRLHLHPDF209), and names the literal, the declared item and `EXTERNAL`; the
+  other versions keep the message above.
 - To open the file of the word in every version, write it as a literal, `ASSIGN TO "OUTNAME"`, or declare the item and move
   the name to it. See [ASSIGN](../../using/input/README.md#assign).
 - `EXTERNAL` before the word and `ASSIGN"EXTERNAL"` can name another file: from Net Express 3.0 and Server Express

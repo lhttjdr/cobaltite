@@ -500,6 +500,8 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM` の `THRO
 
 レベル 23 から：ポインターの参照（10.0、32 ページ）。インタープリターと Java が実行します。ポインターのアドレスにある、そのポインターの TYPEDEF の記憶域です（Pointer Dereferencing：10.0 の英語のページの la9sNSuv1cVrJ577_SFSKA、11.0 の WoWFAJ7zUmUivFsBpzWUHQ、12.0 の 6fVuN8Enwj7ZJXsKAYELdw。Pointer Examples：10.0 の SxqxYvQ3NfNo9YB4zwNvCw、12.0 の qqNOPpe~Z704NBM_GMmKGw）。10.0 のページは docs.rocketsoftware.com に新しい ID で見つかりました（[evidence.md](../../evidence/micro-focus.md#mf-pointer-dereferencing)）。
 
+- レベル 23 より前では、ポインタの `::`、`name AT pointer`、下付きのポインタは拒否され、メッセージは 9.0 の What's New（`GUID-66AAEFB6`）を引きます。データ名の修飾子として、またポインタを逆参照するときに `::` を使えると述べていますが、9.0 のページはその形式を示しません。9.0 では `DATA ... AT` は実行できます。
+
 - 型付きポインター：`USAGE POINTER [TO] typedef-name-1`。`TO` に下線はありません（USAGE、10.0 の orn0QZ4XgkL2ETAB_kfGIw）。11.0 と 12.0 は `TO` を ROCKET で囲みます（GUID-2A637728）。
 - 書き方 1、`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`。構成要素の後に添字と部分参照を書けます（`p1::array1(2)(2:1)`）。`pointer-1 :: name` は修飾の書き方 5 やマネージ COBOL と同じ語で、ポインターであることは解析が見分けます。
 - 書き方 2、`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`。DISPLAY と ACCEPT では `AT` の前の名前を画面の位置として構文解析します。`AT` の後の名前がポインターなら、解析が参照として扱います（例の `display array1(2) at p1`）。

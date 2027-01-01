@@ -1670,6 +1670,16 @@ In `SELECT CUST ASSIGN TO OUT-FILE` the word `OUT-FILE` is not the name of the f
   not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if OUT-FILE is the name, write the literal "OUT-FILE" in place of the word, else declare OUT-FILE and move the name to it before OPEN … (UFI027 unspecified.files.assigned-word-only, unknown: …)
   ```
 
+- At Micro Focus 9.0 (`--dialect MF:VC-9.0`), the message is another one: the compiler makes an item of `PIC X(255)` for the word, which the program must set before `OPEN`, and the message names the literal, the declared item and `EXTERNAL`. The ways out below are the same at 9.0 as at the other versions.
+
+  ```
+  cobaltite run --dialect MF:VC-9.0 PROG.cbl
+  ```
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else: at 9.0 the compiler makes an item of PIC X(255) for it, and the program must set it before OPEN (eci1743705375553, HRLHLHPDF209). Write the literal "OUT-FILE" in place of the word, declare OUT-FILE and move the name to it before OPEN, or write EXTERNAL before OUT-FILE (HRLHLHPDF209) … (UFI027 unspecified.files.assigned-word-only, unknown: …)
+  ```
+
 - What to write, if the word is the name of the file: the same name as a literal. It works in every version, and the file is the same, here `OUT-FILE`. Only the word is replaced: a `PRINTER` before it stays, as in `ASSIGN TO PRINTER "OUT-FILE"`, as without it the file has other bytes.
 
   ```cobol

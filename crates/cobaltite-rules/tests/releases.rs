@@ -240,3 +240,26 @@ fn storage_is_checked_at_the_releases_whose_pages_were_read_hrcdrhcdir61_hrlhlhc
     );
     assert!(storage_unknown("GnuCOBOL", "GC:3.2", "--rules").ends_with("ISO1985, RM)."));
 }
+
+/// `Rules::mf_is_9_0`: Visual COBOL and Enterprise Developer 9.0 (`MF:VC-9.0`, or `MF:LEVEL-22`, which stands for it),
+/// not `MF` alone (12.0), other releases, nor 2.3 Update 2 (RAD-123, RAD-130).
+#[test]
+fn micro_focus_9_0_by_release_mf_is_9_0() {
+    use cobaltite_rules::{Dialect, Rules};
+    let of = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax).mf_is_9_0();
+    for syntax in ["MF:VC-9.0", "MF:LEVEL-22"] {
+        assert!(of(syntax), "{syntax}");
+    }
+    for syntax in ["MF", "MF:VC-8.0", "MF:VC-10.0", "MF:VC-12.0", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:LEVEL-21", "MF:LEVEL-23", "IBM:6.4", "GC"] {
+        assert!(!of(syntax), "{syntax}");
+    }
+    // A release of a rule file from 9.0 has the syntax of 9.0.
+    let folder = std::env::temp_dir().join(format!("cobaltite-rules-9-0-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("our.toml"), "format = 1\nname = 'our'\nextends = ['MF']\nvendor = 'MF'\n[release.'VC-9.0-OURS']\nparent = 'VC-9.0'\n").unwrap();
+    let rules = std::sync::Arc::new(Rules::load(&["our.toml".to_string()], &folder).unwrap());
+    assert!(rules.with_syntax("MF:VC-9.0-OURS").mf_is_9_0());
+    assert!(!rules.with_syntax("MF:VC-8.0").mf_is_9_0());
+    let _ = std::fs::remove_dir_all(&folder);
+}

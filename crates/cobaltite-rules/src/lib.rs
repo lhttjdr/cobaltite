@@ -1149,6 +1149,13 @@ impl Rules {
         }
     }
 
+    /// [MF] Whether the rules are those of Visual COBOL and Enterprise Developer 9.0 (level 22): `MF:VC-9.0`, or
+    /// `MF:LEVEL-22`, which stands for it; not `MF` alone, nor another release.
+    pub fn mf_is_9_0(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
+        releases::micro_focus().meant(version).is_some_and(|r| r.name == "VC-9.0")
+    }
+
     /// Those of one of the [`Dialect`]s.
     pub fn of(dialect: Dialect) -> Arc<Rules> {
         // Each when it is first asked for: a run needs one or two. The tests read them all.

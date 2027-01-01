@@ -387,6 +387,12 @@ impl GrammarParser {
             for text in unplaced {
                 parse.messages().warn(None, text);
             }
+        } else if let (None, Some(dialect), Some(tree)) = (opts.strict, opts.dialect, tree.as_ref().filter(|_| accepted)) {
+            // [MF] The words which 9.0 newly reserves, used as names, are told without --strict too
+            // (ppu1743704978514; design/mf-9-names.md, text 1).
+            for (token, text) in dialect.new_reserved_names(tree) {
+                parse.messages().warn(Some(token), text);
+            }
         }
         let (errors, warnings) = {
             let mut m = parse.messages();

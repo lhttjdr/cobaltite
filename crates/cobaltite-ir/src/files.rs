@@ -1183,11 +1183,21 @@ impl Lowerer<'_> {
         if let Some(only) = only_assigned {
             if only == OnlyAssigned::Unsettled {
                 let word = text_of(name);
-                let place = format!(
-                    "not supported: a file assigned to {word}, which the program neither declares nor has anywhere else, so that it never gets \
-                     the name of a file: if {word} is the name, write the literal \"{word}\" in place of the word, else declare {word} and move \
-                     the name to it before OPEN (HRCDRHCDIR1D, HRLHLHPDF209)"
-                );
+                // At 9.0 the pages say that the compiler makes an item of PIC X(255), which the program must set
+                // (eci1743705375553, HRLHLHPDF209; design/mf-9-names.md, text 4).
+                let place = if self.program.settings.rules.mf_is_9_0() {
+                    format!(
+                        "not supported: a file assigned to {word}, which the program neither declares nor has anywhere else: at 9.0 the compiler makes \
+                         an item of PIC X(255) for it, and the program must set it before OPEN (eci1743705375553, HRLHLHPDF209). Write the literal \
+                         \"{word}\" in place of the word, declare {word} and move the name to it before OPEN, or write EXTERNAL before {word} (HRLHLHPDF209)"
+                    )
+                } else {
+                    format!(
+                        "not supported: a file assigned to {word}, which the program neither declares nor has anywhere else, so that it never gets \
+                         the name of a file: if {word} is the name, write the literal \"{word}\" in place of the word, else declare {word} and move \
+                         the name to it before OPEN (HRCDRHCDIR1D, HRLHLHPDF209)"
+                    )
+                };
                 self.decide("UFI027", &place).or_else(|text| error(name, text))?;
             }
             return Ok((text(&text_of(name))?, false));

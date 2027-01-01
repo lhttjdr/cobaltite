@@ -904,8 +904,8 @@ impl CobolParser {
                 parsed_apart.extend(trees);
             }
         }
+        let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree()).filter(|_| accepts);
         if let Some(dialect) = self.strict {
-            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree()).filter(|_| accepts);
             for (token, text) in dialect.check(&dialect_uses, tree.as_ref(), &parsed_apart) {
                 parse.messages().warn(Some(token), text);
             }
@@ -918,6 +918,12 @@ impl CobolParser {
             for t in indicators.unwrap_or_default().into_iter().filter(|t| !dialect.has_debugging_indicator(t.text())) {
                 let text = format!("{} has no debugging lines with {}.", dialect.full_title(), t.text().trim());
                 parse.messages().warn(Some(t), text);
+            }
+        } else if let (Some(dialect), Some(tree)) = (self.dialect, tree.as_ref()) {
+            // [MF] The words which 9.0 newly reserves, used as names, are told without --strict too
+            // (ppu1743704978514; design/mf-9-names.md, text 1).
+            for (token, text) in dialect.new_reserved_names(tree) {
+                parse.messages().warn(Some(token), text);
             }
         }
 

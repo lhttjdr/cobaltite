@@ -115,6 +115,59 @@ pub(crate) fn why_no_name_constant(p: &Program, name: &str) -> Option<String> {
     ))
 }
 
+/// [MF] Why a name which is not defined is one of the eight words which 9.0 reserves and 2.3 Update 2 does not, or
+/// the `TO` of `MOVE FREE TO X` (where 9.0 reads `MOVE` and `FREE TO X`): the rest of the message after
+/// `"{name} is not defined: "`. The words and the remedies are those of ppu1743704978514
+/// (design/mf-9-names.md, texts 2 and 3). The dialect is that of the program with the directives from outside the
+/// source and those of the source, as the parser applies them.
+pub fn why_reserved_word(model: &Model, p: &Program, node: &Tree, name: &str) -> Option<String> {
+    let rules = &p.settings.rules;
+    let dialect = rules.read_as.as_deref().or(rules.syntax.as_deref()).and_then(cobaltite_parser::Dialect::from_name)?;
+    let dialect = dialect.with_outside(&model.directives).ok()?;
+    if dialect.name != "MF" {
+        return None;
+    }
+    let root = p.node.root();
+    let dialect = dialect.with_source_directives(&root);
+    if node.ancestor("procedureName").is_some() {
+        return None;
+    }
+    let title = dialect.full_title();
+    if dialect.reserves_a_word_new_in_9(name) && dialect.reserves(name) == Some(true) {
+        return Some(format!(
+            "{name} is a reserved word of {title}. Give it another name, or declare it and put $SET REMOVE\"{name}\" or $SET MFLEVEL\"18\" at the start of the source (ppu1743704978514)."
+        ));
+    }
+    // `MOVE FREE TO X` and `ADD FREE TO X`: FREE starts its statement, so TO is its operand, not the one of MOVE.
+    // Both FREE and TO must be reserved in the dialect, as the message says that FREE is (RAD-118, RAD-148).
+    let free = node.ancestor("freeStatement")?;
+    let verb = free.start_token()?;
+    let v = verb.text().trim();
+    if !dialect.reserves_a_word_new_in_9(v) || dialect.reserves(v) != Some(true) || dialect.reserves(name) != Some(true) {
+        return None;
+    }
+    let statement = free.parent()?;
+    let sentence = statement.parent()?;
+    let mut previous = None;
+    let mut before = None;
+    for c in sentence.children().into_iter().filter(|c| c.is_node()) {
+        if Rc::ptr_eq(&c, &statement) {
+            before = previous;
+            break;
+        }
+        previous = Some(c);
+    }
+    let bare = before.filter(|s| s.is_node_named("statement"))?;
+    let verbs: Vec<Rc<Tree>> = bare.children().into_iter().filter(|c| c.is_node()).collect();
+    if verbs.len() != 1 || !verbs[0].is_node_named("verb") {
+        return None;
+    }
+    let prev = text_of(&verbs[0]);
+    Some(format!(
+        "{v} is a reserved word of {title} and starts a {v} statement, so {prev} has no operand. To use {v} as a name, give it another name, or declare {v} and put $SET REMOVE\"{v}\" at the start of the source (ppu1743704978514)."
+    ))
+}
+
 /// All items in a group in the order of the source, without level 66 and what Pro*COBOL makes of VARYING.
 fn below(p: &Program, id: ItemId) -> Vec<ItemId> {
     let mut out = Vec::new();

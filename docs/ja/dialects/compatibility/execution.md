@@ -805,6 +805,7 @@ Java にはまだ 3.2 の手順がありません。`MF:COBOL-3.2` や水準 10 
 
 - 2.3 Update 1、2.3 Update 2、6.0：ファイルの名前は、書かれたとおりの語です。これらの版の HRCDRHCDIR1D は、既定の `ASSIGN"DYNAMIC"` で句に外部ファイル参照が入るとしています。ほかの版とは違うため、`check` と `lint` は警告 `PRT004` で知らせます。
 - ほかのすべての版：点 `UFI027` で、既定では何も実行しないうちに拒否します。HRCDRHCDIR1D ではデータ名であり、プログラムが値を入れられない項目で `OPEN` が何をするかを述べたページはありません。`unguaranteed` はその語の名前のファイルを開きます。
+- Micro Focus 9.0 のみ：メッセージは、コンパイラがその語のために `PIC X(255)` の項目を作り、プログラムが `OPEN` の前に値を入れる必要があること（eci1743705375553、HRLHLHPDF209）と、リテラル、宣言した項目、`EXTERNAL` の三つの方法を示します。ほかの版は上のメッセージのままです。
 - どの版でも語の名前のファイルを開くには、リテラルで `ASSIGN TO "OUTNAME"` と書くか、項目を宣言して名前を転記します。[ASSIGN](../../using/input/README.md#assign) を参照してください。
 - 語の前の `EXTERNAL` と `ASSIGN"EXTERNAL"` は、別のファイルを指すことがあります。Net Express 3.0 と Server Express 1.0 からは最後のハイフンの後を大文字にしたものが名前になるため、`EXTERNAL OUT-FILE` は `FILE` です（HRLHLHPDF209、HRCDRHCDIR1D）。レベル 10 では、変数がマップしない、ハイフンのある語を `OPEN` で拒否します（B2433-90044 の 51 ページ、fhname の 2.3.2）。
 - この `SELECT` か別の `SELECT` で語の前に `DYNAMIC` があれば、どの版でもデータ項目です。

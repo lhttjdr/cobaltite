@@ -17,6 +17,12 @@ fn parse(source: &str, dialect: Dialect) -> ParseResults {
     CobolParser::new(config).unwrap().parse_string(source)
 }
 
+/// As `--dialect` gives it without `--strict`: the dialect, and no strict mode.
+fn parse_unstrict(source: &str, dialect: Dialect) -> ParseResults {
+    let config = ParserConfig { format: SourceFormat::FIXED, dialect: Some(dialect), strict: None, ..Default::default() };
+    CobolParser::new(config).unwrap().parse_string(source)
+}
+
 fn program(before: &str, data: &str, statements: &str) -> String {
     // A directive has its $ in the indicator area.
     let lines = |text: &str, indent: &str| text.lines().map(|l| format!("{}{l}\n", if l.starts_with('$') { "      " } else { indent })).collect::<String>();
@@ -384,4 +390,261 @@ fn by_value_is_no_subscript() {
     // A subscript which is a name is still one.
     let r = parse(&program("", "01 G. 05 ID1 PIC 9 OCCURS 3.\n01 ID2 PIC 9.\n01 IX PIC 9.", "MOVE ID1 ( IX ) TO ID2."), mf);
     assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
+}
+/// Without `--strict`, a name which is one of the eight words that Micro Focus 9.0 reserves and 2.3 Update 2 does not
+/// (HRLHLHARES01U005) is told in a warning, at the name, with the remedies of ppu1743704978514: `REMOVE` or
+/// `MFLEVEL"18"` for six words, and only `REMOVE` for FREE and ALLOCATE, as `MFLEVEL"18"` does not stop the 9.0
+/// grammar from taking `MOVE FREE TO X` as the statement (design/mf-9-names.md, texts 1a and 1b; RAD-089 to RAD-096,
+/// RAD-105, RAD-108).
+#[test]
+fn names_reserved_newly_in_9_warn_without_strict_ppu1743704978514_hrlhlhares01u005() {
+    let mf9 = Dialect::from_name("MF:VC-9.0").unwrap();
+    let title = "Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)";
+    let warning = |word: &str| {
+        let earlier = if word == "FREE" || word == "ALLOCATE" { "" } else { " or $SET MFLEVEL\"18\"" };
+        format!(
+            "{word} is a reserved word of {title} and is used as a name. Give it another name, or put $SET REMOVE\"{word}\"{earlier} at the start of the source (ppu1743704978514)."
+        )
+    };
+    let strict_text = |word: &str| format!("{word} is a reserved word of {title}.");
+    for word in ["JSON", "END-JSON", "DECLARE", "POINTER-32", "JSON-CODE", "JSON-STATUS", "FREE", "ALLOCATE"] {
+        let (data, statements) = if word == "FREE" || word == "ALLOCATE" {
+            (format!("01 {word} PIC X(4) VALUE \"WXYZ\".\n01 X PIC X(4) VALUE \"WXYZ\"."), "DISPLAY X".to_string())
+        } else {
+            (format!("01 {word} PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4)."), format!("MOVE {word} TO X\nDISPLAY X"))
+        };
+        let source = program("", &data, &statements);
+        let r = parse_unstrict(&source, mf9);
+        assert!(r.valid, "{word}: {:?}", r.errors);
+        assert_eq!(warnings(&r), [warning(word)], "{word}");
+        // Once, at the token of the name.
+        let token = r.warnings[0].token.as_ref().unwrap_or_else(|| panic!("{word}: at the name"));
+        assert_eq!((token.start().linenumber, token.start().position_in_line), (5, 11), "{word}");
+        assert_eq!(token.text(), word, "{word}");
+        // With --strict the old text alone comes, never the warning.
+        let strict = parse(&source, mf9);
+        assert_eq!(warnings(&strict), [strict_text(word)], "{word}");
+    }
+    // JSON-CODE and JSON-STATUS are registers: no warning and no undefined name where no item is declared (RAD-108).
+    let source = program("", "", "DISPLAY JSON-CODE \" \" JSON-STATUS");
+    let r = parse_unstrict(&source, mf9);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
+    let strict = parse(&source, mf9);
+    assert!(strict.valid && strict.warnings.is_empty(), "{:?}", warnings(&strict));
+}
+
+/// The warnings follow the table of reserved words of each version and level (HRLHLHARES01U005, HRCDRHCDIR4E) and the
+/// directives `REMOVE`, `MFLEVEL` and those from outside the source (ppu1743704978514; RAD-106, RAD-107, RAD-118).
+#[test]
+fn names_reserved_newly_in_9_follow_the_table_of_the_version_hrlhlhares01u005_hrcdrhcdir4e() {
+    let all = ["ALLOCATE", "FREE", "JSON", "END-JSON", "JSON-CODE", "JSON-STATUS", "DECLARE", "POINTER-32"];
+    let four = ["ALLOCATE", "END-JSON", "FREE", "JSON"];
+    let seven = ["ALLOCATE", "END-JSON", "FREE", "JSON", "JSON-CODE", "JSON-STATUS", "DECLARE"];
+    let none: [&str; 0] = [];
+    let cases: [(&str, &[&str], &str); 12] = [
+        ("MF:VC-2.3-U2", &none, "Micro Focus Visual COBOL and Enterprise Developer 2.3 Update 2 (MFLEVEL 18)"),
+        ("MF:LEVEL-18", &none, "Micro Focus Visual COBOL and Enterprise Developer 2.3 Update 2 (MFLEVEL 18)"),
+        ("MF:VC-3.0", &four, "Micro Focus Visual COBOL and Enterprise Developer 3.0 (MFLEVEL 19)"),
+        ("MF:VC-5.0", &four, "Micro Focus Visual COBOL and Enterprise Developer 5.0 (MFLEVEL 20)"),
+        ("MF:VC-6.0", &seven, "Micro Focus Visual COBOL and Enterprise Developer 6.0 (MFLEVEL 21)"),
+        ("MF:VC-7.0", &seven, "Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21)"),
+        ("MF:VC-8.0", &all, "Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22)"),
+        ("MF:VC-9.0", &all, "Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)"),
+        ("MF:LEVEL-22", &all, "Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)"),
+        ("MF:VC-10.0", &all, "Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23)"),
+        ("MF:VC-11.0", &all, "Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24)"),
+        ("MF", &all, "Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24)"),
+    ];
+    for (version, reserved, title) in cases {
+        let dialect = Dialect::from_name(version).unwrap();
+        for word in all {
+            let source = program("", &format!("01 {word} PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4)."), "DISPLAY X");
+            let r = parse_unstrict(&source, dialect);
+            assert!(r.valid, "{version} {word}: {:?}", r.errors);
+            let expected: Vec<String> = if reserved.contains(&word) {
+                let earlier = if word == "FREE" || word == "ALLOCATE" { "" } else { " or $SET MFLEVEL\"18\"" };
+                vec![format!(
+                    "{word} is a reserved word of {title} and is used as a name. Give it another name, or put $SET REMOVE\"{word}\"{earlier} at the start of the source (ppu1743704978514)."
+                )]
+            } else {
+                Vec::new()
+            };
+            assert_eq!(warnings(&r), expected, "{version} {word}");
+        }
+    }
+    // No warning in the other dialects (RAD-106).
+    for version in ["IBM:6.4", "GC", "FUJITSU", "ISO:1985"] {
+        let source = program("", "01 JSON PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4).", "MOVE JSON TO X\nDISPLAY X");
+        let r = parse_unstrict(&source, Dialect::from_name(version).unwrap());
+        assert!(r.valid && r.warnings.is_empty(), "{version}: {:?} {:?}", r.errors, warnings(&r));
+    }
+    // REMOVE and MFLEVEL"18" in the source take the word out of the table (RAD-107).
+    let mf9 = Dialect::from_name("MF:VC-9.0").unwrap();
+    for (before, word) in [
+        ("$SET REMOVE\"JSON\"", "JSON"),
+        ("$SET MFLEVEL\"18\"", "JSON"),
+        ("$SET REMOVE\"POINTER-32\"", "POINTER-32"),
+        ("$SET REMOVE\"FREE\"", "FREE"),
+        ("$SET MFLEVEL\"18\"", "FREE"),
+        ("$SET REMOVE\"ALLOCATE\"", "ALLOCATE"),
+        ("$SET MFLEVEL\"18\"", "ALLOCATE"),
+    ] {
+        let source = program(before, &format!("01 {word} PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4)."), "DISPLAY X");
+        let r = parse_unstrict(&source, mf9);
+        assert!(r.valid && r.warnings.is_empty(), "{before} {word}: {:?} {:?}", r.errors, warnings(&r));
+    }
+    // REMOVE from outside the source, as `--directives 'REMOVE"JSON"'`.
+    let outside = Directives::gather(&std::env::temp_dir(), None, None, &["REMOVE\"JSON\"".to_string()]).unwrap();
+    let source = program("", "01 JSON PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4).", "MOVE JSON TO X\nDISPLAY X");
+    let r = parse_unstrict(&source, mf9.with_outside(&outside).unwrap());
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
+    // A dialect with the same words can use the predicate, and no other dialect does.
+    assert!(mf9.reserves_a_word_new_in_9("json") && mf9.reserves_a_word_new_in_9("POINTER-32"));
+    assert!(!mf9.reserves_a_word_new_in_9("ACCESS") && !mf9.reserves_a_word_new_in_9("MOVE"));
+    assert!(!Dialect::from_name("GC").unwrap().reserves_a_word_new_in_9("JSON"));
+    assert!(!Dialect::from_name("IBM:6.4").unwrap().reserves_a_word_new_in_9("DECLARE"));
+}
+
+/// A compilation unit in fixed format: each line starts at column 8.
+fn unit(lines: &str) -> String {
+    lines.lines().map(|l| format!("       {l}\n")).collect()
+}
+
+/// The names of the sixteen positions which `defined_names` gains for Micro Focus 9.0 (DECLARE local, FUNCTION-ID,
+/// RD and report group, class, interface, method, property, delegate, enum, iterator, valuetype, attribute, and the
+/// program, function and call prototype paragraphs) warn without `--strict`, as the other positions do (RAD-098 to
+/// RAD-103, RAD-141 to RAD-145; design/mf-9-names.md, step 1). End-names, REPOSITORY, the type after AS and FILLER are
+/// no names of a definition, so they do not warn (RAD-104). The strict text is unchanged and tells any reserved word in
+/// these positions, also ACCESS, which is not one of the eight (RAD-140, RAD-146).
+#[test]
+fn names_reserved_newly_in_9_in_the_positions_of_defined_names_rad_097_to_146() {
+    let mf9 = Dialect::from_name("MF:VC-9.0").unwrap();
+    let title = "Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)";
+    let warn = |word: &str| format!(
+        "{word} is a reserved word of {title} and is used as a name. Give it another name, or put $SET REMOVE\"{word}\" or $SET MFLEVEL\"18\" at the start of the source (ppu1743704978514)."
+    );
+    let strict = |word: &str| format!("{word} is a reserved word of {title}.");
+    let json_new: [(&str, &str); 16] = [
+        ("DECLARE local", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(4).\nPROCEDURE DIVISION.\nDECLARE JSON AS BINARY-LONG.\nMOVE 1 TO JSON.\nDISPLAY JSON.\nSTOP RUN."),
+        ("FUNCTION-ID", "IDENTIFICATION DIVISION.\nFUNCTION-ID. JSON.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC 9.\nPROCEDURE DIVISION RETURNING X.\nMOVE 1 TO X\nGOBACK.\nEND FUNCTION JSON."),
+        ("RD", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RJ.\nDATA DIVISION.\nREPORT SECTION.\nRD JSON.\n01 G PIC X.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("report group", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RJ.\nDATA DIVISION.\nREPORT SECTION.\nRD R1.\n01 JSON PIC X.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("CLASS-ID", "IDENTIFICATION DIVISION.\nCLASS-ID. JSON.\nPROCEDURE DIVISION.\nSTOP RUN.\nEND CLASS JSON."),
+        ("INTERFACE-ID", "IDENTIFICATION DIVISION.\nINTERFACE-ID. JSON.\nPROCEDURE DIVISION.\nMETHOD-ID. M1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Y PIC X.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD M1.\nEND INTERFACE JSON."),
+        ("METHOD-ID", "IDENTIFICATION DIVISION.\nMETHOD-ID. JSON.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Y PIC X.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD JSON."),
+        ("PROPERTY-ID", "IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nPROCEDURE DIVISION.\nPROPERTY-ID. JSON BINARY-LONG.\nEND PROPERTY JSON.\nEND CLASS C1."),
+        ("DELEGATE-ID", "IDENTIFICATION DIVISION.\nDELEGATE-ID. JSON.\nPROCEDURE DIVISION.\nEND DELEGATE JSON."),
+        ("ENUM-ID", "IDENTIFICATION DIVISION.\nENUM-ID. JSON.\n78 RED VALUE 1.\nEND ENUM JSON."),
+        ("ITERATOR-ID", "IDENTIFICATION DIVISION.\nITERATOR-ID. JSON.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION RETURNING L.\nMOVE \"A\" TO L.\nGOBACK.\nEND ITERATOR JSON."),
+        ("VALUETYPE-ID", "IDENTIFICATION DIVISION.\nVALUETYPE-ID. JSON.\nPROCEDURE DIVISION.\nEND VALUETYPE JSON."),
+        ("ATTRIBUTE-ID", "IDENTIFICATION DIVISION.\nATTRIBUTE-ID. JSON.\nPROCEDURE DIVISION.\nEND ATTRIBUTE JSON."),
+        ("program prototype", "IDENTIFICATION DIVISION.\nPROGRAM-ID. JSON IS PROTOTYPE.\nPROCEDURE DIVISION.\nEND PROGRAM JSON."),
+        ("function prototype", "IDENTIFICATION DIVISION.\nFUNCTION-ID. JSON IS PROTOTYPE.\nPROCEDURE DIVISION.\nEND FUNCTION JSON."),
+        ("call prototype", "IDENTIFICATION DIVISION.\nPROGRAM-ID. JSON IS EXTERNAL PROGRAM.\nPROCEDURE DIVISION.\nEND PROGRAM JSON."),
+    ];
+    for (label, text) in json_new {
+        let source = unit(text);
+        let r = parse_unstrict(&source, mf9);
+        assert!(r.valid, "{label}: {:?}\n{source}", r.errors);
+        assert_eq!(warnings(&r), [warn("JSON")], "{label}");
+        let checked = parse(&source, mf9);
+        assert_eq!(warnings(&checked), [strict("JSON")], "{label}");
+    }
+    // The positions which `defined_names` had already (RAD-097): one warning each, with the old strict text under --strict.
+    let old_positions: [(&str, &str); 7] = [
+        ("condition name", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n05 A PIC 9.\n88 JSON VALUE 1.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("TYPEDEF", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 TY TYPEDEF.\n05 C PIC X.\n01 JSON TYPEDEF.\n05 D PIC X.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("INDEXED BY", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T.\n05 G PIC X OCCURS 2 INDEXED BY JSON.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("paragraph", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN SECTION.\nJSON.\nSTOP RUN."),
+        ("section", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nJSON SECTION.\nMAIN-PARA.\nSTOP RUN."),
+        ("PROGRAM-ID", "IDENTIFICATION DIVISION.\nPROGRAM-ID. JSON.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("SELECT file", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT JSON ASSIGN TO \"F\".\nDATA DIVISION.\nFILE SECTION.\nFD JSON.\n01 R PIC X(4).\nPROCEDURE DIVISION.\nSTOP RUN."),
+    ];
+    for (label, text) in old_positions {
+        let source = unit(text);
+        let r = parse_unstrict(&source, mf9);
+        assert!(r.valid, "{label}: {:?}\n{source}", r.errors);
+        assert_eq!(warnings(&r), [warn("JSON")], "{label}");
+        let checked = parse(&source, mf9);
+        assert_eq!(warnings(&checked), [strict("JSON")], "{label}");
+    }
+    // Look-alikes: end-names, REPOSITORY, the object reference and the type after AS, and FILLER (RAD-104).
+    let look_alikes: [(&str, &str); 5] = [
+        ("END METHOD and END CLASS", "IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nPROCEDURE DIVISION.\nMETHOD-ID. M1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Y PIC X.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD JSON.\nEND CLASS JSON."),
+        ("END FUNCTION", "IDENTIFICATION DIVISION.\nFUNCTION-ID. M1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION RETURNING L.\nGOBACK.\nEND FUNCTION JSON."),
+        ("REPOSITORY, OBJECT REFERENCE, AS type", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\nCLASS JSON.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\n01 O USAGE OBJECT REFERENCE JSON.\nPROCEDURE DIVISION.\nDECLARE Y AS JSON.\nSTOP RUN."),
+        ("FILLER in a report", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RJ.\nDATA DIVISION.\nREPORT SECTION.\nRD R1.\n01 FILLER PIC X.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("END ITERATOR and END ATTRIBUTE", "IDENTIFICATION DIVISION.\nITERATOR-ID. M1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION RETURNING L.\nGOBACK.\nEND ITERATOR JSON."),
+    ];
+    for (label, text) in look_alikes {
+        let source = unit(text);
+        let r = parse_unstrict(&source, mf9);
+        assert!(r.valid, "{label}: {:?}\n{source}", r.errors);
+        assert!(r.warnings.iter().all(|w| !w.text.contains("is a reserved word")), "{label}: {:?}", warnings(&r));
+        let checked = parse(&source, mf9);
+        assert!(checked.valid, "{label}: {:?}", checked.errors);
+        assert!(warnings(&checked).iter().all(|w| !w.contains("JSON")), "{label}: {:?}", warnings(&checked));
+    }
+    // ACCESS, reserved in 9.0 but not among the eight: in each of the sixteen positions, no warning without strict,
+    // the old strict text with --strict (RAD-146).
+    let access_units: [(&str, &str); 16] = [
+        ("DECLARE local", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(4).\nPROCEDURE DIVISION.\nDECLARE ACCESS AS BINARY-LONG.\nMOVE 1 TO ACCESS.\nDISPLAY ACCESS.\nSTOP RUN."),
+        ("CLASS-ID", "IDENTIFICATION DIVISION.\nCLASS-ID. ACCESS.\nPROCEDURE DIVISION.\nEND CLASS ACCESS."),
+        ("INTERFACE-ID", "IDENTIFICATION DIVISION.\nINTERFACE-ID. ACCESS.\nPROCEDURE DIVISION.\nEND INTERFACE ACCESS."),
+        ("RD", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RJ.\nDATA DIVISION.\nREPORT SECTION.\nRD ACCESS.\n01 G PIC X.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("report group", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RJ.\nDATA DIVISION.\nREPORT SECTION.\nRD R1.\n01 ACCESS PIC X.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("FUNCTION-ID", "IDENTIFICATION DIVISION.\nFUNCTION-ID. ACCESS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC 9.\nPROCEDURE DIVISION RETURNING X.\nMOVE 1 TO X\nGOBACK.\nEND FUNCTION ACCESS."),
+        ("METHOD-ID", "IDENTIFICATION DIVISION.\nMETHOD-ID. ACCESS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Y PIC X.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD ACCESS."),
+        ("PROPERTY-ID", "IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nPROCEDURE DIVISION.\nPROPERTY-ID. ACCESS BINARY-LONG.\nEND PROPERTY ACCESS.\nEND CLASS C1."),
+        ("DELEGATE-ID", "IDENTIFICATION DIVISION.\nDELEGATE-ID. ACCESS.\nPROCEDURE DIVISION.\nEND DELEGATE ACCESS."),
+        ("ENUM-ID", "IDENTIFICATION DIVISION.\nENUM-ID. ACCESS.\n78 RED VALUE 1.\nEND ENUM ACCESS."),
+        ("ITERATOR-ID", "IDENTIFICATION DIVISION.\nITERATOR-ID. ACCESS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION RETURNING L.\nMOVE \"A\" TO L.\nGOBACK.\nEND ITERATOR ACCESS."),
+        ("VALUETYPE-ID", "IDENTIFICATION DIVISION.\nVALUETYPE-ID. ACCESS.\nPROCEDURE DIVISION.\nEND VALUETYPE ACCESS."),
+        ("ATTRIBUTE-ID", "IDENTIFICATION DIVISION.\nATTRIBUTE-ID. ACCESS.\nPROCEDURE DIVISION.\nEND ATTRIBUTE ACCESS."),
+        ("program prototype", "IDENTIFICATION DIVISION.\nPROGRAM-ID. ACCESS IS PROTOTYPE.\nPROCEDURE DIVISION.\nEND PROGRAM ACCESS."),
+        ("function prototype", "IDENTIFICATION DIVISION.\nFUNCTION-ID. ACCESS IS PROTOTYPE.\nPROCEDURE DIVISION.\nEND FUNCTION ACCESS."),
+        ("call prototype", "IDENTIFICATION DIVISION.\nPROGRAM-ID. ACCESS IS EXTERNAL PROGRAM.\nPROCEDURE DIVISION.\nEND PROGRAM ACCESS."),
+    ];
+    for (label, text) in access_units {
+        let source = unit(text);
+        let r = parse_unstrict(&source, mf9);
+        assert!(r.valid, "{label}: {:?}\n{source}", r.errors);
+        assert!(r.warnings.is_empty(), "{label}: {:?}", warnings(&r));
+        let checked = parse(&source, mf9);
+        assert_eq!(warnings(&checked), [strict("ACCESS")], "{label}");
+    }
+    // A reserved word outside the eight as an ordinary data name: silent without --strict, old text with it (RAD-140).
+    let source = program("", "01 ACCESS PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4).", "MOVE ACCESS TO X\nDISPLAY X");
+    let r = parse_unstrict(&source, mf9);
+    assert!(r.valid && r.warnings.is_empty(), "{:?}", warnings(&r));
+    let checked = parse(&source, mf9);
+    assert_eq!(warnings(&checked), [strict("ACCESS")]);
+}
+
+/// An item named JSON as a group, as a table item and as a REDEFINES item, and in LINKAGE: each name warns once without
+/// `--strict`, and with `--strict` the old text comes (RAD-122).
+#[test]
+fn names_reserved_newly_in_9_in_group_table_redefines_and_linkage_rad_122() {
+    let mf9 = Dialect::from_name("MF:VC-9.0").unwrap();
+    let title = "Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)";
+    let warn = format!("JSON is a reserved word of {title} and is used as a name. Give it another name, or put $SET REMOVE\"JSON\" or $SET MFLEVEL\"18\" at the start of the source (ppu1743704978514).");
+    let strict = format!("JSON is a reserved word of {title}.");
+    let cases: [(&str, &str); 4] = [
+        ("group", "01 JSON.\n05 A PIC XX VALUE \"AB\"."),
+        ("table item", "01 T.\n05 JSON PIC XX VALUE \"AB\" OCCURS 2."),
+        ("REDEFINES", "01 A PIC XX VALUE \"AB\".\n01 JSON REDEFINES A PIC XX."),
+        ("LINKAGE", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 JSON PIC X(4).\nPROCEDURE DIVISION USING JSON.\nGOBACK."),
+    ];
+    for (label, data) in cases {
+        let source = if label == "LINKAGE" { unit(data) } else { program("", data, "DISPLAY \"AB\"") };
+        let r = parse_unstrict(&source, mf9);
+        assert!(r.valid, "{label}: {:?}", r.errors);
+        assert_eq!(warnings(&r), [warn.clone()], "{label}");
+        let checked = parse(&source, mf9);
+        assert_eq!(warnings(&checked), [strict.clone()], "{label}");
+    }
+    // A report group of FILLER has no name (RAD-104).
+    let filler = program("", "", "DISPLAY \"AB\"");
+    let r = parse_unstrict(&filler, mf9);
+    assert!(r.warnings.is_empty(), "{:?}", warnings(&r));
 }

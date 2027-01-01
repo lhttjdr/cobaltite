@@ -4558,3 +4558,63 @@ fn chain_refusal_keeps_lowering_errors_of_other_sources() {
     assert!(errors.iter().any(|e| e.contains("not supported in Java: CHAIN is not executed yet")), "{errors:?}");
     assert!(errors.iter().any(|e| e.to_lowercase().contains("not supported: procedure division giving a.")), "{errors:?}");
 }
+
+/// A word which only ASSIGN has at 9.0 in Java: the message says that the compiler makes an item of PIC X(255) which
+/// the program must set before OPEN, the ways out run at 9.0, and other releases keep the old text (UFI027;
+/// eci1743705375553, HRLHLHPDF209; RAD-123, RAD-125 to RAD-131).
+#[test]
+fn a_word_which_only_assign_has_at_9_0_says_pic_x_255_eci1743705375553_hrlhlhpdf209() {
+    let program = printer_program("", &[("DATAF", "ASSIGN TO ONLY-HERE ORGANIZATION LINE SEQUENTIAL")]);
+    let of = |syntax: &str, level: Option<&str>| {
+        let mut rules = unix_rules(level);
+        rules.syntax = Some(syntax.to_string());
+        rules
+    };
+    let text = "not supported: a file assigned to ONLY-HERE, which the program neither declares nor has anywhere else: at 9.0 the compiler makes an item of PIC X(255) for it, and the program must set it before OPEN (eci1743705375553, HRLHLHPDF209). Write the literal \"ONLY-HERE\" in place of the word, declare ONLY-HERE and move the name to it before OPEN, or write EXTERNAL before ONLY-HERE (HRLHLHPDF209)";
+    for syntax in ["MF:VC-9.0", "MF:LEVEL-22"] {
+        for level in [None, Some("UFI027=measured")] {
+            let errors = common::with_rules(of(syntax, level), || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.starts_with(text) && e.contains("(UFI027 unspecified.files.assigned-word-only, unknown:")), "{syntax} {level:?}: {errors:?}");
+        }
+        common::with_rules(of(syntax, Some("UFI027=unguaranteed")), || check_groups_by(&format!("mf-assign-only-9-{}", syntax.replace(':', "-")), &[vec![program.clone()]], &[], Dialect::MicroFocus));
+        cobaltite_rules::unspecified::take_reached();
+    }
+    // RAD-130: the other releases which refuse UFI027 keep the old text.
+    for syntax in ["MF:VC-8.0", "MF:VC-10.0", "MF:VC-12.0"] {
+        let errors = common::with_rules(of(syntax, None), || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: a file assigned to ONLY-HERE, ") && e.contains("so that it never gets the name of a file") && e.contains("(UFI027 unspecified.files.assigned-word-only, unknown:")), "{syntax}: {errors:?}");
+    }
+    // RAD-125 to RAD-128: the literal, the declared item, EXTERNAL and $SET ASSIGN"EXTERNAL" at 9.0.
+    let files = "FD DATAF.\n01 R PIC X(4).";
+    let status = "01 S PIC XX.";
+    let procedure = "DISPLAY 'COBDATA' UPON ENVIRONMENT-NAME DISPLAY '@' UPON ENVIRONMENT-VALUE OPEN OUTPUT DATAF MOVE 'AB' TO R WRITE R CLOSE DATAF DISPLAY 'STATUS ' S STOP RUN.";
+    let ways = [
+        with_files("MF9A", "SELECT DATAF ASSIGN TO \"MYFILE\" ORGANIZATION LINE SEQUENTIAL FILE STATUS S.", files, status, procedure),
+        with_files("MF9B", "SELECT DATAF ASSIGN TO MYFILE ORGANIZATION LINE SEQUENTIAL FILE STATUS S.", files, "01 MYFILE PIC X(255).\n01 S PIC XX.", &procedure.replace("OPEN OUTPUT", "MOVE \"MYFILE\" TO MYFILE OPEN OUTPUT")),
+        with_files("MF9C", "SELECT DATAF ASSIGN TO EXTERNAL MYFILE ORGANIZATION LINE SEQUENTIAL FILE STATUS S.", files, status, procedure),
+        format!("$SET ASSIGN\"EXTERNAL\"\n{}", with_files("MF9D", "SELECT DATAF ASSIGN TO MYFILE ORGANIZATION LINE SEQUENTIAL FILE STATUS S.", files, status, procedure)),
+    ];
+    for (i, way) in ways.into_iter().enumerate() {
+        common::with_rules(of("MF:VC-9.0", None), || check_groups_by(&format!("mf-assign-ways-9-{i}"), &[vec![way]], &[], Dialect::MicroFocus));
+    }
+}
+
+/// `::` on pointers below 10.0 in Java: the message of text 5 names What's New 9.0, and at 10.0 the program prints AB
+/// (GUID-66AAEFB6; RAD-132 to RAD-136).
+#[test]
+fn pointer_dereferencing_message_at_9_0_guid_66aaefb6() {
+    let reason = "pointer dereferencing came with 10.0, level 23 (Cumulative Changes 12.0, p. 32); What's New 9.0 (GUID-66AAEFB6) names :: as a qualifier for data names and when dereferencing pointers, but no page of 9.0 gives its form";
+    let of = |syntax: &str| {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.syntax = Some(syntax.to_string());
+        rules
+    };
+    let data = "01 T1 TYPEDEF.\n05 C1 PIC X(8).\n01 P1 POINTER T1.\n01 G1 T1.";
+    let program = source("PTR9", data, "SET P1 TO ADDRESS OF G1 MOVE \"AB\" TO P1::C1 DISPLAY P1::C1 STOP RUN.");
+    for syntax in ["MF:VC-9.0", "MF:VC-8.0", "MF:LEVEL-21", "MF:VC-2.3-U2"] {
+        let errors = common::with_rules(of(syntax), || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == &format!("P1::C1: {reason}")), "{syntax}: {errors:?}");
+    }
+    // At 10.0 Java translates and runs it, as the interpreter does.
+    common::with_rules(of("MF:VC-10.0"), || check_groups_by("mf-ptr-9-0", &[vec![program.clone()]], &[], Dialect::MicroFocus));
+}

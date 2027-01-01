@@ -498,6 +498,8 @@ From level 23: `::` qualification with subscripts, each name with its own, given
 
 From level 23: pointer dereferencing (10.0, p. 32), executed by the interpreter and by Java. It is the storage of the TYPEDEF of the pointer at its address (Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA of the English pages of 10.0, WoWFAJ7zUmUivFsBpzWUHQ of 11.0, 6fVuN8Enwj7ZJXsKAYELdw of 12.0; Pointer Examples, SxqxYvQ3NfNo9YB4zwNvCw of 10.0, qqNOPpe~Z704NBM_GMmKGw of 12.0). The 10.0 pages turned up on docs.rocketsoftware.com under new IDs ([evidence.md](../../evidence/micro-focus.md#mf-pointer-dereferencing)).
 
+- Below level 23, `::` on a pointer, `name AT pointer` and a pointer with subscripts are refused with a message that cites What's New 9.0 (`GUID-66AAEFB6`): it names `::` as a qualifier for data names and when dereferencing pointers, but no page of 9.0 gives its form. `DATA ... AT` runs at 9.0.
+
 - A typed pointer: `USAGE POINTER [TO] typedef-name-1`, `TO` not underlined (USAGE, orn0QZ4XgkL2ETAB_kfGIw of 10.0); 11.0 and 12.0 box `TO` ROCKET (GUID-2A637728).
 - Format 1, `pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`, with subscripts and a reference modification after the component, as `p1::array1(2)(2:1)`. `pointer-1 :: name` has the words of qualification format 5 or of managed COBOL; the analysis tells the pointer.
 - Format 2, `{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`. In DISPLAY and ACCEPT a name before `AT` is parsed as a position on the screen; the analysis takes it as dereferencing when the name after `AT` is a pointer (`display array1(2) at p1` of the examples).

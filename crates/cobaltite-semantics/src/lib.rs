@@ -29,6 +29,7 @@ mod constant_expressions;
 mod count_items;
 mod counts;
 pub use constant_expressions::{compile_date, why_constant_has_no_value};
+pub use forbidden::why_reserved_word;
 pub mod calls;
 pub mod chart;
 mod cobsql;
@@ -190,6 +191,8 @@ pub struct Model {
     pub oracle: cobaltite_rules::oracle::OracleOptions,
     /// See [`Options::source_bytes`].
     pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
+    /// The directives of Micro Focus from outside the source, which come before its `$SET`: see [`Options::directives`].
+    pub directives: Arc<Directives>,
     /// With Pro*COBOL, the COPY statements which were done.
     pub(crate) copies: pro_cobol::SourceStatements,
 }
@@ -1385,6 +1388,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;
     model.source_bytes = options.source_bytes.clone();
+    model.directives = options.directives.clone();
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
     table_elements::to_elements(&model);
     pointer_coercion::to_coercions(&model);

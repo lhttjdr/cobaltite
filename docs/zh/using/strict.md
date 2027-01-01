@@ -86,7 +86,7 @@ cobaltite run --strict --dialect MF:VC-5.0 --rules MF SIZES.cbl
 ```
 
 - **不要只去掉括号。** 运算符从左到右计算，所以 `4 * 2 + 3` 不等于 `4 * (2 + 3)`。
-- **如果不想报告，** 去掉 `--strict`，或写 `strict = false`。这样就不会再提示该版本的编译器可能拒绝这个程序。
+- **如果不想报告，** 去掉 `--strict`，或写 `strict = false`。这样就不会再提示该版本的编译器可能拒绝这个程序，不过在 Micro Focus 9.0，如果把那里新保留的八个单词之一当作名字，仍会给出警告（见下文）。
 
 ## 存储规则未知的版本
 
@@ -100,3 +100,157 @@ The storage rules of … are not known: give them with …
 - **这个选择的含义：** 数据按 `MF` 的规则（即 11.0 的规则）存放，包括各种用途的字节数、符号和对齐。没有人核对过您的版本是否相同。如果不同，文件中的记录、组项以及传给其他程序的数据，其字节可能与您的编译器不一样。
 - 如果您知道自己的版本以另一种方式存储数据，请指定自己的[规则文件](../execution/semantic-rules.md)来代替 `MF`。
 - `rules` 和 `--rules` 不改变严格模式报告的内容。
+
+## Micro Focus 9.0 保留的名字
+
+**在 Micro Focus 9.0，不使用 `--strict` 时，把 9.0 新保留的八个单词之一用作名字，会给出警告，程序照常运行。** 这八个单词是 `ALLOCATE`、`FREE`、`JSON`、`END-JSON`、`JSON-CODE`、`JSON-STATUS`、`DECLARE` 和 `POINTER-32`（HRLHLHARES01U005；ppu1743704978514）。`run`、`compile`、`java`、`check` 和 `lint` 都在名字处显示该警告，它不阻止任何操作。
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4).
+       01 JSON PIC X(4) VALUE "ABCD".
+       PROCEDURE DIVISION.
+           MOVE JSON TO X
+           DISPLAY X
+           STOP RUN.
+```
+
+```sh
+cobaltite run --dialect MF:VC-9.0 --rules MF NAMES.cbl
+```
+
+```
+JSON is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) and is used as a name. Give it another name, or put $SET REMOVE"JSON" or $SET MFLEVEL"18" at the start of the source (ppu1743704978514).
+```
+
+- **要保留这个名字，** 在源程序开头写 `$SET REMOVE"JSON"` 或 `$SET MFLEVEL"18"`，或者给数据项换个名字。`MFLEVEL"18"` 为整个程序设置保留字的级别；这样 `check` 和 `lint` 不报告，`--strict` 也通过。
+```cobol
+      $SET REMOVE"JSON"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4).
+       01 JSON PIC X(4) VALUE "ABCD".
+       PROCEDURE DIVISION.
+           MOVE JSON TO X
+           DISPLAY X
+           STOP RUN.
+```
+
+```sh
+cobaltite run --dialect MF:VC-9.0 --rules MF NAMES.cbl
+```
+
+  它打印 `ABCD`。
+
+- **`FREE` 和 `ALLOCATE`** 的警告相同，但警告只写 `REMOVE`：`$SET MFLEVEL"18"` 不能阻止 9.0 的语法把 `MOVE FREE TO X` 读成语句 `MOVE` 和 `FREE TO X`。
+```
+FREE is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) and is used as a name. Give it another name, or put $SET REMOVE"FREE" at the start of the source (ppu1743704978514).
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ALLOC.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ALLOCATE PIC X(4) VALUE "WXYZ".
+       01 X PIC X(4) VALUE "WXYZ".
+       PROCEDURE DIVISION.
+           DISPLAY X
+           STOP RUN.
+```
+
+```sh
+cobaltite run --dialect MF:VC-9.0 --rules MF ALLOC.cbl
+```
+
+```
+ALLOCATE is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) and is used as a name. Give it another name, or put $SET REMOVE"ALLOCATE" at the start of the source (ppu1743704978514).
+```
+
+  `$SET REMOVE"ALLOCATE"` 或 `$SET REMOVE"FREE"` 会去掉警告。`$SET MFLEVEL"18"` 也会去掉它，但不能阻止 `MOVE FREE TO X` 和 `MOVE ALLOCATE TO X` 被读成两条语句（`TO is not defined` 或 `not understood: TO X`，以及 `not supported: MOVE`）。
+
+- **程序完全没有声明的单词** 如果是 `JSON`、`END-JSON`、`DECLARE` 和 `POINTER-32` 之一，会报告为未定义，原因就是这个保留字。
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. UNDEF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4).
+       PROCEDURE DIVISION.
+           DISPLAY JSON
+           STOP RUN.
+```
+
+```sh
+cobaltite run --dialect MF:VC-9.0 --rules MF UNDEF.cbl
+```
+
+```
+JSON is not defined: JSON is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22). Give it another name, or declare it and put $SET REMOVE"JSON" or $SET MFLEVEL"18" at the start of the source (ppu1743704978514).
+```
+
+- **要使用这个名字，** 声明该数据项，并在源程序开头写 `$SET REMOVE"JSON"` 或 `$SET MFLEVEL"18"`。只写指令仍然会得到 `JSON is not defined`。
+```cobol
+      $SET REMOVE"JSON"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DECL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 JSON PIC X(4) VALUE "ABCD".
+       PROCEDURE DIVISION.
+           DISPLAY JSON
+           STOP RUN.
+```
+
+```sh
+cobaltite run --dialect MF:VC-9.0 --rules MF DECL.cbl
+```
+
+  它打印 `ABCD`。用 `$SET MFLEVEL"18"` 也一样。
+
+- **`MOVE FREE TO X`** 在 9.0 被读成 `MOVE` 和 `FREE TO X`：未定义的名字是 `TO`，消息会点出 `FREE` 和它前面的动词。请在源程序开头写 `$SET REMOVE"FREE"` 并声明 `FREE`。
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FRX.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE FREE TO X
+           STOP RUN.
+```
+
+```sh
+cobaltite run --dialect MF:VC-9.0 --rules MF FRX.cbl
+```
+
+```
+TO is not defined: FREE is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) and starts a FREE statement, so MOVE has no operand. To use FREE as a name, give it another name, or declare FREE and put $SET REMOVE"FREE" at the start of the source (ppu1743704978514).
+```
+
+```cobol
+      $SET REMOVE"FREE"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FR.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FREE PIC X(4) VALUE "ABCD".
+       01 X PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE FREE TO X
+           DISPLAY X
+           STOP RUN.
+```
+
+```sh
+cobaltite run --dialect MF:VC-9.0 --rules MF FR.cbl
+```
+
+  它打印 `ABCD`。用 `$SET MFLEVEL"18"` 和 `01 FREE` 时，`run` 仍然报告 `TO is not defined` 和 `not supported: MOVE`。
+
+- **使用 `--strict` 时，** 报告的是旧消息，程序不运行：`JSON is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22).` `--strict` 还会报告这些位置上的任何保留字，不只是这八个：`DECLARE` 局部名、`FUNCTION-ID`、`RD` 或报表组、类、接口、方法、属性、委托、枚举、迭代器、值类型、特性名和原型名（例如 `DECLARE ACCESS AS BINARY-LONG.`、`CLASS-ID. ACCESS.`、`RD ACCESS.`、`ITERATOR-ID. ACCESS.`），以前这些位置不报告。
+- **9.0 还有：** `ASSIGN TO` 到完全没有声明的单词时，按 9.0 的页面拒绝（[程序没有声明的单词](input/README.md#程序没有声明的单词)）；指针上的 `p::a` 按 9.0 的 What's New 拒绝（[pointer dereferencing](../dialects/compatibility-notes/diagrams.md)）。

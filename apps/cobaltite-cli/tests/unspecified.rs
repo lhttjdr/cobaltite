@@ -502,7 +502,7 @@ fn examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005() {
     let tomls = of(&word, "toml");
     let [version, accepting] = &tomls[..] else { panic!("{tomls:?}") };
     let texts = of(&word, "");
-    let [of_version, of_version_in_project, of_6_0, message, in_project, by_option] = &texts[..] else { panic!("{texts:?}") };
+    let [of_version, of_version_in_project, of_6_0, message, of_9_0, message_9_0, in_project, by_option] = &texts[..] else { panic!("{texts:?}") };
 
     let dir = folder("guide-assign", None);
     let program = |select: &str, data: &str, opens: &str| {
@@ -548,6 +548,10 @@ fn examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005() {
     // The word alone: refused, but by the versions which open it, and by what accepts it.
     program(undeclared, "", opens);
     refused(plain, message);
+    // At 9.0 the message is another one: the item of PIC X(255) and the ways out (RAD-123).
+    refused(of_9_0, message_9_0);
+    assert!(message_9_0.contains("at 9.0 the compiler makes an item of PIC X(255) for it"), "{message_9_0}");
+    assert!(message_9_0.contains("eci1743705375553, HRLHLHPDF209") && message_9_0.contains("write EXTERNAL before OUT-FILE"), "{message_9_0}");
     for command in [of_version, of_6_0] {
         opened(command, "OUT-FILE");
     }
@@ -563,10 +567,12 @@ fn examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005() {
     // The literal, the declared item, and the table.
     program(literal, "", opens);
     opened(plain, "OUT-FILE");
+    opened(&plain.replace("--dialect MF", "--dialect MF:VC-9.0 --rules MF"), "OUT-FILE");
     let pieces: Vec<String> = declared.split("      * …\n").map(str::to_string).collect();
     let [select, data, moves] = &pieces[..] else { panic!("{pieces:?}") };
     program(select, data, moves);
     opened(plain, "OUT-FILE");
+    opened(&plain.replace("--dialect MF", "--dialect MF:VC-9.0 --rules MF"), "OUT-FILE");
     assert_eq!(table.len(), 4, "{table:?}");
     for (to, file) in &table {
         program(&format!("           SELECT CUST ASSIGN TO {to}.\n"), "", opens);

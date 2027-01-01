@@ -100,7 +100,7 @@
 | ID | 内容 |
 |---|---|
 | `check.syntax.error` | 構文解析器のエラー |
-| `check.syntax.warning` | 構文解析器の警告 |
+| `check.syntax.warning` | 構文解析器の警告。たとえば Micro Focus 9.0 の予約語を名前として使っている場合 |
 | `check.syntax.unparsable` | ファイルを解析できない |
 | `check.syntax.copybook-part` | 単独で読めない copybook：記述項や文の一部であるか、誤りがある |
 | `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |

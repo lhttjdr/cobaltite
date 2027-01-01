@@ -3629,10 +3629,24 @@ impl<'a> Lowerer<'a> {
             Some(Outcome::Resolved(_)) => elsewhere(name),
             Some(Outcome::BuiltIn) => Ok(None),
             Some(Outcome::Ambiguous(_)) => error(name, format!("{} is ambiguous", upper(name))),
-            _ => match cobaltite_semantics::class_body::why_not_used(&self.program.node, &upper(name)) {
-                Some(why) => error(name, why),
-                None => error(name, format!("{} is not defined", upper(name))),
-            },
+            _ => {
+                let word = upper(name);
+                match cobaltite_semantics::class_body::why_not_used(&self.program.node, &word) {
+                    Some(why) => error(name, why),
+                    None => {
+                        // [MF] A name which is a word newly reserved in 9.0, or the TO of `MOVE FREE TO X`, says so
+                        // (ppu1743704978514; design/mf-9-names.md, texts 2 and 3).
+                        let why = match self.outcome(name) {
+                            Some(Outcome::Undefined) => cobaltite_semantics::why_reserved_word(self.model, self.program, name, &word),
+                            _ => None,
+                        };
+                        match why {
+                            Some(why) => error(name, format!("{word} is not defined: {why}")),
+                            None => error(name, format!("{word} is not defined")),
+                        }
+                    }
+                }
+            }
         }
     }
 

@@ -805,6 +805,7 @@ Java 还没有 3.2 的步骤：`MF:COBOL-3.2` 或只给级别 10 的文件在翻
 
 - 2.3 Update 1、2.3 Update 2 和 6.0：文件名就是所写的单词。这些版本的 HRCDRHCDIR1D 说，在默认的 `ASSIGN"DYNAMIC"` 下子句中是外部文件引用。由于其他版本不同，`check` 和 `lint` 会给出警告 `PRT004`。
 - 其他所有版本：点 `UFI027`，默认在执行任何内容之前拒绝。那里的 HRCDRHCDIR1D 说它是数据名，而没有页面说明程序无法赋值的数据项在 `OPEN` 时会怎样。`unguaranteed` 打开以该单词为名的文件。
+- 仅限 Micro Focus 9.0：消息说明编译器为该单词生成 `PIC X(255)` 的数据项，程序必须在 `OPEN` 之前给它赋值（eci1743705375553、HRLHLHPDF209），并给出字面量、声明的数据项和 `EXTERNAL`；其他版本保留上面的消息。
 - 要在所有版本中打开以该单词为名的文件，请写成文字 `ASSIGN TO "OUTNAME"`，或声明该数据项并把名称传送给它。见 [ASSIGN](../../using/input/README.md#assign)。
 - 单词前的 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 可能指向另一个文件：从 Net Express 3.0 和 Server Express 1.0 起，它们取最后一个连字符之后的部分并转为大写，所以 `EXTERNAL OUT-FILE` 是 `FILE`（HRLHLHPDF209、HRCDRHCDIR1D）。在级别 10 中，没有变量映射的带连字符单词在 `OPEN` 时被拒绝（B2433-90044 第 51 页，fhname 的 2.3.2）。
 - 在这个或另一个 `SELECT` 中，单词前有 `DYNAMIC` 时，它在所有版本中都是数据项。
