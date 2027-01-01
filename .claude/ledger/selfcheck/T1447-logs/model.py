@@ -325,14 +325,24 @@ def coverage(rows):
     un_src = [f for f in src if not any(matches(e, f) for _, e in paths)]
     docs = [f for f in ALL if f.startswith("docs/") and f.endswith(".md")]
     un_docs = [f for f in docs if not any(matches(e, f) for _, e in paths)]
+    tl = next((r for r in rows if r["surface"] == "docs.three_languages"), None)
+    in_tl = [f for f in docs if tl and any(matches(e, f) for e in tl["path_list"])]
+    not_tl = {}
+    for d in docs:
+        if tl and d in in_tl:
+            continue
+        cover = tuple(r["surface"] for r in rows if any(matches(e, d) for e in r["path_list"]))
+        not_tl.setdefault(cover, []).append(d)
     tables = sorted(f for f in ALL if f.startswith("design/cases/") and f.endswith(".tsv"))
     ev = {e for r in rows for e in r["evidence_list"]}
     named = [t for t in tables if t in ev]
     md = read(MD)
-    pages = sorted(f for f in ALL if f.startswith("design/") and "/" not in f[len("design/"):] and f.endswith(".md") and f != "design/README.md")
+    pages = sorted(f for f in ALL if f.startswith("design/") and "/" not in f[len("design/"):] and f.endswith(".md")
+                   and f not in ("design/README.md", "design/interfaces.md"))
     linked = [p for p in pages if os.path.basename(p) in md]
     return dict(src=len(src) + len(ta), un_src=un_src, src_plain=len(src), src_ta=len(ta), docs=len(docs), un_docs=un_docs, tables=len(tables),
                 tables_named=len(named), tables_not_named=[t for t in tables if t not in named],
+                docs_tl=len(in_tl), docs_not_tl=not_tl,
                 pages=len(pages), pages_linked=len(linked))
 
 # ---- matrix: pin of each (surface, consumer) from required selectors ----
@@ -675,12 +685,15 @@ def main(args):
     for f in faults:
         print("FAULT:", f)
     print(f"coverage: src {cov['src'] - len(cov['un_src'])}/{cov['src']} matched, docs md {cov['docs'] - len(cov['un_docs'])}/{cov['docs']} matched")
+    print(f"docs md matched by docs.three_languages: {cov['docs_tl']}/{cov['docs']}; by other rows only: {cov['docs'] - cov['docs_tl']}")
+    for cover, paths_ in sorted(cov["docs_not_tl"].items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        print(f"  {len(paths_)}: by {' + '.join(cover) if cover else 'no row'}")
     for f in cov["un_src"]:
         print("  UNMATCHED SRC:", f)
     for f in cov["un_docs"]:
         print("  UNMATCHED DOC:", f)
     print(f"case tables named in evidence: {cov['tables_named']}/{cov['tables']} (not: {', '.join(os.path.basename(t) for t in cov['tables_not_named'])})")
-    print(f"design pages linked in interfaces.md: {cov['pages_linked']}/{cov['pages']}")
+    print(f"design pages linked in interfaces.md: {cov['pages_linked']}/{cov['pages']} (plus interfaces.md itself)")
     cells = matrix_rows(rows)
     pinned = sum(1 for c in cells if c[5] != "unpinned")
     print(f"matrix: {n} combinations written to {MATRIX}; pinned {pinned}, unpinned {len(cells) - pinned}")

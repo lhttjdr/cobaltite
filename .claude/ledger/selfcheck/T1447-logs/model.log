@@ -1,8 +1,14 @@
 $ python3 .claude/ledger/selfcheck/T1447-logs/model.py
 rows: 63
 coverage: src 664/664 matched, docs md 360/360 matched
+docs md matched by docs.three_languages: 330/360; by other rows only: 30
+  13: by docs.compatibility
+  9: by parser.diagrams
+  5: by docs.evidence
+  2: by messages.inventory
+  1: by messages.uca + messages.inventory
 case tables named in evidence: 113/115 (not: TEMPLATE.tsv, tests-for.tsv)
-design pages linked in interfaces.md: 36/116
+design pages linked in interfaces.md: 35/115 (plus interfaces.md itself)
 matrix: 345 combinations written to .claude/ledger/selfcheck/T1447-matrix.tsv; pinned 290, unpinned 55
 matrix check: 0 faults
 control:
@@ -390,3 +396,4 @@ surface plsql.database (consumers: plsql, description, run, java, docs, parser)
   required: test:parser:plsql
   required: test:rules
 1 surfaces, 7 required selectors
+
