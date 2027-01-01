@@ -22,6 +22,8 @@ sprint: 2027-01-01
 
 ## Log
 
+- 2027-01-01 10:13 grammar-engineer: correcting the code review points: P22 (level 78 behind AUTHOR is a part of the program, not text) and P23 when the design rows are there; WIP of the previous session read (`| 78` in metadata anyPart, case STR-404, row, docs), root cause in base.rs to finish; then precheck log and tests.
+
 - 2027-01-01 09:14 runtime-engineer: about 90 %. Code, rows STR-371 to 418, guide, controls (45 rules switched off; 14 had no red row: 4 conditions without effect taken out, rows added for the others) done; t1306 joined at 4b57c47f28; EXEC SQL INCLUDE in area A behind AUTHOR is a statement, a missing one is refused as a COPY is. Golden full: cobol85 459 and 510 files, 0 differ; koopa_free 1 differs (free.CBL has text behind AUTHOR on a line of its own, which has its own node now): its row is being renewed. NIST 5/5. Left: the related tests in the pool (queue place 6), precheck, commit. 09:30 is not sure.
 
 - 2027-01-01 07:58 runtime-engineer: t1306 joined (9a8c027ded); rule, messages, guide in three languages, rows STR-371 to 418 and the sweep of 72 kinds as tests are written; program_headers and guide_source_units green, uncommitted. Changed against the design: the table has every section of the grammar; REPLACE and further paragraphs may follow text or REPLACE in area A (metadata), found by the sweep; with PROGID-COMMENT only a lost PROCEDURE DIVISION is told; flow, layout and uses tell the text.
@@ -43,6 +45,8 @@ sprint: 2027-01-01
 - 2027-01-01 03:44 task-investigator: studies/T1390.md. The header is taken as a comment behind the program name (`programIdComment`, base.rs:580) in fixed and variable format, in every dialect; MF lets a missing division pass without a word. Behind AUTHOR the text is a comment by the pages and for cobc, so the brief is not right there: only the silence is the defect. Also found: LOCAL-STORAGE behind PROGRAM-ID gives 2 3 for 2 2; AUTHOR and a header in column 11. Two slices, about 3.5 h. No web search (the browser server does not start).
 
 ## Time
+
+- 2027-01-01 10:13 → (open) grammar-engineer (code, P22)
 
 - 2027-01-01 07:04 → (open) runtime-engineer (code)
 

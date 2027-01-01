@@ -1,0 +1,27 @@
+== TOTALS run
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
+== TOTALS compiled
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
+== TOTVAL run
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
+== TOTVAL compiled
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
+== TOTINI run
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
+== TOTINI compiled
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
+== json
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
+== test suite run
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
+== test suite compiled
+bash: line 1: /home/ubuntu/t/release/cobaltite: No such file or directory
+rc=127
