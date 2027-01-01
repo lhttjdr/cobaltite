@@ -124,9 +124,6 @@ pub fn why_reserved_word(model: &Model, p: &Program, node: &Tree, name: &str) ->
     let rules = &p.settings.rules;
     let dialect = rules.read_as.as_deref().or(rules.syntax.as_deref()).and_then(cobaltite_parser::Dialect::from_name)?;
     let dialect = dialect.with_outside(&model.directives).ok()?;
-    if dialect.name != "MF" {
-        return None;
-    }
     let root = p.node.root();
     let dialect = dialect.with_source_directives(&root);
     if node.ancestor("procedureName").is_some() {
