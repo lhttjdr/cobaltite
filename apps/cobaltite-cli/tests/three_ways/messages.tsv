@@ -29,3 +29,4 @@ java	 gives back 	 cannot be called here	Java does not tell why a call does not 
 compiled	division by zero	 is used, but the program was called without it	a compiled program reads each item of an expression before it computes
 java	what is after 	 cannot be called here	not yet in Java: a longer parameter, for a CALL by a name in an item or by a pointer
 java	 is not within its 	 cannot be a position, a length or a number of lines	Java does not name the item
+java	 is used, with bytes of the LOCAL-STORAGE SECTION which have no value		Java does not tell yet of a LOCAL-STORAGE item which has no value

@@ -1607,7 +1607,7 @@ fn guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909() {
     const OLD: &str = "\0\0\0\x01\0\0\0\x02\0\0\x03\0\0\0\x0b\0\0\0\x0c\0\0\x0d";
     const NEW: &[u8] = b"\0\0\0\x01\0\x02\0\0\x03\0\0\0\x0b\0\x0c\0\0\x0d";
     let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
-    let (group, conversion) = (block_from(pages, "cobol", "01 G BINARY (4)."), block_of(pages, "cobol", "OLD-FILE"));
+    let (group, conversion) = (block_from(pages, "cobol", "01 G BINARY (4)."), block_of(pages, "cobol", "SELECT OLD-FILE ASSIGN TO \"old.dat\" ORGANIZATION SEQUENTIAL"));
     assert!(conversion.contains(&group));
     // The group of the page, and with the number at B, for who wants the bytes of before.
     let keeps = group.replace("05 B PIC 9(2) BINARY.", "05 B PIC 9(2) BINARY (4).");

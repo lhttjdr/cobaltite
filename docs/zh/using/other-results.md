@@ -2995,7 +2995,33 @@ the RECORD clause of F needs an integer or a constant-name with an integer for i
 
 受影响的是：带有这个节、编译后运行或用 `run` 运行，并且使用了还没有值的项（或含有一个这种字节的组）的每个 Micro Focus 程序。例如只做加法而从未赋值的计数器、设置之前就被检查的开关、带有 `FILLER` 的打印行。Java 目前还不给出警告。用户函数和方法不检查。
 
-处理方法，任选其一：给该项加上 `VALUE`，程序随后显示 `+00001` 且不警告；或先存入内容。`INITIALIZE LINE-OUT` 不改变 `FILLER`，所以整个组仍会警告；`INITIALIZE LINE-OUT WITH FILLER` 和 `MOVE SPACES TO LINE-OUT` 会填上它。`INITIALIZE COUNTER` 或 `MOVE 0 TO COUNTER` 给计数器赋值。
+这个程序用 `cobaltite run --dialect MF TOTALS.cbl` 显示 `[     TOTAL]` 和 `+08225`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       DATA DIVISION.
+       LOCAL-STORAGE SECTION.
+       01 LINE-OUT.
+          05 FILLER PIC X(5).
+          05 TEXT-OUT PIC X(5).
+       01 COUNTER PIC S9(4) COMP-5.
+       PROCEDURE DIVISION.
+           MOVE "TOTAL" TO TEXT-OUT
+           DISPLAY "[" LINE-OUT "]"
+           ADD 1 TO COUNTER
+           DISPLAY COUNTER
+           GOBACK.
+```
+
+它对 `LINE-OUT`（其 `FILLER` 没有任何语句设置）和 `COUNTER` 给出这样的消息：
+
+`warning: COUNTER is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)`
+
+处理方法，任选其一：
+
+- 给该项加上 `VALUE`：`05 FILLER PIC X(5) VALUE SPACES.` 和 `01 COUNTER PIC S9(4) COMP-5 VALUE 0.`。程序随后显示 `+00001` 且不警告。
+- 先存入内容。`INITIALIZE LINE-OUT` 不改变 `FILLER`，所以整个组仍会警告；`INITIALIZE LINE-OUT WITH FILLER` 和 `MOVE SPACES TO LINE-OUT` 会填上它。`INITIALIZE COUNTER` 或 `MOVE 0 TO COUNTER` 给计数器赋值。
 
 其他说明：
 
