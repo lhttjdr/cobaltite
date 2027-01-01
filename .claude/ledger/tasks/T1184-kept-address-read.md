@@ -3,7 +3,7 @@ id: T1184
 title: "IBM: a kept address stops at the READ which leaves bytes undefined; a recursive caller shows them in silence"
 short: "IBM：READ 后保留地址里的未定义字节"
 state: blocked
-wait_reason: "等 T1232 的代码"
+wait_reason: "T1232 已全部通过，可以在 batch311 上开始；等空出人手"
 priority: high
 size: S
 estimate_h: 3

@@ -2,7 +2,7 @@
 id: T1232
 title: "Java: a CALL uses the bytes of its arguments, and the rest of the record only as far as the program called reaches"
 short: "Java：CALL 只用到的字节（IBM 短记录）"
-state: running
+state: merge-queue
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: koopa-rs-t1232
 batch: 311
 depends: [T0048]
 claims: []
-progress: 90
+progress: 100
 actual_min: 186
 updated: 2027-01-01 08:01
 kind: code
