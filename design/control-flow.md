@@ -76,22 +76,45 @@ One function of `cobaltite-semantics` answers it, `Program::index_is_of_each_cal
 
 It is false for WORKING-STORAGE and FILE, for LINKAGE of another program, and for an EXTERNAL index (EXTINDEX).
 
-### The value before SET
+### An index which was not SET in this call
 
-An index of each call has at the start of a call the bytes which it has at the first CALL: 1 for GnuCOBOL; 0 for IBM and ISO 1985; for Micro Focus the byte of DEFAULTBYTE, a space by default, in each of its 4 bytes (2 with OLDINDEX). Nothing is told of it unless it is used as a subscript and is outside of the table. Then the run stops there, as for each subscript which is outside, but with words which tell the cause:
+**An index of each call has no value until the call gives it one. A use before that goes on with the bytes of the first CALL and is told by a warning; two uses stop the run: a subscript outside of the table, and SEARCH.**
 
-| First value | When | Words |
-| --- | --- | --- |
-| not 0 | the number is no more than the size of the table away from the first value, so also after `SET X UP BY 1` and for `T(X + 1)` | `the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start` |
-| 0 | the number is 0 | `a subscript of T is 0, and has to be from 1 to 5: the index X is 0 until it is SET, and each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start` |
+| Dialect | What the pages say |
+| --- | --- |
+| Micro Focus | items of LOCAL-STORAGE without VALUE "are undefined" (HRLHLHCPRO01U052, ED 7.0 en), and DEFAULTBYTE "does not apply to items declared within the Local-Storage Section" (HRLHLHPDF306, ED 7.0 en). An index of LINKAGE is in local storage too (HRLHLHPDF40F) |
+| IBM | "The initial value of an index at run time is undefined, and the index must be initialized before it is used as a subscript", by SET, PERFORM with VARYING or SEARCH ALL (Enterprise COBOL 6.4 Language Reference, p. 74) |
+| GnuCOBOL | it is 1 (measured with cobc 3.2). So it has a value, and nothing of this section holds for it |
 
-- `statements::not_set(n, max, table, index, first)` of `cobaltite-runtime` makes the words for run and compiled programs, `Cobol.wasSet` for Java.
-- `Subscript::index: Option<UnsetIndex { name, first }>` carries it. It is set in `place_in` (`nested.rs`), after the place is made, and where `markup.rs` and `functions.rs` ask the owner of an item themselves: by the program of the statement, not that of the table, as the areas of a subscript are seen from there. It is set if the subscript is an index-name, alone or with `+` or `-` a number, whose table is of each call and whose first value is not from 1 to `max`.
-- It is asked for a number outside of 1 to `max`, before `Within` is: with NOBOUND, and in a table of tables with BOUND, the words are the same. The number of the end of the run is that of the subscript which is outside: a run-time error, or a limit of ours where the program asks for no check (`is_asked`).
-- Run: `within` and `held_subscripts`. Compiled: two functions of their own in the branch for a number outside, `cbl_index_not_set` in `inline_occurrence` and `cbl_index_number_not_set` before `cbl_occurrence`, only for a subscript with `index`, and with `is_asked`; so a program without such an index gives the same binary. Java: `path` and `reached_indexes` (`places.rs`), and `every_path`; the subscript is then looked at before the array is.
-- With an operand which the run passes over (`absent`), nothing is told, as for each other subscript.
+No page says what a use gives. The bytes are ours: 0 for IBM, the byte of DEFAULTBYTE for Micro Focus, as an index has them today at the first CALL. Another byte would change results without a gain, and no program can count on them.
 
-`SEARCH` begins at the index. Without a SET that is behind the table for Micro Focus, so AT END is executed at once (HRLHLHPDFC01, ED 2.1 en), with status 0; for IBM it is 0, and the first WHEN stops the run with the words of the table (CTL-392).
+**What gives the index a value**: SET … TO, VARYING and AFTER of PERFORM with FROM, SEARCH ALL. Not SET … UP BY or DOWN BY, nor SET X TO X: what comes out has no value either. SET Y TO X gives Y one: the use of X was told.
+
+| Use of X without a value | Then |
+| --- | --- |
+| a subscript, alone or with `+` or `-` a number, outside of 1 to the size of the table | the run stops; it is a run-time error, or a limit of ours where the program asks for no check (NOBOUND) |
+| SEARCH which begins at X: the first index of the table, or that after VARYING if it is one of the table | the run stops before anything is looked for, by a stop of ours and not a run-time error. "If, at the start of execution of the SEARCH statement, the index-name […] contains a value" (HRLHLHPDFC01, ED 2.1 en): AT END or a found element would go on into the program as a result |
+| a subscript which lies in the table, as 8224 with OLDINDEX in a table of 9000 | told; the element of today |
+| all others: SET N TO X, SET X UP BY, a condition, UNTIL, FROM of VARYING, a subscript with more than that in it | told; the number of today |
+
+The words are one function, `index_not_set(index, table)` of `cobaltite_runtime::statements`:
+
+- for a table (a subscript outside the table, and SEARCH): `the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start`
+- for the others, also a subscript which lies in the table: `the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start`
+
+The warning is `run.data.undefined-bytes`, as for other bytes without a value ([checks-of-operations.md](checks-of-operations.md)), once for each place, with how often it was reached. `unspecified::tell` keeps a warning by its text, so all uses of X would be one line without a place. So `unspecified::tell_at(id, text, at)` is beside it: `at` is the place as an error of the statement has it, `S.cbl:26:8`, and it is a part of what a warning is kept by, in `TOLD` and in `Notices::record_told`. The line is `warning: S.cbl:26:8: the index X is used, … (reached 3 times)`; with `--json` it is a diagnostic of severity `warning`, kind `uncertain`, id `run.data.undefined-bytes`, at that position: `tell_of_run` of `run.rs` gets `run.data.undefined-bytes` in its list, and `told_line` and the line of `described.rs` (`exit`) put `at` before the text, the compiled run at its end. `tell` stays as it is for the others. A use is told where it is evaluated: `X > 5` behind an AND which is false is not told.
+
+**Which indexes are looked at is known when the program is translated.** `indexes_without_set(program)` of `cobaltite-semantics` goes through the flow from each entry and stops at each step which gives X a value. X is looked at if a use can be reached so, with the statement of the use itself: `Program::index_uses` has the uses and their steps. A PERFORM which varies X does not count as a use of its own X, but for FROM. X is looked at too if a contained program uses it (GLOBAL), if the flow is not complete, or if it is asynchronous (declaratives, conditions of CICS). It is only asked for Micro Focus and IBM (`run.recursion` is not `none`), and for an index of each call. The answer can be yes for a program which always has a value; it is never no for one which can be without. For all other indexes nothing is made: no byte, no operation, no code. So a program which SETs each index first is the same as without this section.
+
+**How.** `Program::unset_indexes` has, for each index which is looked at, its address, its name and the place of one byte more, of `Lifetime::Call`: 0 at the start of each call, as `local` renews it, and `"1"` when X has a value.
+
+1. `assign_as` (`statements.rs`), through which SET, VARYING and SEARCH ALL give an index its number, adds a Move of `"1"` to that byte behind the Compute. It does not if the value is X itself, or a sum or difference which begins with X.
+2. SEARCH: before its loop a branch on the byte, to a block with `Operation::Fail` and the words.
+3. Reading X: `Machine::number` for a place without an item, if `unset_indexes` of the program which has it is not empty; compiled in `Gen::item` and where `inline_value` loads the item. The compiled code loads the byte and calls `cbl_index_unset` only if it is 0.
+4. A subscript: `Subscript::index` has the name of an index which is looked at. `within` and `held_subscripts` read the number without telling, and then ask the byte with the number: outside, it stops with the words, before `Within` is asked; inside, it is told. Compiled the same in `occurrence` and `inline_occurrence`. It is set in `place_in` (`nested.rs`), after the place is made, and where `markup.rs` and `functions.rs` ask the owner of an item themselves: by the program of the statement, as the areas of a subscript are seen from there.
+5. Java: a field `boolean xIsSet`, set with X, made false by `startLocalStorage` and kept by `saveFrame`. A read of X is `Cobol.index(x, xIsSet, "X")`, a subscript `Cobol.index(x, xIsSet, "X", "T", max)`, and SEARCH begins with `if (!xIsSet) throw …`. The Move to the byte is left out by its place (`unset_indexes`), as `is_mark` leaves others out. The warning is `Cobol.noted`.
+
+With an operand which the run passes over (`absent`) nothing is told, and nothing stops, as for each other subscript.
 
 ### Frames of PERFORM
 
@@ -118,7 +141,7 @@ EXIT PROGRAM, GOBACK, EXIT METHOD, the end of the program, STOP RUN, a USE proce
 
 - Graph: what a SET gives an index of each call does not reach the next CALL (CTL-399). `is_kept` asks `index_is_of_each_call` for an index first, and not `keeps_link`, which is for records.
 - A function of the user beside the index of LINKAGE of a recursive program: the function cannot change that of this call, so the statement runs (`is_in_local_storage`; CTL-401).
-- `check` and `lint` have no rule which asks for the value of an index.
+- `check` and `lint` tell nothing of an index without a value: DAT002 and DAT003 leave index-names out, not yet.
 
 ### Not yet
 
