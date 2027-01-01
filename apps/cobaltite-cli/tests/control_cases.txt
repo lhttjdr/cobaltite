@@ -8508,7 +8508,7 @@ END
 === CTL-384 MF: G GLOBAL with the index X in LOCAL-STORAGE; a contained program shows T(X) and does SET X UP BY 1 (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
-PROGRAM-ID. R.
+PROGRAM-ID. M.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 D PIC 9 VALUE 0.
@@ -8518,7 +8518,7 @@ LOCAL-STORAGE SECTION.
 PROCEDURE DIVISION.
     ADD 1 TO D MOVE D TO N
     MOVE "12345" TO G SET X TO N
-    IF D < 3 CALL "R" END-IF
+    IF D < 3 CALL "M" END-IF
     CALL "IN1"
     DISPLAY N T(X)
     GOBACK.
@@ -8527,7 +8527,7 @@ PROGRAM-ID. IN1.
 PROCEDURE DIVISION.
     DISPLAY "IN " T(X) SET X UP BY 1.
 END PROGRAM IN1.
-END PROGRAM R.
+END PROGRAM M.
 --- out
 IN 3
 34
@@ -8961,7 +8961,7 @@ END PROGRAM S.
 === CTL-397 MF: a program contained in one with LOCAL-STORAGE has a table with an index in its own LINKAGE, and SETs it in the first CALL only (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); HRLHLHPDFX02 (VC 11.0 ja))
 --- status 255 windows 32 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
-PROGRAM-ID. O.
+PROGRAM-ID. M.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 A PIC X(5) VALUE "12345".
@@ -8985,7 +8985,7 @@ IF D = 1 SET X TO 2 END-IF
 DISPLAY T(X)
 GOBACK.
 END PROGRAM C.
-END PROGRAM O.
+END PROGRAM M.
 --- out
 2
 --
