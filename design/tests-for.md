@@ -70,7 +70,7 @@ The `rules` step of `precheck.sh` runs `python3 "$here/precheck.py" tables` (alr
 - not-lowered: `apps/cobaltite-cli/tests/reads/not-lowered.tsv:{n}: {k} columns, not 2`; `a cell is empty`; `the program {id} is in no tests/compile, tests/flow/programs or tests/graph/cases folder`
 - and one closing line `the three-way and reads tables are consistent` when there is no fault.
 
-The program forms accepted in `differences.tsv` are those `is_of` and `Pattern::of` of `three_ways.rs` and `selection.rs` use, and all of them occur today:
+The program forms accepted in `differences.tsv` are those `is_of` and `Pattern::of` of `three_ways.rs` and `selection.rs` use; four of them occur in the 234 rows at the tip, and the `cases.txt::<id>#<hash>` form is accepted for `selection.rs`'s form:
 
 - `generated::<text>`: generated programs, any text after `generated::` (61 rows today).
 - `<test-file>::<test>#<hash>`: an 8-hex-digit hash, the test binary named by basename under a crate's or app's `tests/` folder, and `<test>` a `#[test]` fn of that binary (its file or folder) (159 rows today).
@@ -96,7 +96,7 @@ A change of `docs/using/<page>.md` in any language maps through `page()` of `tes
 
 ### Public surface checklist (`task-work` skill)
 
-There is one agreed text, the section of `tools/pm/DESIGN.md` 18.7; `.claude/skills/task-work/SKILL.md` gains it as its own section (applied in this commit, beside `## Case table before the code`), and the task-flow skill edits use the same words:
+There is one agreed text, the section of `tools/pm/DESIGN.md` 18.7; `.claude/skills/task-work/SKILL.md` has it as its own section (applied in `9ffc1cec2`, beside `## Case table before the code`, present at the tip `231fd2fffd`), and the task-flow skill edits use the same words:
 
 ```
 ## Public surface: read before coding, and write in your Result
@@ -111,7 +111,7 @@ The Result block has the two forms of 18.1: `Public surface: none`, or `Public s
 
 ### The inventory at the tip
 
-The base of this design is the branch `t1447` tip `231fd2fffd`, at which the inventory slice passed. `design/interfaces.tsv` there has 63 surfaces in 11 areas and 0 faults; `design/interfaces.md` at the same commit has the same 63 surfaces and the 8 in the Rules area, the `tables` row in its selector grammar (line 59), the Reading section "Reading by tests-for.py" (lines 65-99) as the single definition, no known gap, and 0 md-table faults against the TSV. The inventory slice's row edits are already in the table:
+The base of this design is the branch `t1447` tip `231fd2fffd`, at which the inventory slice passed. `design/interfaces.tsv` there has 63 surfaces in 11 areas and 0 faults; `design/interfaces.md` at the same commit has the same 63 surfaces and the 8 in the Rules area, the `tables` row in its selector grammar (line 59), the Reading section "Reading by tests-for.py" (lines 65-99) as the single definition, its `## Known gaps` section (lines 271-280, eight bullets; the reader gap that `tools/dev/tests-for.py` did not read `design/interfaces.tsv` yet is removed), and 0 md-table faults against the TSV. The inventory slice's row edits are already in the table:
 
 | Surface | `required` at the tip `231fd2fffd` |
 | --- | --- |
