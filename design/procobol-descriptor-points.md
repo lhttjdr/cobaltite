@@ -698,9 +698,9 @@ In `apps/cobaltite-cli/tests/oracle-statements/` run by `apps/cobaltite-cli/test
   `refused`), where today it ends with -2149.
 - `PST-256`: after `DESCRIBE OUTPUT` above `WITH MAX` accepted with `--unspecified USQ161=unguaranteed`, `GET
   DESCRIPTOR` COUNT gives -2 and SQLCODE 0 (the program displays COUNT; `.out` `describe 0`, `get 0`, `count -2`;
-  state `ok`), where today it is refused after -2149.
+  `.err` `USQ161`, the warning of the `unguaranteed` level; state `ok`), where today it is refused after -2149.
 - `PST-257`: the same option; then `DESCRIBE OUTPUT` of 1 column gives 0 and COUNT 1 (`.out` `describe 0`, `again
-  0`, `count 1`; state `ok`), where today it starts with -2149.
+  0`, `count 1`; `.err` `USQ161`; state `ok`), where today it starts with -2149.
 - `PST-254`, `PST-255`, `PST-258`, `PST-263`, `PST-367` and the other rows of descriptors do not change.
 - New database cases for the name cut, from the database description (the select-list column names) and with a
   bind name on a real database; rows added to `design/cases/procobol-statements.tsv`:
