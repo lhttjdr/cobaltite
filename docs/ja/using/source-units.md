@@ -18,7 +18,7 @@ Micro Focus のプログラムが状態 0 で終わって何も表示せず、�
 | 手続き部がないのに別のプログラムを含むプログラム `SHOW` | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | 内側のプログラムの前に `PROCEDURE DIVISION` を書く |
 | 固定形式か可変形式で、プログラム名の後ろの同じ行、または次の行の 12 桁目以降にある見出し：`PROGRAM-ID. SHOW. PROCEDURE DIVISION.` | すべて | 見出しは注記だった。Micro Focus では状態 0 で、何も実行しない。ほかの方言は拒否した：`SHOW has no PROCEDURE DIVISION`。そこにある `LOCAL-STORAGE SECTION` や `LINKAGE SECTION` の項目は WORKING-STORAGE SECTION のものになった | 見出しは有効で、プログラムは実行される | 直すものはない：[プログラム名の後ろの見出し](#a-header-behind-the-program-name-or-in-a-comment) |
 | 注記の中の見出し：`AUTHOR. ME. PROCEDURE DIVISION.`、または見出しなしでプログラム名の後ろにある文 | すべて | Micro Focus では状態 0 で、何も実行せず、何も知らせなかった。ほかの方言は拒否した：`SHOW has no PROCEDURE DIVISION` | 同じで、メッセージが場所を示す。Micro Focus では警告 | [見出しを独立した行に書く](#a-header-behind-the-program-name-or-in-a-comment) |
-| 前の行が `AUTHOR. ME.` で、8 から 11 桁目に、その部の見出しなしで節、またはレベル 01、77、78 の項目があるもの | すべて | 注記だった：`X is not defined` | 有効で、プログラムは実行される | 直すものはない |
+| 前の行が `AUTHOR. ME.` で、8 から 11 桁目に、その部の見出しなしで節、環境部の段落（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` など）、またはレベル 01、77、78 の項目があるもの | すべて | 注記だった：`X is not defined`。その節の句も有効でなかった | 有効で、プログラムは実行される | 直すものはない |
 | プログラム名の後ろの、見出しの形をした注記。`AUTHOR. ME.` の後ろの 8 から 11 桁目で始まり、見出しでない行。プログラム名の後ろの `LINKAGE SECTION` で、項目がパラメーターでないもの | すべて。二つ目は Micro Focus の `OSVS` と `DOSVS`、Hitachi、Fujitsu を除く | 実行された | 状態 1 で拒否される | [拒否される三種類のプログラム](#three-kinds-of-programs-which-are-refused) |
 | 環境部またはデータ部だけのソース、またはそれに自分の `END PROGRAM` があるもの | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | copybook なら直すものはない。そうでなければ `PROGRAM-ID` と `PROCEDURE DIVISION` を書く |
 | 最後の `END PROGRAM` の後ろの文、または `PROGRAM-ID` のない別のプログラムのテキスト | すべて | `run` は拒否し、`check` と `lint` は何も言わなかった | `check`、`lint`、`analyze` も知らせる | プログラムに `PROGRAM-ID` を書くか、テキストを消す |
@@ -118,7 +118,7 @@ cobaltite check --dialect MF --preprocess src
 ```
 
 - **ページ：** 見出しは「B 領域から始めてもよい」（HRLHLHCPRO01U984）。プログラム名の後ろの注記は、`PROGID-COMMENT` が選ぶ書き方にだけあります（HRLHLHPDFX02、HRCDRHCDIR94）。IBM と ISO 1985 は見出しを 8 から 11 桁目に求めます。このようなプログラムは実行され、`--strict` が知らせます。
-- **変わること：** そこにある `LOCAL-STORAGE SECTION` のカウンターは、`CALL` のたびに最初から始まります。そこにある `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` は有効です。そこにある `COPY` の copybook が見つからないときは、`--preprocess` がなくても知らせます。
+- **変わること：** そこにある `LOCAL-STORAGE SECTION` のカウンターは、`CALL` のたびに最初から始まります。そこにある `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` は有効です。そこにある `OPTIONS.` とその句は、OPTIONS 段落がある言語である GnuCOBOL と ISO 2002 以降では読まれます。Micro Focus、IBM、ISO 1985 では今も注記です。そこにある `COPY` の copybook が見つからないときは、`--preprocess` がなくても知らせます。
 - **今も注記であるもの：** 見出しの完全な形をしていない語、たとえば `PROCEDURE DIVISION OF THE OLD PROGRAM.` や `THIS IS A COMMENT.`。また、同じ部、節、段落が下の 8 から 11 桁目で始まる見出し。プログラムにはそれぞれ一つしかないためです。
 
 **`AUTHOR.` などの後ろの 12 桁目以降にあるものは、見出しも含めて注記です。** 次のプログラムは以前と同じく何もせず、今はそのことを知らせます。Micro Focus では状態は 0 のままです：
@@ -210,7 +210,8 @@ SHOW.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR
 ```
 
 - Micro Focus の `OSVS` と `DOSVS` では、このような行は今も注記です。Hitachi と Fujitsu でも同じです。読んだページに別の記述がないためです。そこでも見出しは注記を終わらせます。
-- 自由形式では、注記は以前と同じくその行で終わります。メッセージは今は理由を示します：`in free format the comment-entry of AUTHOR ends with its line`。固定形式で始まった注記の後ろにある自由形式の行も同じで、これは以前は実行されました。
+- 言語に OPTIONS 段落があるときは、`OPTIONS.` とその句が見出しです：GnuCOBOL（cobc 3.2 での実測）と ISO 2002 以降です。そこでは行が注記を終わらせ、段落が読まれます。OPTIONS の句でない語では、その語のところでプログラムが止まります。Micro Focus、IBM、ISO 1985 には OPTIONS 段落がないので、見出しでないほかの行と同じく上のメッセージが出ます。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER`、`REPOSITORY` はどの方言でも見出しです：独立した行と同じく解析され、句は有効になり（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`）、その句でない語は拒否されます（`SPECIAL-NAMES. NONE.`）。
+- 自由形式では、注記は以前と同じくその行で終わります。メッセージは今は理由を示します：`in free format the comment-entry of AUTHOR ends with its line`。次の行の `OPTIONS.` とその句は、GnuCOBOL と ISO 2002 以降では読まれます。Micro Focus、IBM、ISO 1985 では、自由形式についての上のメッセージが出ます。固定形式で始まった注記の後ろにある自由形式の行も同じで、これは以前は実行されました。
 - **すること：** その行を 12 桁目から始めます：
 
 ```cobol
