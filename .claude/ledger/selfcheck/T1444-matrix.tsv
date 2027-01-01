@@ -1,0 +1,528 @@
+# dimensions: what | where | way | message state | channel state | actor | mode | time window | outcome | answered by (PC rows)
+# run / compiled / Java / check / graph: not applicable to tools/pm (Rust + React/TypeScript); the tests are cargo test, vitest, node --test and Playwright (DESIGN 16.13)
+what	where	way	message state	channel state	actor	mode	time window	outcome	answered by
+GET channel	core+api	API	none	sprint:running	human	service	none	ok:200	PC2, PC3
+GET channel	core+api	API	none	sprint:planned	human	service	none	ok:200	PC2, PC3
+GET channel	core+api	API	none	sprint:closed	human	service	none	ok:200	PC2, PC3
+GET channel	core+api	API	none	sprint:tomorrow_norow	human	service	none	ok:200	PC2
+GET channel	core+api	API	none	sprint:old_unknown	human	service	none	404	PC2
+GET channel	core+api	API	none	issue:open	human	service	none	ok:200	PC2, PC3
+GET channel	core+api	API	none	issue:closed	human	service	none	ok:200	PC2, PC3
+GET channel	core+api	API	none	task:open	human	service	none	ok:200	PC2, PC3
+GET channel	core+api	API	none	delivery:open	human	service	none	ok:200	PC2, PC3
+GET channel	core+api	API	none	direct:human_member_norow	human	service	none	ok:200	PC2
+GET channel	core+api	API	none	direct:member_member_norow	human	service	none	ok:200	PC2
+GET channel	core+api	API	none	direct:unsorted	human	service	none	404	PC2
+GET channel	core+api	API	none	direct:self	human	service	none	404	PC2
+GET channel	core+api	API	none	direct:unknown_user	human	service	none	404	PC2
+GET channel	core+api	API	none	foo:malformed	human	service	none	404	PC2
+GET channel	core+api	API	none	issue:task_id_wrong_kind	human	service	none	404	PC2
+GET channel	core+api	API	none	delivery:issue_wrong_kind	human	service	none	404	PC2
+GET channels list	core+api	API	none	all_visible	human	service	none	ok:200	PC3, PC13, PC47
+GET channels list	core+api	API	none	all_visible	human	mirror	none	ok:200	PC3, PC12, PC13
+GET channels list	core+api	API	none	all_visible	pm	service	none	ok:200	PC3, PC13, PC47
+GET channels list	core+api	API	none	all_visible	pm	mirror	none	ok:200	PC3, PC12, PC13
+GET channels list	core+api	API	none	all_visible	member	service	none	ok:200	PC3, PC13, PC47
+GET channels list	core+api	API	none	all_visible	member	mirror	none	ok:200	PC3, PC12, PC13
+GET channels list	core+api	API	none	all_visible	no_token	service	none	ok:200:human	PC3, PC13, PC47
+GET channels list	core+api	API	none	all_visible	no_token	mirror	none	ok:200:human	PC3, PC12, PC13
+GET channels list	core+api	API	none	all_visible	retired_member	service	none	401	PC3, PC13, PC47
+GET channels list	core+api	API	none	all_visible	retired_member	mirror	none	401	PC3, PC12, PC13
+GET channels q	core+api	API	none	issue_list:id	human	service	none	ok:200	PC3, PC61
+GET channels q	core+api	API	none	issue_list:title	human	service	none	ok:200	PC3, PC61
+GET channels q	core+api	API	none	issue_list:assignee_member	human	service	none	ok:200	PC3, PC61
+GET channels q	core+api	API	none	issue_list:direct_participant	human	service	none	ok:200	PC3, PC61
+GET channels q	core+api	API	none	issue_list:all=1	human	service	none	ok:200	PC3, PC61
+GET channels q	core+api	API	none	issue_list:q_and_all	human	service	none	ok:200	PC3, PC61
+GET channels q	core+api	API	none	issue_list:none_matched	human	service	none	ok:200:empty	PC3, PC61
+list grouping order cap	core+api+web	API	none	issues_1000	human	service	none	ok:200	PC3, PC50, PC61
+list grouping order cap	core+api+web	API	none	issues_1000	member	service	none	ok:200	PC3, PC50, PC61
+list grouping order cap	core+api+web	API	none	issues_1000	pm	service	none	ok:200	PC3, PC50, PC61
+GET channel direct other's	core+api	API	none	direct:member_member	member_other	service	none	403	PC6, PC47
+GET channel direct other's	core+api	API	none	direct:agent_agent	human	service	none	ok:200	PC3, PC6, PC47
+GET channel direct other's	core+api	API	none	direct:agent_agent	member_other	service	none	403	PC6, PC47
+GET channels list	core+api	API	none	direct:agent_agent	human	service	none	ok:200:unread0	PC3, PC18, PC33
+post top-level	core+api+cli	API	message	issue:open	human	service	rate_under	ok:201	PC9, PC45
+post top-level	core+api+cli	API	message	issue:open	pm	service	rate_under	ok:201	PC9, PC45
+post top-level	core+api+cli	API	message	issue:open	member	service	rate_under	ok:201	PC9, PC45
+post top-level	core+api+cli	CLI	message	issue:open	member	service	rate_under	ok:201	PC9, PC45
+post top-level	core+api+cli	CLI	message	issue:open	pm	service	rate_under	ok:201	PC9, PC45
+post top-level thread-only	core+api	API	message	sprint:closed	member	service	rate_under	409	PC16
+post top-level thread-only	core+api	API	message	issue:closed	member	service	rate_under	409	PC16
+post top-level thread-only	core+api	API	message	task:closed	member	service	rate_under	409	PC16
+post top-level thread-only	core+api	API	message	delivery:closed	member	service	rate_under	409	PC16
+post top-level thread-only	core+api	API	message	sprint:running	member	service	rate_under	ok:201	PC9
+post top-level thread-only	core+api	API	message	issue:open	member	service	rate_under	ok:201	PC9
+post top-level thread-only	core+api	API	message	task:open	member	service	rate_under	ok:201	PC9
+post top-level thread-only	core+api	API	message	delivery:open	member	service	rate_under	ok:201	PC9
+post top-level thread-only	core+api	API	message	direct:human_member	member	service	rate_under	ok:201	PC9
+post top-level thread-only	core+api	API	message	direct:member_member	member	service	rate_under	ok:201	PC9
+post auth and Comment	core+api	API	message	issue:open	no_token	service	none	401	PC9, PC13, PC47
+post auth and Comment	core+api	API	message	issue:open	retired_member	service	none	401	PC9, PC13, PC47
+post auth and Comment	core+api	API	message	issue:open	system_set	service	none	403	PC9, PC13, PC47
+post auth and Comment	core+api	API	message	issue:open	unlinked_agent	service	none	401	PC9, PC13, PC47
+post reply thread	core+api	API	message	issue:open	human	service	rate_under	ok:201	PC5, PC9, PC47
+post reply thread	core+api	API	message	issue:open	pm	service	rate_under	ok:201	PC5, PC9, PC47
+post reply thread	core+api	API	message	issue:open	member	service	rate_under	ok:201	PC5, PC9, PC47
+post reply thread	core+api	API	message	issue:open	member_other	service	rate_under	403	PC5, PC9, PC47
+post destination and root thread_only	core+api	API	message	issue:open	member	service	rate_under	ok:201	PC5, PC6, PC9
+post destination and root thread_same_channel	core+api	API	message	issue:open	member	service	rate_under	ok:201	PC5, PC6, PC9
+post destination and root thread_other_channel	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
+post destination and root thread_and_to	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
+post destination and root no_dest	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
+post destination and root channel_and_to	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
+post destination and root unplaced_root	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
+post destination and root withdrawn_root	core+api	API	message	issue:open	member	service	rate_under	409	PC5, PC6, PC9
+post destination and root group_entry_root	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
+post destination and root to_user_by_member	core+api	API	message	issue:open	member	service	rate_under	403	PC5, PC6, PC9
+post destination and root to_role_many	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
+post destination and root to_unknown	core+api	API	message	issue:open	member	service	rate_under	404	PC5, PC6, PC9
+post destination and root to_self	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
+post destination and root to_retired	core+api	API	message	issue:open	member	service	rate_under	409	PC5, PC6, PC9
+post destination and root to_pm_single_role	core+api	API	message	issue:open	member	service	rate_under	ok:201	PC5, PC6, PC9
+post direct	core+api	API	message	direct:human_member	member	service	rate_under	ok:201	PC6, PC30, PC47
+post direct	core+api	API	message	direct:human_shenyan	pm	service	rate_under	ok:201	PC6, PC30, PC47
+post direct	core+api	API	message	direct:human_linzhou	human	service	rate_under	ok:201	PC6, PC30, PC47
+post direct	core+api	API	message	direct:retired_other	human	service	rate_under	409	PC6, PC30, PC47
+post direct	core+api	API	message	direct:member_member	member_not_in	service	rate_under	403	PC6, PC30, PC47
+post text length	core+api	API	message:empty	issue:open	member	service	rate_under	400	PC10
+post text length	core+api	API	message:spaces	issue:open	member	service	rate_under	400	PC10
+post text length	core+api	API	message:4000	issue:open	member	service	rate_under	ok:201	PC10
+post text length	core+api	API	message:4001	issue:open	member	service	rate_under	413	PC10
+post text length	core+api	API	message:unicode_astral_4000	issue:open	member	service	rate_under	ok:201	PC10
+post text length	core+api	API	message:raw_below_4000_norm_above	issue:open	member	service	rate_under	413	PC10
+post raw length before closed	core+api	API	4001 chars	issue:closed	member	service	rate_under	413	PC46
+post closed before too fast	core+api	API	message	issue:closed	member	service	rate_over	409	PC46
+post too fast before unknown mention	core+api	API	message_unknown_mention	issue:open	member	service	rate_over	429	PC46
+post unknown channel before permission	core+api	API	message	issue:unknown	member_not_assigned	service	none	404	PC46
+post permission before words	core+api	API	message_private_word	issue:open	system_set	service	none	403	PC46
+post words before mirror	core+api	API	message_private_word	issue:open	member	mirror	none	422	PC46
+post mirror	core+api	API	message	issue:open	member	mirror	rate_under	423	PC12
+post idempotent	core+api	API	message_idempotent	issue:open	member	service	history_24h	ok:201:one	PC9
+post private word	core+api	API	message_private_word	issue:open	member	service	rate_under	422	PC11
+post rate per kind and all	core+api	API	message	direct:human_member	member	service	under_12	ok:201	PC17
+post rate per kind and all	core+api	API	message	direct:human_member	member	service	at_12	ok:201	PC17
+post rate per kind and all	core+api	API	message	sprint:running	member	service	13th_sprint	429	PC17
+post rate per kind and all	core+api	API	message	issue:open	member	service	21st_issue	429	PC17
+post rate per kind and all	core+api	API	message	direct:human_member	member	service	31st_direct	429	PC17
+post rate per kind and all	core+api	API	message	sprint:running	member	service	61st_all	429	PC17
+post slow seconds	core+api	API	message	sprint:running	member	service	slow_under_5s	429	PC17
+post slow seconds	core+api	API	message	sprint:running	member	service	slow_at_5s	ok:201	PC17
+post slow seconds	core+api	API	message	issue:open	member	service	slow_default_0	ok:201	PC17
+post slow seconds	core+api	API	message	issue:open	member	service	slow_override_3_wait	429	PC17
+post slow seconds	core+api	API	message	issue:closed	member	service	thread_only_and_slow	409	PC17
+post not throttled	core+api	API	human_all_channels	sprint:running	human	service	rate_over	ok:201	PC17
+post not throttled	core+api	API	human_slow	sprint:running	human	service	rate_over	ok:201	PC17
+post not throttled	core+api	API	decision_not_counted	sprint:running	human	service	rate_over	ok:201	PC17
+post not throttled	core+api	API	notice_not_counted	sprint:running	human	service	rate_over	ok:201	PC17
+edit own	core+api	API	message	issue:open	member	service	none	ok:200	PC14
+edit wrong version	core+api	API	message	issue:open	member	service	none	409	PC14
+edit another	core+api	API	message	issue:open	member_other	service	none	403	PC14
+edit mirror	core+api	API	sendmessage	direct:member_member	member	service	none	400	PC14
+edit decision	core+api	API	decision	issue:open	human	service	none	400	PC14
+edit notice	core+api	API	notice	issue:open	human	service	none	400	PC14
+edit entry key	core+api	API	comment	issue:open	member	service	none	400	PC14
+edit withdrawn	core+api	API	message_withdrawn	issue:open	member	service	none	409	PC14
+edit answered ask	core+api	API	ask_answered	issue:open	member	service	none	409	PC14
+edit private word	core+api	API	message_private_word	issue:open	member	service	none	422	PC14
+edit mirror mode	core+api	API	message	issue:open	member	mirror	none	423	PC14
+edit empty	core+api	API	empty	issue:open	member	service	none	400	PC14
+withdraw own	core+api	API	message	issue:open	member	service	none	ok:200	PC15
+withdraw twice	core+api	API	message_withdrawn	issue:open	member	service	none	409	PC15
+withdraw another	core+api	API	message	issue:open	member_other	service	none	403	PC15
+withdraw decision	core+api	API	decision	issue:open	human	service	none	400	PC15
+withdraw notice	core+api	API	notice	issue:open	human	service	none	400	PC15
+withdraw mirror	core+api	API	sendmessage	direct:member_member	pm	service	none	400	PC15
+withdraw entry	core+api	API	comment	issue:open	member	service	none	400	PC15
+withdraw answered ask	core+api	API	ask_answered	issue:open	member	service	none	409	PC15
+withdraw mirror mode	core+api	API	message	issue:open	member	mirror	none	423	PC15
+withdraw mention removed	core+api	API	message_with_mention	issue:open	member	service	none	ok:200:drop	PC15
+edit version conflict current	core	API	message	issue:open	member	service	none	409	PC14, PC20
+edit mentions added removed	core	API	message	issue:open	member	service	none	ok:200	PC14, PC20
+edit kept mention unread	core	API	message	issue:open	member	service	none	ok:200	PC14, PC20
+ask 8 options	core+api	API	none	issue:open	member	service	none	ok:201	PC34
+ask 9 options	core+api	API	none	issue:open	member	service	none	400	PC34
+ask empty option	core+api	API	none	issue:open	member	service	none	400	PC34
+ask empty recommend	core+api	API	none	issue:open	member	service	none	ok:201	PC34
+ask unknown field	core+api	API	none	issue:open	member	service	none	400	PC34
+ask by human passed	core+api	API	none	issue:open	human	service	none	ok:201	PC34
+ask by pm passed	core+api	API	none	issue:open	pm	service	none	ok:201	PC34
+ask by member waits	core+api	API	none	issue:open	member	service	none	ok:201:ask_delivery	PC34
+ask on reply	core+api	API	none	issue:open	member	service	none	ok:201	PC34
+decide option	core+api	API	ask_open	issue:open	human	service	none	ok:200	PC35
+decide words	core+api	API	ask_open	issue:open	human	service	none	ok:200	PC35
+decide both	core+api	API	ask_open	issue:open	human	service	none	ok:200	PC35
+decide out of range	core+api	API	ask_open	issue:open	human	service	none	400	PC35
+decide none	core+api	API	ask_open	issue:open	human	service	none	400	PC35
+decide not ask	core+api	API	message	issue:open	human	service	none	400	PC35
+decide not passed	core+api	API	ask_asked	issue:open	human	service	none	403	PC35
+decide answered	core+api	API	ask_answered	issue:open	human	service	none	409	PC35
+decide withdrawn	core+api	API	ask_withdrawn	issue:open	human	service	none	409	PC35
+decide by member	core+api	API	ask_open	issue:open	member	service	none	403	PC35
+decide by pm	core+api	API	ask_open	issue:open	pm	service	none	403	PC35
+decide asker human no delivery	core+api	API	ask_open_human_asked	issue:open	human	service	none	ok:200	PC35
+decide asker pm delivery	core+api	API	ask_open_pm_asked	issue:open	human	service	none	ok:200:delivery_answer	PC35
+give user on ask waiting	core+api	API	ask_asked	issue:open	pm	service	none	ok:200	PC21, PC22, PC36
+give user on ask already passed	core+api	API	ask_asked	issue:open	pm	service	none	ok:200:unchanged	PC21, PC22, PC36
+give user plain no mention	core+api	API	ask_asked	issue:open	pm	service	none	400	PC21, PC22, PC36
+give user role only	core+api	API	message_with_mention	issue:open	pm	service	none	400	PC21, PC22, PC36
+give member right role	core+api	API	message_with_mention	issue:open	pm	service	none	ok:200	PC21, PC22, PC36
+give member wrong role	core+api	API	message_with_mention	issue:open	pm	service	none	400	PC21, PC22, PC36
+give member no role	core+api	API	message_with_mention	issue:open	pm	service	none	400	PC21, PC22, PC36
+give member retired	core+api	API	ask_asked	issue:open	pm	service	none	409	PC21, PC22, PC36
+give member twice same	core+api	API	ask_asked	issue:open	pm	service	none	ok:200:unchanged	PC21, PC22, PC36
+give member after read	core+api	API	ask_asked	issue:open	pm	service	none	409	PC21, PC22, PC36
+give two role mentions one row	core+api	API	message_with_mention	issue:open	pm	service	none	ok:200	PC21, PC22, PC36
+give by member	core+api	API	ask_asked	issue:open	member	service	none	403	PC21, PC22, PC36
+give by human	core+api	API	ask_asked	issue:open	human	service	none	403	PC21, PC22, PC36
+give in mirror mode	core+api	API	ask_asked	issue:open	pm	mirror	none	423	PC21, PC22, PC36
+wake role line	core+wake	CLI	message_with_mention	issue:open	pm	service	none	ok:line	PC37
+wake user line	core+wake	CLI	message_with_mention	issue:open	pm	service	none	ok:line	PC37
+wake ask line	core+wake	CLI	message_with_mention	issue:open	pm	service	none	ok:line	PC37
+give clears line	core+wake	CLI	message_with_mention	issue:open	pm	service	none	ok:line	PC37
+ask delivery to PM	core	API	ask_asked	issue:open	pm	service	none	ok:delivery_ask	PC34, PC37
+ask delivery seen on give	core	API	ask_asked	issue:open	pm	service	none	ok:delivery_seen	PC36
+read channel latest	core+api	API	message	issue:open	human	service	none	ok:200	PC18, PC54
+read channel up_to	core+api	API	message	issue:open	member	service	none	ok:200	PC18, PC54
+read channel clamps	core+api	API	message	issue:open	member	service	none	ok:200:clamped	PC18, PC54
+read channel muted	core+api	API	message	issue:open	human	service	none	ok:200:muted	PC18, PC54
+read thread follow	core+api	API	message_reply	issue:open	member	service	none	ok:200	PC18, PC54
+read thread unfollow	core+api	API	message_reply	issue:open	member	service	none	ok:200	PC18, PC54
+read all	core+api	API	message	issue:open	member	service	none	ok:200:all	PC18, PC54
+read keys top-level	core+api	API	message	issue:open	member	service	none	ok:200:key	PC18, PC54
+read keys reply	core+api	API	message_reply	issue:open	member	service	none	ok:200:key	PC18, PC54
+read channel other's direct	core+api	API	message	direct:member_member	member_other	service	none	403	PC18, PC54
+read direct participant	core+api	API	message	direct:member_member	member	service	none	ok:200	PC18, PC54
+read thread withdrawn root	core+api	API	message_withdrawn	issue:open	member	service	none	ok:200	PC18, PC54
+read channel mirror mode	core+api	API	message	issue:open	human	mirror	none	423	PC12, PC54
+read channel and thread	core+api	API	message	issue:open	human	service	none	400	PC18, PC54
+read following with channel	core+api	API	message	issue:open	human	service	none	400	PC18, PC54
+read up_to with thread	core+api	API	message	issue:open	human	service	none	400	PC18, PC54
+read muted with neither	core+api	API	message	issue:open	human	service	none	400	PC18, PC54
+read thread unplaced root	core+api	API	sendmessage_unplaced	issue:open	human	service	none	400	PC18, PC54
+unread counted kinds	core+api+web	API	message	issue:open	human	service	none	ok:200	PC4, PC18, PC54
+unread thread follower	core+api+web	API	message	issue:open	member	service	none	ok:200	PC4, PC18, PC54
+unread thread non-follower	core+api+web	API	message	issue:open	member_other	service	none	ok:200:0	PC4, PC18, PC54
+unread reply read in thread leaves channel	core+api+web	API	message	issue:open	member	service	none	ok:200:0	PC4, PC18, PC54
+unread muted unread0 mentions kept	core+api+web	API	message	issue:open	human	service	none	ok:200:muted	PC4, PC18, PC54
+unread human agent-agent direct wrote there	core+api+web	API	message	direct:agent_agent	human	service	none	ok:200	PC4, PC18, PC54
+unread human agent-agent direct only named	core+api+web	API	message	direct:agent_agent	human	service	none	ok:200:named	PC4, PC18, PC54
+unread human agent-agent direct ask open	core+api+web	API	message	direct:agent_agent	human	service	none	ok:200:ask	PC4, PC18, PC54
+unread member watched set only	core+api+web	API	message	issue:open	member	service	none	ok:200:watched	PC4, PC18, PC54
+unread mentions by given_to only	core+api+web	API	message	issue:open	human	service	none	ok:200:given_to	PC4, PC18, PC54
+unread fence no row	core+api+web	API	message	issue:old_no_row	human	service	none	ok:200:0	PC4, PC18, PC54
+unread own post cursor	core+api+web	API	message	issue:open	member	service	none	ok:200:own	PC4, PC18, PC54
+GET unread	core+api	API	message	all_visible	member	mirror	none	ok:200:head	PC12, PC54
+GET unread	core+api	API	message	all_visible	human	service	none	ok:200:head	PC18, PC54
+GET inbox	core+api+cli	API	message	watched	member	service	none	ok:200	PC44
+GET inbox	core+api+cli	API	message	watched	no_token	service	none	401	PC45
+GET inbox 9 unread	core+api+cli	API	message	watched	member	service	none	ok:200:8+more	PC44
+GET brief chat	core+api+cli	API	message	watched	member	service	none	ok:200:section	PC44
+settings thread_only on	core+api+cli	API	none	issue:open	human	service	none	ok:200	PC16, PC62
+settings thread_only off	core+api+cli	API	none	issue:closed	pm	service	none	ok:200	PC16, PC62
+settings thread_only null default	core+api+cli	API	none	issue:closed	pm	service	none	ok:200	PC16, PC62
+settings thread_only absent	core+api+cli	API	none	issue:open	pm	service	none	ok:200:unchanged	PC16, PC62
+settings slow value	core+api+cli	API	none	issue:open	human	service	none	ok:200	PC16, PC62
+settings slow null default	core+api+cli	API	none	issue:open	pm	service	none	ok:200	PC16, PC62
+settings slow negative	core+api+cli	API	none	issue:open	pm	service	none	400	PC16, PC62
+settings member	core+api+cli	API	none	issue:open	member	service	none	403	PC16, PC62
+settings mirror mode	core+api+cli	API	none	issue:open	pm	mirror	none	423	PC16, PC62
+settings unknown channel	core+api+cli	API	none	issue:unknown	pm	service	none	404	PC16, PC62
+settings no row makes row	core+api+cli	API	none	issue:new_no_row	pm	service	none	ok:200	PC16, PC62
+thread-only default and explicit	core+api+web	API	message	sprint:closed	member	service	none	409	PC16, PC53
+thread-only default and explicit	core+api+web	API	message	delivery:closed	member	service	none	409	PC16, PC53
+thread-only default and explicit	core+api+web	API	message	issue:closed	member	service	none	409	PC16, PC53
+thread-only default and explicit	core+api+web	API	message	task:closed	member	service	none	409	PC16, PC53
+thread-only default and explicit	core+api+web	API	message	issue:open	member	service	none	ok:201	PC16, PC53
+thread-only default and explicit	core+api+web	API	message	direct:human_member	member	service	none	ok:201	PC16, PC53
+thread-only default and explicit	core+api+web	API	message	issue:closed_explicit_off	member	service	none	ok:201	PC16, PC53
+thread-only default and explicit	core+api+web	API	message	issue:open_explicit_on	member	service	none	409	PC16, PC53
+delivery ready direct	core	API	message	issue:open	human	service	none	ok:ready	PC31, PC32, PC33, PC41
+delivery ready mention	core	API	message	issue:open	member	service	none	ok:ready	PC31, PC32, PC33, PC41
+delivery ready ask	core	API	message	issue:open	human	service	none	ok:ready	PC31, PC32, PC33, PC41
+delivery ready answer	core	API	message	issue:open	human	service	none	ok:ready	PC31, PC32, PC33, PC41
+delivery ready reply	core	API	message	issue:open	human	service	none	ok:ready	PC31, PC32, PC33, PC41
+delivery ready user_new	core	API	message	issue:open	human	service	digest_wait	ok:digest	PC31, PC32, PC33, PC41
+delivery ready user_answers_pm	core	API	message	issue:open	human	service	none	ok:ready	PC31, PC32, PC33, PC41
+claim pending 20	core+api+cli	API	delivery_pending	delivery	conductor	service	none	ok:200	PC31, PC42, PC43, PC45
+claim second claimer	core+api+cli	API	delivery_pending	delivery	pm	service	none	409	PC31, PC42, PC43, PC45
+claim expired 300s	core+api+cli	API	delivery_pending	delivery	pm	service	claim_300	ok:200	PC31, PC42, PC43, PC45
+claim retired	core+api+cli	API	delivery_pending	delivery	pm	service	none	409	PC31, PC42, PC43, PC45
+claim by member	core+api+cli	API	delivery_pending	delivery	member	service	none	403	PC31, PC42, PC43, PC45
+claim by human	core+api+cli	API	delivery_pending	delivery	human	service	none	403	PC31, PC42, PC43, PC45
+claim in mirror	core+api+cli	API	delivery_pending	delivery	pm	mirror	none	423	PC31, PC42, PC43, PC45
+claim without token CLI	core+api+cli	API	delivery_pending	delivery	no_token	service	none	401	PC31, PC42, PC43, PC45
+sent session wake manual	core+api+cli	API	delivery_pending	delivery	pm	service	none	ok:200	PC31, PC42, PC43, PC45
+sent expired	core+api+cli	API	delivery_pending	delivery	pm	service	claim_300	409	PC31, PC42, PC43, PC45
+sent not claimed	core+api+cli	API	delivery_pending	delivery	pm	service	none	409	PC31, PC42, PC43, PC45
+sent bad how	core+api+cli	API	delivery_pending	delivery	pm	service	none	400	PC31, PC42, PC43, PC45
+failed with why	core+api+cli	API	delivery_pending	delivery	conductor	service	none	ok:200	PC31, PC42, PC43, PC45
+failed empty why	core+api+cli	API	delivery_pending	delivery	pm	service	none	400	PC31, PC42, PC43, PC45
+failed not claimed	core+api+cli	API	delivery_pending	delivery	pm	service	none	409	PC31, PC42, PC43, PC45
+retry failed	core+api+cli	API	delivery_pending	delivery	pm	service	none	ok:200	PC31, PC42, PC43, PC45
+retry not failed	core+api+cli	API	delivery_pending	delivery	pm	service	none	409	PC31, PC42, PC43, PC45
+drop pending	core+api+cli	API	delivery_pending	delivery	pm	service	none	ok:200	PC31, PC42, PC43, PC45
+drop failed	core+api+cli	API	delivery_pending	delivery	pm	service	none	ok:200	PC31, PC42, PC43, PC45
+drop sent	core+api+cli	API	delivery_pending	delivery	pm	service	none	409	PC31, PC42, PC43, PC45
+drop empty why	core+api+cli	API	delivery_pending	delivery	pm	service	none	400	PC31, PC42, PC43, PC45
+claim no user	core+api+cli	API	delivery_pending	delivery	pm	service	none	400	PC31, PC42, PC43, PC45
+claim unknown user	core+api+cli	API	delivery_pending	delivery	pm	service	none	404	PC31, PC42, PC43, PC45
+claim no pending	core+api+cli	API	delivery_pending	delivery	pm	service	none	409	PC31, PC42, PC43, PC45
+delivery keys empty	core+api+cli	API	delivery_pending	delivery	pm	service	none	400	PC31, PC42, PC43, PC45
+retire marks pending failed	core+api	API	delivery_pending	delivery	pm	service	none	ok:200:failed	PC64
+retire marks claimed failed	core+api	API	delivery_pending	delivery	pm	service	none	ok:200:failed	PC64
+sent stays after retire	core+api	API	delivery_pending	delivery	pm	service	none	ok:200:sent	PC64
+claim retired writes nothing	core+api	API	delivery_pending	delivery	pm	service	none	409:nothing	PC64
+outbox read	core+api+cli	API	delivery_pending	delivery	pm	service	none	ok:200	PC31, PC43
+outbox read	core+api+cli	API	delivery_pending	delivery	human	service	none	403	PC47
+outbox in-process conductor	core	in-process	delivery_pending	delivery	conductor	service	none	ok:200	PC42
+wake coalesce and cap	core	API	delivery_pending	issue:open	member	service	wake_59	ok:wake	PC41
+wake coalesce and cap	core	API	delivery_pending	issue:open	member	service	wake_61	ok:wake	PC41
+wake coalesce and cap	core	API	delivery_pending	issue:open	member	service	group_20	ok:wake	PC41
+wake coalesce and cap	core	API	delivery_pending	issue:open	member	service	group_10000_chars	ok:wake	PC41
+user word heard user word wake	core+wake	CLI	message	issue:open	human	service	none	ok:line	PC40
+user word heard heard by pm reply	core+wake	CLI	message	issue:open	human	service	none	ok:line_gone	PC40
+user word heard heard by pm change	core+wake	CLI	message	issue:open	human	service	none	ok:line_gone	PC40
+user word heard heard by told-from	core+wake	CLI	message	issue:open	human	service	none	ok:line_gone	PC40
+user word heard not heard by read	core+wake	CLI	message	issue:open	human	service	none	ok:line	PC40
+user word heard direct not channel word	core+wake	CLI	message	issue:open	human	service	none	ok:no_line	PC40
+CHAT for member no run	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, PC43
+CHAT for member open run	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, PC43
+CHAT for PM outbox	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, PC43
+CHAT-UNPLACED	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, PC43
+CHAT not delivered	core+wake	CLI	delivery_pending	delivery	pm	service	none	ok:line	PC37, PC43
+CHAT masked	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, PC43
+CHAT mirror flood	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, PC43
+CHAT bad file	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, PC43
+CHAT retired not woken	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:no_line	PC37, PC43
+pm wake kinds order	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:KINDS	PC43
+manual fallback deliver by hand	core+cli	CLI	delivery_pending	delivery	pm	service	none	ok:200	PC43
+mentions::scan @lin-zhou	core	API	message:strict	issue:open	member	service	none	ok:user:lin-zhou	PC19, PC24, PC65
+mentions::scan @林舟	core	API	message:strict	issue:open	member	service	none	ok:user:lin-zhou	PC19, PC24, PC65
+mentions::scan @java-engineer	core	API	message:strict	issue:open	member	service	none	ok:role:java-engineer	PC19, PC24, PC65
+mentions::scan @Java 工程师	core	API	message:strict	issue:open	member	service	none	ok:role:java-engineer	PC19, PC24, PC65
+mentions::scan @pm	core	API	message:strict	issue:open	member	service	none	ok:user:shen-yan	PC19, PC24, PC65
+mentions::scan @项目经理	core	API	message:strict	issue:open	member	service	none	ok:user:shen-yan	PC19, PC24, PC65
+mentions::scan @user	core	API	message:strict	issue:open	member	service	none	ok:user:human	PC19, PC24, PC65
+mentions::scan @用户	core	API	message:strict	issue:open	member	service	none	ok:user:human	PC19, PC24, PC65
+mentions::scan @T1444	core	API	message:strict	issue:open	member	service	none	ok:item:T1444	PC19, PC24, PC65
+mentions::scan @T1444-1	core	API	message:strict	issue:open	member	service	none	ok:item:T1444-1	PC19, PC24, PC65
+mentions::scan @B313	core	API	message:strict	issue:open	member	service	none	ok:item:B313	PC19, PC24, PC65
+mentions::scan @nobody	core	API	message:strict	issue:open	member	service	none	404	PC19, PC24, PC65
+mentions::scan @林舟 retired	core	API	message:strict	issue:open	member	service	none	409	PC19, PC24, PC65
+mentions::scan @T9999	core	API	message:strict	issue:open	member	service	none	404	PC19, PC24, PC65
+mentions::scan @lin-zhou-x	core	API	message:strict	issue:open	member	service	none	404	PC19, PC24, PC65
+mentions::scan x@lin-zhou	core	API	message:strict	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan @@lin-zhou	core	API	message:strict	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan name@example.com	core	API	message:strict	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan `@lin-zhou`	core	API	message:strict	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan ```@lin-zhou```	core	API	message:strict	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan > @lin-zhou	core	API	message:strict	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan @nobody	core	API	message:loose	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan @林舟 retired	core	API	message:loose	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan @T9999	core	API	message:loose	issue:open	member	service	none	ok:none	PC19, PC24, PC65
+mentions::scan @lin-zhou	core	API	message:loose	issue:open	member	service	none	ok:user:lin-zhou	PC19, PC24, PC65
+mentions::scan @T1444	core	API	message:loose	issue:open	member	service	none	ok:item:T1444	PC19, PC24, PC65
+mention item makes no row	core	API	message_with_item_mention	issue:open	member	service	none	ok:no_row	PC23
+mention member self	core	API	message	issue:open	member	service	none	ok:no_delivery	PC20
+mention member delivery	core	API	message	issue:open	member	service	none	ok:delivery	PC20
+mention read clears	core	API	message	issue:open	member	service	none	ok:200	PC20
+mention edit unread again	core	API	message_edited	issue:open	member	service	none	ok:200	PC20
+mention mirror of recipient	core	API	sendmessage	direct:member_member	member	service	none	ok:no_delivery	PC29
+mention mirror of other member	core	API	sendmessage	direct:member_member	member	service	none	ok:delivery	PC29
+mention search not indexed	core+search	search	message	issue:open	member	service	none	ok:not_found	PC23, PC48
+pm-chat.mjs fields and 0600	hooks	hook	sendmessage	n/a	hook	service	none	ok:file	PC25
+pm-chat.mjs atomic tmp rename	hooks	hook	sendmessage	n/a	hook	service	none	ok:file	PC25
+pm-chat.mjs 64KB cut	hooks	hook	sendmessage	n/a	hook	service	none	ok:file	PC25
+pm-chat.mjs exit0 broken input	hooks	hook	sendmessage	n/a	hook	service	none	ok:file	PC25
+pm-chat.mjs folder missing 0700	hooks	hook	sendmessage	n/a	hook	service	none	ok:file	PC25
+pm-chat.mjs no transcript	hooks	hook	sendmessage	n/a	hook	service	none	ok:file	PC25
+pm-chat.mjs no summary	hooks	hook	sendmessage	n/a	hook	service	none	ok:file	PC25
+hook intake files at start	server+hooks	hook	sendmessage	spool	server	service	none	ok:stored	PC26
+hook intake within 500ms	server+hooks	hook	sendmessage	spool	server	service	none	ok:stored	PC26
+hook intake same tool_use_id twice	server+hooks	hook	sendmessage	spool	server	service	none	ok:one_row	PC26
+hook intake delete after row	server+hooks	hook	sendmessage	spool	server	service	none	ok:deleted	PC26
+hook intake bad file to chat/bad	server+hooks	hook	sendmessage	spool	server	service	none	ok:bad+wake	PC26
+hook intake file behind bad goes on	server+hooks	hook	sendmessage	spool	server	service	none	ok:stored	PC26
+hook intake mirror mode leaves file	server+hooks	hook	sendmessage	spool	server	mirror	none	ok:left	PC26
+hook intake crash between row and delete	server+hooks	hook	sendmessage	spool	server	service	none	ok:one_row	PC26
+hook intake tmp ignored	server+hooks	hook	sendmessage	spool	server	service	none	ok:ignored	PC26
+hook intake tmp older 24h removed	server+hooks	hook	sendmessage	spool	server	service	none	ok:removed	PC26
+mirror sender agent id of run	core+server	hook	sendmessage	direct	hook	service	none	ok:member	PC27
+mirror sender unlinked top-level agent	core+server	hook	sendmessage	direct	hook	service	none	ok:agent_nouser	PC27
+mirror sender pm hello session	core+server	hook	sendmessage	direct	hook	service	none	ok:pm:shen-yan	PC27
+mirror sender other session	core+server	hook	sendmessage	direct	hook	service	none	ok:unplaced:session	PC27
+mirror sender helper spawnDepth 2	core+server	hook	sendmessage	direct	hook	service	none	ok:ignored	PC27
+mirror sender no meta.json	core+server	hook	sendmessage	direct	hook	service	none	ok:ignored	PC27
+mirror sender no agent_id no session	core+server	hook	sendmessage	direct	hook	service	none	ok:ignored	PC27
+mirror sender old hello without session	core+server	hook	sendmessage	direct	hook	service	none	ok:unplaced	PC27
+mirror sender session first 8	core+server	hook	sendmessage	direct	hook	service	none	ok:session8	PC27
+mirror recipient agent id	core+server	hook	sendmessage	direct	hook	service	none	ok:member	PC28
+mirror recipient member id	core+server	hook	sendmessage	direct	hook	service	none	ok:member	PC28
+mirror recipient member name	core+server	hook	sendmessage	direct	hook	service	none	ok:member	PC28
+mirror recipient single role short pm	core+server	hook	sendmessage	direct	hook	service	none	ok:pm	PC28
+mirror recipient team-lead/main/coordinator	core+server	hook	sendmessage	direct	hook	service	none	ok:pm	PC28
+mirror recipient user from pm	core+server	hook	sendmessage	direct	hook	service	none	ok:direct:human:shen-yan	PC28
+mirror recipient user from member	core+server	hook	sendmessage	direct	hook	service	none	ok:unplaced	PC28
+mirror recipient unknown	core+server	hook	sendmessage	direct	hook	service	none	ok:unplaced:label	PC28
+mirror recipient itself	core+server	hook	sendmessage	direct	hook	service	none	ok:unplaced	PC28
+mirror recipient left member	core+server	hook	sendmessage	direct	hook	service	none	ok:member_left	PC28
+mirror recipient wbs dispatcher coach	core+server	hook	sendmessage	direct	hook	service	none	ok:member	PC28
+move mirror move unplaced by PM	core+api+cli	API	sendmessage_unplaced	issue:open	pm	service	none	ok:200	PC29, PC43
+move mirror move placed	core+api+cli	API	sendmessage_unplaced	issue:open	pm	service	none	409	PC29, PC43
+move mirror move non-mirror	core+api+cli	API	sendmessage_unplaced	issue:open	pm	service	none	400	PC29, PC43
+move mirror move unknown channel	core+api+cli	API	sendmessage_unplaced	issue:open	pm	service	none	404	PC29, PC43
+move mirror move by member	core+api+cli	API	sendmessage_unplaced	issue:open	member	service	none	403	PC29, PC43
+move mirror move by human	core+api+cli	API	sendmessage_unplaced	issue:open	human	service	none	403	PC29, PC43
+move mirror move in mirror	core+api+cli	API	sendmessage_unplaced	issue:open	pm	mirror	none	423	PC29, PC43
+mirror row text 16000 cut	core	API	sendmessage	direct:member_member	member	service	none	ok:truncated	PC29
+mirror row secret masked	core	API	sendmessage_secret	direct:member_member	member	service	none	ok:hidden	PC11, PC29
+mirror row edit refused	core	API	sendmessage	direct:member_member	member	service	none	400	PC29
+mirror row withdraw refused	core	API	sendmessage	direct:member_member	member	service	none	400	PC29
+mirror row decide refused	core	API	sendmessage	direct:member_member	member	service	none	400	PC29
+mirror never refused hooks off	hooks	hook	sendmessage	n/a	hook	service	none	ok:agent_works	PC58, PC60
+entry mirror comment	core+web	API	comment	issue:open	human	service	none	ok:shown	PC7
+entry mirror comment	core+web	API	comment	task:open	human	service	none	ok:shown	PC7
+entry mirror log	core+web	API	log	issue:open	human	service	none	ok:shown	PC7
+entry mirror log	core+web	API	log	task:open	human	service	none	ok:shown	PC7
+entry mirror comment	core+web	API	comment	delivery:open	human	service	none	ok:shown	PC7
+entry mirror comment	core+web	API	comment	sprint:open	human	service	none	ok:shown	PC7
+entry mirror report_file	core+web	API	report_file	issue:open	human	service	none	ok:file	PC7
+entry mirror comment	core+web	API	comment	group:open	human	service	none	ok:no_channel	PC7
+entry edited at issue reflected	core+web	API	comment	issue:open	human	service	none	ok:at_once	PC7
+entry withdrawn at issue reflected	core+web	API	comment_withdrawn	issue:open	human	service	none	ok:at_once	PC7
+notice verb Dispatch	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb Move	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb Start	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb Submit	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb Pass	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb Return	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb Reopen	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb Skip	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb SetFlag	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb TakeFlag	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb SetState	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb StartSprint	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb SetGoal	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb ChooseIssue	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb UnchooseIssue	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb EndSprint	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb CancelSprint	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb OpenDelivery	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb AddToDelivery	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb TakeOutOfDelivery	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb PushDelivery	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+notice verb GiveUpDelivery	core	API	notice	item_channel	member	service	none	ok:notice	PC8, PC49
+no notice verb Block	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb Join	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb SetReached	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb Cause	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb Stop	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb Withdraw	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb SetFields	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb SetMark	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb SetFirst	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb AddClaim	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb AddLink	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb Waive	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb WriteSection	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb Comment	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+no notice verb Log	core	API	none	item_channel	member	service	none	ok:no_notice	PC8, PC49, PC63
+notice bypass thread-only	core	API	notice	issue:closed	member	service	none	ok:notice	PC8, PC16
+notice not unread no delivery	core	API	notice	issue:open	human	service	none	ok:not_unread	PC8, PC18
+told-from fills SetFields priority	core+api+cli	API	message	issue:open	pm	service	none	ok:200	PC38, PC45
+told-from with told SetFields priority	core+api	API	decision	issue:open	pm	service	none	ok:200	PC38
+told-from comment key SetFields priority	core+api	API	comment	issue:open	pm	service	none	ok:200	PC38
+told-from fills SetFirst	core+api+cli	API	message	issue:open	pm	service	none	ok:200	PC38, PC45
+told-from with told SetFirst	core+api	API	decision	issue:open	pm	service	none	ok:200	PC38
+told-from comment key SetFirst	core+api	API	comment	issue:open	pm	service	none	ok:200	PC38
+told-from fills SetGoal	core+api+cli	API	message	issue:open	pm	service	none	ok:200	PC38, PC45
+told-from with told SetGoal	core+api	API	decision	issue:open	pm	service	none	ok:200	PC38
+told-from comment key SetGoal	core+api	API	comment	issue:open	pm	service	none	ok:200	PC38
+told-from fills CancelSprint	core+api+cli	API	message	issue:open	pm	service	none	ok:200	PC38, PC45
+told-from with told CancelSprint	core+api	API	decision	issue:open	pm	service	none	ok:200	PC38
+told-from comment key CancelSprint	core+api	API	comment	issue:open	pm	service	none	ok:200	PC38
+told-from refused unknown key	core	API	message	issue:open	pm	service	none	404	PC39
+told-from refused agent message	core	API	message	issue:open	pm	service	none	400	PC39
+told-from refused notice key	core	API	message	issue:open	pm	service	none	400	PC39
+told-from refused mirror key	core	API	message	issue:open	pm	mirror	none	400	PC39
+told-from refused withdrawn message	core	API	message	issue:open	pm	service	none	409	PC39
+told-from refused words not in message	core	API	message	issue:open	pm	service	none	400	PC39
+told-from refused old user entry	core	API	message	issue:open	pm	service	none	400	PC39
+told-from refused log entry	core	API	message	issue:open	pm	service	none	400	PC39
+told-from refused mirror mode	core	API	message	issue:open	pm	mirror	none	423	PC39
+told-from resolve before permission	core	API	message	issue:open	pm	service	none	ok:200	PC38, PC46
+told-from record answer history	core+cli	CLI	decision	issue:open	pm	service	none	ok:200:told_from	PC38
+privacy export no chat text	core+export+search	export	message	issue:open	member	service	none	ok:none	PC48, PC11
+privacy export commit no chat	core+export+search	export	message	issue:open	member	service	none	ok:none	PC48, PC11
+privacy search index no chat	core+export+search	search	message	issue:open	member	service	none	ok:none	PC48, PC11
+privacy pm named no chat	core+export+search	search	message	issue:open	member	service	none	ok:none	PC48, PC11
+privacy server log no text	core+export+search	API	message	issue:open	member	service	none	ok:none	PC48, PC11
+privacy transcript not read	core+export+search	hook	message	issue:open	member	service	none	ok:none	PC48, PC11
+privacy spool deleted after row	core+export+search	hook	message	issue:open	member	service	none	ok:deleted	PC48, PC11
+privacy hourly backup has chat db	core+export+search	cargo	message	issue:open	member	service	none	ok:backup	PC48, PC11
+privacy private word refused post	core+export+search	API	message	issue:open	member	service	none	422	PC48, PC11
+privacy secret masked in mirror	core+export+search	hook	message	issue:open	member	service	none	ok:hidden	PC48, PC11
+migration main form 5 to 6	core	cargo	none	migration	server	service	none	ok	PC1
+merged tree next free	core	cargo	none	migration	server	service	none	ok	PC1
+seven tables	core	cargo	none	migration	server	service	none	ok	PC1
+TABLES 32 item none	core	cargo	none	migration	server	service	none	ok	PC1
+MIGRATIONS literal	core	cargo	none	migration	server	service	none	ok	PC1
+NO_WORK 13	core	cargo	none	migration	server	service	none	ok	PC1
+replay history same	core	cargo	none	migration	server	service	none	ok	PC1
+no old table changed	core	cargo	none	migration	server	service	none	ok	PC1
+ledger side TABLES unchanged	core	cargo	none	migration	server	service	none	ok	PC1
+cli list	cli	CLI	message	chat	no_token	service	none	ok:200	PC45
+cli show	cli	CLI	message	chat	no_token	service	none	ok:200	PC45
+cli unread	cli	CLI	message	chat	no_token	service	none	ok:200	PC45
+cli inbox	cli	CLI	message	chat	no_token	service	none	401	PC44, PC45
+cli read	cli	CLI	message	chat	member	service	none	ok:200	PC44, PC45
+cli send	cli	CLI	message	chat	member	service	none	ok:201	PC45
+cli reply	cli	CLI	message	chat	member	service	none	ok:201	PC45
+cli edit	cli	CLI	message	chat	member	service	none	ok:200	PC45
+cli withdraw	cli	CLI	message	chat	member	service	none	ok:200	PC45
+cli give	cli	CLI	message	chat	pm	service	none	ok:200	PC45
+cli move	cli	CLI	message	chat	pm	service	none	ok:200	PC45
+cli settings	cli	CLI	message	chat	pm	service	none	ok:200	PC45
+cli outbox	cli	CLI	delivery_pending	chat	pm	service	none	ok:200	PC45
+cli claim	cli	CLI	delivery_pending	chat	pm	service	none	ok:200	PC45
+cli sent	cli	CLI	delivery_pending	chat	pm	service	none	ok:200	PC45
+cli failed	cli	CLI	delivery_pending	chat	pm	service	none	ok:200	PC45
+cli retry	cli	CLI	delivery_pending	chat	pm	service	none	ok:200	PC45
+cli drop	cli	CLI	delivery_pending	chat	pm	service	none	ok:200	PC45
+cli short pm from human	cli	CLI	message	chat	human	service	none	ok:direct:human:shen-yan	PC45
+cli short pm from member	cli	CLI	message	chat	member	service	none	ok:direct:lin-zhou:shen-yan	PC45
+cli short member from member	cli	CLI	message	chat	member	service	none	ok:direct:lin-zhou:ye-qing	PC45
+cli short T1444	cli	CLI	message	chat	human	service	none	ok:issue:T1444	PC45
+cli short B313	cli	CLI	message	chat	human	service	none	ok:delivery:B313	PC45
+cli short sprint	cli	CLI	message	chat	human	service	none	ok:sprint:running	PC45
+cli #77 key	cli	CLI	message	chat	human	service	none	ok:m77	PC45
+cli chat_unread suffix once	cli+server	CLI	message	watched	member	service	none	ok:suffix	PC44
+cli brief section chat	cli+server	CLI	message	watched	member	service	none	ok:section	PC44
+cli exit codes	cli	CLI	message	issue:closed	member	service	none	ok:1/2/3	PC45
+web list groups and unread	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web new direct menu	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web menu 聊天 mark	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web author badge pair while loading	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web message tags and Text links	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web entry link only on entry	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web ask states	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web thread panel	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web composer MentionArea written key	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web poll 2s 10s	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web hidden tab unread	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web narrow one pane	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web a11y labels	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web issue/task 聊天 link	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web trial.py e2e	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web more.test.tsx:36 20 links	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web screens.test.tsx slices	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web sidebar.spec.ts icons 21	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web unread answer in mocks	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web mirror mode no read	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
+web mirror mode no read	web	web	message	chat	human	mirror	none	ok	PC12, PC54
+install chat folder 0700	install.sh	install	none	home	server	service	none	ok:0700	PC58
+install does not edit settings.json	install.sh	install	none	home	server	service	none	ok:unchanged	PC58
+install_test chat folder	install_test.py	install	none	home	server	service	none	ok	PC58, PC59
+slices claims and dependencies	DESIGN	cargo	none	slices	PM	service	none	ok	PC59
+valid look-alikes	core+server+web	API	message	all	all	service	none	ok	PC60

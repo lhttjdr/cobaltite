@@ -1,0 +1,740 @@
+PASS S1 seven chat tables created in 16.3
+PASS S2 schema::TABLES literal 25 -> 32 and item None
+PASS S3 NO_WORK 6 -> 13 in core/tests/ledger.rs and side TABLES unchanged
+PASS S4 migration rule names main 0006, T1429 0006 and 2a 0006-0009
+PASS S5 no direct:human:pm or PM id pm left
+PASS S6 no Strictness::Ignore or look_through
+PASS S7 pm member shen-yan and CLI pm relative to caller
+PASS S8 Hello session id and CLAUDE_CODE_SESSION_ID
+PASS S9 delivery how is session/wake/manual, never sendmessage
+PASS S10 chat_mention has no item column and item mention makes no row
+PASS S11 ChatSettings double option and Refusal.retry_after
+PASS S12 Retry-After formula and three too_fast word forms
+PASS S13 unread uses thread_read.last_read and given_to; muted total formula
+PASS S14 Done.notices set by handlers, Block none, flag empty for, 22 notice verbs
+PASS S15 permissions: may/may_read, move PM only, claim PM/conductor, settings human+PM
+PASS S16 entry projection: file, answers; no 2a question; AskView chosen_text
+PASS S17 hook installation consents: by hand, install.sh no settings, folder 0700, install_test folder
+PASS S18 wake KINDS CHAT after RESUME before DEAD-RUN and 6.1 line
+PASS S19 existing tests/fixtures named with lines; q semantics; new direct; read keys; next-day sprint; computed direct
+PASS S20 skill three lines named and claimed by chat-1
+PASS S21 T1429 cited by name; numbering conflict stated; no 9.13 role badge citation
+PASS S22 no 'reading commands need no token' without qualification; token rules table present
+PASS S23 notice inputs carried from named handlers; requests::apply calls chat::notice
+PASS S24 --told-from only four requests in main; SetFields told_from named not in fields; Reply/DecidePage cut
+PASS S25 nothing deleted wording qualified; mention rows exception
+PASS S26 6.1 kinds table has the CHAT line
+PASS S27 hook file has no summary; fields exact
+PASS S28 mention table single-role/given_to/@user; ask give no mention row
+PASS S29 no asked_json custom SQL function
+PASS S30 entry mirror kinds comment/log/report when present; file D####
+PASS B1 channel_of validity and titles — computed tomorrow planned, computed directs, invalid forms 404
+PASS B2 list cap 50, more, q by assignee — 50 cap with more; q member = assignee
+PASS B3 unread: reply read in thread is not in channel count — thread_read.last_read decides the reply's unread
+PASS B3 unread: non-follower reply 0, direct reply counts, own excluded
+PASS B3 muted channel unread 0, mentions kept and counted once
+PASS B3 mentions_unread by given_to, never user — @user before give: user=human, given_to NULL
+PASS B4 wait: 12 at 50..61, 13th message refused wait = 50+60-100=10
+PASS B4 wait: slow 5 s from last message 2 s ago -> 3
+PASS B4 too_fast words three forms
+PASS B5 ChatSettings absent/null/value/negative
+PASS B6 mention scanner strict/loose samples — 16 samples
+PASS B7 ask_state and decide order
+PASS B8 give on two role mentions fills each row; wrong role 400
+PASS B8 give to user on ask: passed_on + ask delivery seen, no mention row
+PASS B9 delivery states: expired claim, retired claim no write, drop sent 409
+PASS B10 outbox digest 10 min, wake 60 s, ask/answer ready
+PASS B11 22 notice verbs present, 15 no-notice verbs, Block none, clock two
+PASS B12 told_from four requests, field table, order, record, refusals
+PASS B13 mirror sender and recipient resolution
+PASS B14 hook file and intake rules
+PASS B15 permission refusal words exact and actor rules
+PASS B16 CLI tokens and relative short forms
+PASS B17 main literals: MIGRATIONS [&str; 3], TABLES [Table; 25], NO_WORK 6; 25+7=32, 6+7=13
+PASS B18 order pairs: words before version before mirror; length before closed before fast before mention
+PASS B19 entry projection: file only when column, log not unread, report passes
+PASS B20 ensure first_chat/first_entry; GET never writes; direct computed
+PASS B21 eleven wake lines present; user-word remedy show; KINDS order
+PASS B22 retirement marks failed in the retirement change; refused claim writes nothing
+PASS B23 hook install: by hand, install.sh folder only, install_test checks
+PASS B24 new direct, trial.py addresses, test lists
+PASS B25 skill three lines and claims include SKILL.md
+PASS PC PC1 test-in-16.13=True checks=True — test=core/tests/chat.rs::the_tables_and_their_migration
+PASS PC PC2 test-in-16.13=True checks=True — test=core/tests/chat.rs::channels_and_their_ids detail=computed tomorrow planned, computed directs, invalid forms 404
+PASS PC PC3 test-in-16.13=True checks=True — test=core/tests/chat.rs::channels_and_their_ids detail=50 cap with more; q member = assignee
+PASS PC PC4 test-in-16.13=True checks=True — test=core/tests/chat.rs::channels_start_at_a_fence
+PASS PC PC5 test-in-16.13=True checks=True — test=core/tests/chat.rs::threads_and_their_roots
+PASS PC PC6 test-in-16.13=True checks=True — test=core/tests/chat.rs::direct_channels_and_their_two_people
+PASS PC PC7 test-in-16.13=True checks=True — test=core/tests/chat.rs::entries_are_shown_and_not_copied
+PASS PC PC8 test-in-16.13=True checks=True — test=core/tests/chat.rs::notices_of_changes
+PASS PC PC9 test-in-16.13=True checks=True — test=core/tests/chat.rs::a_message_is_posted
+PASS PC PC10 test-in-16.13=True checks=True — test=core/tests/chat.rs::the_length_and_the_limits_of_text
+PASS PC PC11 test-in-16.13=True checks=True — test=core/tests/chat.rs::private_words_and_secrets
+PASS PC PC12 test-in-16.13=True checks=True — test=core/tests/chat.rs::reads_work_in_mirror_mode_and_writes_do_not
+PASS PC PC13 test-in-16.13=True checks=True — test=server/tests/chat.rs::who_asks
+PASS PC PC14 test-in-16.13=True checks=True — test=core/tests/chat.rs::changing_and_withdrawing_a_message
+PASS PC PC15 test-in-16.13=True checks=True — test=core/tests/chat.rs::changing_and_withdrawing_a_message
+PASS PC PC16 test-in-16.13=True checks=True — test=core/tests/chat.rs::thread_only_channels
+PASS PC PC17 test-in-16.13=True checks=True — test=core/tests/chat.rs::too_fast_and_slow_seconds
+PASS PC PC18 test-in-16.13=True checks=True — test=core/tests/chat.rs::unread_and_read detail=thread_read.last_read decides the reply's unread
+PASS PC PC19 test-in-16.13=True checks=True — test=core/tests/mentions.rs::strict_names_and_refusals core/tests/chat.rs::mentions_name_as_in_a_comment detail=16 samples
+PASS PC PC20 test-in-16.13=True checks=True — test=core/tests/chat.rs::mentions_give_deliveries
+PASS PC PC21 test-in-16.13=True checks=True — test=core/tests/chat.rs::a_role_mention_goes_through_the_pm
+PASS PC PC22 test-in-16.13=True checks=True — test=core/tests/chat.rs::words_for_the_user_through_the_pm detail=@user before give: user=human, given_to NULL
+PASS PC PC23 test-in-16.13=True checks=True — test=core/tests/search.rs::chat_is_not_searched_or_named
+PASS PC PC24 test-in-16.13=True checks=True — test=core/tests/mentions.rs::loose_keeps_unknown core/tests/chat.rs::a_mirror_names_loosely detail=16 samples
+PASS PC PC25 test-in-16.13=True checks=True — test=hooks/pm-chat.test.mjs
+PASS PC PC26 test-in-16.13=True checks=True — test=server/tests/chat.rs::taking_up_the_mirror_files
+PASS PC PC27 test-in-16.13=True checks=True — test=server/tests/chat.rs::whose_mirror_and_to_whom
+PASS PC PC28 test-in-16.13=True checks=True — test=server/tests/chat.rs::whose_mirror_and_to_whom
+PASS PC PC29 test-in-16.13=True checks=True — test=core/tests/chat.rs::a_mirror_is_not_a_message_of_chat
+PASS PC PC30 test-in-16.13=True checks=True — test=server/tests/chat.rs::send_to_a_member_and_the_outbox
+PASS PC PC31 test-in-16.13=True checks=True — test=core/tests/chat.rs::the_outbox_and_its_delivery
+PASS PC PC32 test-in-16.13=True checks=True — test=core/tests/chat.rs::who_the_user_reaches
+PASS PC PC33 test-in-16.13=True checks=True — test=core/tests/chat.rs::who_an_agent_reaches
+PASS PC PC34 test-in-16.13=True checks=True — test=core/tests/chat.rs::an_ask_and_a_decision
+PASS PC PC35 test-in-16.13=True checks=True — test=core/tests/chat.rs::an_ask_and_a_decision
+PASS PC PC36 test-in-16.13=True checks=True — test=core/tests/chat.rs::words_for_the_user_through_the_pm
+PASS PC PC37 test-in-16.13=True checks=True — test=core/tests/chat.rs::an_ask_waits_for_the_pm
+PASS PC PC38 test-in-16.13=True checks=True — test=core/tests/chat.rs::told_from_a_message_of_the_user
+PASS PC PC39 test-in-16.13=True checks=True — test=core/tests/chat.rs::told_from_a_message_of_the_user
+PASS PC PC40 test-in-16.13=True checks=True — test=core/tests/chat.rs::the_user_word_in_wake
+PASS PC PC41 test-in-16.13=True checks=True — test=core/tests/chat.rs::the_outbox_and_its_delivery
+PASS PC PC42 test-in-16.13=True checks=True — test=server/tests/chat.rs::the_conductor_path
+PASS PC PC43 test-in-16.13=True checks=True — test=server/tests/chat.rs::the_pm_delivers_by_hand
+PASS PC PC44 test-in-16.13=True checks=True — test=cli/tests/commands.txt
+PASS PC PC45 test-in-16.13=True checks=True — test=cli/tests/commands.txt
+PASS PC PC46 test-in-16.13=True checks=True — test=server/tests/chat.rs::the_addresses_and_the_order
+PASS PC PC47 test-in-16.13=True checks=True — test=core/tests/chat.rs::the_permissions_of_chat
+PASS PC PC48 test-in-16.13=True checks=True — test=core/tests/chat.rs::chat_never_leaves_the_database
+PASS PC PC49 test-in-16.13=True checks=True — test=core/tests/chat.rs::notices_of_changes
+PASS PC PC50 test-in-16.13=True checks=True — test=web/src/test/chat.test.tsx web/src/test/more.test.tsx
+PASS PC PC51 test-in-16.13=True checks=True — test=web/src/test/chat.test.tsx
+PASS PC PC52 test-in-16.13=True checks=True — test=web/src/test/chat.test.tsx web/e2e/chat.spec.ts
+PASS PC PC53 test-in-16.13=True checks=True — test=web/src/test/chat.test.tsx web/e2e/chat.spec.ts
+PASS PC PC54 test-in-16.13=True checks=True — test=web/src/test/chat.test.tsx web/e2e/chat.spec.ts
+PASS PC PC55 test-in-16.13=True checks=True — test=web/src/test/chat.test.tsx web/e2e/chat.spec.ts
+PASS PC PC56 test-in-16.13=True checks=True — test=web/e2e/chat.spec.ts
+PASS PC PC57 test-in-16.13=True checks=True — test=web/src/test/more.test.tsx web/src/test/screens.test.tsx web/e2e/sidebar.spec.ts web/e2e/write.spec.ts
+PASS PC PC58 test-in-16.13=True checks=True — test=tools/pm/install_test.py hooks/pm-chat.test.mjs
+PASS PC PC59 test-in-16.13=True checks=True — test=core/tests/chat.rs::conductor_user_and_old_hello
+PASS PC PC60 test-in-16.13=True checks=True — test=core/tests/chat.rs::the_rows_look_alike server/tests/chat.rs::who_asks
+PASS PC PC61 test-in-16.13=True checks=True — test=core/tests/chat.rs::channels_and_their_ids detail=50 cap with more; q member = assignee
+PASS PC PC62 test-in-16.13=True checks=True — test=core/tests/chat.rs::chat_settings_absent_null_and_value
+PASS PC PC63 test-in-16.13=True checks=True — test=core/tests/chat.rs::notice_inputs_and_no_notice
+PASS PC PC64 test-in-16.13=True checks=True — test=core/tests/chat.rs::retire_and_deliveries
+PASS PC PC65 test-in-16.13=True checks=True — test=core/tests/mentions.rs::strict_names_and_refusals core/tests/mentions.rs::loose_keeps_unknown detail=16 samples
+PASS MATRIX 1 GET channel | none | sprint:running | human | service | none — stated=ok:200 PCs=PC2,PC3
+PASS MATRIX 2 GET channel | none | sprint:planned | human | service | none — stated=ok:200 PCs=PC2,PC3
+PASS MATRIX 3 GET channel | none | sprint:closed | human | service | none — stated=ok:200 PCs=PC2,PC3
+PASS MATRIX 4 GET channel | none | sprint:tomorrow_norow | human | service | none — stated=ok:200 PCs=PC2
+PASS MATRIX 5 GET channel | none | sprint:old_unknown | human | service | none — stated=404 PCs=PC2
+PASS MATRIX 6 GET channel | none | issue:open | human | service | none — stated=ok:200 PCs=PC2,PC3
+PASS MATRIX 7 GET channel | none | issue:closed | human | service | none — stated=ok:200 PCs=PC2,PC3
+PASS MATRIX 8 GET channel | none | task:open | human | service | none — stated=ok:200 PCs=PC2,PC3
+PASS MATRIX 9 GET channel | none | delivery:open | human | service | none — stated=ok:200 PCs=PC2,PC3
+PASS MATRIX 10 GET channel | none | direct:human_member_norow | human | service | none — stated=ok:200 PCs=PC2
+PASS MATRIX 11 GET channel | none | direct:member_member_norow | human | service | none — stated=ok:200 PCs=PC2
+PASS MATRIX 12 GET channel | none | direct:unsorted | human | service | none — stated=404 PCs=PC2
+PASS MATRIX 13 GET channel | none | direct:self | human | service | none — stated=404 PCs=PC2
+PASS MATRIX 14 GET channel | none | direct:unknown_user | human | service | none — stated=404 PCs=PC2
+PASS MATRIX 15 GET channel | none | foo:malformed | human | service | none — stated=404 PCs=PC2
+PASS MATRIX 16 GET channel | none | issue:task_id_wrong_kind | human | service | none — stated=404 PCs=PC2
+PASS MATRIX 17 GET channel | none | delivery:issue_wrong_kind | human | service | none — stated=404 PCs=PC2
+PASS MATRIX 18 GET channels list | none | all_visible | human | service | none — stated=ok:200 PCs=PC3,PC13,PC47
+PASS MATRIX 19 GET channels list | none | all_visible | human | mirror | none — stated=ok:200 PCs=PC3,PC12,PC13
+PASS MATRIX 20 GET channels list | none | all_visible | pm | service | none — stated=ok:200 PCs=PC3,PC13,PC47
+PASS MATRIX 21 GET channels list | none | all_visible | pm | mirror | none — stated=ok:200 PCs=PC3,PC12,PC13
+PASS MATRIX 22 GET channels list | none | all_visible | member | service | none — stated=ok:200 PCs=PC3,PC13,PC47
+PASS MATRIX 23 GET channels list | none | all_visible | member | mirror | none — stated=ok:200 PCs=PC3,PC12,PC13
+PASS MATRIX 24 GET channels list | none | all_visible | no_token | service | none — stated=ok:200:human PCs=PC3,PC13,PC47
+PASS MATRIX 25 GET channels list | none | all_visible | no_token | mirror | none — stated=ok:200:human PCs=PC3,PC12,PC13
+PASS MATRIX 26 GET channels list | none | all_visible | retired_member | service | none — stated=401 PCs=PC3,PC13,PC47
+PASS MATRIX 27 GET channels list | none | all_visible | retired_member | mirror | none — stated=401 PCs=PC3,PC12,PC13
+PASS MATRIX 28 GET channels q | none | issue_list:id | human | service | none — stated=ok:200 PCs=PC3,PC61
+PASS MATRIX 29 GET channels q | none | issue_list:title | human | service | none — stated=ok:200 PCs=PC3,PC61
+PASS MATRIX 30 GET channels q | none | issue_list:assignee_member | human | service | none — stated=ok:200 PCs=PC3,PC61
+PASS MATRIX 31 GET channels q | none | issue_list:direct_participant | human | service | none — stated=ok:200 PCs=PC3,PC61
+PASS MATRIX 32 GET channels q | none | issue_list:all=1 | human | service | none — stated=ok:200 PCs=PC3,PC61
+PASS MATRIX 33 GET channels q | none | issue_list:q_and_all | human | service | none — stated=ok:200 PCs=PC3,PC61
+PASS MATRIX 34 GET channels q | none | issue_list:none_matched | human | service | none — stated=ok:200:empty PCs=PC3,PC61
+PASS MATRIX 35 list grouping order cap | none | issues_1000 | human | service | none — stated=ok:200 PCs=PC3,PC50,PC61
+PASS MATRIX 36 list grouping order cap | none | issues_1000 | member | service | none — stated=ok:200 PCs=PC3,PC50,PC61
+PASS MATRIX 37 list grouping order cap | none | issues_1000 | pm | service | none — stated=ok:200 PCs=PC3,PC50,PC61
+PASS MATRIX 38 GET channel direct other's | none | direct:member_member | member_other | service | none — stated=403 PCs=PC6,PC47
+PASS MATRIX 39 GET channel direct other's | none | direct:agent_agent | human | service | none — stated=ok:200 PCs=PC3,PC6,PC47
+PASS MATRIX 40 GET channel direct other's | none | direct:agent_agent | member_other | service | none — stated=403 PCs=PC6,PC47
+PASS MATRIX 41 GET channels list | none | direct:agent_agent | human | service | none — stated=ok:200:unread0 PCs=PC3,PC18,PC33
+PASS MATRIX 42 post top-level | message | issue:open | human | service | rate_under — stated=ok:201 PCs=PC9,PC45
+PASS MATRIX 43 post top-level | message | issue:open | pm | service | rate_under — stated=ok:201 PCs=PC9,PC45
+PASS MATRIX 44 post top-level | message | issue:open | member | service | rate_under — stated=ok:201 PCs=PC9,PC45
+PASS MATRIX 45 post top-level | message | issue:open | member | service | rate_under — stated=ok:201 PCs=PC9,PC45
+PASS MATRIX 46 post top-level | message | issue:open | pm | service | rate_under — stated=ok:201 PCs=PC9,PC45
+PASS MATRIX 47 post top-level thread-only | message | sprint:closed | member | service | rate_under — stated=409 PCs=PC16
+PASS MATRIX 48 post top-level thread-only | message | issue:closed | member | service | rate_under — stated=409 PCs=PC16
+PASS MATRIX 49 post top-level thread-only | message | task:closed | member | service | rate_under — stated=409 PCs=PC16
+PASS MATRIX 50 post top-level thread-only | message | delivery:closed | member | service | rate_under — stated=409 PCs=PC16
+PASS MATRIX 51 post top-level thread-only | message | sprint:running | member | service | rate_under — stated=ok:201 PCs=PC9
+PASS MATRIX 52 post top-level thread-only | message | issue:open | member | service | rate_under — stated=ok:201 PCs=PC9
+PASS MATRIX 53 post top-level thread-only | message | task:open | member | service | rate_under — stated=ok:201 PCs=PC9
+PASS MATRIX 54 post top-level thread-only | message | delivery:open | member | service | rate_under — stated=ok:201 PCs=PC9
+PASS MATRIX 55 post top-level thread-only | message | direct:human_member | member | service | rate_under — stated=ok:201 PCs=PC9
+PASS MATRIX 56 post top-level thread-only | message | direct:member_member | member | service | rate_under — stated=ok:201 PCs=PC9
+PASS MATRIX 57 post auth and Comment | message | issue:open | no_token | service | none — stated=401 PCs=PC9,PC13,PC47
+PASS MATRIX 58 post auth and Comment | message | issue:open | retired_member | service | none — stated=401 PCs=PC9,PC13,PC47
+PASS MATRIX 59 post auth and Comment | message | issue:open | system_set | service | none — stated=403 PCs=PC9,PC13,PC47
+PASS MATRIX 60 post auth and Comment | message | issue:open | unlinked_agent | service | none — stated=401 PCs=PC9,PC13,PC47
+PASS MATRIX 61 post reply thread | message | issue:open | human | service | rate_under — stated=ok:201 PCs=PC5,PC9,PC47
+PASS MATRIX 62 post reply thread | message | issue:open | pm | service | rate_under — stated=ok:201 PCs=PC5,PC9,PC47
+PASS MATRIX 63 post reply thread | message | issue:open | member | service | rate_under — stated=ok:201 PCs=PC5,PC9,PC47
+PASS MATRIX 64 post reply thread | message | issue:open | member_other | service | rate_under — stated=403 PCs=PC5,PC9,PC47
+PASS MATRIX 65 post destination and root thread_only | message | issue:open | member | service | rate_under — stated=ok:201 PCs=PC5,PC6,PC9
+PASS MATRIX 66 post destination and root thread_same_channel | message | issue:open | member | service | rate_under — stated=ok:201 PCs=PC5,PC6,PC9
+PASS MATRIX 67 post destination and root thread_other_channel | message | issue:open | member | service | rate_under — stated=400 PCs=PC5,PC6,PC9
+PASS MATRIX 68 post destination and root thread_and_to | message | issue:open | member | service | rate_under — stated=400 PCs=PC5,PC6,PC9
+PASS MATRIX 69 post destination and root no_dest | message | issue:open | member | service | rate_under — stated=400 PCs=PC5,PC6,PC9
+PASS MATRIX 70 post destination and root channel_and_to | message | issue:open | member | service | rate_under — stated=400 PCs=PC5,PC6,PC9
+PASS MATRIX 71 post destination and root unplaced_root | message | issue:open | member | service | rate_under — stated=400 PCs=PC5,PC6,PC9
+PASS MATRIX 72 post destination and root withdrawn_root | message | issue:open | member | service | rate_under — stated=409 PCs=PC5,PC6,PC9
+PASS MATRIX 73 post destination and root group_entry_root | message | issue:open | member | service | rate_under — stated=400 PCs=PC5,PC6,PC9
+PASS MATRIX 74 post destination and root to_user_by_member | message | issue:open | member | service | rate_under — stated=403 PCs=PC5,PC6,PC9
+PASS MATRIX 75 post destination and root to_role_many | message | issue:open | member | service | rate_under — stated=400 PCs=PC5,PC6,PC9
+PASS MATRIX 76 post destination and root to_unknown | message | issue:open | member | service | rate_under — stated=404 PCs=PC5,PC6,PC9
+PASS MATRIX 77 post destination and root to_self | message | issue:open | member | service | rate_under — stated=400 PCs=PC5,PC6,PC9
+PASS MATRIX 78 post destination and root to_retired | message | issue:open | member | service | rate_under — stated=409 PCs=PC5,PC6,PC9
+PASS MATRIX 79 post destination and root to_pm_single_role | message | issue:open | member | service | rate_under — stated=ok:201 PCs=PC5,PC6,PC9
+PASS MATRIX 80 post direct | message | direct:human_member | member | service | rate_under — stated=ok:201 PCs=PC6,PC30,PC47
+PASS MATRIX 81 post direct | message | direct:human_shenyan | pm | service | rate_under — stated=ok:201 PCs=PC6,PC30,PC47
+PASS MATRIX 82 post direct | message | direct:human_linzhou | human | service | rate_under — stated=ok:201 PCs=PC6,PC30,PC47
+PASS MATRIX 83 post direct | message | direct:retired_other | human | service | rate_under — stated=409 PCs=PC6,PC30,PC47
+PASS MATRIX 84 post direct | message | direct:member_member | member_not_in | service | rate_under — stated=403 PCs=PC6,PC30,PC47
+PASS MATRIX 85 post text length | message:empty | issue:open | member | service | rate_under — stated=400 PCs=PC10
+PASS MATRIX 86 post text length | message:spaces | issue:open | member | service | rate_under — stated=400 PCs=PC10
+PASS MATRIX 87 post text length | message:4000 | issue:open | member | service | rate_under — stated=ok:201 PCs=PC10
+PASS MATRIX 88 post text length | message:4001 | issue:open | member | service | rate_under — stated=413 PCs=PC10
+PASS MATRIX 89 post text length | message:unicode_astral_4000 | issue:open | member | service | rate_under — stated=ok:201 PCs=PC10
+PASS MATRIX 90 post text length | message:raw_below_4000_norm_above | issue:open | member | service | rate_under — stated=413 PCs=PC10
+PASS MATRIX 91 post raw length before closed | 4001 chars | issue:closed | member | service | rate_under — stated=413 PCs=PC46
+PASS MATRIX 92 post closed before too fast | message | issue:closed | member | service | rate_over — stated=409 PCs=PC46
+PASS MATRIX 93 post too fast before unknown mention | message_unknown_mention | issue:open | member | service | rate_over — stated=429 PCs=PC46
+PASS MATRIX 94 post unknown channel before permission | message | issue:unknown | member_not_assigned | service | none — stated=404 PCs=PC46
+PASS MATRIX 95 post permission before words | message_private_word | issue:open | system_set | service | none — stated=403 PCs=PC46
+PASS MATRIX 96 post words before mirror | message_private_word | issue:open | member | mirror | none — stated=422 PCs=PC46
+PASS MATRIX 97 post mirror | message | issue:open | member | mirror | rate_under — stated=423 PCs=PC12
+PASS MATRIX 98 post idempotent | message_idempotent | issue:open | member | service | history_24h — stated=ok:201:one PCs=PC9
+PASS MATRIX 99 post private word | message_private_word | issue:open | member | service | rate_under — stated=422 PCs=PC11
+PASS MATRIX 100 post rate per kind and all | message | direct:human_member | member | service | under_12 — stated=ok:201 PCs=PC17
+PASS MATRIX 101 post rate per kind and all | message | direct:human_member | member | service | at_12 — stated=ok:201 PCs=PC17
+PASS MATRIX 102 post rate per kind and all | message | sprint:running | member | service | 13th_sprint — stated=429 PCs=PC17
+PASS MATRIX 103 post rate per kind and all | message | issue:open | member | service | 21st_issue — stated=429 PCs=PC17
+PASS MATRIX 104 post rate per kind and all | message | direct:human_member | member | service | 31st_direct — stated=429 PCs=PC17
+PASS MATRIX 105 post rate per kind and all | message | sprint:running | member | service | 61st_all — stated=429 PCs=PC17
+PASS MATRIX 106 post slow seconds | message | sprint:running | member | service | slow_under_5s — stated=429 PCs=PC17
+PASS MATRIX 107 post slow seconds | message | sprint:running | member | service | slow_at_5s — stated=ok:201 PCs=PC17
+PASS MATRIX 108 post slow seconds | message | issue:open | member | service | slow_default_0 — stated=ok:201 PCs=PC17
+PASS MATRIX 109 post slow seconds | message | issue:open | member | service | slow_override_3_wait — stated=429 PCs=PC17
+PASS MATRIX 110 post slow seconds | message | issue:closed | member | service | thread_only_and_slow — stated=409 PCs=PC17
+PASS MATRIX 111 post not throttled | human_all_channels | sprint:running | human | service | rate_over — stated=ok:201 PCs=PC17
+PASS MATRIX 112 post not throttled | human_slow | sprint:running | human | service | rate_over — stated=ok:201 PCs=PC17
+PASS MATRIX 113 post not throttled | decision_not_counted | sprint:running | human | service | rate_over — stated=ok:201 PCs=PC17
+PASS MATRIX 114 post not throttled | notice_not_counted | sprint:running | human | service | rate_over — stated=ok:201 PCs=PC17
+PASS MATRIX 115 edit own | message | issue:open | member | service | none — stated=ok:200 PCs=PC14
+PASS MATRIX 116 edit wrong version | message | issue:open | member | service | none — stated=409 PCs=PC14
+PASS MATRIX 117 edit another | message | issue:open | member_other | service | none — stated=403 PCs=PC14
+PASS MATRIX 118 edit mirror | sendmessage | direct:member_member | member | service | none — stated=400 PCs=PC14
+PASS MATRIX 119 edit decision | decision | issue:open | human | service | none — stated=400 PCs=PC14
+PASS MATRIX 120 edit notice | notice | issue:open | human | service | none — stated=400 PCs=PC14
+PASS MATRIX 121 edit entry key | comment | issue:open | member | service | none — stated=400 PCs=PC14
+PASS MATRIX 122 edit withdrawn | message_withdrawn | issue:open | member | service | none — stated=409 PCs=PC14
+PASS MATRIX 123 edit answered ask | ask_answered | issue:open | member | service | none — stated=409 PCs=PC14
+PASS MATRIX 124 edit private word | message_private_word | issue:open | member | service | none — stated=422 PCs=PC14
+PASS MATRIX 125 edit mirror mode | message | issue:open | member | mirror | none — stated=423 PCs=PC14
+PASS MATRIX 126 edit empty | empty | issue:open | member | service | none — stated=400 PCs=PC14
+PASS MATRIX 127 withdraw own | message | issue:open | member | service | none — stated=ok:200 PCs=PC15
+PASS MATRIX 128 withdraw twice | message_withdrawn | issue:open | member | service | none — stated=409 PCs=PC15
+PASS MATRIX 129 withdraw another | message | issue:open | member_other | service | none — stated=403 PCs=PC15
+PASS MATRIX 130 withdraw decision | decision | issue:open | human | service | none — stated=400 PCs=PC15
+PASS MATRIX 131 withdraw notice | notice | issue:open | human | service | none — stated=400 PCs=PC15
+PASS MATRIX 132 withdraw mirror | sendmessage | direct:member_member | pm | service | none — stated=400 PCs=PC15
+PASS MATRIX 133 withdraw entry | comment | issue:open | member | service | none — stated=400 PCs=PC15
+PASS MATRIX 134 withdraw answered ask | ask_answered | issue:open | member | service | none — stated=409 PCs=PC15
+PASS MATRIX 135 withdraw mirror mode | message | issue:open | member | mirror | none — stated=423 PCs=PC15
+PASS MATRIX 136 withdraw mention removed | message_with_mention | issue:open | member | service | none — stated=ok:200:drop PCs=PC15
+PASS MATRIX 137 edit version conflict current | message | issue:open | member | service | none — stated=409 PCs=PC14,PC20
+PASS MATRIX 138 edit mentions added removed | message | issue:open | member | service | none — stated=ok:200 PCs=PC14,PC20
+PASS MATRIX 139 edit kept mention unread | message | issue:open | member | service | none — stated=ok:200 PCs=PC14,PC20
+PASS MATRIX 140 ask 8 options | none | issue:open | member | service | none — stated=ok:201 PCs=PC34
+PASS MATRIX 141 ask 9 options | none | issue:open | member | service | none — stated=400 PCs=PC34
+PASS MATRIX 142 ask empty option | none | issue:open | member | service | none — stated=400 PCs=PC34
+PASS MATRIX 143 ask empty recommend | none | issue:open | member | service | none — stated=ok:201 PCs=PC34
+PASS MATRIX 144 ask unknown field | none | issue:open | member | service | none — stated=400 PCs=PC34
+PASS MATRIX 145 ask by human passed | none | issue:open | human | service | none — stated=ok:201 PCs=PC34
+PASS MATRIX 146 ask by pm passed | none | issue:open | pm | service | none — stated=ok:201 PCs=PC34
+PASS MATRIX 147 ask by member waits | none | issue:open | member | service | none — stated=ok:201:ask_delivery PCs=PC34
+PASS MATRIX 148 ask on reply | none | issue:open | member | service | none — stated=ok:201 PCs=PC34
+PASS MATRIX 149 decide option | ask_open | issue:open | human | service | none — stated=ok:200 PCs=PC35
+PASS MATRIX 150 decide words | ask_open | issue:open | human | service | none — stated=ok:200 PCs=PC35
+PASS MATRIX 151 decide both | ask_open | issue:open | human | service | none — stated=ok:200 PCs=PC35
+PASS MATRIX 152 decide out of range | ask_open | issue:open | human | service | none — stated=400 PCs=PC35
+PASS MATRIX 153 decide none | ask_open | issue:open | human | service | none — stated=400 PCs=PC35
+PASS MATRIX 154 decide not ask | message | issue:open | human | service | none — stated=400 PCs=PC35
+PASS MATRIX 155 decide not passed | ask_asked | issue:open | human | service | none — stated=403 PCs=PC35
+PASS MATRIX 156 decide answered | ask_answered | issue:open | human | service | none — stated=409 PCs=PC35
+PASS MATRIX 157 decide withdrawn | ask_withdrawn | issue:open | human | service | none — stated=409 PCs=PC35
+PASS MATRIX 158 decide by member | ask_open | issue:open | member | service | none — stated=403 PCs=PC35
+PASS MATRIX 159 decide by pm | ask_open | issue:open | pm | service | none — stated=403 PCs=PC35
+PASS MATRIX 160 decide asker human no delivery | ask_open_human_asked | issue:open | human | service | none — stated=ok:200 PCs=PC35
+PASS MATRIX 161 decide asker pm delivery | ask_open_pm_asked | issue:open | human | service | none — stated=ok:200:delivery_answer PCs=PC35
+PASS MATRIX 162 give user on ask waiting | ask_asked | issue:open | pm | service | none — stated=ok:200 PCs=PC21,PC22,PC36
+PASS MATRIX 163 give user on ask already passed | ask_asked | issue:open | pm | service | none — stated=ok:200:unchanged PCs=PC21,PC22,PC36
+PASS MATRIX 164 give user plain no mention | ask_asked | issue:open | pm | service | none — stated=400 PCs=PC21,PC22,PC36
+PASS MATRIX 165 give user role only | message_with_mention | issue:open | pm | service | none — stated=400 PCs=PC21,PC22,PC36
+PASS MATRIX 166 give member right role | message_with_mention | issue:open | pm | service | none — stated=ok:200 PCs=PC21,PC22,PC36
+PASS MATRIX 167 give member wrong role | message_with_mention | issue:open | pm | service | none — stated=400 PCs=PC21,PC22,PC36
+PASS MATRIX 168 give member no role | message_with_mention | issue:open | pm | service | none — stated=400 PCs=PC21,PC22,PC36
+PASS MATRIX 169 give member retired | ask_asked | issue:open | pm | service | none — stated=409 PCs=PC21,PC22,PC36
+PASS MATRIX 170 give member twice same | ask_asked | issue:open | pm | service | none — stated=ok:200:unchanged PCs=PC21,PC22,PC36
+PASS MATRIX 171 give member after read | ask_asked | issue:open | pm | service | none — stated=409 PCs=PC21,PC22,PC36
+PASS MATRIX 172 give two role mentions one row | message_with_mention | issue:open | pm | service | none — stated=ok:200 PCs=PC21,PC22,PC36
+PASS MATRIX 173 give by member | ask_asked | issue:open | member | service | none — stated=403 PCs=PC21,PC22,PC36
+PASS MATRIX 174 give by human | ask_asked | issue:open | human | service | none — stated=403 PCs=PC21,PC22,PC36
+PASS MATRIX 175 give in mirror mode | ask_asked | issue:open | pm | mirror | none — stated=423 PCs=PC21,PC22,PC36
+PASS MATRIX 176 wake role line | message_with_mention | issue:open | pm | service | none — stated=ok:line PCs=PC37
+PASS MATRIX 177 wake user line | message_with_mention | issue:open | pm | service | none — stated=ok:line PCs=PC37
+PASS MATRIX 178 wake ask line | message_with_mention | issue:open | pm | service | none — stated=ok:line PCs=PC37
+PASS MATRIX 179 give clears line | message_with_mention | issue:open | pm | service | none — stated=ok:line PCs=PC37
+PASS MATRIX 180 ask delivery to PM | ask_asked | issue:open | pm | service | none — stated=ok:delivery_ask PCs=PC34,PC37
+PASS MATRIX 181 ask delivery seen on give | ask_asked | issue:open | pm | service | none — stated=ok:delivery_seen PCs=PC36
+PASS MATRIX 182 read channel latest | message | issue:open | human | service | none — stated=ok:200 PCs=PC18,PC54
+PASS MATRIX 183 read channel up_to | message | issue:open | member | service | none — stated=ok:200 PCs=PC18,PC54
+PASS MATRIX 184 read channel clamps | message | issue:open | member | service | none — stated=ok:200:clamped PCs=PC18,PC54
+PASS MATRIX 185 read channel muted | message | issue:open | human | service | none — stated=ok:200:muted PCs=PC18,PC54
+PASS MATRIX 186 read thread follow | message_reply | issue:open | member | service | none — stated=ok:200 PCs=PC18,PC54
+PASS MATRIX 187 read thread unfollow | message_reply | issue:open | member | service | none — stated=ok:200 PCs=PC18,PC54
+PASS MATRIX 188 read all | message | issue:open | member | service | none — stated=ok:200:all PCs=PC18,PC54
+PASS MATRIX 189 read keys top-level | message | issue:open | member | service | none — stated=ok:200:key PCs=PC18,PC54
+PASS MATRIX 190 read keys reply | message_reply | issue:open | member | service | none — stated=ok:200:key PCs=PC18,PC54
+PASS MATRIX 191 read channel other's direct | message | direct:member_member | member_other | service | none — stated=403 PCs=PC18,PC54
+PASS MATRIX 192 read direct participant | message | direct:member_member | member | service | none — stated=ok:200 PCs=PC18,PC54
+PASS MATRIX 193 read thread withdrawn root | message_withdrawn | issue:open | member | service | none — stated=ok:200 PCs=PC18,PC54
+PASS MATRIX 194 read channel mirror mode | message | issue:open | human | mirror | none — stated=423 PCs=PC12,PC54
+PASS MATRIX 195 read channel and thread | message | issue:open | human | service | none — stated=400 PCs=PC18,PC54
+PASS MATRIX 196 read following with channel | message | issue:open | human | service | none — stated=400 PCs=PC18,PC54
+PASS MATRIX 197 read up_to with thread | message | issue:open | human | service | none — stated=400 PCs=PC18,PC54
+PASS MATRIX 198 read muted with neither | message | issue:open | human | service | none — stated=400 PCs=PC18,PC54
+PASS MATRIX 199 read thread unplaced root | sendmessage_unplaced | issue:open | human | service | none — stated=400 PCs=PC18,PC54
+PASS MATRIX 200 unread counted kinds | message | issue:open | human | service | none — stated=ok:200 PCs=PC4,PC18,PC54
+PASS MATRIX 201 unread thread follower | message | issue:open | member | service | none — stated=ok:200 PCs=PC4,PC18,PC54
+PASS MATRIX 202 unread thread non-follower | message | issue:open | member_other | service | none — stated=ok:200:0 PCs=PC4,PC18,PC54
+PASS MATRIX 203 unread reply read in thread leaves channel | message | issue:open | member | service | none — stated=ok:200:0 PCs=PC4,PC18,PC54
+PASS MATRIX 204 unread muted unread0 mentions kept | message | issue:open | human | service | none — stated=ok:200:muted PCs=PC4,PC18,PC54
+PASS MATRIX 205 unread human agent-agent direct wrote there | message | direct:agent_agent | human | service | none — stated=ok:200 PCs=PC4,PC18,PC54
+PASS MATRIX 206 unread human agent-agent direct only named | message | direct:agent_agent | human | service | none — stated=ok:200:named PCs=PC4,PC18,PC54
+PASS MATRIX 207 unread human agent-agent direct ask open | message | direct:agent_agent | human | service | none — stated=ok:200:ask PCs=PC4,PC18,PC54
+PASS MATRIX 208 unread member watched set only | message | issue:open | member | service | none — stated=ok:200:watched PCs=PC4,PC18,PC54
+PASS MATRIX 209 unread mentions by given_to only | message | issue:open | human | service | none — stated=ok:200:given_to PCs=PC4,PC18,PC54
+PASS MATRIX 210 unread fence no row | message | issue:old_no_row | human | service | none — stated=ok:200:0 PCs=PC4,PC18,PC54
+PASS MATRIX 211 unread own post cursor | message | issue:open | member | service | none — stated=ok:200:own PCs=PC4,PC18,PC54
+PASS MATRIX 212 GET unread | message | all_visible | member | mirror | none — stated=ok:200:head PCs=PC12,PC54
+PASS MATRIX 213 GET unread | message | all_visible | human | service | none — stated=ok:200:head PCs=PC18,PC54
+PASS MATRIX 214 GET inbox | message | watched | member | service | none — stated=ok:200 PCs=PC44
+PASS MATRIX 215 GET inbox | message | watched | no_token | service | none — stated=401 PCs=PC45
+PASS MATRIX 216 GET inbox 9 unread | message | watched | member | service | none — stated=ok:200:8+more PCs=PC44
+PASS MATRIX 217 GET brief chat | message | watched | member | service | none — stated=ok:200:section PCs=PC44
+PASS MATRIX 218 settings thread_only on | none | issue:open | human | service | none — stated=ok:200 PCs=PC16,PC62
+PASS MATRIX 219 settings thread_only off | none | issue:closed | pm | service | none — stated=ok:200 PCs=PC16,PC62
+PASS MATRIX 220 settings thread_only null default | none | issue:closed | pm | service | none — stated=ok:200 PCs=PC16,PC62
+PASS MATRIX 221 settings thread_only absent | none | issue:open | pm | service | none — stated=ok:200:unchanged PCs=PC16,PC62
+PASS MATRIX 222 settings slow value | none | issue:open | human | service | none — stated=ok:200 PCs=PC16,PC62
+PASS MATRIX 223 settings slow null default | none | issue:open | pm | service | none — stated=ok:200 PCs=PC16,PC62
+PASS MATRIX 224 settings slow negative | none | issue:open | pm | service | none — stated=400 PCs=PC16,PC62
+PASS MATRIX 225 settings member | none | issue:open | member | service | none — stated=403 PCs=PC16,PC62
+PASS MATRIX 226 settings mirror mode | none | issue:open | pm | mirror | none — stated=423 PCs=PC16,PC62
+PASS MATRIX 227 settings unknown channel | none | issue:unknown | pm | service | none — stated=404 PCs=PC16,PC62
+PASS MATRIX 228 settings no row makes row | none | issue:new_no_row | pm | service | none — stated=ok:200 PCs=PC16,PC62
+PASS MATRIX 229 thread-only default and explicit | message | sprint:closed | member | service | none — stated=409 PCs=PC16,PC53
+PASS MATRIX 230 thread-only default and explicit | message | delivery:closed | member | service | none — stated=409 PCs=PC16,PC53
+PASS MATRIX 231 thread-only default and explicit | message | issue:closed | member | service | none — stated=409 PCs=PC16,PC53
+PASS MATRIX 232 thread-only default and explicit | message | task:closed | member | service | none — stated=409 PCs=PC16,PC53
+PASS MATRIX 233 thread-only default and explicit | message | issue:open | member | service | none — stated=ok:201 PCs=PC16,PC53
+PASS MATRIX 234 thread-only default and explicit | message | direct:human_member | member | service | none — stated=ok:201 PCs=PC16,PC53
+PASS MATRIX 235 thread-only default and explicit | message | issue:closed_explicit_off | member | service | none — stated=ok:201 PCs=PC16,PC53
+PASS MATRIX 236 thread-only default and explicit | message | issue:open_explicit_on | member | service | none — stated=409 PCs=PC16,PC53
+PASS MATRIX 237 delivery ready direct | message | issue:open | human | service | none — stated=ok:ready PCs=PC31,PC32,PC33,PC41
+PASS MATRIX 238 delivery ready mention | message | issue:open | member | service | none — stated=ok:ready PCs=PC31,PC32,PC33,PC41
+PASS MATRIX 239 delivery ready ask | message | issue:open | human | service | none — stated=ok:ready PCs=PC31,PC32,PC33,PC41
+PASS MATRIX 240 delivery ready answer | message | issue:open | human | service | none — stated=ok:ready PCs=PC31,PC32,PC33,PC41
+PASS MATRIX 241 delivery ready reply | message | issue:open | human | service | none — stated=ok:ready PCs=PC31,PC32,PC33,PC41
+PASS MATRIX 242 delivery ready user_new | message | issue:open | human | service | digest_wait — stated=ok:digest PCs=PC31,PC32,PC33,PC41
+PASS MATRIX 243 delivery ready user_answers_pm | message | issue:open | human | service | none — stated=ok:ready PCs=PC31,PC32,PC33,PC41
+PASS MATRIX 244 claim pending 20 | delivery_pending | delivery | conductor | service | none — stated=ok:200 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 245 claim second claimer | delivery_pending | delivery | pm | service | none — stated=409 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 246 claim expired 300s | delivery_pending | delivery | pm | service | claim_300 — stated=ok:200 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 247 claim retired | delivery_pending | delivery | pm | service | none — stated=409 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 248 claim by member | delivery_pending | delivery | member | service | none — stated=403 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 249 claim by human | delivery_pending | delivery | human | service | none — stated=403 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 250 claim in mirror | delivery_pending | delivery | pm | mirror | none — stated=423 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 251 claim without token CLI | delivery_pending | delivery | no_token | service | none — stated=401 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 252 sent session wake manual | delivery_pending | delivery | pm | service | none — stated=ok:200 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 253 sent expired | delivery_pending | delivery | pm | service | claim_300 — stated=409 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 254 sent not claimed | delivery_pending | delivery | pm | service | none — stated=409 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 255 sent bad how | delivery_pending | delivery | pm | service | none — stated=400 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 256 failed with why | delivery_pending | delivery | conductor | service | none — stated=ok:200 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 257 failed empty why | delivery_pending | delivery | pm | service | none — stated=400 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 258 failed not claimed | delivery_pending | delivery | pm | service | none — stated=409 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 259 retry failed | delivery_pending | delivery | pm | service | none — stated=ok:200 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 260 retry not failed | delivery_pending | delivery | pm | service | none — stated=409 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 261 drop pending | delivery_pending | delivery | pm | service | none — stated=ok:200 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 262 drop failed | delivery_pending | delivery | pm | service | none — stated=ok:200 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 263 drop sent | delivery_pending | delivery | pm | service | none — stated=409 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 264 drop empty why | delivery_pending | delivery | pm | service | none — stated=400 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 265 claim no user | delivery_pending | delivery | pm | service | none — stated=400 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 266 claim unknown user | delivery_pending | delivery | pm | service | none — stated=404 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 267 claim no pending | delivery_pending | delivery | pm | service | none — stated=409 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 268 delivery keys empty | delivery_pending | delivery | pm | service | none — stated=400 PCs=PC31,PC42,PC43,PC45
+PASS MATRIX 269 retire marks pending failed | delivery_pending | delivery | pm | service | none — stated=ok:200:failed PCs=PC64
+PASS MATRIX 270 retire marks claimed failed | delivery_pending | delivery | pm | service | none — stated=ok:200:failed PCs=PC64
+PASS MATRIX 271 sent stays after retire | delivery_pending | delivery | pm | service | none — stated=ok:200:sent PCs=PC64
+PASS MATRIX 272 claim retired writes nothing | delivery_pending | delivery | pm | service | none — stated=409:nothing PCs=PC64
+PASS MATRIX 273 outbox read | delivery_pending | delivery | pm | service | none — stated=ok:200 PCs=PC31,PC43
+PASS MATRIX 274 outbox read | delivery_pending | delivery | human | service | none — stated=403 PCs=PC47
+PASS MATRIX 275 outbox in-process conductor | delivery_pending | delivery | conductor | service | none — stated=ok:200 PCs=PC42
+PASS MATRIX 276 wake coalesce and cap | delivery_pending | issue:open | member | service | wake_59 — stated=ok:wake PCs=PC41
+PASS MATRIX 277 wake coalesce and cap | delivery_pending | issue:open | member | service | wake_61 — stated=ok:wake PCs=PC41
+PASS MATRIX 278 wake coalesce and cap | delivery_pending | issue:open | member | service | group_20 — stated=ok:wake PCs=PC41
+PASS MATRIX 279 wake coalesce and cap | delivery_pending | issue:open | member | service | group_10000_chars — stated=ok:wake PCs=PC41
+PASS MATRIX 280 user word heard user word wake | message | issue:open | human | service | none — stated=ok:line PCs=PC40
+PASS MATRIX 281 user word heard heard by pm reply | message | issue:open | human | service | none — stated=ok:line_gone PCs=PC40
+PASS MATRIX 282 user word heard heard by pm change | message | issue:open | human | service | none — stated=ok:line_gone PCs=PC40
+PASS MATRIX 283 user word heard heard by told-from | message | issue:open | human | service | none — stated=ok:line_gone PCs=PC40
+PASS MATRIX 284 user word heard not heard by read | message | issue:open | human | service | none — stated=ok:line PCs=PC40
+PASS MATRIX 285 user word heard direct not channel word | message | issue:open | human | service | none — stated=ok:no_line PCs=PC40
+PASS MATRIX 286 CHAT for member no run | sendmessage | delivery | pm | service | none — stated=ok:line PCs=PC37,PC43
+PASS MATRIX 287 CHAT for member open run | sendmessage | delivery | pm | service | none — stated=ok:line PCs=PC37,PC43
+PASS MATRIX 288 CHAT for PM outbox | sendmessage | delivery | pm | service | none — stated=ok:line PCs=PC37,PC43
+PASS MATRIX 289 CHAT-UNPLACED | sendmessage | delivery | pm | service | none — stated=ok:line PCs=PC37,PC43
+PASS MATRIX 290 CHAT not delivered | delivery_pending | delivery | pm | service | none — stated=ok:line PCs=PC37,PC43
+PASS MATRIX 291 CHAT masked | sendmessage | delivery | pm | service | none — stated=ok:line PCs=PC37,PC43
+PASS MATRIX 292 CHAT mirror flood | sendmessage | delivery | pm | service | none — stated=ok:line PCs=PC37,PC43
+PASS MATRIX 293 CHAT bad file | sendmessage | delivery | pm | service | none — stated=ok:line PCs=PC37,PC43
+PASS MATRIX 294 CHAT retired not woken | sendmessage | delivery | pm | service | none — stated=ok:no_line PCs=PC37,PC43
+PASS MATRIX 295 pm wake kinds order | sendmessage | delivery | pm | service | none — stated=ok:KINDS PCs=PC43
+PASS MATRIX 296 manual fallback deliver by hand | delivery_pending | delivery | pm | service | none — stated=ok:200 PCs=PC43
+PASS MATRIX 297 mentions::scan @lin-zhou | message:strict | issue:open | member | service | none — stated=ok:user:lin-zhou PCs=PC19,PC24,PC65
+PASS MATRIX 298 mentions::scan @林舟 | message:strict | issue:open | member | service | none — stated=ok:user:lin-zhou PCs=PC19,PC24,PC65
+PASS MATRIX 299 mentions::scan @java-engineer | message:strict | issue:open | member | service | none — stated=ok:role:java-engineer PCs=PC19,PC24,PC65
+PASS MATRIX 300 mentions::scan @Java 工程师 | message:strict | issue:open | member | service | none — stated=ok:role:java-engineer PCs=PC19,PC24,PC65
+PASS MATRIX 301 mentions::scan @pm | message:strict | issue:open | member | service | none — stated=ok:user:shen-yan PCs=PC19,PC24,PC65
+PASS MATRIX 302 mentions::scan @项目经理 | message:strict | issue:open | member | service | none — stated=ok:user:shen-yan PCs=PC19,PC24,PC65
+PASS MATRIX 303 mentions::scan @user | message:strict | issue:open | member | service | none — stated=ok:user:human PCs=PC19,PC24,PC65
+PASS MATRIX 304 mentions::scan @用户 | message:strict | issue:open | member | service | none — stated=ok:user:human PCs=PC19,PC24,PC65
+PASS MATRIX 305 mentions::scan @T1444 | message:strict | issue:open | member | service | none — stated=ok:item:T1444 PCs=PC19,PC24,PC65
+PASS MATRIX 306 mentions::scan @T1444-1 | message:strict | issue:open | member | service | none — stated=ok:item:T1444-1 PCs=PC19,PC24,PC65
+PASS MATRIX 307 mentions::scan @B313 | message:strict | issue:open | member | service | none — stated=ok:item:B313 PCs=PC19,PC24,PC65
+PASS MATRIX 308 mentions::scan @nobody | message:strict | issue:open | member | service | none — stated=404 PCs=PC19,PC24,PC65
+PASS MATRIX 309 mentions::scan @林舟 retired | message:strict | issue:open | member | service | none — stated=409 PCs=PC19,PC24,PC65
+PASS MATRIX 310 mentions::scan @T9999 | message:strict | issue:open | member | service | none — stated=404 PCs=PC19,PC24,PC65
+PASS MATRIX 311 mentions::scan @lin-zhou-x | message:strict | issue:open | member | service | none — stated=404 PCs=PC19,PC24,PC65
+PASS MATRIX 312 mentions::scan x@lin-zhou | message:strict | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 313 mentions::scan @@lin-zhou | message:strict | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 314 mentions::scan name@example.com | message:strict | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 315 mentions::scan `@lin-zhou` | message:strict | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 316 mentions::scan ```@lin-zhou``` | message:strict | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 317 mentions::scan > @lin-zhou | message:strict | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 318 mentions::scan @nobody | message:loose | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 319 mentions::scan @林舟 retired | message:loose | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 320 mentions::scan @T9999 | message:loose | issue:open | member | service | none — stated=ok:none PCs=PC19,PC24,PC65
+PASS MATRIX 321 mentions::scan @lin-zhou | message:loose | issue:open | member | service | none — stated=ok:user:lin-zhou PCs=PC19,PC24,PC65
+PASS MATRIX 322 mentions::scan @T1444 | message:loose | issue:open | member | service | none — stated=ok:item:T1444 PCs=PC19,PC24,PC65
+PASS MATRIX 323 mention item makes no row | message_with_item_mention | issue:open | member | service | none — stated=ok:no_row PCs=PC23
+PASS MATRIX 324 mention member self | message | issue:open | member | service | none — stated=ok:no_delivery PCs=PC20
+PASS MATRIX 325 mention member delivery | message | issue:open | member | service | none — stated=ok:delivery PCs=PC20
+PASS MATRIX 326 mention read clears | message | issue:open | member | service | none — stated=ok:200 PCs=PC20
+PASS MATRIX 327 mention edit unread again | message_edited | issue:open | member | service | none — stated=ok:200 PCs=PC20
+PASS MATRIX 328 mention mirror of recipient | sendmessage | direct:member_member | member | service | none — stated=ok:no_delivery PCs=PC29
+PASS MATRIX 329 mention mirror of other member | sendmessage | direct:member_member | member | service | none — stated=ok:delivery PCs=PC29
+PASS MATRIX 330 mention search not indexed | message | issue:open | member | service | none — stated=ok:not_found PCs=PC23,PC48
+PASS MATRIX 331 pm-chat.mjs fields and 0600 | sendmessage | n/a | hook | service | none — stated=ok:file PCs=PC25
+PASS MATRIX 332 pm-chat.mjs atomic tmp rename | sendmessage | n/a | hook | service | none — stated=ok:file PCs=PC25
+PASS MATRIX 333 pm-chat.mjs 64KB cut | sendmessage | n/a | hook | service | none — stated=ok:file PCs=PC25
+PASS MATRIX 334 pm-chat.mjs exit0 broken input | sendmessage | n/a | hook | service | none — stated=ok:file PCs=PC25
+PASS MATRIX 335 pm-chat.mjs folder missing 0700 | sendmessage | n/a | hook | service | none — stated=ok:file PCs=PC25
+PASS MATRIX 336 pm-chat.mjs no transcript | sendmessage | n/a | hook | service | none — stated=ok:file PCs=PC25
+PASS MATRIX 337 pm-chat.mjs no summary | sendmessage | n/a | hook | service | none — stated=ok:file PCs=PC25
+PASS MATRIX 338 hook intake files at start | sendmessage | spool | server | service | none — stated=ok:stored PCs=PC26
+PASS MATRIX 339 hook intake within 500ms | sendmessage | spool | server | service | none — stated=ok:stored PCs=PC26
+PASS MATRIX 340 hook intake same tool_use_id twice | sendmessage | spool | server | service | none — stated=ok:one_row PCs=PC26
+PASS MATRIX 341 hook intake delete after row | sendmessage | spool | server | service | none — stated=ok:deleted PCs=PC26
+PASS MATRIX 342 hook intake bad file to chat/bad | sendmessage | spool | server | service | none — stated=ok:bad+wake PCs=PC26
+PASS MATRIX 343 hook intake file behind bad goes on | sendmessage | spool | server | service | none — stated=ok:stored PCs=PC26
+PASS MATRIX 344 hook intake mirror mode leaves file | sendmessage | spool | server | mirror | none — stated=ok:left PCs=PC26
+PASS MATRIX 345 hook intake crash between row and delete | sendmessage | spool | server | service | none — stated=ok:one_row PCs=PC26
+PASS MATRIX 346 hook intake tmp ignored | sendmessage | spool | server | service | none — stated=ok:ignored PCs=PC26
+PASS MATRIX 347 hook intake tmp older 24h removed | sendmessage | spool | server | service | none — stated=ok:removed PCs=PC26
+PASS MATRIX 348 mirror sender agent id of run | sendmessage | direct | hook | service | none — stated=ok:member PCs=PC27
+PASS MATRIX 349 mirror sender unlinked top-level agent | sendmessage | direct | hook | service | none — stated=ok:agent_nouser PCs=PC27
+PASS MATRIX 350 mirror sender pm hello session | sendmessage | direct | hook | service | none — stated=ok:pm:shen-yan PCs=PC27
+PASS MATRIX 351 mirror sender other session | sendmessage | direct | hook | service | none — stated=ok:unplaced:session PCs=PC27
+PASS MATRIX 352 mirror sender helper spawnDepth 2 | sendmessage | direct | hook | service | none — stated=ok:ignored PCs=PC27
+PASS MATRIX 353 mirror sender no meta.json | sendmessage | direct | hook | service | none — stated=ok:ignored PCs=PC27
+PASS MATRIX 354 mirror sender no agent_id no session | sendmessage | direct | hook | service | none — stated=ok:ignored PCs=PC27
+PASS MATRIX 355 mirror sender old hello without session | sendmessage | direct | hook | service | none — stated=ok:unplaced PCs=PC27
+PASS MATRIX 356 mirror sender session first 8 | sendmessage | direct | hook | service | none — stated=ok:session8 PCs=PC27
+PASS MATRIX 357 mirror recipient agent id | sendmessage | direct | hook | service | none — stated=ok:member PCs=PC28
+PASS MATRIX 358 mirror recipient member id | sendmessage | direct | hook | service | none — stated=ok:member PCs=PC28
+PASS MATRIX 359 mirror recipient member name | sendmessage | direct | hook | service | none — stated=ok:member PCs=PC28
+PASS MATRIX 360 mirror recipient single role short pm | sendmessage | direct | hook | service | none — stated=ok:pm PCs=PC28
+PASS MATRIX 361 mirror recipient team-lead/main/coordinator | sendmessage | direct | hook | service | none — stated=ok:pm PCs=PC28
+PASS MATRIX 362 mirror recipient user from pm | sendmessage | direct | hook | service | none — stated=ok:direct:human:shen-yan PCs=PC28
+PASS MATRIX 363 mirror recipient user from member | sendmessage | direct | hook | service | none — stated=ok:unplaced PCs=PC28
+PASS MATRIX 364 mirror recipient unknown | sendmessage | direct | hook | service | none — stated=ok:unplaced:label PCs=PC28
+PASS MATRIX 365 mirror recipient itself | sendmessage | direct | hook | service | none — stated=ok:unplaced PCs=PC28
+PASS MATRIX 366 mirror recipient left member | sendmessage | direct | hook | service | none — stated=ok:member_left PCs=PC28
+PASS MATRIX 367 mirror recipient wbs dispatcher coach | sendmessage | direct | hook | service | none — stated=ok:member PCs=PC28
+PASS MATRIX 368 move mirror move unplaced by PM | sendmessage_unplaced | issue:open | pm | service | none — stated=ok:200 PCs=PC29,PC43
+PASS MATRIX 369 move mirror move placed | sendmessage_unplaced | issue:open | pm | service | none — stated=409 PCs=PC29,PC43
+PASS MATRIX 370 move mirror move non-mirror | sendmessage_unplaced | issue:open | pm | service | none — stated=400 PCs=PC29,PC43
+PASS MATRIX 371 move mirror move unknown channel | sendmessage_unplaced | issue:open | pm | service | none — stated=404 PCs=PC29,PC43
+PASS MATRIX 372 move mirror move by member | sendmessage_unplaced | issue:open | member | service | none — stated=403 PCs=PC29,PC43
+PASS MATRIX 373 move mirror move by human | sendmessage_unplaced | issue:open | human | service | none — stated=403 PCs=PC29,PC43
+PASS MATRIX 374 move mirror move in mirror | sendmessage_unplaced | issue:open | pm | mirror | none — stated=423 PCs=PC29,PC43
+PASS MATRIX 375 mirror row text 16000 cut | sendmessage | direct:member_member | member | service | none — stated=ok:truncated PCs=PC29
+PASS MATRIX 376 mirror row secret masked | sendmessage_secret | direct:member_member | member | service | none — stated=ok:hidden PCs=PC11,PC29
+PASS MATRIX 377 mirror row edit refused | sendmessage | direct:member_member | member | service | none — stated=400 PCs=PC29
+PASS MATRIX 378 mirror row withdraw refused | sendmessage | direct:member_member | member | service | none — stated=400 PCs=PC29
+PASS MATRIX 379 mirror row decide refused | sendmessage | direct:member_member | member | service | none — stated=400 PCs=PC29
+PASS MATRIX 380 mirror never refused hooks off | sendmessage | n/a | hook | service | none — stated=ok:agent_works PCs=PC58,PC60
+PASS MATRIX 381 entry mirror comment | comment | issue:open | human | service | none — stated=ok:shown PCs=PC7
+PASS MATRIX 382 entry mirror comment | comment | task:open | human | service | none — stated=ok:shown PCs=PC7
+PASS MATRIX 383 entry mirror log | log | issue:open | human | service | none — stated=ok:shown PCs=PC7
+PASS MATRIX 384 entry mirror log | log | task:open | human | service | none — stated=ok:shown PCs=PC7
+PASS MATRIX 385 entry mirror comment | comment | delivery:open | human | service | none — stated=ok:shown PCs=PC7
+PASS MATRIX 386 entry mirror comment | comment | sprint:open | human | service | none — stated=ok:shown PCs=PC7
+PASS MATRIX 387 entry mirror report_file | report_file | issue:open | human | service | none — stated=ok:file PCs=PC7
+PASS MATRIX 388 entry mirror comment | comment | group:open | human | service | none — stated=ok:no_channel PCs=PC7
+PASS MATRIX 389 entry edited at issue reflected | comment | issue:open | human | service | none — stated=ok:at_once PCs=PC7
+PASS MATRIX 390 entry withdrawn at issue reflected | comment_withdrawn | issue:open | human | service | none — stated=ok:at_once PCs=PC7
+PASS MATRIX 391 notice verb Dispatch | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 392 notice verb Move | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 393 notice verb Start | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 394 notice verb Submit | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 395 notice verb Pass | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 396 notice verb Return | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 397 notice verb Reopen | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 398 notice verb Skip | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 399 notice verb SetFlag | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 400 notice verb TakeFlag | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 401 notice verb SetState | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 402 notice verb StartSprint | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 403 notice verb SetGoal | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 404 notice verb ChooseIssue | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 405 notice verb UnchooseIssue | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 406 notice verb EndSprint | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 407 notice verb CancelSprint | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 408 notice verb OpenDelivery | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 409 notice verb AddToDelivery | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 410 notice verb TakeOutOfDelivery | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 411 notice verb PushDelivery | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 412 notice verb GiveUpDelivery | notice | item_channel | member | service | none — stated=ok:notice PCs=PC8,PC49
+PASS MATRIX 413 no notice verb Block | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 414 no notice verb Join | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 415 no notice verb SetReached | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 416 no notice verb Cause | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 417 no notice verb Stop | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 418 no notice verb Withdraw | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 419 no notice verb SetFields | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 420 no notice verb SetMark | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 421 no notice verb SetFirst | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 422 no notice verb AddClaim | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 423 no notice verb AddLink | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 424 no notice verb Waive | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 425 no notice verb WriteSection | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 426 no notice verb Comment | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 427 no notice verb Log | none | item_channel | member | service | none — stated=ok:no_notice PCs=PC8,PC49,PC63
+PASS MATRIX 428 notice bypass thread-only | notice | issue:closed | member | service | none — stated=ok:notice PCs=PC8,PC16
+PASS MATRIX 429 notice not unread no delivery | notice | issue:open | human | service | none — stated=ok:not_unread PCs=PC8,PC18
+PASS MATRIX 430 told-from fills SetFields priority | message | issue:open | pm | service | none — stated=ok:200 PCs=PC38,PC45
+PASS MATRIX 431 told-from with told SetFields priority | decision | issue:open | pm | service | none — stated=ok:200 PCs=PC38
+PASS MATRIX 432 told-from comment key SetFields priority | comment | issue:open | pm | service | none — stated=ok:200 PCs=PC38
+PASS MATRIX 433 told-from fills SetFirst | message | issue:open | pm | service | none — stated=ok:200 PCs=PC38,PC45
+PASS MATRIX 434 told-from with told SetFirst | decision | issue:open | pm | service | none — stated=ok:200 PCs=PC38
+PASS MATRIX 435 told-from comment key SetFirst | comment | issue:open | pm | service | none — stated=ok:200 PCs=PC38
+PASS MATRIX 436 told-from fills SetGoal | message | issue:open | pm | service | none — stated=ok:200 PCs=PC38,PC45
+PASS MATRIX 437 told-from with told SetGoal | decision | issue:open | pm | service | none — stated=ok:200 PCs=PC38
+PASS MATRIX 438 told-from comment key SetGoal | comment | issue:open | pm | service | none — stated=ok:200 PCs=PC38
+PASS MATRIX 439 told-from fills CancelSprint | message | issue:open | pm | service | none — stated=ok:200 PCs=PC38,PC45
+PASS MATRIX 440 told-from with told CancelSprint | decision | issue:open | pm | service | none — stated=ok:200 PCs=PC38
+PASS MATRIX 441 told-from comment key CancelSprint | comment | issue:open | pm | service | none — stated=ok:200 PCs=PC38
+PASS MATRIX 442 told-from refused unknown key | message | issue:open | pm | service | none — stated=404 PCs=PC39
+PASS MATRIX 443 told-from refused agent message | message | issue:open | pm | service | none — stated=400 PCs=PC39
+PASS MATRIX 444 told-from refused notice key | message | issue:open | pm | service | none — stated=400 PCs=PC39
+PASS MATRIX 445 told-from refused mirror key | message | issue:open | pm | mirror | none — stated=400 PCs=PC39
+PASS MATRIX 446 told-from refused withdrawn message | message | issue:open | pm | service | none — stated=409 PCs=PC39
+PASS MATRIX 447 told-from refused words not in message | message | issue:open | pm | service | none — stated=400 PCs=PC39
+PASS MATRIX 448 told-from refused old user entry | message | issue:open | pm | service | none — stated=400 PCs=PC39
+PASS MATRIX 449 told-from refused log entry | message | issue:open | pm | service | none — stated=400 PCs=PC39
+PASS MATRIX 450 told-from refused mirror mode | message | issue:open | pm | mirror | none — stated=423 PCs=PC39
+PASS MATRIX 451 told-from resolve before permission | message | issue:open | pm | service | none — stated=ok:200 PCs=PC38,PC46
+PASS MATRIX 452 told-from record answer history | decision | issue:open | pm | service | none — stated=ok:200:told_from PCs=PC38
+PASS MATRIX 453 privacy export no chat text | message | issue:open | member | service | none — stated=ok:none PCs=PC48,PC11
+PASS MATRIX 454 privacy export commit no chat | message | issue:open | member | service | none — stated=ok:none PCs=PC48,PC11
+PASS MATRIX 455 privacy search index no chat | message | issue:open | member | service | none — stated=ok:none PCs=PC48,PC11
+PASS MATRIX 456 privacy pm named no chat | message | issue:open | member | service | none — stated=ok:none PCs=PC48,PC11
+PASS MATRIX 457 privacy server log no text | message | issue:open | member | service | none — stated=ok:none PCs=PC48,PC11
+PASS MATRIX 458 privacy transcript not read | message | issue:open | member | service | none — stated=ok:none PCs=PC48,PC11
+PASS MATRIX 459 privacy spool deleted after row | message | issue:open | member | service | none — stated=ok:deleted PCs=PC48,PC11
+PASS MATRIX 460 privacy hourly backup has chat db | message | issue:open | member | service | none — stated=ok:backup PCs=PC48,PC11
+PASS MATRIX 461 privacy private word refused post | message | issue:open | member | service | none — stated=422 PCs=PC48,PC11
+PASS MATRIX 462 privacy secret masked in mirror | message | issue:open | member | service | none — stated=ok:hidden PCs=PC48,PC11
+PASS MATRIX 463 migration main form 5 to 6 | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 464 merged tree next free | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 465 seven tables | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 466 TABLES 32 item none | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 467 MIGRATIONS literal | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 468 NO_WORK 13 | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 469 replay history same | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 470 no old table changed | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 471 ledger side TABLES unchanged | none | migration | server | service | none — stated=ok PCs=PC1
+PASS MATRIX 472 cli list | message | chat | no_token | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 473 cli show | message | chat | no_token | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 474 cli unread | message | chat | no_token | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 475 cli inbox | message | chat | no_token | service | none — stated=401 PCs=PC44,PC45
+PASS MATRIX 476 cli read | message | chat | member | service | none — stated=ok:200 PCs=PC44,PC45
+PASS MATRIX 477 cli send | message | chat | member | service | none — stated=ok:201 PCs=PC45
+PASS MATRIX 478 cli reply | message | chat | member | service | none — stated=ok:201 PCs=PC45
+PASS MATRIX 479 cli edit | message | chat | member | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 480 cli withdraw | message | chat | member | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 481 cli give | message | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 482 cli move | message | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 483 cli settings | message | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 484 cli outbox | delivery_pending | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 485 cli claim | delivery_pending | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 486 cli sent | delivery_pending | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 487 cli failed | delivery_pending | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 488 cli retry | delivery_pending | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 489 cli drop | delivery_pending | chat | pm | service | none — stated=ok:200 PCs=PC45
+PASS MATRIX 490 cli short pm from human | message | chat | human | service | none — stated=ok:direct:human:shen-yan PCs=PC45
+PASS MATRIX 491 cli short pm from member | message | chat | member | service | none — stated=ok:direct:lin-zhou:shen-yan PCs=PC45
+PASS MATRIX 492 cli short member from member | message | chat | member | service | none — stated=ok:direct:lin-zhou:ye-qing PCs=PC45
+PASS MATRIX 493 cli short T1444 | message | chat | human | service | none — stated=ok:issue:T1444 PCs=PC45
+PASS MATRIX 494 cli short B313 | message | chat | human | service | none — stated=ok:delivery:B313 PCs=PC45
+PASS MATRIX 495 cli short sprint | message | chat | human | service | none — stated=ok:sprint:running PCs=PC45
+PASS MATRIX 496 cli #77 key | message | chat | human | service | none — stated=ok:m77 PCs=PC45
+PASS MATRIX 497 cli chat_unread suffix once | message | watched | member | service | none — stated=ok:suffix PCs=PC44
+PASS MATRIX 498 cli brief section chat | message | watched | member | service | none — stated=ok:section PCs=PC44
+PASS MATRIX 499 cli exit codes | message | issue:closed | member | service | none — stated=ok:1/2/3 PCs=PC45
+PASS MATRIX 500 web list groups and unread | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 501 web new direct menu | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 502 web menu 聊天 mark | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 503 web author badge pair while loading | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 504 web message tags and Text links | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 505 web entry link only on entry | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 506 web ask states | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 507 web thread panel | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 508 web composer MentionArea written key | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 509 web poll 2s 10s | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 510 web hidden tab unread | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 511 web narrow one pane | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 512 web a11y labels | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 513 web issue/task 聊天 link | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 514 web trial.py e2e | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 515 web more.test.tsx:36 20 links | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 516 web screens.test.tsx slices | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 517 web sidebar.spec.ts icons 21 | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 518 web unread answer in mocks | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 519 web mirror mode no read | message | chat | human | service | none — stated=ok PCs=PC50,PC51,PC52,PC53,PC54,PC55,PC56,PC57
+PASS MATRIX 520 web mirror mode no read | message | chat | human | mirror | none — stated=ok PCs=PC12,PC54
+PASS MATRIX 521 install chat folder 0700 | none | home | server | service | none — stated=ok:0700 PCs=PC58
+PASS MATRIX 522 install does not edit settings.json | none | home | server | service | none — stated=ok:unchanged PCs=PC58
+PASS MATRIX 523 install_test chat folder | none | home | server | service | none — stated=ok PCs=PC58,PC59
+PASS MATRIX 524 slices claims and dependencies | none | slices | PM | service | none — stated=ok PCs=PC59
+PASS MATRIX 525 valid look-alikes | message | all | all | service | none — stated=ok PCs=PC60
+PASS citation in range tools/pm/core/src/people.rs:386 — line=pub(crate) fn of_single(tx: &Tx<'_>, role: &str) -> Result<O
+PASS citation in range tools/pm/people.toml:5 — line=id = "shen-yan"
+PASS citation in range tools/pm/core/src/people.rs:393 — line=pub(crate) fn member(connection: &Connection, word: &str) ->
+PASS citation in range selfcheck/T1444-logs/gen_design.py:1 — line=#!/usr/bin/env python3
+PASS citation in range selfcheck/T1444-logs/rule_model.py:1 — line=#!/usr/bin/env python3
+PASS citation in range selfcheck/T1444-points.md:1 — line=# T1444 — points (PM, 2027-01-02; tool task; from DESIGN.md 
+PASS citation in range selfcheck/T1444-logs/gen_matrix.py:1 — line=#!/usr/bin/env python3
+PASS citation in range tools/pm/core/src/requests.rs:653 — line=pub(crate) fn entry(
+PASS citation in range tools/pm/core/src/ledger/side.rs:18 — line=pub(crate) const TABLES: [(&str, &str, &str); 12] = [
+PASS citation in range tools/pm/core/src/history.rs:38 — line=pub fn replay(from: &Connection) -> Result<Connection> {
+PASS citation in range tools/pm/web/src/mention.tsx:86 — line=export function written(text: string, all: Choice[]) {
+PASS citation in range tools/pm/core/src/people.rs:386 — line=pub(crate) fn of_single(tx: &Tx<'_>, role: &str) -> Result<O
+PASS citation in range tools/pm/server/src/main.rs:259 — line=    std::thread::spawn(move || warming.warm());
+PASS citation in range tools/pm/server/src/lib.rs:1423 — line=pub fn routes(service: Service) -> impl FnOnce(&mut web::Ser
+PASS citation in range tools/pm/core/src/wake.rs:213 — line=const KINDS: [&str; 28] = [
+PASS citation in range tools/pm/core/src/store.rs:174 — line=        permissions::check(&tx, &roles, &user, request)?;
+PASS citation in range tools/pm/core/src/permissions.rs:306 — line=fn told(request: &Request) -> bool {
+PASS citation in range tools/pm/core/src/points.rs:224 — line=pub(crate) fn set_first(
+PASS citation in range tools/pm/core/src/sprint.rs:123 — line=pub(crate) fn set_goal(
+PASS citation in range tools/pm/core/src/requests.rs:506 — line=        // Named by the user: by the human itself, or told t
+PASS citation in range ../koopa-rs-t1429/tools/pm/web/src/role-badge.tsx:11 — line=export function RoleBadge({ id, label }: { id: string; label
+PASS citation in range tools/pm/web/src/member.tsx:7 — line=export function MemberName({ id, at = "" }: { id: string; at
+PASS citation in range tools/pm/core/src/requests.rs:25 — line=pub(crate) fn apply(
+PASS citation in range tools/pm/core/src/work.rs:1166 — line=pub(crate) fn block(tx: &mut Tx<'_>, who: &Actor, task: &str
+PASS citation in range tools/pm/core/src/permissions.rs:269 — line=pub(crate) fn check(tx: &Tx<'_>, roles: &Roles, user: &Field
+PASS citation in range tools/pm/core/src/permissions.rs:150 — line=pub(crate) fn needed(request: &Request) -> Option<Permission
+PASS citation in range tools/pm/core/src/schema.rs:34 — line=pub const TABLES: [Table; 25] = [
+PASS citation in range tools/pm/core/tests/ledger.rs:1201 — line=const NO_WORK: [(&str, &str); 6] = [
+PASS citation in range tools/pm/core/src/ledger/side.rs:18 — line=pub(crate) const TABLES: [(&str, &str, &str); 12] = [
+PASS citation in range tools/pm/server/src/lib.rs:484 — line=    pub(crate) fn without_private(&self, mut answer: Value) 
+PASS citation in range tools/pm/api/src/board.rs:430 — line=        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../
+PASS citation in range tools/pm/api/src/lib.rs:372 — line=pub struct Refusal {
+PASS citation in range tools/pm/core/src/store.rs:143 — line=    pub fn change(
+PASS citation in range tools/pm/server/src/lib.rs:555 — line=impl ResponseError for Refused {
+PASS citation in range tools/pm/web/src/mention.tsx:86 — line=export function written(text: string, all: Choice[]) {
+PASS citation in range tools/pm/web/src/mention.tsx:101 — line=export function MentionArea({ all, empty, value, onText, ...
+PASS citation in range tools/pm/web/src/frame.tsx:37 — line=export function Frame() {
+PASS citation in range tools/pm/web/src/test/more.test.tsx:36 — line=  expect(menu.getAllByRole("link").map((l) => l.textContent)
+PASS citation in range tools/pm/web/dev/trial.py:231 — line=def read(path):
+PASS citation in range tools/pm/cli/src/args.rs:47 — line=pub enum Command {
+PASS citation in range tools/pm/cli/src/main.rs:427 — line=            Command::Wake => self.read("/api/wake", 40, "wak
+PASS citation in range tools/pm/core/src/wake.rs:281 — line=    pub fn wake(
+PASS citation in range .claude/skills/pm-service/SKILL.md:2 — line=name: pm-service
+PASS citation in range tools/pm/core/src/schema.rs:8 — line=const MIGRATIONS: [&str; 3] = [
+PASS citation in range tools/pm/core/src/schema.rs:34 — line=pub const TABLES: [Table; 25] = [
+PASS citation in range tools/pm/core/src/history.rs:38 — line=pub fn replay(from: &Connection) -> Result<Connection> {
+PASS citation in range tools/pm/core/src/words.rs:43 — line=pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Resul
+PASS citation in range tools/pm/core/src/ledger/mod.rs:42 — line=pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> 
+PASS citation in range tools/pm/core/src/schema.rs:34 — line=pub const TABLES: [Table; 25] = [
+PASS citation in range tools/pm/core/src/secrets.rs:284 — line=pub(crate) fn mask(text: &str, words: &[String]) -> (String,
+PASS citation in range tools/pm/core/src/wake.rs:213 — line=const KINDS: [&str; 28] = [
+PASS citation in range tools/pm/DESIGN.md:1941 — line=### 9.13 The screens in the binary
+PASS citation in range tools/pm/web/src/test/more.test.tsx:36 — line=  expect(menu.getAllByRole("link").map((l) => l.textContent)
+PASS citation in range tools/pm/web/src/test/screens.test.tsx:13 — line=let answers: Record<string, unknown>;
+PASS citation in range ../koopa-rs-t1429/tools/pm/web/e2e/sidebar.spec.ts:4 — line=const LABELS = ["首页", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起
+PASS citation in range ../koopa-rs-t1429/tools/pm/web/src/test/screens.test.tsx:155 — line=const MENU_LABELS = ["首页", "待办清单", "Sprint 看板", "时间线", "燃尽图"
+PASS citation in range .claude/skills/pm-service/SKILL.md:2 — line=name: pm-service
+PASS citation in range tools/pm/hooks/pm-hello.mjs:5 — line=// Test: node --test tools/pm/hooks/pm-hello.test.mjs
+PASS citation in range tools/pm/install.sh:44 — line=mkdir -p "$home"
+PASS citation in range selfcheck/T1444-points.md:1 — line=# T1444 — points (PM, 2027-01-02; tool task; from DESIGN.md 
+PASS citation in range selfcheck/T1444-points.md:1 — line=# T1444 — points (PM, 2027-01-02; tool task; from DESIGN.md 
+PASS citation in range selfcheck/T1444-points.md:1 — line=# T1444 — points (PM, 2027-01-02; tool task; from DESIGN.md 
+PASS citation in range tools/pm/core/src/board.rs:310 — line=    pub fn head(&self, issues: &[Whole]) -> Result<Head> {
+PASS citation in range tools/pm/core/src/change.rs:23 — line=pub(crate) fn is_of_the_files(tx: &Tx<'_>, who: &Actor, requ
+PASS citation in range tools/pm/core/src/checks.rs:64 — line=pub(crate) fn of(tx: &Tx<'_>, request: &Request, places: &Pl
+PASS citation in range tools/pm/core/src/search/mod.rs:7 — line=mod sources;
+PASS design.tsv answers P1 — 4 line(s)
+PASS design.tsv answers P2 — 4 line(s)
+PASS design.tsv answers P3 — 5 line(s)
+PASS design.tsv answers P4 — 2 line(s)
+PASS design.tsv answers P5 — 2 line(s)
+PASS design.tsv answers P6 — 3 line(s)
+PASS design.tsv answers P7 — 2 line(s)
+PASS design.tsv answers P8 — 2 line(s)
+PASS design.tsv answers P9 — 2 line(s)
+PASS design.tsv answers P10 — 2 line(s)
+PASS design.tsv answers P11 — 3 line(s)
+PASS design.tsv answers P12 — 4 line(s)
+PASS design.tsv kinds present — {'cause': 6, 'reader': 15, 'valid': 12, 'refusal': 13, 'claim': 16, 'when': 9, 'told': 5, 'control': 26, 'question': 8}
+PASS design.tsv cause lines >= 6 and question lines >= 8 — {'cause': 6, 'reader': 15, 'valid': 12, 'refusal': 13, 'claim': 16, 'when': 9, 'told': 5, 'control': 26, 'question': 8}
+PASS design.tsv control lines name a PC row
+PASS people.toml has shen-yan
+PASS mentions.rs is new, carried by chat-1
+PASS stale phrase absent: direct:human:pm
+PASS stale phrase absent: Strictness::Ignore
+PASS stale phrase absent: look_through
+PASS stale phrase absent: asked_json
+PASS stale phrase absent: or `ask`? no
+MODEL 739/739 PASS
