@@ -1,0 +1,56 @@
+id	situation	expected	source	run	compiled	java	test	state
+TSF-001	design/interfaces.tsv header, # and blank lines	header read, # and blank lines skipped	ours: design/tests-for.md, The inventory table	n/a	n/a	n/a		no-test
+TSF-002	exact path matches its surface row	only that row matches	ours: design/tests-for.md, The inventory table	n/a	n/a	n/a		no-test
+TSF-003	directory prefix path entry	matches files below it, not a same-named sibling	ours: design/tests-for.md, The inventory table	n/a	n/a	n/a		no-test
+TSF-004	path glob with *	matches one segment only	ours: design/tests-for.md, The inventory table	n/a	n/a	n/a		no-test
+TSF-005	path glob with **	matches across segments	ours: design/tests-for.md, The inventory table	n/a	n/a	n/a		no-test
+TSF-006	two surfaces match one change	union of both, reasons name surface and path	ours: design/tests-for.md, Data and states	n/a	n/a	n/a		no-test
+TSF-007	selector test:<crate>	whole crate command	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-008	selector test:<crate>:<target>	whole test binary command	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-009	selector test:<crate>:<target>::<function>	named test function command	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-010	three_ways:<names> on two rows	one COBALTITE_THREE_WAYS command, names merged once	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-011	three_ways:* selector	whole three_ways run, left to the full test	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-012	docs selector	DOCUMENTS command	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-013	golden:full selector	golden full command	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-014	script:<path> selector	python3 <path> command	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-015	oracle:<function> selector	database test entry	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-016	tables selector	python3 tools/dev/precheck.py tables	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
+TSF-017	design/interfaces.tsv absent	no surface rows and no fault	ours: design/tests-for.md, A missing table is not a fault	n/a	n/a	n/a		no-test
+TSF-018	changed path matched by no surface	tests-for.tsv mapping only	ours: design/tests-for.md, Steps	n/a	n/a	n/a		no-test
+TSF-019	surface id not lowercase dotted, or twice	fault lines of --check	ours: design/tests-for.md, tests-for.py --check faults	n/a	n/a	n/a		no-test
+TSF-020	consumer outside the fixed set	fault line names the consumer	ours: design/tests-for.md, tests-for.py --check faults	n/a	n/a	n/a		no-test
+TSF-021	paths entry matching no file of the tree	fault line names the path	ours: design/tests-for.md, tests-for.py --check faults	n/a	n/a	n/a		no-test
+TSF-022	evidence entry absent or an empty directory	fault line names the evidence entry	ours: design/tests-for.md, tests-for.py --check faults	n/a	n/a	n/a		no-test
+TSF-023	required selector unknown or naming no crate, target, function, script, oracle test or three_ways name	fault line names the selector and what is missing	ours: design/tests-for.md, tests-for.py --check faults	n/a	n/a	n/a		no-test
+TSF-024	design page Interfaces touched with an unknown surface id	fault line names the page, line and id	ours: design/tests-for.md, tests-for.py --check faults	n/a	n/a	n/a		no-test
+TSF-025	surface lines, commands and plan left lines	surface lines before commands; plan leaves golden and three_ways full	ours: design/tests-for.md, Steps	n/a	n/a	n/a		no-test
+TSF-026	change of crates/cobaltite-grammars/kg/Cobol.kg	parser tests incl diagrams, every_form, docs, three_ways selection; golden left to batch	ours: design/tests-for.md, Rows the mapping needs	n/a	n/a	n/a		no-test
+TSF-027	surface row path glob crates/cobaltite-grammars/kg/*.kg	a .kg under the glob matches the row	ours: design/tests-for.md, The inventory table	n/a	n/a	n/a		no-test
+TSF-028	change of crates/cobaltite-parser/src/parser.rs	cobaltite-parser all tests incl diagrams, three_ways selection	ours: design/tests-for.md, Rows the mapping needs	n/a	n/a	n/a		no-test
+TSF-029	change of crates/cobaltite-ir/src/undefined.rs	interp/java whole test targets and concrete three_ways selection	ours: design/tests-for.md, Rows the mapping needs	n/a	n/a	n/a		no-test
+TSF-030	change of crates/cobaltite-java/src/areas.rs	java tests and concrete three_ways selection, no * left	ours: design/tests-for.md, Rows the mapping needs	n/a	n/a	n/a		no-test
+TSF-031	change of crates/cobaltite-ir/src/lower.rs	semantics tests, reads test, three_ways selection	ours: design/tests-for.md, Rows the mapping needs	n/a	n/a	n/a		no-test
+TSF-032	change of crates/cobaltite-rules/unspecified/calls.toml	messages.uca tests, tables check, three_ways selection	ours: design/tests-for.md, Rows the mapping needs	n/a	n/a	n/a		no-test
+TSF-033	change of apps/cobaltite-cli/src/unspecified.rs	cli tests, tables check, three_ways selection	ours: design/tests-for.md, Rows the mapping needs	n/a	n/a	n/a		no-test
+TSF-034	change of docs/using/other-results.md (en)	reading tests (zh/ja block parity) and docs	ours: design/tests-for.md, Docs changes	n/a	n/a	n/a		no-test
+TSF-035	change of docs/zh/using/other-results.md alone	the same reading tests; language check allows one translation	ours: design/tests-for.md, Docs changes	n/a	n/a	n/a		no-test
+TSF-036	change of docs/using/gui-features.md with no reading test	docs command only	ours: design/tests-for.md, Docs changes	n/a	n/a	n/a		no-test
+TSF-037	change of a differences.tsv row	its program selected for three_ways; tables check	ours: design/tests-for.md, The tables check	n/a	n/a	n/a		no-test
+TSF-038	change of messages.tsv or not_yet.tsv	tables check from the surface	ours: design/tests-for.md, The tables check	n/a	n/a	n/a		no-test
+TSF-039	mapped plan for a whole crate	whole crate supersedes --lib; docs and every_form not repeated	ours: design/tests-for.md, The mapped plan of precheck.py	n/a	n/a	n/a		no-test
+TSF-040	mapped plan with a function already run by cases	function not repeated	ours: design/tests-for.md, The mapped plan of precheck.py	n/a	n/a	n/a		no-test
+TSF-041	mapped plan with golden, three_ways:* and oracle	skip lines, not run	ours: design/tests-for.md, The mapped plan of precheck.py	n/a	n/a	n/a		no-test
+TSF-042	mapped plan with docs command	rules step runs it, not repeated	ours: design/tests-for.md, The mapped plan of precheck.py	n/a	n/a	n/a		no-test
+TSF-043	surface row with a fault	text step fails before mapped tests start	ours: design/tests-for.md, Steps	n/a	n/a	n/a		no-test
+TSF-044	changed test file or case file	existing crates and cases plan kept	ours: design/tests-for.md, The mapped plan of precheck.py	n/a	n/a	n/a		no-test
+TSF-045	source change with no surface and tests-for row only	same plan as before	ours: design/tests-for.md, The mapped plan of precheck.py	n/a	n/a	n/a		no-test
+TSF-046	four table files consistent	no fault, exit 0	ours: design/tests-for.md, The tables check	n/a	n/a	n/a		no-test
+TSF-047	not_yet.tsv bad columns, empty cell, way, count, duplicate	one fault line per fault	ours: design/tests-for.md, The tables check	n/a	n/a	n/a		no-test
+TSF-048	messages.tsv bad columns, empty cell, way, duplicate	one fault line per fault	ours: design/tests-for.md, The tables check	n/a	n/a	n/a		no-test
+TSF-049	differences.tsv bad program format, dead path, missing test, generated::	fault for each bad program; generated:: accepted	ours: design/tests-for.md, The tables check	n/a	n/a	n/a		no-test
+TSF-050	reads/not-lowered.tsv program not in a folder	fault names the program	ours: design/tests-for.md, The tables check	n/a	n/a	n/a		no-test
+TSF-051	difference without a row or row with no difference	three_ways fails on the selected programs; existing differences_need_a_line	ours: design/tests-for.md, The tables check	n/a	n/a	n/a		no-test
+TSF-052	task-work skill Public surface checklist	checklist names shared files, grammar, lowering, Java mirror, messages	ours: design/tests-for.md, Public surface checklist	n/a	n/a	n/a		no-test
+TSF-053	task-work skill Result public surface block	block names surface ids, changed shared files and consumers	ours: design/tests-for.md, Public surface checklist	n/a	n/a	n/a		no-test
+TSF-054	three_ways name forms in --check	test file, cases file, case id, generated prefix, text; a name with no program fails in three_ways	ours: design/tests-for.md, tests-for.py --check faults	n/a	n/a	n/a		no-test
+TSF-055	reasons of mapped commands	each names the surface and the changed path	ours: design/tests-for.md, Selectors and the commands they add	n/a	n/a	n/a		no-test
