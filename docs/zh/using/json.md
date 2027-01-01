@@ -105,6 +105,7 @@
 | `check.syntax.copybook-part` | 无法单独读取的 copybook：它是描述项或语句的一部分，或者有错误 |
 | `check.syntax.skipped` | 语法不认识、被跳过的子句 |
 | `check.syntax.not-understood` | 描述项中语法不认识、被跳过的文本 |
+| `check.syntax.text-behind-comment` | AUTHOR 等段的注释项之后的文本，它既不是注释（因为它从 A 区开始，或在自由格式中独占一行），也不是头（[办法](source-units.md#three-kinds-of-programs-which-are-refused)） |
 | `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook，或者没有读取 `COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 语句 |
 | `check.encoding.bytes` | 源程序、copybook 或成员中不是其编码字符的字节 |
 | `check.source.lone-cr` | 不结束行的 CR，其后同一行还有文字 |
@@ -116,6 +117,7 @@
 | `check.program.none` | 没有找到程序、类或其他源单元的源程序（[什么都不执行的源程序](source-units.md)） |
 | `check.program.lost-text` | Micro Focus 中写在所属程序或类的头之前的部，它们自成一个什么都不做的程序，或吞没其 PROGRAM-ID；以及吞没下一个程序的 PROGRAM-ID 的程序。`run`、`compile` 和 `java` 在启动运行的源程序中拒绝它们。在其他源程序中，PROGRAM-ID 被吞没的情况同样被拒绝，其余的只以此 ID 警告，类别为 `uncertain` |
 | `check.program.not-executed` | 没有 PROGRAM-ID、因此不是程序的文本，或只有语句的程序，它们不会执行 |
+| `check.program.lost-header` | 标识部的注释中的头，而程序别处没有它；或程序没有过程部时，程序名之后的注释（[办法](source-units.md#a-header-behind-the-program-name-or-in-a-comment)） |
 | `check.program.does-nothing` | Micro Focus 中没有过程部的程序，它没有名字，或包含另一个程序，或在另一个程序之前 |
 | `check.names.undefined` | 没有定义的名字 |
 | `check.names.no-procedure` | 不存在的节或段落 |

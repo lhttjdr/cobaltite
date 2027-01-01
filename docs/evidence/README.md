@@ -3067,6 +3067,52 @@ Result: text for Micro Focus without OSVS and DOSVS, IBM, ILE COBOL, ISO 1985, F
 - **EXEC SQL INCLUDE in a comment-entry**: the Pro\*COBOL guides 8.0.5, 10.2, 19 and 26 and the SQL Reference of Db2 12 do not have the word "comment-entry".
 - The web was not searched.
 
+<a id="end-of-a-comment-entry"></a>
+
+## The end of a comment-entry, and a header behind the program name
+
+Question: does a line in area A end the comment-entry of `AUTHOR.` and its like, and what is a header behind the program name?
+
+Result: the line ends it, but not with OSVS or DOSVS of Micro Focus; for Hitachi and Fujitsu it is not told. A header behind the program name is a header, as it may begin in area B. The pages are in the table of [design/program-structure.md](../../design/program-structure.md#where-a-comment-entry-ends).
+
+- **Not told by a page**: where the comment behind the program name ends with PROGID-COMMENT. HRCDRHCDIR94 and HRLHLHPDFX02 do not say it; the rule here, the next word in area A, is that of `lrpdfx` (Net Express 3.1). None of the 2,594 pages of Micro Focus with a PROGRAM-ID in an example has a comment or a header of fixed format behind the name.
+- **Hitachi**: 3021-3-602-50, PDF pages 806 to 808, has these paragraphs with `-Compati85,IDParag`, and no word on areas. **BS2000** (HRLHLHDSNI01U915, U916), and MS, DG and RM as directives of Micro Focus: no page has the areas of a comment-entry.
+- **HRLHLHCLANU919** has the icon OSVS on "or encountering any character in area A", HRLHLHPDFX01 and the glossary (HRLHLHGLOS01 of VC 11.0, `lrglos` of Net Express 3.0) have MF there. The page of the paragraphs counts.
+- **GnuCOBOL**, measured with cobc 3.2:
+
+| Program | cobc 3.2 |
+| --- | --- |
+| `PROGRAM-ID. A. PROCEDURE DIVISION.`, and other headers there or in area B of the next line | runs; `-std=cobol85` refuses it |
+| `PROGRAM-ID. A. THIS IS A COMMENT.`; `DATA DIVISION. SEE THE BOOK.`, `WORKING-STORAGE SECTION. SEE THE BOOK.` or `SPECIAL-NAMES. NONE.` there | refused |
+| `PROGRAM-ID. A. DATA DIVISION. LINKAGE SECTION.` with an item which is no parameter | compiles, and ends without a word: a program to be called |
+| `AUTHOR. ME.`, and text in area A of the next line, also in column 11 | refused, with each of the 12 dialects of `-std` |
+| `-free`: `AUTHOR. ME.`, and text on the next line; `AUTHOR.` alone, and text on the next line | refused |
+| `AUTHOR. ME.`, `>>SOURCE FORMAT IS FREE`, and `PROCEDURE DIVISION.` in column 16; text there | runs; refused |
+
+- The web was not searched, as the browser did not start.
+
+<a id="the-options-paragraph"></a>
+
+## The OPTIONS paragraph: where it is, its periods, and behind AUTHOR
+
+Question: which dialects have the OPTIONS paragraph of the Identification Division; where a comment-entry ends at its line, is `OPTIONS.` with its clauses read as the paragraph; and how many periods does a bare `OPTIONS.` have?
+
+Result: GnuCOBOL and the standards from 2002 on have the paragraph; Micro Focus, IBM, ISO 1985, RM/COBOL, ACUCOBOL-GT, NonStop and ILE do not, by the pages below. With no clause one separator period may be left out. The rows of this are STR-419 to STR-425 of [design/program-structure.md](../../design/program-structure.md#what-is-a-header-there).
+
+- **GnuCOBOL**: GnuCOBOL grammar manual (`reference/gnucobol/grammar-opencobol.pdf`), "5.3 OPTIONS paragraph", p. 55: `OPTIONS.` with ARITHMETIC, DEFAULT ROUNDED MODE, ENTRY-CONVENTION and INTERMEDIATE ROUNDING. Measured with cobc 3.2, fixed format:
+  - `AUTHOR. ME.` then in area A of the next line `OPTIONS. ARITHMETIC IS NATIVE.`, `OPTIONS.` alone, `OPTIONS. .`, and the clauses ARITHMETIC IS STANDARD, DEFAULT ROUNDED MODE IS NEAREST-EVEN, ENTRY-CONVENTION IS COBOL: each compiles and runs (RAN). INTERMEDIATE ROUNDING IS TRUNCATION, NEAREST-AWAY-FROM-ZERO, NEAREST-EVEN and PROHIBITED are each refused by cobc 3.2: `syntax error, unexpected Identifier, expecting NEAREST-AWAY-FROM-ZERO or NEAREST-EVEN or PROHIBITED or TRUNCATION`; the GnuCOBOL grammar manual p. 55 lists the clause, so the manual is followed and it is not measured.
+  - `OPTIONS. ARITHMETIC IS NONSENSE.` is refused (`syntax error, unexpected Identifier, expecting NATIVE or STANDARD or STANDARD-BINARY or STANDARD-DECIMAL`); `OPTIONS. NONE.` is refused.
+  - In column 12 the line is in the comment-entry and the program runs, also with ARITHMETIC IS NONSENSE; a line in area A which is text (`THIS IS A COMMENT.`) is refused (ENVIRONMENT DIVISION header missing).
+  - `OPTIONS.` on a line of its own in area A after `PROGRAM-ID. A.` compiles; `OPTIONS ARITHMETIC IS NATIVE.` without the period after OPTIONS is refused (`expecting .`); `OPTIONS. ARITHMETIC IS NATIVE` without the closing period compiles with the warning `optional period used`; the manual p. 55 and ISO 11.8.2 keep the closing period with a clause, so Cobaltite refuses it (STR-419, 421).
+  - Behind `PROGRAM-ID. A.` on the same line or in area B of the next line: `OPTIONS. ARITHMETIC IS NATIVE.` compiles and runs; ARITHMETIC IS NONSENSE there is refused at that line. `PROGRAM-ID. A. AUTHOR. ME.` on one line is refused by cobc (AUTHOR is no comment there).
+  - Free format (`-free`): `AUTHOR. ME.` then `OPTIONS. ARITHMETIC IS NATIVE.` on the next line compiles and runs; ARITHMETIC IS NONSENSE there is refused; `AUTHOR. ME. OPTIONS. NONSENSE.` on one line compiles (the comment-entry goes to the end of the line). `PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.` on one line compiles and runs; `OPTIONS. ARITHMETIC IS NONSENSE.` there is refused.
+- **ISO 2002 and later**: ISO/IEC FCD 1989:2001, 11.8 (OPTIONS paragraph, p. 186), ARITHMETIC and ENTRY-CONVENTION, and 11.8.2: "One of the separator periods in the general format may be omitted if none of the clauses in the OPTIONS paragraph is specified"; 11.1, general format of the Identification Division: program-id-paragraph then options-paragraph, with no AUTHOR; ISO/IEC 1989:2014, 11.9 (p. 218), with ARITHMETIC, DEFAULT ROUNDED, ENTRY-CONVENTION, FLOAT-BINARY, FLOAT-DECIMAL and INTERMEDIATE ROUNDING; ISO/IEC 1989:2023, 11.9 (p. 272). X3.23-1985 has no OPTIONS paragraph.
+- **Micro Focus**: HRLHLHPDFX01 (Enterprise Developer 3.0 ja) lists the paragraphs of the Identification Division: AUTHOR, INSTALLATION, DATE-WRITTEN, DATE-COMPILED, SECURITY (REMARKS in the meta keywords), with no OPTIONS; the context-sensitive words table (HRLHLHARES04) gives ARITHMETIC in the OPTIONS paragraph the dialect code I2 alone, and the reserved words table (HRLHLHARES01U005) gives I2 as "ISO 2002 standard". No HTML page of `reference/micro-focus` has ARITHMETIC IS, DEFAULT ROUNDED, ENTRY-CONVENTION, STANDARD-DECIMAL, NEAREST-AWAY-FROM-ZERO or TOWARD-GREATER.
+- **IBM**: Enterprise COBOL 6.4 Language Reference, pp. 101 and 102 (PDF pages 101 to 103), the format of the program Identification Division: PROGRAM-ID, AUTHOR, INSTALLATION, DATE-WRITTEN, DATE-COMPILED, SECURITY; the same in 6.5, p. 103. OPTIONS is a potential reserved word only (6.4, p. 798); the manual has none of ARITHMETIC IS, DEFAULT ROUNDED, ENTRY-CONVENTION and INTERMEDIATE ROUNDING. ILE COBOL 7.5 Language Reference, pp. 72 to 74: AUTHOR to SECURITY, no OPTIONS paragraph; OPTIONS only in its list of reserved words.
+- **RM/COBOL 12 Language Reference, ACUCOBOL-GT 8.1.3 Reference Manual, COBOL Manual for TNS/E and TNS/X**: no OPTIONS paragraph (searched for OPTIONS paragraph, OPTIONS., ARITHMETIC IS, ENTRY-CONVENTION, DEFAULT ROUNDED, INTERMEDIATE ROUNDING).
+- **Fujitsu NetCOBOL (b1wd-1361-06z0, b1wd-3477-04enz0) and Hitachi COBOL2002 (3021-3-602-50)**: no page found with an OPTIONS paragraph; ARITHMETIC is a reserved word in NetCOBOL (b1wd-1361-06z0, p. 539). Not settled.
+- **The web** was not searched.
+
 <a id="hitachi-end-of-replace"></a>
 ## Hitachi: where a REPLACE ends
 

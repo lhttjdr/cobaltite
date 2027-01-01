@@ -609,6 +609,7 @@ impl CobolParser {
             is_copybook || !is_replaced && cobaltite_grammars::base::may_have_placeholders(source)
         });
         parse = parse.with_picture_end(cobaltite_grammars::decimal_comma::picture_end_of(self.dialect.or(self.strict)));
+        parse = parse.with_comments(|source| cobaltite_grammars::dialects::comments_of(self.dialect.or(self.strict), source));
         // A copybook by itself does not tell whether the program which copies it has
         // DECIMAL-POINT IS COMMA, so its parse does not know the decimal point.
         if !is_copybook {

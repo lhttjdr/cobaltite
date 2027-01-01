@@ -96,7 +96,7 @@
 - 解析器的消息，如不支持的行：`{"severity", "kind": "syntax", "id", "text", "position"}`，`id` 为 `check.syntax.warning`；源程序无法解析时 `severity` 为 `error`，`id` 为 `check.syntax.error`；
 - 使用 `strict` 时，方言没有的词：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。程序的图照常输出；
 - 分析程序时被接受的、没有手册规定的行为的其他点：`kind` 为 `unspecified`，形式与换行符的相同，只有 `file`。
-- 没有程序的源程序、程序之前什么都不做的文本，以及不会执行的单元：`{"severity", "kind": "problem" 或 "uncertain", "id", "text", "position"}`，ID 为 `check.program.*`（[什么都不执行的源程序](../../using/source-units.md)）。图中照样有所有单元。报告某个单元时，`position` 也有它的终点。项目中没有任何源程序时，`analyze` 只在标准错误上警告；
+- 没有程序的源程序、程序之前什么都不做的文本，以及不会执行的单元：`{"severity", "kind": "problem" 或 "uncertain", "id", "text", "position"}`，ID 为 `check.program.*`，注释项之后的文本为 `check.syntax.text-behind-comment`（[什么都不执行的源程序](../../using/source-units.md)）。图中照样有所有单元。报告某个单元时，`position` 也有它的终点。项目中没有任何源程序时，`analyze` 只在标准错误上警告；
 - 不知道哪些分支有效的条件：没有给出平台时，Micro Focus 含有 `__unix` 或 `__windows` 的 `$IF`、`>>IF`、`>>WHEN` 或 `>>DEFINE`，以及符号可能由 Pro\*COBOL 自己定义的 `EXEC ORACLE IFDEF` 或 `IFNDEF`：`{"severity": "warning", "kind": "uncertain", "id": "check.unsupported.feature", "text", "position"}`，`position` 中有指令的终点。图中有所有分支的语句。如果两种平台的文本并列时无法解析，图中只有一种平台的文本，`text` 末尾说明读取的是哪一种（[条件](../../using/directives.md#if-和-if-的条件)）；
 - `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目。解析器关于某个词的消息还有 `end_line` 和 `end_column`，`copy` 列出把该词复制进来的语句（`COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`），最外层在前；其他的 `copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。只知道文件时不含 `line` 和 `column`，例如源程序外指令的问题（`check --json` 对预处理问题不给行号）。
 - 无法解析的源程序在 `errors` 中有 "could not be parsed"，在 `warnings` 中有解析器的错误及其位置；其单元[不完整](#不完整的单元)。

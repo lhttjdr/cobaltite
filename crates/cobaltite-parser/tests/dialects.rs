@@ -6250,7 +6250,7 @@ fn micro_focus_method_without_data_headers() {
             assert_ne!(without, with_header, "{level}");
         }
     }
-    // A constant can come first, after DATA DIVISION too (GUID-CDE1F36E): 78 is no levelNumber.
+    // A constant can come first, after DATA DIVISION too (GUID-CDE1F36E): levelNumber takes 78 as well.
     let constant_first = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n78 K VALUE 1.\n01 A PIC X.\n\
                           PROCEDURE DIVISION.\nDISPLAY A K.\n";
     assert!(parse(constant_first, "MF").to_xml(false).contains("<workingStorageSection>"));

@@ -1262,6 +1262,38 @@ fn a_condition_which_gets_its_value_in_the_editor_hrlhlhcomp0n() {
     editor.stop();
 }
 
+/// STR-401 (HRCDRHCDIR94): $SET PROGID-COMMENT makes the header behind the program name a comment, and without it it is a header again.
+/// STR-409 (HRLHLHPDFX01): text behind a comment-entry is an error at its first word.
+#[test]
+fn a_header_and_text_in_the_comments_of_the_identification_division_hrcdrhcdir94_hrlhlhpdfx01() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n";
+    // Behind another program, whose unit the change is in, so that that of A could be taken over.
+    let program = |first: &str| format!("{first}\n       PROGRAM-ID. X.\n       END PROGRAM X.\n       PROGRAM-ID. A. PROCEDURE DIVISION.\n           DISPLAY \"RAN\".\n           STOP RUN.\n");
+    let (without, with) = (program("      * NONE"), program("      $SET PROGID-COMMENT"));
+    let text = "      * NONE\n       PROGRAM-ID. A.\n       AUTHOR. ME.\n       THIS IS A COMMENT.\n       PROCEDURE DIVISION.\n           STOP RUN.\n".to_string();
+    let folder = Folder::new("header-kept", &[("cobaltite.toml", toml), ("src/A.cbl", &without)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    let uri = folder.uri("src/A.cbl");
+    editor.open(&uri, &without);
+    let lost = "A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind the program name, which PROGID-COMMENT asks for";
+    let refused = "this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header";
+    for (version, source, told) in [(1, &without, None), (2, &with, Some((lost, 2, 3, 22))), (3, &without, None), (4, &text, Some((refused, 1, 3, 7))), (5, &with, Some((lost, 2, 3, 22)))] {
+        if version > 1 {
+            editor.change(&uri, version, source);
+        }
+        let (_, found) = editor.diagnostics(&uri);
+        match told {
+            None => assert!(found.is_empty(), "{version}: {found:?}"),
+            Some((words, severity, line, character)) => {
+                let [one] = &found[..] else { panic!("{version}: {found:?}") };
+                assert!(one["message"].as_str().unwrap().contains(words), "{version}: {one}");
+                assert_eq!((&one["severity"], &one["range"]["start"]), (&json!(severity), &json!({ "line": line, "character": character })), "{version}: {one}");
+            }
+        }
+    }
+    editor.stop();
+}
+
 /// MIF-086 (HRLHLHCOMP0N): the editor tells a condition on the platform as `check` does: alone, though the other branch has a mistake, and with what was read; also
 /// when the source is changed and parsed again with what was kept, where the text as on UNIX does not parse.
 #[test]

@@ -341,6 +341,9 @@ pub struct Settings {
     pub maps_names: bool,
     /// PROGID-INT-NAME of Micro Focus: the executable file has the name in PROGRAM-ID, and not that of the source (HRCDRHCDIR9H).
     pub executable_has_program_id: bool,
+    /// PROGID-COMMENT of Micro Focus: the text behind the program name is a comment of its own (HRCDRHCDIR94). The parser asks the
+    /// directive itself; this is for what is told of the comment.
+    pub program_id_comment: bool,
     /// [MF] What GNT, INT and OBJ name as the executable file, each with its directive (HRCDRHCDIR3R). Not those without a value.
     pub executable_files: Vec<(String, String)>,
     /// BYTE-MODE-MOVE of Micro Focus: a MOVE of characters to an item which starts within the source
@@ -781,6 +784,8 @@ pub(crate) enum Effect {
     InDd(Option<String>),
     OutDd(Option<String>),
     ExecutableHasProgramId(bool),
+    /// [`Settings::program_id_comment`].
+    ProgramIdComment(bool),
     /// GNT, INT or OBJ, and what it names.
     ExecutableFile(String, Option<String>),
     LinksUntold,
@@ -979,6 +984,7 @@ impl Settings {
             ignores_cancel: false,
             maps_names: false,
             executable_has_program_id: false,
+            program_id_comment: false,
             executable_files: Vec::new(),
             byte_mode_move: false,
             length_from_catalog: false,
@@ -1689,6 +1695,7 @@ impl Settings {
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
             Effect::MapNames(maps) => self.maps_names = maps,
             Effect::ExecutableHasProgramId(has) => self.executable_has_program_id = has,
+            Effect::ProgramIdComment(is) => self.program_id_comment = is,
             Effect::ExecutableFile(directive, name) => {
                 self.executable_files.retain(|(d, _)| *d != directive);
                 self.executable_files.extend(name.map(|name| (directive, name)));

@@ -298,12 +298,12 @@ private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONM
 private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (%not COPY) end
 private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (FD | SD) end
 # [MF] 5.0 to 7.0 only (GUID-CDE1F36E); 3.0 and 4.0 (lrcpro03) and 8.0 to 11.0 (HRLHLHPDF330IMG) do not box the header.
-private def omittedWorkingStorageSectionHeader = %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF>=22) %at (levelNumber | 78) end
+private def omittedWorkingStorageSectionHeader = %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF>=22) %at levelNumber end
 # [MF] Object COBOL 4.x: the class library of Personal COBOL 1.1 (1996) leaves out both headers in a method, with
 # its constants right after METHOD-ID and LOCAL-STORAGE SECTION after them (guibase.cbl, "ConvertErrorCode").
 # lrcpro03 of Object COBOL 4.1 does not box the header; the source shipped with the product is the evidence.
-# Level 10 (Object COBOL 4.1), and 20 and 21 as above. levelNumber does not take 78, which a constant can start with.
-private def omittedMethodWorkingStorageSectionHeader = %only(MF<11 MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<10 MF>=22) %at (levelNumber | 78) end
+# Level 10 (Object COBOL 4.1), and 20 and 21 as above. levelNumber takes 78 too, which a constant can start with.
+private def omittedMethodWorkingStorageSectionHeader = %only(MF<11 MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<10 MF>=22) %at levelNumber end
 
 private def typeStart =
     ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID' | 'ATTRIBUTE-ID'
@@ -314,8 +314,18 @@ end
 # [MF] A comment entry after the program name, with PROGID-COMMENT, which makes PROGRAM-ID of its format 1 and
 # so takes away AS and the attributes of format 2 (HRCDRHCDIR94; HRLHLHPDFX02 of Enterprise Developer 11.0).
 def commentEntryAfterProgramName =
-    %only(PROGIDCOMMENT FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) programIdComment
+    %only(PROGIDCOMMENT FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%not headerAfterProgramName) programIdComment
 end
+
+# A header there is no comment, on the same line or in area B of the next one: "It may start in area B" (HRLHLHCPRO01U984 to U986). With
+# PROGID-COMMENT it is a comment all the same.
+private def headerAfterProgramName =
+    hasNoProgramIdComment ( headerBehindName | %at copyStatement | %at replaceStatement )
+end
+
+# That a header stands in area B: not in the standard of 1985 (X3.23-1985, IV-43) nor for IBM (Enterprise COBOL 6.4 Language Reference,
+# p. 55). [MF] "It may start in area B" has the icons ISO2002 and MF (HRLHLHCPRO01U984). Only for the one behind the program name.
+private def headerOutsideAreaA = %except(IBM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) %at headerBehindName end
 
 # [MF] RECURSIVE: lrpdfx of Server Express 2.0.11 SP1 (level 11) and Net Express 4.0; not that of Net Express 3.0
 # and 3.1. That of Server Express 2.0 before the service pack does not have it, but MF:SX-2.0 is both.
@@ -331,7 +341,7 @@ def programIdParagraph =
       [%except(MF NOPROGIDCOMMENT) [IS] !( %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) COMMON | (%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<11 MF=NE-3.0 MF=NE-3.1 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2 ICONOSVS ICONISO2002 ICONMF) RECURSIVE) ) [PROGRAM]]
       [%only(FUJITSU) attributeClause]
       paragraphPeriod
-      [commentEntryAfterProgramName]
+      [commentEntryAfterProgramName] [headerOutsideAreaA]
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1127,12 +1137,24 @@ end
 # Options paragraph.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def optionsParagraph = %except(IBM ILE TANDEM ACU RM ISO<2002)
+def optionsParagraph = %except(IBM ILE TANDEM ACU RM MF ISO<2002)
     OPTIONS .
-    [arithmeticClause]
-    [defaultRoundedClause]
-    [entryConventionClause]
-    [intermediateRoundingClause] .
+    ( ( [arithmeticClause]
+        [defaultRoundedClause]
+        [entryConventionClause]
+        [intermediateRoundingClause] .
+      )
+    # One separator period is left out when no clause is given, where what follows may follow the paragraph (ISO/IEC FCD 1989:2001, 11.8.2).
+    | %at (
+          ( 'AUTHOR' | 'INSTALLATION' | 'DATE-WRITTEN' | 'DATE-COMPILED' | 'SECURITY' | 'REMARKS' | 'DATE-MODIFIED' ) paragraphPeriod
+        | replaceStatement
+        | copyStatement
+        | (EXEC | EXECUTE) SQL 'INCLUDE'
+        | paragraphStart | sectionStart | divisionStart | typeBodyStart | PROGRAM-ID
+        | endMarker
+        | eof
+      )
+    )
 end
 
 def arithmeticClause =
@@ -1171,16 +1193,50 @@ end
 # is here: http://supportline.microfocus.com/documentation/books/sx20books/lrpdfx.htm
 # Obsolete in the standard of 1985 (ANSI X3.23-1985, XVII-82): the paragraphs AUTHOR to SECURITY.
 def metadata = %except(ISO>=2002 STDOBS)
-    ( 'AUTHOR'       paragraphPeriod [commentEntry]
-    | 'INSTALLATION' paragraphPeriod [commentEntry]
-    | 'DATE-WRITTEN' paragraphPeriod [commentEntry]
-    | %except(STDNUC2) 'DATE-COMPILED'paragraphPeriod [commentEntry]
-    | 'SECURITY'     paragraphPeriod [commentEntry]
-    # [MF] Only with OSVS or DOSVS, which reserve REMARKS (HRLHLHPDFX01, HRLHLHARES01U005).
-    | %except(MF OSVS DOSVS FLAGVSC2 ICONOSVS) 'REMARKS' paragraphPeriod [commentEntry]
-    | %only(GC) 'DATE-MODIFIED' paragraphPeriod [commentEntry]      # GNU Cobol
-    )+
-    [(%not (typeBodyStart | PROGRAM-ID)) --> (paragraphStart | sectionStart | divisionStart)]
+    entry
+    ( entry
+    # REPLACE and EXEC SQL INCLUDE there are done, or told as not done, as elsewhere; and so is a COPY, which stands between the parts of
+    # a program.
+    | replaceStatement
+    | %at includeHeader execSQLStatement [.]
+    | optionsParagraphHere optionsParagraph
+    | (%not (anyPart | copyStatement | replaceStatement | includeHeader)) textBehindComment
+    )*
+
+  where private def entry =
+      ( 'AUTHOR'       paragraphPeriod [commentEntry]
+      | 'INSTALLATION' paragraphPeriod [commentEntry]
+      | 'DATE-WRITTEN' paragraphPeriod [commentEntry]
+      | %except(STDNUC2) 'DATE-COMPILED'paragraphPeriod [commentEntry]
+      | 'SECURITY'     paragraphPeriod [commentEntry]
+      # [MF] Only with OSVS or DOSVS, which reserve REMARKS (HRLHLHPDFX01, HRLHLHARES01U005).
+      | %except(MF OSVS DOSVS FLAGVSC2 ICONOSVS) 'REMARKS' paragraphPeriod [commentEntry]
+      | %only(GC) 'DATE-MODIFIED' paragraphPeriod [commentEntry]      # GNU Cobol
+      )
+  end
+
+  where private def includeHeader = (EXEC | EXECUTE) SQL 'INCLUDE' end
+
+  # What ends the text behind a comment-entry.
+  where private def anyPart =
+      (
+      # A number is no item because it is a level number: 12 HIGH STREET.
+      (%not lowerLevel)
+      ( paragraphStart | sectionStart | divisionStart | typeBodyStart | PROGRAM-ID
+      | ('AUTHOR' | 'INSTALLATION' | 'DATE-WRITTEN' | 'DATE-COMPILED' | 'SECURITY' | 'REMARKS' | 'DATE-MODIFIED') .
+      # The two sections of Fujitsu, which no recovery looks for.
+      | ('BASED-STORAGE' | 'CONSTANT') SECTION .
+      # The ends of the units which typeBodyStart does not have.
+      | 'END' ('METHOD' | 'PROPERTY' | 'INDEXER' | 'OPERATOR' | 'ITERATOR' | 'ENUM' | 'DELEGATE')
+      | eof
+      )
+      | optionsParagraphHere
+      )
+  end
+
+  # Text behind a comment-entry which is neither comment nor a header: it begins in area A, or in free format on a line of its own.
+  # cobaltite-semantics tells why it is refused (source_units::text_behind_comment).
+  where def textBehindComment = --> (%at anyPart) end
 end
 
 # [MF] The period after the name of a paragraph of the identification division, and after the

@@ -9,8 +9,11 @@ use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
+use cobaltite_grammars::headers::{self, Header, Kind};
+use cobaltite_parser::SourceFormat;
 
 use crate::build::part;
+use crate::syntax::is_unit;
 use crate::{ids, Certainty, Model, Program, ProgramId};
 
 /// Why a source in which no program is found, nor another source unit, is not executed.
@@ -26,7 +29,7 @@ pub fn copybook_part(parser: &str) -> String {
 }
 
 /// The IDs of what is told here of a unit, which `analyze` tells beside its graph too.
-pub const TOLD: [&str; 3] = [ids::PROGRAM_LOST_TEXT, ids::PROGRAM_NOT_EXECUTED, ids::PROGRAM_DOES_NOTHING];
+pub const TOLD: [&str; 5] = [ids::PROGRAM_LOST_TEXT, ids::PROGRAM_NOT_EXECUTED, ids::PROGRAM_DOES_NOTHING, ids::PROGRAM_LOST_HEADER, ids::SYNTAX_TEXT_BEHIND_COMMENT];
 
 /// [MF] What is told of a program of sentences alone, which is not executed yet.
 const SENTENCES_ALONE: &str = "not supported: a program of sentences alone, without the header of its Procedure Division";
@@ -38,14 +41,18 @@ fn is_whole(p: &Program) -> bool {
 
 /// The first word of a unit, where it is told: the unit itself begins with the space before it.
 pub fn first_word(p: &Program) -> Rc<Tree> {
-    fn find(node: &Rc<Tree>) -> Option<Rc<Tree>> {
-        let is_word = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty();
-        node.children().iter().find_map(|c| match c.token() {
-            Some(t) => is_word(t).then(|| c.clone()),
-            None => find(c),
-        })
-    }
-    find(&p.node).unwrap_or_else(|| p.node.clone())
+    first_word_of(&p.node).unwrap_or_else(|| p.node.clone())
+}
+
+fn is_word(t: &TokenRef) -> bool {
+    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty()
+}
+
+fn first_word_of(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    node.children().iter().find_map(|c| match c.token() {
+        Some(t) => is_word(t).then(|| c.clone()),
+        None => first_word_of(c),
+    })
 }
 
 /// ` (page)` behind a sentence, a page of Micro Focus: only for a source of that dialect, not where its rules are taken for another.
@@ -256,8 +263,231 @@ pub fn sentences_alone(p: &Program) -> Option<String> {
     (has_sentences_alone(p) && needs_no_procedure_division(p)).then(|| format!("{SENTENCES_ALONE}{}", page(p, "HRLHLHPDF601")))
 }
 
+/// A comment of the Identification Division: the entry of a paragraph, or the text behind the program name.
+struct Comment {
+    node: Rc<Tree>,
+    /// `AUTHOR`; `None` behind the program name.
+    paragraph: Option<String>,
+}
+
+impl Comment {
+    /// The words, without what the compiler has for comments in it.
+    fn words(&self) -> Vec<Rc<Tree>> {
+        fn walk(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+            for c in node.children() {
+                match c.token() {
+                    Some(t) if is_word(t) && !t.has_tag(Tag::COMMENT) => out.push(c.clone()),
+                    Some(_) => {}
+                    None => walk(&c, out),
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk(&self.node, &mut out);
+        out
+    }
+
+    fn is_behind_name(&self) -> bool {
+        self.paragraph.is_none()
+    }
+
+    /// `the comment behind AUTHOR`, with why it is one and the page.
+    fn told(&self, p: &Program) -> (String, String) {
+        let by_directive = self.is_behind_name() && p.settings.program_id_comment;
+        let of = match by_directive {
+            true => "HRCDRHCDIR94",
+            false if self.is_behind_name() => "HRLHLHPDFX02",
+            false => "HRLHLHPDFX01",
+        };
+        (if by_directive { ", which PROGID-COMMENT asks for".to_string() } else { String::new() }, page(p, of))
+    }
+}
+
+/// The comments of a unit in their order, not those of the units in it.
+fn comments(node: &Rc<Tree>, out: &mut Vec<Comment>) {
+    let mut paragraph = None;
+    for c in node.children().iter().filter(|c| !is_unit(c)) {
+        match c.token() {
+            Some(t) if is_word(t) && t.text() != "." => paragraph = Some(t.text().to_uppercase()),
+            Some(_) => {}
+            None if c.is_node_named("commentEntry") => out.push(Comment { node: c.clone(), paragraph: paragraph.clone() }),
+            None if c.is_node_named("commentEntryAfterProgramName") => out.push(Comment { node: c.clone(), paragraph: None }),
+            // They stand in the Identification Division alone.
+            None if ["environmentDivision", "dataDivision", "procedureDivision"].iter().any(|n| c.is_node_named(n)) => {}
+            None => comments(c, out),
+        }
+    }
+}
+
+fn format_of(word: &Tree) -> SourceFormat {
+    word.start_token().map_or(SourceFormat::FIXED, |t| SourceFormat::for_token(&t))
+}
+
+/// A header which stands in a comment.
+struct Lost {
+    header: Header,
+    comment: Comment,
+    /// Its first word.
+    at: Rc<Tree>,
+}
+
+/// Whether the program has the header of a division: then what a comment has of that division is no header, as each is there once.
+fn has_division_header(p: &Program, division: &str) -> bool {
+    let of_division = headers::HEADERS.iter().find(|h| h.kind == Kind::Division && h.name == division);
+    let header = of_division.and_then(|h| part(&p.node, h.node)).and_then(|n| n.child_named("header"));
+    header.and_then(|h| first_word_of(&h)).and_then(|w| w.token().map(|t| t.text().eq_ignore_ascii_case(division))).unwrap_or(false)
+}
+
+/// The header in a comment which the program lacks elsewhere: that of the Procedure Division, and else the first one. Not of a
+/// paragraph, which can always be left out, nor another one than that of the statements where PROGID-COMMENT asks for the comment.
+fn lost(p: &Program) -> Option<Lost> {
+    if !is_whole(p) {
+        return None;
+    }
+    let mut found: Option<Lost> = None;
+    let mut all = Vec::new();
+    comments(&p.node, &mut all);
+    for comment in all {
+        let nodes = comment.words();
+        let words: Vec<String> = nodes.iter().map(|w| w.token().map(|t| t.text().to_uppercase()).unwrap_or_default()).collect();
+        for (k, at) in nodes.iter().enumerate() {
+            let next: Vec<&str> = words[k..].iter().take(headers::WORDS).map(String::as_str).collect();
+            let Some(header) = headers::header_at(&next, false).filter(|h| h.kind != Kind::Paragraph && !has(p, h.node) && !has_division_header(p, h.division)) else { continue };
+            let lost = || Lost { header, comment: Comment { node: comment.node.clone(), paragraph: comment.paragraph.clone() }, at: at.clone() };
+            if is_of_statements(&header) {
+                return Some(lost());
+            }
+            if !(comment.is_behind_name() && p.settings.program_id_comment) {
+                found.get_or_insert_with(lost);
+            }
+        }
+    }
+    found
+}
+
+fn is_of_statements(header: &Header) -> bool {
+    header.node == "procedureDivision"
+}
+
+/// `A has no PROCEDURE DIVISION`, and for Micro Focus, where such a program is valid, what comes of it.
+fn without_statements(p: &Program) -> String {
+    format!("{} has no PROCEDURE DIVISION{}", p.name, if needs_no_procedure_division(p) { ", so it does nothing" } else { "" })
+}
+
+/// The header which a comment of the Identification Division has swallowed, and where it is (design/program-structure.md, "What is told").
+fn lost_header(p: &Program) -> Option<(Rc<Tree>, String)> {
+    let lost = lost(p)?;
+    let behind = lost.comment.paragraph.as_deref().unwrap_or("the program name");
+    let (why, page) = lost.comment.told(p);
+    let remedy = match format_of(&lost.at).area_a() {
+        Some(a) => format!("begin it in area A, columns {} to {}, on a line of its own", a.start(), a.end()),
+        None => "begin it on a line of its own".to_string(),
+    };
+    let text = match is_of_statements(&lost.header) {
+        true => format!("{}: this one is in the comment behind {behind}{why}{page}; {remedy}", without_statements(p)),
+        false => format!("{} is in the comment behind {behind} here, so it is no header, and {} has no other{page}; {remedy}", lost.header.title(), p.name),
+    };
+    Some((lost.at, text))
+}
+
+/// The comment behind the name of a program which has no Procedure Division, and where it is: its statements can stand there.
+fn comment_alone(p: &Program) -> Option<(Rc<Tree>, String)> {
+    if !is_whole(p) || has(p, "procedureDivision") {
+        return None;
+    }
+    let mut all = Vec::new();
+    comments(&p.node, &mut all);
+    let comment = all.into_iter().find(Comment::is_behind_name)?;
+    let at = comment.words().into_iter().next()?;
+    let (why, page) = comment.told(p);
+    let place = if format_of(&at).area_a().is_some() { "in area A" } else { "on a line of its own" };
+    let text = format!("{}: this text behind the program name is a comment{why}{page}; write PROCEDURE DIVISION. {place} before its statements", without_statements(p));
+    Some((at, text))
+}
+
+/// Why a program whose dialect wants a Procedure Division has none, and where that is told: in a comment, or that a comment stands in its
+/// place; `None` where nothing of the kind is there. What stands behind a comment-entry is told alone ([`texts_behind_comments`]).
+pub fn why_no_statements(p: &Program) -> Option<(Rc<Tree>, String)> {
+    lost(p).filter(|l| is_of_statements(&l.header)).and_then(|_| lost_header(p)).or_else(|| comment_alone(p))
+}
+
+/// The dialect in which the source is written, and the version.
+fn source_dialect(p: &Program) -> (&str, Option<&str>) {
+    let rules = &p.settings.rules;
+    let name = rules.stands_in_for.as_deref().or(rules.read_as.as_deref()).or(rules.syntax.as_deref()).unwrap_or_default();
+    name.split_once(':').map_or((name, None), |(name, version)| (name, Some(version)))
+}
+
+/// Why text behind the comment-entry of `paragraph` is no part of it. `lost`: the header which that comment has, if the program lacks it.
+fn text_behind_comment(p: &Program, paragraph: &str, format: SourceFormat, lost: Option<&Header>) -> String {
+    let (dialect, version) = source_dialect(p);
+    let page = match (dialect.to_uppercase().as_str(), format.area_a()) {
+        ("MF", _) => "HRLHLHPDFX01",
+        // What the others say is about area A.
+        (_, None) => "",
+        ("IBM", _) => "Enterprise COBOL 6.4 Language Reference, p. 117",
+        ("ILE", _) => "ILE COBOL Language Reference 7.5, PDF p. 98",
+        ("ISO", _) if version == Some("1985") => "X3.23-1985, IV-43",
+        ("RM", _) => "RM/COBOL Language Reference 12, PDF p. 69",
+        ("ACU", _) => "ACUCOBOL-GT Reference Manual 8.1.3, PDF p. 23",
+        ("TANDEM", _) => "COBOL Manual for TNS/E and TNS/X, PDF p. 97",
+        _ => "",
+    };
+    let page = if page.is_empty() { String::new() } else { format!(" ({page})") };
+    let (why, remedy) = match format.area_a() {
+        Some(a) => (
+            format!("this line begins in area A, so it ends the comment-entry of {paragraph}, and it is no header"),
+            format!("begin it in column {}, or make it a comment line with * in column {}", a.end() + 1, a.start() - 1),
+        ),
+        None => (format!("in free format the comment-entry of {paragraph} ends with its line, and this line is no header"), "write *> before it".to_string()),
+    };
+    let remedy = match lost {
+        Some(header) => format!("{} stands in that comment: begin it {}on a line of its own", header.title(), if format.area_a().is_some() { "in area A " } else { "" }),
+        None => remedy,
+    };
+    format!("{why}{page}; {remedy}")
+}
+
+/// The text behind the comment-entries of a unit which is neither comment nor a header, each at its first word.
+fn texts_behind_comments(p: &Program) -> Vec<(Rc<Tree>, String)> {
+    fn collect(node: &Rc<Tree>, out: &mut Vec<(Rc<Tree>, Rc<Tree>)>) {
+        for c in node.children().iter().filter(|c| c.is_node() && !is_unit(c)) {
+            if c.is_node_named("textBehindComment") {
+                out.push((node.clone(), c.clone()));
+            } else if !["environmentDivision", "dataDivision", "procedureDivision"].iter().any(|n| c.is_node_named(n)) {
+                collect(c, out);
+            }
+        }
+    }
+    let mut all = Vec::new();
+    collect(&p.node, &mut all);
+    let lost = if all.is_empty() { None } else { lost(p) };
+    all.into_iter()
+        .filter_map(|(paragraphs, text)| {
+            let at = first_word_of(&text)?;
+            // The last paragraph before it, and its entry if it has one.
+            let children = paragraphs.children();
+            let before = &children[..children.iter().position(|c| Rc::ptr_eq(c, &text))?];
+            let paragraph = before.iter().rev().find(|c| c.token().is_some_and(|t| is_word(t) && t.text() != "."))?;
+            let entry = before.iter().rev().find(|c| c.is_node_named("commentEntry"));
+            let is_in_entry = |l: &&Lost| entry.is_some_and(|e| Rc::ptr_eq(e, &l.comment.node));
+            let format = if format_of(paragraph) == SourceFormat::FREE { SourceFormat::FREE } else { format_of(&at) };
+            let name = paragraph.token().map(|t| t.text().to_uppercase()).unwrap_or_default();
+            Some((at, text_behind_comment(p, &name, format, lost.as_ref().filter(is_in_entry).map(|l| &l.header))))
+        })
+        .collect()
+}
+
 pub(crate) fn check(model: &mut Model) {
     for id in 0..model.programs.len() {
+        let texts = texts_behind_comments(&model.programs[id]);
+        if !texts.is_empty() {
+            // What else is told of the unit can come of it.
+            for (node, text) in texts {
+                model.programs[id].issue(Certainty::Sure, ids::SYNTAX_TEXT_BEHIND_COMMENT, &node, text);
+            }
+            continue;
+        }
         let p = &model.programs[id];
         if !p.node.has_child("programDefinition") || is_rest(model, id) {
             continue;
@@ -266,23 +496,25 @@ pub(crate) fn check(model: &mut Model) {
         // The skipped heading is told by itself for the other dialects, but not in each section.
         let is_skipped = p.issues.iter().any(|i| i.id == ids::SYNTAX_SKIPPED);
         let told = match () {
-            _ if is_taken_in && !needs_no_procedure_division(p) => lost_text(model, id).filter(|_| !is_skipped).map(|text| (Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text)),
+            _ if is_taken_in && !needs_no_procedure_division(p) => lost_text(model, id).filter(|_| !is_skipped).map(|text| (Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text, None)),
             // What is missing is told of the others.
             _ if !is_taken_in && !is_whole(p) => None,
             _ => {
                 if let Some(text) = lost_text(model, id) {
-                    Some((Certainty::Sure, ids::PROGRAM_LOST_TEXT, text))
+                    Some((Certainty::Sure, ids::PROGRAM_LOST_TEXT, text, None))
                 } else if is_no_program(model, id) {
-                    Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, why_no_program(model, id)))
+                    Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, why_no_program(model, id), None))
                 } else if let Some(text) = sentences_alone(p) {
-                    Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text))
+                    Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text, None))
                 } else {
-                    does_nothing(model, id).map(|text| (Certainty::Unsure, ids::PROGRAM_DOES_NOTHING, text))
+                    let of_comment = |(node, text)| (Certainty::Unsure, ids::PROGRAM_LOST_HEADER, text, Some(node));
+                    let nothing = || does_nothing(model, id).map(|text| (Certainty::Unsure, ids::PROGRAM_DOES_NOTHING, text, None));
+                    lost_header(p).map(of_comment).or_else(nothing).or_else(|| comment_alone(p).map(of_comment))
                 }
             }
         };
-        if let Some((certainty, id_of, text)) = told {
-            let node = first_word(p);
+        if let Some((certainty, id_of, text, at)) = told {
+            let node = at.unwrap_or_else(|| first_word(p));
             model.programs[id].issue(certainty, id_of, &node, text);
         }
     }

@@ -584,7 +584,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - 添字の中で指標名の `+` または `-` の後にあるデータ名（レベル 78 の定数は除く。HRLHLHCLANU045F002）。
 - `FLAG"VSC2"` と `VSC2"3"` または `"4"`（既定）のとき、相対・索引・行順ではないファイルへの `WRITE` の `NOT INVALID KEY` と `END-WRITE`。これらは形式 3 にしかありません（HRLHLHPDFC33IMG。形式 4 ではすべての方言にあります）。
 - 見出しを省略した手続き部（HRLHLHPDF602IMG）は、その前の語で報告します。これはプログラムのほかの部分の後にだけ認め、プログラムの終わりまで続きます。固定形式と可変形式では A 領域の語（段落名、節名または `DECLARATIVES`）から始まる場合だけです。そのため、文だけのもの（登録集原文など）はプログラムにならず、前の部が受け付けられなかったものを手続き部として試すこともありません。
-- プログラム名の後の注記項、たとえば `PROGRAM-ID. P. THIS IS A COMMENT.`（HRLHLHPDFX05IMG。指令 `PROGID-COMMENT`、HRCDRHCDIR94）は、その最初の語で報告します。注記項は B 領域で `IS`、`AS` や属性の語ではない語から始まり、自由形式では行末まで、またはほかの段落や部を始める語の前まで（自由形式には A 領域がないため）、それ以外では次の A 領域の語の前まで続きます（Net Express 3.1、lrpdfx）。そのため、その後の A 領域の `REPLACE OFF.` は文のままです。
+- プログラム名の後の注記項、たとえば `PROGRAM-ID. P. THIS IS A COMMENT.`（HRLHLHPDFX05IMG。指令 `PROGID-COMMENT`、HRCDRHCDIR94）は、その最初の語で報告します。注記項は B 領域で `IS`、`AS` や属性の語ではない語から始まり、自由形式では行末まで、またはほかの段落や部を始める語の前まで（自由形式には A 領域がないため）、それ以外では次の A 領域の語の前まで続きます（Net Express 3.1、lrpdfx）。そのため、その後の A 領域の `REPLACE OFF.` は文のままです。`PROGID-COMMENT` がなければ、そこにある見出しは注記ではありません（[何も実行しないソース](../../using/source-units.md#a-header-behind-the-program-name-or-in-a-comment)）。B 領域にあるときは見出し自体を報告します。「B 領域から始めてもよい」にアイコン `ISO2002` と `MF` が付いているためです（HRLHLHCPRO01U984）。
 - 機能名は `C01` から `C12` です（HRLHLHPDF205）。
 - 添え字としての算術式（`T(I * 2)` など）は報告されます：これらの `FLAG` では関数を定義できない（`REPOSITORY` 段落、プロトタイプ、定義が報告される）ので、`FUNCTION` なしで名前の後に括弧があるものは表です（HRLHLHCLANU045F004）。
 - `NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F` は `ABS` と同じく報告されます：構文図には枠がありませんが、ページの先頭に `ISO2002`、`ENT`、`MF` の記号があります（Visual COBOL と Enterprise Developer 6.0 から 11.0 の GUID-5166B535、BDDC067E、3BEA678D、65449310）。

@@ -69,6 +69,16 @@ impl SourceFormat {
         }
     }
 
+    /// The columns of area A, in which headers begin: not in free format. That of NonStop: COBOL Manual for TNS/E and TNS/X, PDF p. 39,
+    /// figure 1, and "area A of those lines", p. 97.
+    pub fn area_a(self) -> Option<std::ops::RangeInclusive<i32>> {
+        match self {
+            SourceFormat::FIXED | SourceFormat::VARIABLE => Some(8..=11),
+            SourceFormat::TANDEM => Some(2..=5),
+            SourceFormat::FREE => None,
+        }
+    }
+
     /// Case-insensitive lookup by name; `None` if it does not match.
     pub fn from_name(name: &str) -> Option<SourceFormat> {
         let upper = name.to_uppercase();

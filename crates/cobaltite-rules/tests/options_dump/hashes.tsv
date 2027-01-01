@@ -124,6 +124,7 @@ mf	(none) preserves_case	5a91bf6af7627429	-	-
 mf	(none) prexml	b447d6738631ab38	-	-
 mf	(none) print_extension	af02599116823642	-	-
 mf	(none) printer_file	af02599116823642	-	-
+mf	(none) program_id_comment	b447d6738631ab38	-	-
 mf	(none) prototype	6c95d05b4f4287f8	-	-
 mf	(none) prototypes_are_no_programs	516644d17fe8790a	-	-
 mf	(none) record_words	b447d6738631ab38	-	-
@@ -4167,11 +4168,11 @@ mf	PROFILE	56a60117267f5f65	b081060096526095	3fbfd30d1bdd0725
 mf	PROFILE"1"	02f6e93b783767f9	b081060096526095	d9772579cf1595a5
 mf	PROFILE"256"	765995c75a5a1601	b081060096526095	8fcd7461160d4da5
 mf	PROFILE"X"	da591c1b0c9dcc55	b081060096526095	0215d675d1081b25
-mf	PROGID-COMMENT	b3cc659d89cca845	b081060096526095	06ed48e65e37ec25
+mf	PROGID-COMMENT	05d7b46288d04fdd	ec66c2203ad441cd	00f90de7dfa741a5
 mf	PROGID-COMMENT NOPROGID-COMMENT	26e38df69b33b915	b081060096526095	06ed48e65e37ec25
 mf	PROGID-COMMENT"1"	4536c85fe3a34853	09315a9500851a05	371501cf0f34c125
 mf	PROGID-INT-NAME	77863af1bf450616	21595031f36421ad	4286ab85b24621a5
-mf	PROGIDCOMMENT	d37de33dd5b3c4b5	b081060096526095	06ed48e65e37ec25
+mf	PROGIDCOMMENT	177b49e1ab6903bd	ec66c2203ad441cd	00f90de7dfa741a5
 mf	PROGIDCOMMENT"1"	983160baf129674d	569abbf78c9c2e45	fbb7a805ed510525
 mf	PROGIDCOMMENT"256"	cf6a58c9c83c4425	baddfe48b5427005	2ebb133e32958525
 mf	PROGIDCOMMENT"X"	6eaea5136dbb00dd	985a2437bb791b55	c54267ed8b7f8825
@@ -5182,6 +5183,7 @@ ibm	(none) preserves_case	4e308a55b750562d	-	-
 ibm	(none) prexml	9f16d48883a23ad5	-	-
 ibm	(none) print_extension	9c4837a4e989bbb5	-	-
 ibm	(none) printer_file	9c4837a4e989bbb5	-	-
+ibm	(none) program_id_comment	9f16d48883a23ad5	-	-
 ibm	(none) prototype	6e32acf7744e31d5	-	-
 ibm	(none) prototypes_are_no_programs	9f16d48883a23ad5	-	-
 ibm	(none) record_words	9f16d48883a23ad5	-	-
@@ -8089,6 +8091,7 @@ gc	(none) preserves_case	a485c5e166d3e465	-	-
 gc	(none) prexml	dd9fa6fbe4afc75e	-	-
 gc	(none) print_extension	09c20305f21caadb	-	-
 gc	(none) printer_file	09c20305f21caadb	-	-
+gc	(none) program_id_comment	dd9fa6fbe4afc75e	-	-
 gc	(none) prototype	c2dcb20dd4437df4	-	-
 gc	(none) prototypes_are_no_programs	dd9fa6fbe4afc75e	-	-
 gc	(none) record_words	dd9fa6fbe4afc75e	-	-
@@ -9924,6 +9927,7 @@ iso	(none) preserves_case	87e9eef8f4cddcbd	-	-
 iso	(none) prexml	7a9f4c0bd82d4bf5	-	-
 iso	(none) print_extension	70a8df3be9975209	-	-
 iso	(none) printer_file	70a8df3be9975209	-	-
+iso	(none) program_id_comment	7a9f4c0bd82d4bf5	-	-
 iso	(none) prototype	d2936a28079200e5	-	-
 iso	(none) prototypes_are_no_programs	7a9f4c0bd82d4bf5	-	-
 iso	(none) record_words	7a9f4c0bd82d4bf5	-	-

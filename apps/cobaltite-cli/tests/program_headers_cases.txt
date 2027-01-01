@@ -1,0 +1,2469 @@
+=== STR-371 a header on the line of the program name (HRLHLHCPRO01U984 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985 rm hitachi
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-371 the header on the next line in area B
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+           PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-371 in small letters
+--- dialects mf ibm gc iso:1985
+       program-id. a. procedure division.
+           display "RAN".
+           stop run.
+--- out
+RAN
+=== STR-371 the name as a literal
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. "A". PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-372 behind the attributes of the program (HRLHLHPDFX02 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A IS INITIAL. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-372 without the period behind the name
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A
+           PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-373 the divisions each on a line in area B (HRLHLHCPRO01U984 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+           DATA DIVISION.
+           WORKING-STORAGE SECTION.
+           01 X PIC X VALUE "Q".
+           PROCEDURE DIVISION.
+           DISPLAY X.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+Q
+RAN
+=== STR-374 of the program behind an end marker, which is called (HRLHLHCPRO01U984 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       PROCEDURE DIVISION.
+           CALL "B".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B. PROCEDURE DIVISION.
+           DISPLAY "IN B".
+           GOBACK.
+       END PROGRAM B.
+--- out
+IN B
+=== STR-375 ENVIRONMENT DIVISION in area B, and a file which is written (HRLHLHCPRO01U984 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+           ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.
+           SELECT F ASSIGN TO "out.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(4).
+       WORKING-STORAGE SECTION.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F.
+           MOVE "ABCD" TO R.
+           WRITE R.
+           CLOSE F.
+           MOVE SPACES TO R.
+           OPEN INPUT F.
+           READ F.
+           DISPLAY R.
+           CLOSE F.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+ABCD
+RAN
+=== STR-376 the paragraph SPECIAL-NAMES (HRLHLHCPRO01U986 (ED 2.1 en))
+--- dialects mf
+       PROGRAM-ID. A. SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9,9 VALUE 1,5.
+       PROCEDURE DIVISION.
+           DISPLAY N.
+           STOP RUN.
+--- out
+1,5
+=== STR-376 the paragraph SPECIAL-NAMES with an item which each dialect takes
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9,9.
+       PROCEDURE DIVISION.
+           MOVE 1,5 TO N.
+           DISPLAY N.
+           STOP RUN.
+--- out
+1,5
+=== STR-376 text which is no such paragraph: SPECIAL-NAMES (HRLHLHPDFX02 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. SPECIAL-NAMES. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 1:38 not understood: NONE
+=== STR-376 FILE-CONTROL
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. FILE-CONTROL. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 1:37 not understood: NONE
+=== STR-376 I-O-CONTROL
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. I-O-CONTROL. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 1:36 not understood: NONE
+=== STR-376 REPOSITORY
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. REPOSITORY. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 1:35 not understood: NONE
+=== STR-376 the way out: a comment line
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+      * SPECIAL-NAMES. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-377 LOCAL-STORAGE SECTION begins again with each CALL (HRLHLHPDF306 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       PROCEDURE DIVISION.
+           CALL "B".
+           CALL "B".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B. DATA DIVISION. LOCAL-STORAGE SECTION.
+       01 P PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           ADD 1 TO P.
+           DISPLAY P.
+           GOBACK.
+       END PROGRAM B.
+--- out
+2
+2
+=== STR-377 without DATA DIVISION
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       PROCEDURE DIVISION.
+           CALL "B".
+           CALL "B".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B. LOCAL-STORAGE SECTION.
+       01 P PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           ADD 1 TO P.
+           DISPLAY P.
+           GOBACK.
+       END PROGRAM B.
+--- out
+2
+2
+=== STR-378 LINKAGE SECTION of a program which is called with 7 (HRLHLHCPRO01U984 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(4) VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "B" USING N.
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B. DATA DIVISION. LINKAGE SECTION.
+       01 P PIC 9(4).
+       PROCEDURE DIVISION USING P.
+           DISPLAY "P=" P.
+           GOBACK.
+       END PROGRAM B.
+--- out
+P=0007
+=== STR-379 an item of LINKAGE SECTION which is no parameter has no storage (HRLHLHPDF307 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. DATA DIVISION. LINKAGE SECTION.
+       01 P PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE "ABCD" TO P.
+           DISPLAY P.
+           STOP RUN.
+--- told-has * 4:27 not supported: P, as it does not have storage of its own
+=== STR-379 the way out: WORKING-STORAGE SECTION
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. DATA DIVISION. WORKING-STORAGE SECTION.
+       01 P PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE "ABCD" TO P.
+           DISPLAY P.
+           STOP RUN.
+--- out
+ABCD
+=== STR-380 a REPLACE between the name and the header (HRLHLHCOMP03 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+--- options --preprocess
+       PROGRAM-ID. A. REPLACE ==RAN== BY ==R2==. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-381 a COPY between the name and the header, which brings a division (HRLHLHCOMP02 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+--- options --preprocess
+       PROGRAM-ID. A. COPY ENV. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- file ENV.cpy
+       ENVIRONMENT DIVISION.
+--- out
+RAN
+=== STR-381 a COPY which brings a comment-entry: the words behind it are in the comment (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf
+--- options --preprocess
+       PROGRAM-ID. A. COPY AUT. PROCEDURE DIVISION.
+--- file AUT.cpy
+       AUTHOR. ME.
+--- out
+--- warned mf 1:33 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-381 the same with the other dialects
+--- dialects ibm gc iso:1985
+--- options --preprocess
+       PROGRAM-ID. A. COPY AUT. PROCEDURE DIVISION.
+--- file AUT.cpy
+       AUTHOR. ME.
+--- told * 1:33 A has no PROCEDURE DIVISION: this one is in the comment behind AUTHOR; begin it in area A, columns 8 to 11, on a line of its own
+=== STR-382 COPY is a word of the comment-entry which begins behind the name (HRLHLHCOMP02 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+--- options --preprocess
+       PROGRAM-ID. A. AUTHOR. ME.
+           COPY THE BOOK.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-382 REPLACE is a word of the comment-entry which begins behind the name (HRLHLHCOMP03 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+--- options --preprocess
+       PROGRAM-ID. A. AUTHOR. ME.
+           REPLACE ==RAN== BY ==R2==.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-382 with OSVS the COPY is a statement there (HRLHLHCOMP02 (ED 2.1 en))
+--- dialects mf
+--- options --preprocess
+      $SET OSVS
+       PROGRAM-ID. A. AUTHOR. ME.
+           COPY NIX.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+--- told-has mf preprocessing Missing copybook NIX
+=== STR-382 with DOSVS too (HRLHLHDDVS01 (ED 2.1 en))
+--- dialects mf
+--- options --preprocess
+      $SET DOSVS
+       PROGRAM-ID. A. AUTHOR. ME.
+           COPY NIX.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+--- told-has mf preprocessing Missing copybook NIX
+=== STR-383 words which have not the form of a header stay a comment: PROCEDURE DIVISION OF (HRLHLHCPRO01U984 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. {
+PROCEDURE DIVISION OF THE OLD PROGRAM.
+PROCEDURE DIVISION SECTION 5.
+AUTHOR JOHN SMITH.
+THIS IS A COMMENT.
+THE PROCEDURE DIVISION IS SHORT.
+THIS PROGRAM. PROCEDURE DIVISION.
+IDENTIFICATION DIVISION.
+COPY OF THE OLD PROGRAM.
+REPLACE THE OLD ONE.
+}
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-383 nor where nothing of the kind is below
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. {
+DATA DIVISION OF THE OLD ONE.
+LINKAGE SECTION OF IT.
+SPECIAL-NAMES ARE NONE.
+}
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-384 a header which comes once more below stays a comment (HRLHLHPDF101 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. {
+PROCEDURE DIVISION.
+PROCEDURE DIVISION USING THE FILE.
+PROCEDURE DIVISION RETURNING TO THE CALLER.
+DATA DIVISION. SEE THE BOOK.
+LINKAGE SECTION. SEE BELOW.
+}
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-385 the header of a contained program is not that of this one (HRLHLHPDF101 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY "A".
+           CALL "B".
+           STOP RUN.
+       PROGRAM-ID. B.
+       PROCEDURE DIVISION.
+           DISPLAY "B".
+           GOBACK.
+       END PROGRAM B.
+       END PROGRAM A.
+--- out
+A
+B
+=== STR-385 nor that of the next one behind the end marker
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM B.
+--- out
+RAN
+=== STR-386 a comment in the form of a header, whose division is nowhere below (HRLHLHPDFX02 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985 rm hitachi
+       PROGRAM-ID. A. DATA DIVISION. SEE THE BOOK.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 1:38 error: Incomplete parse.
+=== STR-386 with a section
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. DATA DIVISION. WORKING-STORAGE SECTION. IS IN THE BOOK.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 1:63 error: Incomplete parse.
+=== STR-386 with a section of that division below
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. DATA DIVISION. SEE THE BOOK.
+       WORKING-STORAGE SECTION.
+       01 X PIC X.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 1:38 error: Incomplete parse.
+=== STR-386 the way out: a comment line
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+      * DATA DIVISION. SEE THE BOOK.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-386 the way out of Micro Focus: PROGID-COMMENT (HRCDRHCDIR94 (ED 11.0 ja))
+--- dialects mf
+      $SET PROGID-COMMENT
+       PROGRAM-ID. A. DATA DIVISION. SEE THE BOOK.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-387 with PROGID-COMMENT the header is a comment (HRCDRHCDIR94 (ED 11.0 ja))
+--- dialects mf
+      $SET PROGID-COMMENT
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+--- warned mf 2:23 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind the program name, which PROGID-COMMENT asks for (HRCDRHCDIR94); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-387 the directive from outside
+--- dialects mf
+--- options --directives PROGID-COMMENT
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+--- warned mf 1:23 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind the program name, which PROGID-COMMENT asks for (HRCDRHCDIR94); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-387 a comment there which is no header
+--- dialects mf
+--- options --directives PROGID-COMMENT
+       PROGRAM-ID. A. DISPLAY "RAN".
+--- out
+--- warned mf 1:23 A has no PROCEDURE DIVISION, so it does nothing: this text behind the program name is a comment, which PROGID-COMMENT asks for (HRCDRHCDIR94); write PROCEDURE DIVISION. in area A before its statements
+=== STR-388 free format, as before (HRLHLHINTR01U008 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+--- options --format free
+PROGRAM-ID. A. PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-388 variable format
+--- dialects mf ibm gc iso:1985
+--- options --format variable
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-389 a header in column 11 ends the comment-entry of AUTHOR (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+          PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-389 other text in column 11 does so too (HRLHLHPDFX01 (ED 2.1 en); HRLHLHCPRO01U070 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+          DATA IS SMALL.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:11 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-389 in column 12 it is comment
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+           DATA IS SMALL.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-390 the header in the comment-entry of AUTHOR (HRLHLHPDFX01 (ED 2.1 en); HRLHLHPDF601 (ED 2.1 en))
+--- dialects mf
+       PROGRAM-ID. A.
+       AUTHOR. ME. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+--- warned mf 2:20 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-390 in area B of the next line
+--- dialects mf
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+           PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+--- warned mf 3:12 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-390 behind the words of a REPLACE there
+--- dialects mf
+--- options --preprocess
+       PROGRAM-ID. A.
+       AUTHOR. ME. REPLACE ==RAN== BY ==R2==.
+           PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+--- warned mf 3:12 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-390 behind SECURITY
+--- dialects mf
+       PROGRAM-ID. A.
+       SECURITY. ME. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+--- out
+--- warned mf 2:22 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind SECURITY (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-390 behind DATE-WRITTEN, the second paragraph
+--- dialects mf
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       DATE-WRITTEN. NOW. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+--- out
+--- warned mf 3:27 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind DATE-WRITTEN (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-390 behind INSTALLATION
+--- dialects mf
+       PROGRAM-ID. A.
+       INSTALLATION. ME. PROCEDURE DIVISION USING P.
+           DISPLAY "RAN".
+--- out
+--- warned mf 2:26 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind INSTALLATION (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-391 the dialects which need a Procedure Division (Enterprise COBOL 6.4 Language Reference p. 117)
+--- dialects ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 2:20 A has no PROCEDURE DIVISION: this one is in the comment behind AUTHOR; begin it in area A, columns 8 to 11, on a line of its own
+=== STR-391 in area B of the next line
+--- dialects ibm gc iso:1985
+       PROGRAM-ID. A.
+       SECURITY. ME.
+           PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:12 A has no PROCEDURE DIVISION: this one is in the comment behind SECURITY; begin it in area A, columns 8 to 11, on a line of its own
+=== STR-392 the statements in the comment behind the name, without a header (HRLHLHPDFX02 (ED 2.1 en))
+--- dialects mf
+       PROGRAM-ID. A. DISPLAY 'ONE'. STOP RUN.
+--- out
+--- warned mf 1:23 A has no PROCEDURE DIVISION, so it does nothing: this text behind the program name is a comment (HRLHLHPDFX02); write PROCEDURE DIVISION. in area A before its statements
+=== STR-392 a comment alone
+--- dialects mf
+       PROGRAM-ID. A. THIS IS A COMMENT.
+--- out
+--- warned mf 1:23 A has no PROCEDURE DIVISION, so it does nothing: this text behind the program name is a comment (HRLHLHPDFX02); write PROCEDURE DIVISION. in area A before its statements
+=== STR-392 with the end marker
+--- dialects mf
+       PROGRAM-ID. A. THIS IS A COMMENT.
+       END PROGRAM A.
+--- out
+--- warned mf 1:23 A has no PROCEDURE DIVISION, so it does nothing: this text behind the program name is a comment (HRLHLHPDFX02); write PROCEDURE DIVISION. in area A before its statements
+=== STR-392 the dialects which need a Procedure Division
+--- dialects ibm gc iso:1985
+       PROGRAM-ID. A. DISPLAY 'ONE'. STOP RUN.
+--- told * 1:23 A has no PROCEDURE DIVISION: this text behind the program name is a comment; write PROCEDURE DIVISION. in area A before its statements
+=== STR-393 a program which is called twice is told of once (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf
+       PROGRAM-ID. A.
+       PROCEDURE DIVISION.
+           CALL "B".
+           CALL "B".
+           DISPLAY "RAN".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B.
+       AUTHOR. ME. PROCEDURE DIVISION.
+           DISPLAY "B".
+       END PROGRAM B.
+--- out
+RAN
+--- warned mf 9:20 B has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-394 another section in a comment: its items are in the WORKING-STORAGE SECTION (HRLHLHPDF306 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       PROCEDURE DIVISION.
+           CALL "B".
+           CALL "B".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B.
+       AUTHOR. ME. DATA DIVISION. LOCAL-STORAGE SECTION.
+       01 P PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           ADD 1 TO P.
+           DISPLAY P.
+           GOBACK.
+       END PROGRAM B.
+--- out
+2
+3
+--- warned mf 8:35 LOCAL-STORAGE SECTION is in the comment behind AUTHOR here, so it is no header, and B has no other (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+--- warned ibm,gc,iso:1985 8:35 LOCAL-STORAGE SECTION is in the comment behind AUTHOR here, so it is no header, and B has no other; begin it in area A, columns 8 to 11, on a line of its own
+=== STR-394 with WORKING-STORAGE SECTION nothing is lost
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       PROCEDURE DIVISION.
+           CALL "B".
+           CALL "B".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B.
+       AUTHOR. ME. DATA DIVISION. WORKING-STORAGE SECTION.
+       01 P PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           ADD 1 TO P.
+           DISPLAY P.
+           GOBACK.
+       END PROGRAM B.
+--- out
+2
+3
+=== STR-395 a program of its name alone (HRLHLHPDF601 (ED 2.1 en))
+--- dialects mf
+       PROGRAM-ID. E.
+--- out
+=== STR-395 the words in a comment of a program which has the division
+--- dialects ibm gc iso:1985 hitachi
+       PROGRAM-ID. A.
+       REMARKS. THE PROCEDURE DIVISION. IS SHORT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-395 the same with SECURITY
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       SECURITY. THE PROCEDURE DIVISION. IS SHORT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-398 before another program without END PROGRAM: as before (HRLHLHPDF102 (ED 2.1 en))
+--- dialects mf
+       PROGRAM-ID. E. THIS IS A COMMENT.
+       PROGRAM-ID. M.
+       PROCEDURE DIVISION.
+           DISPLAY "M".
+--- out
+--- warned mf 1:8 E has neither a PROCEDURE DIVISION nor END PROGRAM before PROGRAM-ID M, so it does nothing: a source unit before another one has its end marker (HRLHLHPDF102)
+=== STR-398 the header in the comment is told before that (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf
+       PROGRAM-ID. E.
+       AUTHOR. ME. PROCEDURE DIVISION.
+       PROGRAM-ID. M.
+       PROCEDURE DIVISION.
+           DISPLAY "M".
+--- out
+--- warned mf 2:20 E has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-400 with DECLARATIVES (HRLHLHCPRO01U988 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+       DECLARATIVES.
+       END DECLARATIVES.
+       MAIN SECTION.
+       P1.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-400 the words in a literal (HRLHLHCPRO01U984 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY 'PROCEDURE DIVISION.'.
+           STOP RUN.
+--- out
+PROCEDURE DIVISION.
+=== STR-403 text in area A behind a comment-entry: a comment (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985 rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       {
+THIS IS A COMMENT.
+DISPLAY 'D'.
+MAIN-PART.
+}
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-403 two lines of text, told once
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       AND THIS TOO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-403 the ways out: column 12, and a comment line
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+           THIS IS A COMMENT.
+      * AND THIS TOO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-404 a section without its division behind a comment-entry: WORKING-STORAGE (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       WORKING-STORAGE SECTION.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+X
+=== STR-404 a level number
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+X
+=== STR-404 CONFIGURATION SECTION
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9,9.
+       PROCEDURE DIVISION.
+           MOVE 1,5 TO N.
+           DISPLAY N.
+           STOP RUN.
+--- out
+1,5
+=== STR-404 LINKAGE and LOCAL-STORAGE SECTION of programs which are called
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(4) VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "B" USING N.
+           CALL "C".
+           CALL "C".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B.
+       AUTHOR. ME.
+       LINKAGE SECTION.
+       01 P PIC 9(4).
+       PROCEDURE DIVISION USING P.
+           DISPLAY "P=" P.
+           GOBACK.
+       END PROGRAM B.
+       PROGRAM-ID. C.
+       AUTHOR. ME.
+       LOCAL-STORAGE SECTION.
+       01 P PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           ADD 1 TO P.
+           DISPLAY P.
+           GOBACK.
+       END PROGRAM C.
+--- out
+P=0007
+2
+2
+=== STR-405 the same with AUTHOR on the line of the name (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. AUTHOR. ME.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(4) VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "B" USING N.
+           CALL "C".
+           CALL "C".
+           CALL "D".
+           CALL "E".
+           STOP RUN.
+       END PROGRAM A.
+       PROGRAM-ID. B. AUTHOR. ME.
+       LINKAGE SECTION.
+       01 P PIC 9(4).
+       PROCEDURE DIVISION USING P.
+           DISPLAY "P=" P.
+           GOBACK.
+       END PROGRAM B.
+       PROGRAM-ID. C. AUTHOR. ME.
+       LOCAL-STORAGE SECTION.
+       01 P PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           ADD 1 TO P.
+           DISPLAY P.
+           GOBACK.
+       END PROGRAM C.
+       PROGRAM-ID. D. AUTHOR. ME.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           GOBACK.
+       END PROGRAM D.
+       PROGRAM-ID. E. AUTHOR. ME.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9,9.
+       PROCEDURE DIVISION.
+           MOVE 1,5 TO N.
+           DISPLAY N.
+           GOBACK.
+       END PROGRAM E.
+--- out
+P=0007
+2
+2
+X
+1,5
+=== STR-406 OSVS: other text in area A is comment, a header ends it (HRLHLHPDFX01 (ED 2.1 en); HRLHLHCLANU919 (ED 2.1 en))
+--- dialects mf
+      $SET OSVS
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+          DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+X
+=== STR-406 OSVS: a section ends it
+--- dialects mf
+      $SET OSVS
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       WORKING-STORAGE SECTION.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+X
+=== STR-406 OSVS: the word DATA in area A ends it
+--- dialects mf
+      $SET OSVS
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       DATA IS SMALL.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told mf 4:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (HRLHLHPDFX01); begin it in column 12, or make it a comment line with * in column 7
+=== STR-406 DOSVS is as OSVS (HRLHLHDDVS01 (ED 2.1 en))
+--- dialects mf
+      $SET DOSVS
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+          DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+X
+=== STR-406 DOSVS: a section ends it
+--- dialects mf
+      $SET DOSVS
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       WORKING-STORAGE SECTION.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+X
+=== STR-406 DOSVS: the word DATA in area A ends it
+--- dialects mf
+      $SET DOSVS
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       DATA IS SMALL.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told mf 4:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (HRLHLHPDFX01); begin it in column 12, or make it a comment line with * in column 7
+=== STR-406 VSC2 changes nothing (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf
+      $SET VSC2
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told mf 4:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (HRLHLHPDFX01); begin it in column 12, or make it a comment line with * in column 7
+=== STR-407 the section FILE with an entry without FD (HRLHLHPDF302 (ED 2.1 en); X3.23-1985, VII-21)
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. FILE SECTION.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- told-begins * 1:36 error: Incomplete parse.
+=== STR-407 the section REPORT without RD
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. REPORT SECTION.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- told-begins * 1:38 error: Incomplete parse.
+=== STR-407 the section COMMUNICATION without CD (X3.23-1985, XIV-2)
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. COMMUNICATION SECTION.
+       01 X PIC X VALUE "X".
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- told-has * 2:8 there is no CD before this record
+=== STR-408 SKIP1, EJECT and TITLE in area A do not end the comment-entry (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       SKIP1
+       EJECT
+       TITLE 'X'
+           THIS IS A COMMENT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-408 with VSC2
+--- dialects mf
+      $SET VSC2
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       SKIP1
+       EJECT
+       TITLE 'X'
+           THIS IS A COMMENT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-408 with OSVS
+--- dialects mf
+      $SET OSVS
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       SKIP1
+       EJECT
+           THIS IS A COMMENT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-410 Hitachi: no page tells that text in area A is none (3021-3-602-50, PDF pp. 806 to 808)
+--- dialects hitachi
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-411 free format: the comment-entry ends with its line (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+JOHN SMITH OF LONDON.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 3:1 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
+=== STR-411 behind four spaces
+--- dialects mf ibm gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+    JOHN SMITH OF LONDON.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 3:5 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
+=== STR-411 AUTHOR alone on its line
+--- dialects mf ibm gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR.
+    JOHN SMITH.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 3:5 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
+=== STR-411 the way out
+--- dialects mf ibm gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+*> JOHN SMITH OF LONDON.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-412 free format: the header in the comment-entry, and its statements below (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME. PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 3:1 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; PROCEDURE DIVISION stands in that comment: begin it on a line of its own
+=== STR-412 fixed format: a paragraph in area A below
+--- dialects mf ibm gc
+       PROGRAM-ID. A.
+       AUTHOR. ME. PROCEDURE DIVISION.
+       MAIN-PART.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; PROCEDURE DIVISION stands in that comment: begin it in area A on a line of its own
+=== STR-413 a number which is no level number of a first item (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       12 HIGH STREET, LONDON.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-413 in free format
+--- dialects mf ibm gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+12 HIGH STREET, LONDON.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 3:1 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
+=== STR-413 with items a wrong one, as without AUTHOR
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       12 HIGH STREET, LONDON.
+       01 X PIC X.
+       05 Y PIC X.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR
+=== STR-413 77 is one of an item: its message is that of the item
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       77 HILL ROAD.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-not * area A
+=== STR-414 variable format is as fixed format: text in area A (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc
+--- options --format variable
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-414 variable format: the header in area B
+--- dialects mf ibm gc
+--- options --format variable
+       PROGRAM-ID. A.
+           PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-414 variable format: a comment in the form of a header
+--- dialects mf ibm gc
+--- options --format variable
+       PROGRAM-ID. A. DATA DIVISION. SEE THE BOOK.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 1:38 error: Incomplete parse.
+=== STR-414 variable format: the header in the comment-entry
+--- dialects ibm gc
+--- options --format variable
+       PROGRAM-ID. A.
+       AUTHOR. ME. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+--- told * 2:20 A has no PROCEDURE DIVISION: this one is in the comment behind AUTHOR; begin it in area A, columns 8 to 11, on a line of its own
+=== STR-414 TANDEM format: a header behind the name (COBOL Manual for TNS/E and TNS/X, PDF p. 39)
+--- dialects mf ibm gc
+--- options --format tandem
+ PROGRAM-ID. A. PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-414 TANDEM format: at the start of area B of the next line
+--- dialects mf ibm gc
+--- options --format tandem
+ PROGRAM-ID. A.
+     PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-414 TANDEM format: a comment in the form of a header
+--- dialects mf ibm gc
+--- options --format tandem
+ PROGRAM-ID. A. DATA DIVISION. SEE THE BOOK.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 1:32 error: Incomplete parse.
+=== STR-414 TANDEM format: the header in the comment-entry
+--- dialects ibm gc
+--- options --format tandem
+ PROGRAM-ID. A.
+ AUTHOR. ME. PROCEDURE DIVISION.
+     DISPLAY "RAN".
+--- told * 2:14 A has no PROCEDURE DIVISION: this one is in the comment behind AUTHOR; begin it in area A, columns 2 to 5, on a line of its own
+=== STR-414 TANDEM format: text in area A (COBOL Manual for TNS/E and TNS/X, PDF p. 97)
+--- dialects mf ibm gc
+--- options --format tandem
+ PROGRAM-ID. A.
+ AUTHOR. ME.
+ THIS IS A COMMENT.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told * 3:2 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 6, or make it a comment line with * in column 1
+=== STR-414 TANDEM format: text in column 6 is comment, and a header there runs
+--- dialects mf ibm gc
+--- options --format tandem
+ PROGRAM-ID. A.
+ AUTHOR. ME.
+     THIS IS A COMMENT.
+     PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-415 from fixed to free format behind AUTHOR: a header in column 1 (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       >>SOURCE FORMAT IS FREE
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-415 the header in column 16
+--- dialects mf gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       >>SOURCE FORMAT IS FREE
+               PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-415 text
+--- dialects mf gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       >>SOURCE FORMAT IS FREE
+JOHN SMITH OF LONDON.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 4:1 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
+=== STR-415 with $SET: a header
+--- dialects mf
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+      $SET SOURCEFORMAT"FREE"
+               PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-415 with $SET: text
+--- dialects mf
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+      $SET SOURCEFORMAT"FREE"
+JOHN SMITH OF LONDON.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told mf 4:1 in free format the comment-entry of AUTHOR ends with its line, and this line is no header (HRLHLHPDFX01); write *> before it
+=== STR-415 behind the program name
+--- dialects mf gc
+       PROGRAM-ID. A.
+       >>SOURCE FORMAT IS FREE
+               PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-415 a comment in the form of a header, whose header comes in free format
+--- dialects mf gc
+       PROGRAM-ID. A. PROCEDURE DIVISION USING THE FILE.
+       >>SOURCE FORMAT IS FREE
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-415 from free to fixed format behind AUTHOR: text in area B
+--- dialects mf gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+>>SOURCE FORMAT IS FIXED
+           JOHN SMITH.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 4:12 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
+=== STR-416 the formats which are not read are refused before all this (HRCDRHCDIR63 (ED 11.0 ja))
+--- dialects mf
+      $SET SOURCEFORMAT"{
+TERMINAL
+CRT
+XOPEN
+}"
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 1:8 as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)
+=== STR-417 REPLACE in area A between two paragraphs with a comment-entry (HRLHLHCOMP03 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       REPLACE OFF.
+       SECURITY. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-417 with --preprocess
+--- dialects mf ibm gc iso:1985
+--- options --preprocess
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       REPLACE ==RAN== BY ==R2==.
+       SECURITY. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-417 text between two paragraphs, which is told once
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       SECURITY. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-384 a section which begins once more below, without its division
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. WORKING-STORAGE SECTION. SEE BELOW.
+       WORKING-STORAGE SECTION.
+       01 X PIC X.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-384 a paragraph which begins once more below, without its division
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. SPECIAL-NAMES. SEE BELOW.
+       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-385 nor that of a function behind the end marker (HRLHLHPDFX08)
+--- dialects mf
+       PROGRAM-ID. A. PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+       END PROGRAM A.
+       FUNCTION-ID. F.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC 9.
+       PROCEDURE DIVISION RETURNING X.
+           MOVE 1 TO X.
+           GOBACK.
+       END FUNCTION F.
+--- ways run compile
+--- out
+RAN
+=== STR-390 the header of the statements is told before others in the comment
+--- dialects mf
+       PROGRAM-ID. A.
+       AUTHOR. ME. DATA DIVISION. LOCAL-STORAGE SECTION.
+           PROCEDURE DIVISION.
+--- out
+--- warned mf 3:12 A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+=== STR-395 a paragraph in a comment is not told
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME. SPECIAL-NAMES. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-403 behind AUTHOR on the line of the name, with a contained program which has its header
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A. AUTHOR. ME.
+       THIS IS A COMMENT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. B.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM B.
+       END PROGRAM A.
+--- told * 2:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-412 a header in the entry before the last one does not change the way out
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME. PROCEDURE DIVISION.
+       SECURITY. NONE.
+       THIS IS A COMMENT.
+--- told * 4:8 this line begins in area A, so it ends the comment-entry of SECURITY, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-415 behind the program name a line of free format is no part of the comment
+--- dialects mf gc
+       PROGRAM-ID. A. THIS IS A COMMENT.
+       >>SOURCE FORMAT IS FREE
+               AND THIS TOO.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 3:16 error: Incomplete parse.
+=== STR-417 text behind each of two paragraphs, which is told for each
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       SECURITY. NONE.
+       AND THIS TOO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+--- told * 5:8 this line begins in area A, so it ends the comment-entry of SECURITY, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-417 EXEC SQL INCLUDE in area A of a member which is not there
+--- dialects mf ibm gc
+--- options --preprocess
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       EXEC SQL INCLUDE NIX END-EXEC.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 3:8 something is missing here: EXEC SQL INCLUDE NIX END-EXEC
+--- told-not * no header
+=== STR-417 the member is there
+--- dialects mf ibm gc
+--- options --preprocess
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       EXEC SQL INCLUDE NIX END-EXEC.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- file NIX.cpy
+       SECURITY. NONE.
+--- out
+RAN
+=== STR-404 a constant of level 78
+--- dialects mf gc rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       78 X VALUE 5.
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+5
+=== STR-404 a constant of level 78 in ACUCOBOL-GT, with the storage rules of GnuCOBOL
+--- dialects acu
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       78 X VALUE 5.
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+5
+=== STR-419 GnuCOBOL: OPTIONS with ARITHMETIC behind AUTHOR in area A (GnuCOBOL grammar manual p. 55)
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: the same in column 11
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+          OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: OPTIONS. in area A then ARITHMETIC IS STANDARD. in area B (GnuCOBOL grammar manual p. 55)
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+           ARITHMETIC IS STANDARD.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: OPTIONS. in area A then DEFAULT ROUNDED MODE IS NEAREST-EVEN. in area B (GnuCOBOL grammar manual p. 55)
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+           DEFAULT ROUNDED MODE IS NEAREST-EVEN.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: OPTIONS. in area A then ENTRY-CONVENTION IS COBOL. in area B (GnuCOBOL grammar manual p. 55)
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+           ENTRY-CONVENTION IS COBOL.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: OPTIONS. in area A then INTERMEDIATE ROUNDING IS TRUNCATION. in area B (GnuCOBOL grammar manual p. 55)
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+           INTERMEDIATE ROUNDING IS TRUNCATION.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: bare OPTIONS. behind AUTHOR
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: OPTIONS. with both periods behind AUTHOR
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. .
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: a clause which is none is refused at NONSENSE
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NONSENSE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 3:31 error: Incomplete parse.
+=== STR-419 GnuCOBOL: OPTIONS. NONE. is refused at NONE
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 3:17 error: Incomplete parse.
+=== STR-419 GnuCOBOL: OPTIONS. FOO. is refused at FOO
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. FOO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 3:17 error: Incomplete parse.
+=== STR-419 GnuCOBOL: a clause without its closing period is refused
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 4:8 error: Incomplete parse.
+=== STR-419 GnuCOBOL: a clause in area B without its closing period is refused
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+           ARITHMETIC IS NATIVE
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 5:8 error: Incomplete parse.
+=== STR-419 GnuCOBOL: in column 12 the line stays in the comment and runs
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+           OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-419 GnuCOBOL: an OPTIONS paragraph after a text line in area A behind AUTHOR is read, not swallowed as text
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header; begin it in column 12, or make it a comment line with * in column 7
+=== STR-420 MF, IBM, ISO 1985, RM: OPTIONS. ARITHMETIC IS NATIVE. in area A behind AUTHOR is text
+--- dialects mf ibm iso:1985 rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-420 MF, IBM, ISO 1985, RM: OPTIONS. DEFAULT ROUNDED MODE IS NEAREST-EVEN. in area A behind AUTHOR is text
+--- dialects mf ibm iso:1985 rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. DEFAULT ROUNDED MODE IS NEAREST-EVEN.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-420 MF, IBM, ISO 1985, RM: bare OPTIONS. in area A behind AUTHOR is text
+--- dialects mf ibm iso:1985 rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-420 MF, IBM, ISO 1985, RM: the same in column 11 is text
+--- dialects mf ibm iso:1985 rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+          OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:11 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-420 MF, IBM, ISO 1985, RM: in column 12 the line stays in the comment and runs
+--- dialects mf ibm iso:1985 rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+           OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-420 MF, IBM, ISO 1985, RM: as a comment line it runs
+--- dialects mf ibm iso:1985 rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+      * OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-421 ISO 2002, 2014, 2023: OPTIONS. ARITHMETIC IS NATIVE. behind AUTHOR runs
+--- dialects iso:2002 iso:2014 iso:2023
+--- options --rules GC
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-421 ISO 2002, 2014, 2023: bare OPTIONS. behind AUTHOR runs
+--- dialects iso:2002 iso:2014 iso:2023
+--- options --rules GC
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-421 ISO 2002: a clause which is none is refused at NONSENSE
+--- dialects iso:2002
+--- options --rules GC
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NONSENSE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 3:31 error: Incomplete parse.
+=== STR-421 ISO 2002: OPTIONS. NONE. is refused at NONE
+--- dialects iso:2002
+--- options --rules GC
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 3:17 error: Incomplete parse.
+=== STR-421 ISO 2002: a clause without its closing period is refused
+--- dialects iso:2002
+--- options --rules GC
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 4:8 error: Incomplete parse.
+=== STR-422 GnuCOBOL: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID
+--- dialects gc
+       PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 ISO 2002, 2014, 2023: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID
+--- dialects iso:2002 iso:2014 iso:2023
+--- options --rules GC
+       PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 GnuCOBOL: OPTIONS. ARITHMETIC IS NATIVE. in area B of the next line
+--- dialects gc
+       PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 ISO 2002, 2014, 2023: OPTIONS. ARITHMETIC IS NATIVE. in area B of the next line
+--- dialects iso:2002 iso:2014 iso:2023
+--- options --rules GC
+       PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 GnuCOBOL: a bad clause on the line of PROGRAM-ID is refused
+--- dialects gc
+       PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 1:46 error: Incomplete parse.
+=== STR-422 GnuCOBOL: a bad clause in area B is refused
+--- dialects gc
+       PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NONSENSE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-begins * 2:35 error: Incomplete parse.
+=== STR-422 GnuCOBOL: OPTIONS behind AUTHOR on the line of PROGRAM-ID runs
+--- dialects gc
+       PROGRAM-ID. A. AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 ISO 2002, 2014, 2023: OPTIONS behind AUTHOR on the line of PROGRAM-ID runs
+--- dialects iso:2002 iso:2014 iso:2023
+--- options --rules GC
+       PROGRAM-ID. A. AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 MF, IBM, ISO 1985: OPTIONS behind AUTHOR on the line of PROGRAM-ID is text
+--- dialects mf ibm iso:1985
+       PROGRAM-ID. A. AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 2:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-422 MF, IBM, ISO 1985: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID stays a comment
+--- dialects mf ibm iso:1985
+       PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 MF, IBM, ISO 1985: OPTIONS. ARITHMETIC IS NATIVE. in area B of the next line stays a comment
+--- dialects mf ibm iso:1985
+       PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 MF, IBM, ISO 1985: a bad clause on the line of PROGRAM-ID stays a comment
+--- dialects mf ibm iso:1985
+       PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 MF, IBM, ISO 1985: a bad clause in area B of the next line stays a comment
+--- dialects mf ibm iso:1985
+       PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NONSENSE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 bare OPTIONS. on a line of its own after PROGRAM-ID runs in MF, IBM, ISO 1985, GnuCOBOL
+--- dialects mf ibm iso:1985 gc
+       PROGRAM-ID. A.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 bare OPTIONS. after PROGRAM-ID runs in ISO 2002, 2014, 2023
+--- dialects iso:2002 iso:2014 iso:2023
+--- options --rules GC
+       PROGRAM-ID. A.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 bare OPTIONS. after PROGRAM-ID runs in Hitachi
+--- dialects hitachi
+       PROGRAM-ID. A.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 bare OPTIONS. after PROGRAM-ID runs in Fujitsu with the storage rules of GnuCOBOL
+--- dialects fujitsu
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 Fujitsu and Hitachi: OPTIONS. ARITHMETIC IS NATIVE. in area A behind AUTHOR stays a comment and runs
+--- dialects fujitsu hitachi
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 Fujitsu and Hitachi: OPTIONS. ARITHMETIC IS NONSENSE. in area A behind AUTHOR stays a comment and runs
+--- dialects fujitsu hitachi
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NONSENSE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 Fujitsu and Hitachi: bare OPTIONS. in area A behind AUTHOR stays a comment and runs
+--- dialects fujitsu hitachi
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. in columns 2 to 5 of the next line is read
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format tandem
+ PROGRAM-ID. A.
+ OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. in columns 2 to 5 of the next line is read in ISO 2002 and later, ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+ OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. in columns 6 to 11 of the next line is read
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format tandem
+ PROGRAM-ID. A.
+     OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. in columns 6 to 11 of the next line is read in ISO 2002 and later, ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+     OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: bare OPTIONS. in columns 2 to 5 of the next line runs
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format tandem
+ PROGRAM-ID. A.
+ OPTIONS.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: bare OPTIONS. in columns 2 to 5 of the next line runs in ISO 2002 and later, ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+ OPTIONS.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: bare OPTIONS. in columns 6 to 11 of the next line runs
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format tandem
+ PROGRAM-ID. A.
+     OPTIONS.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: bare OPTIONS. in columns 6 to 11 of the next line runs in ISO 2002 and later, ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+     OPTIONS.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: a bad clause in column 2 of the next line is refused at NONSENSE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+ OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:25 error: Incomplete parse.
+=== STR-422 TANDEM format: a bad clause in column 6 of the next line is refused at NONSENSE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+     OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:29 error: Incomplete parse.
+=== STR-422 TANDEM format: OPTIONS. NONE. in column 2 of the next line is refused at NONE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+ OPTIONS. NONE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:11 error: Incomplete parse.
+=== STR-422 TANDEM format: OPTIONS. NONE. in column 6 of the next line is refused at NONE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+     OPTIONS. NONE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:15 error: Incomplete parse.
+=== STR-422 TANDEM format: a clause without its closing period in column 2 is refused at the next word
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+ OPTIONS. ARITHMETIC IS NATIVE
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 3:2 error: Incomplete parse.
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID stays a comment and runs
+--- dialects mf ibm iso:1985 rm hitachi
+--- options --format tandem
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NONSENSE. on the line of PROGRAM-ID stays a comment and runs
+--- dialects mf ibm iso:1985 rm hitachi
+--- options --format tandem
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. from column 12 of the next line stays a comment and runs
+--- dialects mf ibm iso:1985 rm hitachi
+--- options --format tandem
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NONSENSE. from column 12 of the next line stays a comment and runs
+--- dialects mf ibm iso:1985 rm hitachi
+--- options --format tandem
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID stays a comment and runs in ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NONSENSE. on the line of PROGRAM-ID stays a comment and runs in ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. from column 12 of the next line stays a comment and runs in ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NONSENSE. from column 12 of the next line stays a comment and runs in ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID is read in GnuCOBOL and ISO 2002
+--- dialects gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: a bad clause on the line of PROGRAM-ID is refused in GnuCOBOL and ISO 2002
+--- dialects gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 1:40 error: Incomplete parse.
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. from column 12 of the next line is read in GnuCOBOL and ISO 2002
+--- dialects gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: a bad clause from column 12 of the next line is refused in GnuCOBOL and ISO 2002
+--- dialects gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:35 error: Incomplete parse.
+=== STR-422 free format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID is read in every dialect
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format free
+PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID is read in every dialect with the storage rules of GnuCOBOL
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: OPTIONS. ARITHMETIC IS NATIVE. on the next line is read in every dialect
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format free
+PROGRAM-ID. A.
+OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: OPTIONS. ARITHMETIC IS NATIVE. on the next line is read in every dialect with the storage rules of GnuCOBOL
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: bare OPTIONS. on the line of PROGRAM-ID runs
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format free
+PROGRAM-ID. A. OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: bare OPTIONS. on the line of PROGRAM-ID runs with the storage rules of GnuCOBOL
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: bare OPTIONS. on the next line runs
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format free
+PROGRAM-ID. A.
+OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: bare OPTIONS. on the next line runs with the storage rules of GnuCOBOL
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: OPTIONS. NONE. on the line of PROGRAM-ID is refused at NONE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS. NONE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 1:25 error: Incomplete parse.
+=== STR-422 free format: OPTIONS. NONE. on the next line is refused at NONE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS. NONE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 2:10 error: Incomplete parse.
+=== STR-422 free format: a bad clause on the line of PROGRAM-ID is refused at NONSENSE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 1:39 error: Incomplete parse.
+=== STR-422 free format: a bad clause on the next line is refused at NONSENSE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS. ARITHMETIC IS NONSENSE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 2:24 error: Incomplete parse.
+=== STR-422 free format: a clause without its closing period on the line of PROGRAM-ID is refused at the next word
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 2:1 error: Incomplete parse.
+=== STR-422 free format: a clause without its closing period on the next line is refused at the next word
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS. ARITHMETIC IS NATIVE
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 3:1 error: Incomplete parse.
+=== STR-423 SPECIAL-NAMES. DECIMAL-POINT IS COMMA. in area A behind AUTHOR counts
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC 9,99, VALUE "1,00".
+       01 Y PIC 9V99, VALUE 1,5.
+       PROCEDURE DIVISION.
+           MOVE Y TO X
+           DISPLAY X
+           STOP RUN.
+--- out
+1,50
+=== STR-423 SOURCE-COMPUTER. PC WITH DEBUGGING MODE. in area A behind AUTHOR counts
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+      D01 X PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           DISPLAY N X
+           STOP RUN.
+--- out
+12
+=== STR-423 OBJECT-COMPUTER. PC MEMORY SIZE 1000 WORDS. in area A behind AUTHOR
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OBJECT-COMPUTER. PC MEMORY SIZE 1000 WORDS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-423 REPOSITORY. FUNCTION ALL INTRINSIC. in area A behind AUTHOR: MF shows TRIM without FUNCTION
+--- dialects mf
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       REPOSITORY. FUNCTION ALL INTRINSIC.
+       PROCEDURE DIVISION.
+           DISPLAY TRIM(" A ")
+           STOP RUN.
+--- out
+A
+=== STR-423 REPOSITORY. FUNCTION ALL INTRINSIC. in area A behind AUTHOR: IBM, GnuCOBOL, ISO 1985 refuse TRIM without FUNCTION
+--- dialects ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       REPOSITORY. FUNCTION ALL INTRINSIC.
+       PROCEDURE DIVISION.
+           DISPLAY TRIM(" A ")
+           STOP RUN.
+--- told-has * 5:20 not supported: TRIM(" A ")
+=== STR-423 dates and security behind AUTHOR are the comment-entry and run
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       DATE-WRITTEN. TODAY.
+       INSTALLATION. HERE.
+       DATE-COMPILED.
+       SECURITY. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-423 SPECIAL-NAMES. NONE. in area A behind AUTHOR is refused as on its own line
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       SPECIAL-NAMES. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 3:23 not understood: NONE
+=== STR-423 REPOSITORY. NONE. in area A behind AUTHOR is refused as on its own line
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       REPOSITORY. NONE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told-has * 3:20 not understood: NONE
+=== STR-424 MF, IBM, GnuCOBOL, ISO 1985: REPORT. in area A behind AUTHOR is text
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       REPORT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-424 REPORT. in column 12 runs
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+           REPORT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-424 REPORT. as a comment line runs
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+      * REPORT.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-424 REPORT SECTION. behind AUTHOR runs
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       REPORT SECTION.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-426 GnuCOBOL free format: OPTIONS. ARITHMETIC IS NATIVE. on the next line behind AUTHOR runs
+--- dialects gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-426 ISO 2002, 2014, 2023 free format: OPTIONS. ARITHMETIC IS NATIVE. on the next line behind AUTHOR runs
+--- dialects iso:2002 iso:2014 iso:2023
+--- options --format free --rules GC
+PROGRAM-ID. A.
+AUTHOR. ME.
+OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-426 GnuCOBOL free format: bare OPTIONS. on the next line behind AUTHOR runs
+--- dialects gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-426 GnuCOBOL free format: a bad clause is refused
+--- dialects gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+OPTIONS. ARITHMETIC IS NONSENSE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 3:24 error: Incomplete parse.
+=== STR-426 GnuCOBOL free format: a clause without its closing period is refused
+--- dialects gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+OPTIONS. ARITHMETIC IS NATIVE
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 4:1 error: Incomplete parse.
+=== STR-426 GnuCOBOL free format: OPTIONS on the line of AUTHOR stays in the comment and runs
+--- dialects gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME. OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-426 MF, IBM, ISO 1985, RM free format: OPTIONS on the next line is refused with the free-format message
+--- dialects mf ibm iso:1985 rm
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 3:1 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
+=== STR-426 MF, IBM, ISO 1985, RM free format: the line with *> before it runs
+--- dialects mf ibm iso:1985 rm
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+*> OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN

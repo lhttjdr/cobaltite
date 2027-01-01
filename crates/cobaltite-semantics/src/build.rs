@@ -499,6 +499,11 @@ impl Program {
                 self.gaps.push(left);
             }
         }
+        // An EXEC SQL INCLUDE between the paragraphs of the Identification Division, whose member can have a division.
+        let division = part(&self.node, "identificationDivision").map(|d| d.children().to_vec()).unwrap_or_default();
+        for paragraphs in division.iter().filter(|c| c.is_node_named("metadata")) {
+            self.gaps.extend(paragraphs.children().iter().filter(|c| cobaltite_core::trees::is_include(c)).cloned());
+        }
     }
 
     /// The records of a file share their storage ([MF] HRLHLHPDFB02), and those of the files in one SAME RECORD AREA clause

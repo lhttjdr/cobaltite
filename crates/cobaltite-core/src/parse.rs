@@ -499,6 +499,8 @@ pub struct Parse<'g> {
     picture_end: PictureEnd,
     /// See [`Parse::with_placeholders`].
     placeholders: bool,
+    /// See [`Parse::with_comments`].
+    comments: Comments,
     /// The whole source, as the first of [`Parse::with_names`], [`Parse::with_statements`] and
     /// [`Parse::with_decimal_comma`] read it, for the others: each reading is kept as an `Items`
     /// which holds it, and reading that again would keep the source twice (0.7 MB for 3,000 lines).
@@ -512,6 +514,24 @@ pub struct Parse<'g> {
 }
 
 const NO_KEYWORD: &str = "";
+
+/// What the comments of the Identification Division are: see [`Parse::with_comments`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Comments {
+    /// What stands behind the program name is a comment, whatever it is: with PROGID-COMMENT of Micro Focus.
+    pub behind_program_name: bool,
+    /// The comment-entry of AUTHOR and its like goes on in area A, up to a header.
+    pub in_area_a: bool,
+    /// The dialect has the OPTIONS paragraph (GnuCOBOL and ISO 2002 and later), so `OPTIONS .` is a header where a comment ends.
+    pub options_paragraph: bool,
+}
+
+/// As without a dialect: nothing is known which would end a comment-entry in area A, and no OPTIONS paragraph.
+impl Default for Comments {
+    fn default() -> Comments {
+        Comments { behind_program_name: false, in_area_a: true, options_paragraph: false }
+    }
+}
 
 /// How many findings of a kind we keep before starting all over. It was 10,000, which took 4.4 MB
 /// of the heap of a parse of 3,000 lines (mostly `outcomes` and `no_pairs`, 1.2 MB each, and
@@ -619,6 +639,7 @@ impl<'g> Parse<'g> {
             decimal_comma: None,
             picture_end: PictureEnd::default(),
             placeholders: true,
+            comments: Comments::default(),
             read: None,
             nowhere: Position::zero(),
         }
@@ -719,6 +740,21 @@ impl<'g> Parse<'g> {
         let items = self.read_source();
         self.placeholders = find(&items);
         self
+    }
+
+    /// What the comments of the Identification Division are, as the dialect and the directives in the source say, of which `find` is given
+    /// the whole. To be called before anything gets parsed. The parser takes the syntax of every dialect, and looks at the marks when it
+    /// is over, so a rule which has to know where a comment is asks for it with [`Parse::comments`]. What is kept of a parse, sentences and
+    /// record descriptions, has no such comment.
+    pub fn with_comments(mut self, find: impl FnOnce(&[Data]) -> Comments) -> Self {
+        let items = self.read_source();
+        self.comments = find(&items);
+        self
+    }
+
+    /// See [`Parse::with_comments`].
+    pub fn comments(&self) -> Comments {
+        self.comments
     }
 
     /// See [`Parse::with_placeholders`].
