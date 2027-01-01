@@ -68,7 +68,7 @@ What else to know:
 
 | Where | What |
 | --- | --- |
-| `docs/using/json.md:252` (en, zh, ja), `crates/cobaltite-semantics/src/ids.rs`, `RUN_UNDEFINED_BYTES` | "..., or of `LOCAL-STORAGE` which has no value in this call" |
+| `docs/using/json.md:252` (en), `:246` (zh, ja), `crates/cobaltite-semantics/src/ids.rs:205`, `RUN_UNDEFINED_BYTES` | "..., or of `LOCAL-STORAGE` which has no value in this call" |
 | `docs/evidence/README.md` | nothing: the pages settle that the bytes are undefined, and nothing is refused |
 | `design/unknown-contents.md`, table of the kinds and "Data and states" | one line each, with the link to `mf-local-storage.md` (in this commit) |
 | `docs/dialects/compatibility/execution.md`, the line of `LOCAL-STORAGE` | link to the part of the guide |

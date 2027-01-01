@@ -1,0 +1,60 @@
+=== u-twice
+-- run rc=0 stdout='BEGIN\n[   ]\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== u-loop
+-- run rc=0 stdout='BEGIN\n[   ]\n[   ]\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n[   ]\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== v-part-then-all
+-- run rc=0 stdout='BEGIN\n \n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+-- compile rc=0 stdout='BEGIN\n \n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+=== v-told-then-set
+-- run rc=0 stdout='BEGIN\n[   ]\nabc\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\nabc\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== v-move-then-target
+-- run rc=0 stdout='BEGIN\n  \n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n  \n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== a-recursion
+-- run rc=0 stdout='BEGIN\nin 1 [   ]\nBEGIN\nin 2 [   ]\nBEGIN\nin 3 [   ]\nout [3  ]\nout [2  ]\nout [1  ]\n'
+   warning: UX is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 3 times)
+-- compile rc=0 stdout='BEGIN\nin 1 [   ]\nBEGIN\nin 2 [   ]\nBEGIN\nin 3 [   ]\nout [3  ]\nout [2  ]\nout [1  ]\n'
+   warning: UX is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 3 times)
+=== a-second-call
+-- run rc=0 stdout='BEGIN\ncall 1\n[   ]\nabc\ncall 2\n[   ]\nabc\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+-- compile rc=0 stdout='BEGIN\ncall 1\n[   ]\nabc\ncall 2\n[   ]\nabc\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+=== a-second-only
+-- run rc=0 stdout='BEGIN\ncall 1\nabc\ncall 2\n[   ]\nabc\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\ncall 1\nabc\ncall 2\n[   ]\nabc\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== a-cancel
+-- run rc=0 stdout='BEGIN\ncall 1\n[   ]\nabc\ncall 1\n[   ]\nabc\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+-- compile rc=0 stdout='BEGIN\ncall 1\n[   ]\nabc\ncall 1\n[   ]\nabc\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+=== a-initial
+-- run rc=0 stdout='BEGIN\n[   ]\n[   ]\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n[   ]\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+=== a-entry
+-- run rc=0 stdout='BEGIN\na  \n[   ]\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\na  \n[   ]\n'
+   warning: UL is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== g-display
+-- run rc=0 stdout='BEGIN\n[AB    ]\n'
+   warning: G is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[AB    ]\n'
+   warning: G is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)

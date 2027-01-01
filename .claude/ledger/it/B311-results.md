@@ -50,3 +50,14 @@ Names of functions, cases and rows were compared with both sides after each join
 **Against the trial join of `B311.md`, "Found while writing" 1:** the places of code are settled in the same way there and here. The review of a4d28f7137 found one thing more: `Cobol.usedBehind` has to skip marks which are only told (`u.passed`); baa2f2e199 does that.
 
 **To come:** the gate of T1402, the pass of `B311.md`. Then a dry run of `beside311.sh` and `speed311.sh`, and the full test with `programs/full311.sh`, which refuses while the tree is not clean or fewer than 4 places are free.
+
+---
+
+## Continued after the provider change, 2027-01-01 10:44 (merge-tester)
+
+State at 10:52, tip 12c03f7067: clean, compiles (per 09:41 note). T1228 FASTINIT correction `4bf6445d69` on `b311-fastinit` (on top of 12c03f7067) submitted 10:38; rules-reviewer has not logged a pass yet (`gates.tsv` T1228 code). I am polling, and will merge it as one commit "Join T1228: FASTINIT ...", then merge `main` (only ledger and `tools/pm` since batch311's base: checked), then precheck `--no-tests --batch main` on i-02c2adf9610d80acd (reserved b311), and update this file.
+
+- T1402: files of `0e0776ebf8` (35) in batch311: code files equal to `0e0776ebf8`; 10 shared files (data_cases.txt, graph.rs, differences.tsv, data-descriptions.tsv, graph-export README en/zh/ja, compatibility README en/zh/ja) differ only by other members' additions (checked HEAD vs 0e0776ebf8). Awaiting its resubmission and pass; nothing to join.
+- T1228 correction check before testing: no Cargo.toml/Cargo.lock change; docs other-results.md in en, zh, ja together; rows CHK-267 to 271 in design/cases/checks-of-operations.tsv (highest CHK-271; no row twice against b311); design/checks-of-operations.md updated; no compatibility README change.
+- Machines: i-02c2adf9610d80acd reserved b311 (mine); i-0b0ad6ef0ef50a495 reserved b310speed, i-0b67e7eb23d279fbb and i-080b1e9fad9866f98 in use by other tasks (2 places free of 7 at 10:52). Spend to 10:xx: 40.07 USD of 45; after midnight a new day.
+- To come: docs writer on the final tree, beside311.sh (needs a free machine, not the speed one), speed311.sh on the quiet i-02c2adf9610d80acd once b310speed ends (12:55; already reserved b311), full311.sh (needs 4 free places by default, or NEED=3). Ask PM: a second 32-core machine for the full test, since only 2 places are free now.

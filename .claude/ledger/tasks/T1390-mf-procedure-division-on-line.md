@@ -49,7 +49,7 @@ sprint: 2027-01-01
 
 ## Time
 
-- 2027-01-01 10:13 → 2027-01-01 10:42 grammar-engineer (29 min, code P22)
+- 2027-01-01 10:13 → 2027-01-01 10:48 grammar-engineer (35 min, code P22)
 
 - 2027-01-01 07:04 → (open) runtime-engineer (code)
 
@@ -67,7 +67,7 @@ sprint: 2027-01-01
 
 ## Result
 
-- P22 corrected in 371dbddf04 on t1390 (on ade2e37569; not batch311's tip): `is_level_number` takes 78; `lowerLevel` excludes 01, 1, 77 and 78; `typeBodyStart`/`levelNumber` matches 78 in `metadata` `anyPart`; `omittedWorkingStorageSectionHeader` and `omittedMethodWorkingStorageSectionHeader` use `levelNumber`. Cases STR-404 for MF, GnuCOBOL, RM/COBOL and ACUCOBOL-GT (with `--rules GC`) show 5; `12 HIGH STREET` is still text and `77 HILL ROAD` unchanged (STR-413). Design row STR-404 and guide `docs/using/source-units.md` (en, zh, ja) name level 78. Tests: 756 passed, 0 failed (44 binaries), golden full 3 passed; precheck 371dbddf0 against ade2e3756: ok (275 s, `--no-tests`). Logs: `selfcheck/T1390-logs/tests.log`, `precheck.log`, `probe-78.log`, `tests-for.log`. Submitted for code review; P23 waits for the fresh internal-designer's rows.
+- P22 corrected in 371dbddf04 on t1390 (on ade2e37569; not batch311's tip): `is_level_number` takes 78; `lowerLevel` excludes 01, 1, 77 and 78; `typeBodyStart`/`levelNumber` matches 78 in `metadata` `anyPart`; `omittedWorkingStorageSectionHeader` and `omittedMethodWorkingStorageSectionHeader` use `levelNumber`. Cases STR-404 for MF, GnuCOBOL, RM/COBOL and ACUCOBOL-GT (with `--rules GC`) show 5; `12 HIGH STREET` is still text and `77 HILL ROAD` unchanged (STR-413). Design row STR-404 and guide `docs/using/source-units.md` (en, zh, ja) name level 78. Tests: 3346 passed, 0 failed, 7 ignored (131 binaries), golden full 3 passed (cobaltite-grammars, cobaltite-parser, cobaltite-cli selected tests, cobaltite-rules docs, cobaltite-semantics, cobaltite-interp); precheck 371dbddf0 against ade2e3756: ok (275 s, `--no-tests`). Logs: `selfcheck/T1390-logs/tests.log`, `precheck.log`, `probe-78.log`, `tests-for.log`. Submitted for code review; P23 waits for the fresh internal-designer's rows.
 
 ## Notes for others
 
