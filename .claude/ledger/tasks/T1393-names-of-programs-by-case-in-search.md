@@ -7,7 +7,13 @@ priority: high
 size: L
 estimate_h: 8
 depends: [T1150, T1286]
-claims: [crates/cobaltite-graph/, crates/cobaltite-lint/, apps/cobaltite-cli/, apps/cobaltite-lsp/]
+claims:
+  - crates/cobaltite-api/src
+  - crates/cobaltite-backend/src
+  - crates/cobaltite-cli/src
+  - crates/cobaltite-semantics/src/letters.rs
+  - design/
+  - docs/
 actual_min: 14
 progress: 15
 updated: 2027-01-01 13:41
