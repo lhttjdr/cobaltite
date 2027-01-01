@@ -468,8 +468,7 @@ impl<'a> Lowerer<'a> {
             return;
         }
         for p in by_value.iter_mut().flatten().filter(|p| matches!(p.area, Area::Based(_))) {
-            let copy = self.temporary("the value of a parameter", p.size);
-            self.local.push(copy.address..copy.address + copy.size);
+            let copy = self.temporary("the value of a parameter", p.size, crate::lower::Lifetime::Call);
             (p.area, p.address) = (Area::Own, copy.address);
         }
     }
