@@ -2111,6 +2111,35 @@ fn who_an_agent_reaches() {
 }
 
 #[test]
+fn pm_skips_entries_in_a_channel_owed_a_delivery() {
+    let mut test = Test::with_issue();
+    test.done("pm", dispatch_to("T0001-1", "study-a"));
+    // The human's word in issue:T0001 owes the PM a delivery; the channel is non-direct.
+    let word = answer(&mut test, "human", post(Some("issue:T0001"), None, None, "word for the PM"));
+    let wk = word["key"].as_str().unwrap().to_owned();
+    // Comment entries in the same channel are mirrors of the item's entries, not owed to the PM (16.5).
+    test.done("study-a", Request::Comment { item: "T0001".into(), text: "member comment in an owed channel".into() });
+    test.done("human", Request::Comment { item: "T0001".into(), text: "human comment in an owed channel".into() });
+    let r = test.store.reader().unwrap();
+    let entries: i64 = r.connection().query_row("SELECT count(*) FROM entry WHERE item = 'T0001' AND kind = 'comment'", [], |x| x.get(0)).unwrap();
+    assert_eq!(entries, 2, "the two comment entries were written");
+    let now = Test::now(&test);
+    let inbox = chat_api::inbox_answer(r.connection(), "chief", true, now, head(&test)).unwrap();
+    let keys: Vec<&str> = inbox.messages.iter().map(|m| m.key.as_str()).collect();
+    assert!(keys.contains(&wk.as_str()), "the delivered word is missing: {keys:?}");
+    assert!(inbox.messages.iter().all(|m| m.entry.is_none()), "an entry mirror entered the PM inbox: {keys:?}");
+    assert!(!inbox.messages.iter().any(|m| m.text.contains("in an owed channel")), "comment text in the PM inbox: {keys:?}");
+    let unread = chat_api::unread_answer(r.connection(), "chief", now, head(&test)).unwrap();
+    assert_eq!(unread.total, 1, "{unread:?}");
+    assert!(unread.channels.iter().any(|c| c.id == "issue:T0001" && c.unread == 1), "{unread:?}");
+    assert_eq!(pm_core::chat::unread_total(r.connection(), "chief", now).unwrap(), 1);
+    let (total, brief, count, _) = chat_api::brief_chat(r.connection(), "chief", now).unwrap();
+    assert_eq!((total, count), (1, 1));
+    let brief_keys: Vec<&str> = brief.iter().map(|m| m.key.as_str()).collect();
+    assert_eq!(brief_keys, vec![wk.as_str()], "entries in the PM brief: {brief_keys:?}");
+}
+
+#[test]
 fn an_ask_and_a_decision() {
     let mut test = Test::with_issue();
     test.done("pm", dispatch_to("T0001-1", "study-a"));
@@ -2469,6 +2498,31 @@ fn the_permissions_of_chat() {
     assert_eq!(e.error, Code::NoUser);
 }
 
+/// Every `m<digits>` chat message key standing as a word of its own in text or bytes (16.3).
+fn chat_keys_in(bytes: &[u8]) -> Vec<String> {
+    let edge = |b: Option<u8>| match b {
+        Some(c) => !(c.is_ascii_alphanumeric() || c == b'_'),
+        None => true,
+    };
+    let mut keys = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'm' && edge(i.checked_sub(1).map(|p| bytes[p])) {
+            let mut j = i + 1;
+            while j < bytes.len() && bytes[j].is_ascii_digit() {
+                j += 1;
+            }
+            if j > i + 1 && edge(bytes.get(j).copied()) {
+                keys.push(String::from_utf8_lossy(&bytes[i..j]).into_owned());
+                i = j;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    keys
+}
+
 #[test]
 fn chat_never_leaves_the_database() {
     // A ledger taken over from a git repository, so that the export and its commit can be read.
@@ -2537,15 +2591,21 @@ fn chat_never_leaves_the_database() {
         for needle in needles {
             assert!(!text.contains(needle), "{needle} in exported {}", file.display());
         }
+        let keys = chat_keys_in(&raw);
+        assert!(keys.is_empty(), "chat message key(s) {keys:?} in exported {}", file.display());
     }
     let history = git(&["log", "--all", "-p"]);
     for needle in needles {
         assert!(!history.contains(needle), "{needle} in an export commit");
     }
+    let keys = chat_keys_in(history.as_bytes());
+    assert!(keys.is_empty(), "chat message key(s) {keys:?} in an export commit");
     let db = std::fs::read(test.folder.path().join("search.db")).unwrap();
     for needle in needles {
         assert!(db.windows(needle.len()).all(|w| w != needle.as_bytes()), "{needle} in the search database");
     }
+    let keys = chat_keys_in(&db);
+    assert!(keys.is_empty(), "chat message key(s) {keys:?} in the search database");
     let named = search.named("zzyzxchaton", 200).unwrap_err();
     assert!(named.message.contains("not known"), "{}", named.message);
     // An hourly backup carries the database with the chat.

@@ -451,11 +451,16 @@ async fn privacy_and_unread_are_consistent() {
     assert_eq!(status, 201, "{word}");
     let (status, chatter) = client.with(&member, Method::POST, "/api/chat/messages", json!({ "channel": "issue:T0002", "text": "plain member chatter" })).await;
     assert_eq!(status, 201, "{chatter}");
+    // A member comment in that channel is an entry mirror, not owed to the PM (16.5).
+    let (status, comment) = client.with(&member, Method::POST, "/api/items/T0002/comments", json!({ "text": "member comment in an owed channel" })).await;
+    assert_eq!(status, 201, "{comment}");
     let (_, inbox) = client.with(&pm, Method::GET, "/api/chat/inbox?all=1", json!(null)).await;
     let texts: Vec<&str> = inbox["messages"].as_array().unwrap().iter().filter_map(|m| m["text"].as_str()).collect();
     assert!(texts.contains(&"word for the PM"), "{inbox}");
     assert!(texts.contains(&"not watched"), "the human's earlier word to the PM: {inbox}");
     assert!(!texts.contains(&"plain member chatter"), "{inbox}");
+    assert!(!texts.contains(&"member comment in an owed channel"), "entry mirror in the PM inbox: {inbox}");
+    assert!(inbox["messages"].as_array().unwrap().iter().all(|m| m["entry"].is_null()), "entry mirror in the PM inbox: {inbox}");
     let (_, unread) = client.with(&pm, Method::GET, "/api/chat/unread", json!(null)).await;
     assert_eq!(unread["total"], 2, "{unread}");
 }
