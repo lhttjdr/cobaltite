@@ -367,7 +367,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 - **次の 3 種類のプログラムは、Java ではまだ `run` と同じにはなりません。**
   - `RETURNING` が呼び出されるプログラムと合わない `CALL`：その `CALL` が実行されなくても、`cobaltite java` は `CALL of S with BY VALUE or RETURNING where its header has something else` でプログラム全体を拒否します。両方の項目を同じに記述してください。
-  - 最初のプログラムが、自分自身か、後にあるプログラムからも呼び出される場合：`run` はパラメーターなしで始めますが、そのクラスには `main` がありません。呼び出す側を最初にするか、`cobaltite run` で始めてください。
+  - 最初のプログラムが、後にあるプログラムから呼び出される場合：`run` はパラメーターなしで始めますが、そのクラスには `main` がありません。呼び出す側を最初にするか、`cobaltite run` で始めてください。
   - 最初のプログラムがパラメーターを使い、`entryCallback` のようにクラスライブラリーがプログラムを呼び出せる場合：クラスは最初の文の前に `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` で止まります。それを呼び出すプログラムから始めてください。
 - **呼び出されるプログラムを 1 つずつ変換している人** のクラスの働きは変わりません。パラメーターがないのは、そのクラス自身の `main` だけです。クラスを呼ぶ Java のコードや変換したプログラムがパラメーターを渡します。
 

@@ -360,7 +360,7 @@ In Java these programs went on, or had another message, with an earlier build:
 
 - **Three kinds of program do not do in Java what `run` does, not yet:**
   - A `CALL` whose `RETURNING` does not fit the program called: `cobaltite java` refuses the whole program with `CALL of S with BY VALUE or RETURNING where its header has something else`, also if the `CALL` is never executed. Describe both items alike.
-  - The first program is called too, by itself or by one which comes after it: `run` starts it without its parameters, but its class gets no `main`. Put the program which calls it first, or start it with `cobaltite run`.
+  - The first program is called by a program which comes after it: `run` starts it without its parameters, but its class gets no `main`. Put the program which calls it first, or start it with `cobaltite run`.
   - The first program uses a parameter, and the class library can call programs, as with `entryCallback`: the class stops before the first statement with `not supported in Java: T, which the program was called without, is used, and the class library can call programs too`. Start a program which calls it.
 - **Whoever translates called programs one by one** gets the same classes as before for them: only their `main` is without parameters. Java code or a translated program which calls the class gives them.
 

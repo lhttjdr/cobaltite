@@ -395,21 +395,22 @@ fn first_program_with_parameters_beside_callbacks_hrlhlhpdf620s001_clentr09() {
     assert!(shown.contains("not supported in Java: T, which the program was called without, is used, and the class library can call programs too") && !shown.contains("in\n"), "{shown}");
 }
 
-/// The first program which is called too, by itself or by one after it: the interpreter starts it without arguments; Java writes no `main`
-/// for it, not yet (HRLHLHPDF620S001).
+/// The first program which is called by itself and is RECURSIVE: the interpreter starts it without arguments, and Java has `main` for
+/// it and does the same. Called by a program after it: the interpreter starts it without arguments; Java writes no `main` for it, not
+/// yet (HRLHLHPDF620S001).
 #[test]
 fn first_program_which_is_called_has_no_main_hrlhlhpdf620s001() {
     let missing = "T is used, but the program was called without it";
     let again = program("AGAINFIRST RECURSIVE", "01 A PIC XX VALUE 'zz'.\n01 K PIC 9 VALUE 0.", "01 T PIC XX.", " USING T", "DISPLAY 'in' IF K = 0 MOVE 1 TO K CALL 'AGAINFIRST' USING A END-IF DISPLAY T GOBACK.")
         .replace("END PROGRAM AGAINFIRST RECURSIVE.", "END PROGRAM AGAINFIRST.");
+    ends_with("first-called-by-itself", &[again], Dialect::Ibm, "in\nin\nzz\n", missing);
     let first = program("CALLEDFIRST", "", "01 T PIC XX.", " USING T", "DISPLAY 'in' MOVE 'ab' TO T DISPLAY T GOBACK.");
     let second = program("CALLSFIRST", "01 A PIC XX.", "", "", "CALL 'CALLEDFIRST' USING A STOP RUN.");
-    for (group, shown) in [(vec![again], "in\nin\nzz\nFAILED"), (vec![first, second], "in\nFAILED")] {
-        assert_eq!(interpreted_by(&group, Dialect::Ibm), shown);
-        assert!(interpreted_failure(&group, Dialect::Ibm).contains(missing));
-        let classes = translated_together(&group, Dialect::Ibm).unwrap();
-        assert!(!classes[0].source.contains("public static void main("), "{}", classes[0].source);
-    }
+    let group = [first, second];
+    assert_eq!(interpreted_by(&group, Dialect::Ibm), "in\nFAILED");
+    assert!(interpreted_failure(&group, Dialect::Ibm).contains(missing));
+    let classes = translated_together(&group, Dialect::Ibm).unwrap();
+    assert!(!classes[0].source.contains("public static void main("), "{}", classes[0].source);
 }
 
 /// RETURNING which does not fit, in a CALL which is not executed: the interpreter goes on, Java refuses the program, not yet
