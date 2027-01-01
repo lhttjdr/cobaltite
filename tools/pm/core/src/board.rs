@@ -101,6 +101,8 @@ pub struct Around<'a> {
     pub agents: &'a Agents,
     pub epics: &'a Epics,
     pub workflow_fault: Option<String>,
+    /// What is wrong with `roles.toml` or `.claude/agents` on `main` (2.7).
+    pub roles_fault: Option<String>,
     /// `.claude/ledger` and the main checkout.
     pub ledger: &'a std::path::Path,
     pub repository: &'a std::path::Path,
@@ -252,6 +254,7 @@ impl<'r> Desk<'r> {
             .iter()
             .map(|r| (text(r, "name").to_owned(), text(r, "label").to_owned()))
             .collect();
+        let loaded_roles = crate::permissions::Roles::of(reader.connection()).unwrap_or_default(); // `wake` tells of a fault
         let setting = |name: &str| -> Result<Option<Fields>> {
             let sql =
                 "SELECT version, text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1";
@@ -281,7 +284,7 @@ impl<'r> Desk<'r> {
                 crate::change::assigned(reader.connection())?
             },
             authors,
-            working: around.agents.since(around.now - LONG_AGO),
+            working: around.agents.since(around.now - LONG_AGO, &loaded_roles),
             reader,
             around,
             facts: Facts::default(),
@@ -318,6 +321,7 @@ impl<'r> Desk<'r> {
             read_at: self.around.now,
             workflow: self.version,
             workflow_fault: self.around.workflow_fault.clone(),
+            roles_fault: self.around.roles_fault.clone(),
             notices,
         })
     }

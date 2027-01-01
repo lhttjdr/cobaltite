@@ -19,6 +19,12 @@ impl Service {
         own.get("WORKFLOW").cloned()
     }
 
+    /// The differences of `roles.toml` and `.claude/agents` on `main`, as one text (2.7).
+    fn roles_fault(&self) -> Option<String> {
+        let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
+        own.get("AGENTS").cloned()
+    }
+
     /// The clock of the system, as in machines.rs: a pass or a backup holds the store for seconds, and this is no place to wait.
     fn clock() -> i64 {
         SystemTime::now()
@@ -32,7 +38,8 @@ impl Service {
         &self,
         what: impl FnOnce(&Reader, &Around<'_>) -> pm_core::Result<T> + Send + 'static,
     ) -> Answered {
-        let (workflow_fault, now) = (self.workflow_fault(), Self::clock());
+        let (workflow_fault, roles_fault, now) =
+            (self.workflow_fault(), self.roles_fault(), Self::clock());
         let epics = self
             .epics
             .lock()
@@ -45,6 +52,7 @@ impl Service {
                 agents: &config.agents,
                 epics: &epics,
                 workflow_fault,
+                roles_fault,
                 ledger: &config.places.ledger,
                 repository: &config.places.repository,
                 tests,
@@ -61,8 +69,10 @@ impl Service {
         http: &HttpRequest,
         what: impl FnOnce(&Reader, &Around<'_>) -> pm_core::Result<T> + Send + 'static,
     ) -> Answered {
-        let fault = self.workflow_fault();
-        let tag = self.tag(http, Self::clock(), fault.as_deref()).await?;
+        let (fault, roles_fault) = (self.workflow_fault(), self.roles_fault());
+        let tag = self
+            .tag(http, Self::clock(), fault.as_deref(), roles_fault.as_deref())
+            .await?;
         let has_it = http
             .headers()
             .get(header::IF_NONE_MATCH)
@@ -97,6 +107,7 @@ impl Service {
         http: &HttpRequest,
         now: i64,
         fault: Option<&str>,
+        roles_fault: Option<&str>,
     ) -> Result<String, Refused> {
         let (path, folder) = (self.path.clone(), self.config.places.ledger.join("it"));
         let marks = web::block(move || {
@@ -121,6 +132,7 @@ impl Service {
             marks,
             now / 60,
             fault,
+            roles_fault,
         )
             .hash(&mut hash);
         Ok(format!("\"{:016x}\"", hash.finish()))
@@ -190,6 +202,13 @@ async fn person(service: Data<Service>, http: HttpRequest, id: Path<String>) -> 
         .await
 }
 
+async fn role(service: Data<Service>, http: HttpRequest, id: Path<String>) -> Answered {
+    let seen = service.last_calls();
+    service
+        .screen(&http, move |r, a| r.role_page(&id, a, &seen))
+        .await
+}
+
 pub(crate) fn routes(config: &mut web::ServiceConfig) {
     config
         .route("/board", web::get().to(board))
@@ -197,5 +216,6 @@ pub(crate) fn routes(config: &mut web::ServiceConfig) {
         .route("/issues/{id}", web::get().to(issue))
         .route("/people", web::get().to(people))
         .route("/people/{id}", web::get().to(person))
+        .route("/roles/{role}", web::get().to(role))
         .route("/workflow", web::get().to(workflow));
 }

@@ -486,6 +486,7 @@ No user: give your token (pm -t …). Without it you can only read. The token of
 [1]
 $ pm person show java-a
 java-a Java 工程师甲 · java-engineer · working
+  agent java-engineer
   T0001-2 · author · since <day>
   run R0007 · agent not known · last activity <day>
 $ pm -t {R0001} person retire java-a --why "one is enough"

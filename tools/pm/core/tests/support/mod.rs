@@ -98,6 +98,38 @@ pub fn add_person(id: &str, role: &str) -> Request {
     Request::AddPerson { person, why }
 }
 
+/// The `.claude/agents/*.md` files of the repository, as `main` gives them (DESIGN.md, 2.7).
+pub fn agent_files() -> Vec<AgentFile> {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../.claude/agents");
+    let mut files: Vec<AgentFile> = std::fs::read_dir(folder)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().is_file() && e.path().extension().is_some_and(|x| x == "md"))
+        .map(|e| AgentFile {
+            path: format!(".claude/agents/{}", e.file_name().to_string_lossy()),
+            text: std::fs::read_to_string(e.path()).unwrap(),
+        })
+        .collect();
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    files
+}
+
+/// The same agent files with a model in the first: so that the column `agent.model` has a value (test of the export).
+pub fn agent_files_with_model() -> Vec<AgentFile> {
+    let mut files = agent_files();
+    if let Some(first) = files.first_mut() {
+        first.text = first.text.replacen("---\n", "---\nmodel: sonnet\n", 1);
+    }
+    files
+}
+
+pub fn load_roles() -> Request {
+    Request::LoadRoles {
+        text: ROLES.into(),
+        agents: Some(agent_files()),
+    }
+}
+
 pub fn load_people() -> Request {
     Request::LoadPeople {
         text: PEOPLE.into(),
@@ -247,7 +279,7 @@ impl Test {
 
     pub fn new() -> Test {
         let mut test = Test::empty();
-        test.done("server", Request::LoadRoles { text: ROLES.into() });
+        test.done("server", load_roles());
         test.done("server", load_people());
         for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
             test.done("server", Request::LoadTemplate { text: text.into() });

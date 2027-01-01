@@ -2,7 +2,7 @@
 
 use crate::rows::{Fields, Tx, query};
 use crate::{Result, bad, internal};
-use pm_api::{Code, Refusal, Request};
+use pm_api::{AgentFile, Code, Refusal, Request};
 use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::json;
@@ -61,6 +61,12 @@ pub struct Role {
     pub single: bool,
     #[serde(default)]
     pub many: bool,
+    /// The Claude Code agent type; None: the name of the role (2.7).
+    #[serde(default)]
+    pub agent: Option<String>,
+    /// True: a Claude Code built-in, with no agent file.
+    #[serde(default)]
+    pub builtin: bool,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -137,6 +143,13 @@ impl Roles {
     /// Not bound to one issue.
     pub(crate) fn many(&self, role: &str) -> bool {
         self.role.get(role).is_some_and(|r| r.many)
+    }
+
+    /// The role which runs as this Claude Code agent type; None: no role of the team is it (2.7).
+    pub fn role_of_agent(&self, agent: &str) -> Option<&str> {
+        self.role.iter().find_map(|(name, role)| {
+            (role.agent.as_deref().unwrap_or(name) == agent).then_some(name.as_str())
+        })
     }
 }
 
@@ -398,25 +411,45 @@ fn without_former(tx: &mut Tx<'_>) -> Result<()> {
     Ok(())
 }
 
-/// Loads `roles.toml`: the rows of the roles. It makes no member.
-pub(crate) fn load(tx: &mut Tx<'_>, text: &str) -> Result<()> {
+/// Loads `roles.toml` and, when given, the agent files of `.claude/agents` as one set (DESIGN.md, 2.7). It makes no member.
+pub(crate) fn load(tx: &mut Tx<'_>, text: &str, agents: Option<&[AgentFile]>) -> Result<()> {
     let roles = Roles::parse(text)?;
     if !roles.role.contains_key(FORMER) {
         without_former(tx)?;
     }
-    for name in tx
+    let missing: Vec<String> = tx
         .query("SELECT name FROM role", &[])?
         .iter()
         .filter_map(|r| r["name"].as_str())
-    {
-        if !roles.role.contains_key(name) {
-            return Err(bad(format!(
-                "roles.toml: the role {name} is missing. It has users or a history: leave it in, and retire them."
-            )));
+        .filter(|name| !roles.role.contains_key(*name))
+        .map(str::to_owned)
+        .collect();
+    let new_agents = match agents {
+        None => {
+            if !missing.is_empty() {
+                let mut lines: Vec<String> = missing
+                    .iter()
+                    .map(|name| {
+                        format!(
+                            "roles.toml: the role {name} is missing. It has users or a history: leave it in, and retire them."
+                        )
+                    })
+                    .collect();
+                lines.sort();
+                lines.dedup();
+                let mut refusal = bad(lines[0].clone());
+                refusal.details = lines;
+                return Err(refusal);
+            }
+            None
         }
-    }
+        Some(files) => Some(crate::roles_check::check(text, &roles, files, &missing)?),
+    };
     for (name, role) in &roles.role {
-        let row = json!({ "label": role.label, "short": role.short, "single": role.single, "permission_set": role.set });
+        let row = json!({
+            "label": role.label, "short": role.short, "single": role.single, "permission_set": role.set,
+            "agent": role.agent, "builtin": role.builtin,
+        });
         if tx.row("role", json!({ "name": name }))?.is_some() {
             tx.update("role", json!({ "name": name }), row)?;
         } else {
@@ -424,6 +457,33 @@ pub(crate) fn load(tx: &mut Tx<'_>, text: &str) -> Result<()> {
             row.insert("name".into(), json!(name));
             tx.insert("role", row.into())
                 .map_err(|e| internal(format!("{name}: {}", e.message)))?;
+        }
+    }
+    if let Some(agents) = new_agents {
+        let keep: std::collections::BTreeSet<&str> =
+            agents.iter().map(|a| a.name.as_str()).collect();
+        for row in tx.query("SELECT name FROM agent", &[])? {
+            let name = row["name"].as_str().unwrap_or_default().to_owned();
+            if !keep.contains(name.as_str()) {
+                tx.delete("agent", json!({ "name": name }))?;
+            }
+        }
+        for agent in &agents {
+            let row = json!({
+                "path": agent.path,
+                "description": agent.description,
+                "tools": agent.tools.as_ref().map(|t| serde_json::to_string(t).unwrap_or_default()),
+                "model": agent.model,
+                "skills": serde_json::to_string(&agent.skills).unwrap_or_default(),
+            });
+            if tx.row("agent", json!({ "name": agent.name }))?.is_some() {
+                tx.update("agent", json!({ "name": agent.name }), row)?;
+            } else {
+                let mut row = crate::rows::fields(row);
+                row.insert("name".into(), json!(agent.name));
+                tx.insert("agent", row.into())
+                    .map_err(|e| internal(format!("{}: {}", agent.name, e.message)))?;
+            }
         }
     }
     Ok(())

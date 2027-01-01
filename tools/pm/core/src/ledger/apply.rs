@@ -417,17 +417,16 @@ impl Run<'_> {
         Ok(())
     }
 
-    /// From the file which `usage.py` keeps of each agent.
+    /// From the file which `usage.py` keeps of each agent, by the loaded roles (2.7).
     fn role_of_agent(&self, name: &str) -> Option<String> {
         if !crate::agents::is_id(name) {
             return None;
         }
         let words = std::fs::read_to_string(self.usage.join(format!("{name}.jsonl"))).ok()?;
         let head: Value = serde_json::from_str(words.lines().next()?).ok()?;
-        let role = match head["role"].as_str()? {
-            "general-purpose" => "helper",
-            role => role,
-        };
+        let raw = head["role"].as_str()?;
+        let roles = crate::permissions::Roles::of(self.tx.connection()).ok()?;
+        let role = roles.role_of_agent(raw).unwrap_or(raw);
         let known = self.tx.row("role", json!({ "name": role })).ok()??;
         Some(text(&known, "name").to_owned())
     }

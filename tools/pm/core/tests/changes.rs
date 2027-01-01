@@ -47,7 +47,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
         kind,
     };
     let all = vec![
-        ("server", Request::LoadRoles { text: ROLES.into() }),
+        ("server", Request::LoadRoles { text: ROLES.into(), agents: None }),
         (
             "server",
             Request::LoadEpics {
@@ -993,7 +993,7 @@ fn what_is_so_already_is_no_change() {
         ),
         claim("T0001", "crates/T0001/**"),
         state("T0001", IssueState::Todo, None),
-        Request::LoadRoles { text: ROLES.into() },
+        Request::LoadRoles { text: ROLES.into(), agents: None },
         Request::LoadTemplate {
             text: TEMPLATE.into(),
         },

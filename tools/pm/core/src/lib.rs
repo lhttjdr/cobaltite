@@ -28,6 +28,7 @@ pub mod programs;
 mod read;
 pub mod reports;
 mod requests;
+mod roles_check;
 mod rows;
 mod schema;
 mod screens;

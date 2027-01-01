@@ -32,6 +32,16 @@ fn git(at: &Path, words: &[&str]) {
     assert!(git.status().unwrap().success(), "{words:?}");
 }
 
+/// Copies the repository's `.claude/agents` beside the files of `tools/pm`, as `main` has both (DESIGN.md, 2.7).
+fn copy_agents(own: &Path, repository: &Path) {
+    let source = own.join("../../.claude/agents");
+    let to = repository.join(".claude/agents");
+    std::fs::create_dir_all(&to).unwrap();
+    for file in std::fs::read_dir(source).unwrap().flatten().filter(|f| f.path().is_file()) {
+        std::fs::copy(file.path(), to.join(file.file_name())).unwrap();
+    }
+}
+
 #[actix_web::test]
 async fn the_answers_of_the_reports() {
     let folder = tempfile::tempdir().unwrap();
@@ -44,6 +54,7 @@ async fn the_answers_of_the_reports() {
     }
     let people = include_str!("../../core/tests/support/people.toml");
     std::fs::write(repository.join("tools/pm/people.toml"), people).unwrap();
+    copy_agents(&own, &repository);
     git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
     git(&repository, &["add", "."]);
     git(&repository, &["commit", "-qm", "a"]);

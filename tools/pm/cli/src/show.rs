@@ -491,6 +491,13 @@ pub fn user(u: &Value, clock: Clock) -> Vec<String> {
         word(u, "role"),
         word(u, "state")
     )];
+    if let Some(agent) = u["role_agent"].as_str() {
+        let builtin = u["role_builtin"].as_bool() == Some(true);
+        lines.push(format!(
+            "  agent {agent}{}",
+            if builtin { "（内置）" } else { "" }
+        ));
+    }
     lines.extend(u["task"].as_str().map(|s| {
         format!(
             "  {s} · {} · since {}",

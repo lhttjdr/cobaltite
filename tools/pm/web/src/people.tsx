@@ -3,7 +3,7 @@ import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { canWrite, versionOf } from "./api/change";
 import type { Named } from "./api/types";
-import { type Member, type MemberPage, type People, useMember, usePeople } from "./api/people";
+import { type Member, type MemberPage, type People, type RolePage, useMember, usePeople, useRole } from "./api/people";
 import { Ask } from "./change";
 import { Names } from "./links";
 import { MemberName } from "./member";
@@ -68,7 +68,7 @@ export function MemberDialog({ data, member, role, close }: { data: Pick<People,
         searchable
         disabled={busy}
         placeholder="选一个角色"
-        data={data.roles.map((r) => ({ value: r.id, label: r.label }))}
+        data={data.roles.map((r) => ({ value: r.id, label: `${r.label} · ${r.agent.type}${r.agent.builtin ? "（内置）" : ""}` }))}
         value={inRole}
         onChange={setRole}
         mt="sm"
@@ -190,17 +190,28 @@ export function PeopleView({ data }: { data: People }) {
       )}
       {inOrder(data).map((r) => {
         const members = here.filter((m) => m.role.id === r.id);
+        const countOf = (s: Member["state"]) => members.filter((m) => m.state === s).length;
+        const first = r.agent.description?.split("\n")[0];
+        const type = `${r.agent.type}${r.agent.builtin ? "（内置）" : ""}`;
         return (
           <section key={r.id} id={r.id} className={hash === r.id ? "team named" : "team"} aria-label={r.label}>
             <h2>
-              {r.label} {members.length > 0 && <span className="muted">{members.length} 人</span>}
+              <Link to="/role/$role" params={{ role: r.id }}>{r.label}</Link>
+              <span className="muted"> · {type}</span>{" "}
+              {members.length > 0 && (
+                <span className="muted">
+                  {members.length} 人{told ? ` · 空闲 ${countOf("free")} · 工作中 ${countOf("working")} · 等评审 ${countOf("waiting")}` : ""}
+                </span>
+              )}
               {r.at_work.length > 0 && (
                 <span className="at-work">
                   <i className="live" />
                   在做 {r.at_work.map((t) => <IdLink key={t} id={t} />)}
                 </span>
               )}
+              <Link to="/role/$role" params={{ role: r.id }} className="muted">看角色</Link>
             </h2>
+            {first && <p className="muted">{first}</p>}
             {members.length ? (
               <ul>{members.map(row)}</ul>
             ) : (
@@ -227,8 +238,15 @@ function Section<T>({ title, list, none, children }: { title: string; list: T[] 
 
 export function MemberView({ data, people }: { data: MemberPage; people: People | undefined }) {
   const { member: m, record: r } = data;
+  const agent = people?.roles.find((r) => r.id === m.role.id)?.agent;
   const rows: [string, ReactNode][] = [
-    ["角色", <Link to="/people" hash={m.role.id}>{m.role.label}</Link>],
+    ["角色", <Link to="/role/$role" params={{ role: m.role.id }}>{m.role.label}</Link>],
+    ["Agent 类型", agent && (
+      <>
+        <code>{agent.type}</code>{agent.builtin ? "（内置）" : ""} · 模型 {agent.model ?? "默认"} ·{" "}
+        <Link to="/role/$role" params={{ role: m.role.id }}>看角色</Link>
+      </>
+    )],
     ["编号", <code>{m.id}</code>],
     ["擅长", m.good_at.length > 0 && <Group gap={4}>{m.good_at.map((e) => <Epic key={e.id} epic={e} />)}</Group>],
     ["现在", m.active ? m.state && <span className="now"><Doing member={m} now={data.head.read_at} /></span> : "已离开"],
@@ -317,8 +335,102 @@ export function MemberView({ data, people }: { data: MemberPage; people: People 
 }
 
 const memberRoute = getRouteApi("/people/$id");
+const roleRoute = getRouteApi("/role/$role");
 
 export const PeoplePage = () => <Loaded query={usePeople()}>{(data) => <PeopleView data={data} />}</Loaded>;
+
+export function RoleView({ data, people }: { data: RolePage; people: People | undefined }) {
+  const mirror = data.head.mode === "mirror";
+  const write = canWrite(data.head);
+  const [add, setAdd] = useState(false);
+  const active = data.members.filter((m) => m.active);
+  const retired = data.members.filter((m) => !m.active);
+  const count = (s: Member["state"]) => active.filter((m) => m.state === s).length;
+  const free = data.members.filter((m) => m.state === "free");
+  const rest = data.members.filter((m) => m.state !== "free");
+  const row = (m: Member) => (
+    <li key={m.id} aria-label={m.name}>
+      <Link to="/people/$id" params={{ id: m.id }} className="who">{m.name}</Link>
+      <span className="now">
+        {mirror ? (m.state === "retired" ? "已离开" : null) : <Doing member={m} now={data.head.read_at} />}
+      </span>
+      <span className="good">{m.good_at.map((e) => <Epic key={e.id} epic={e} />)}</span>
+      {!mirror && write && people && <Actions data={people} member={m} />}
+    </li>
+  );
+  const type = `${data.agent.type}${data.agent.builtin ? "（内置）" : ""}`;
+  const tools = data.agent.tools == null ? "全部工具" : data.agent.tools.length ? data.agent.tools.join(" · ") : "无";
+  const skills = data.agent.skills.length ? data.agent.skills.join(" · ") : "无";
+  const canAdd = write && people != null;
+  return (
+    <main className="page">
+      <p className="crumb"><Link to="/people">成员</Link> › {data.role.label}</p>
+      <div className="title">
+        <h1>{data.role.label} <span className="muted">{type}</span></h1>
+        <ReadOnly head={data.head} />
+        <Button size="xs" variant="default" disabled={!canAdd} title={!write ? READ_ONLY : undefined} onClick={() => setAdd(true)}>
+          添加成员
+        </Button>
+      </div>
+      <p className="muted">
+        {mirror
+          ? `${active.length} 人`
+          : `${active.length} 人 · 空闲 ${count("free")} · 工作中 ${count("working")} · 等评审 ${count("waiting")} · 已离开 ${retired.length}`}
+      </p>
+      {mirror && <p className="muted">台账里只有角色，没有成员的名字。谁在做什么，切换后按成员显示。</p>}
+      <section className="panel" aria-label="agent">
+        {data.agent.builtin ? (
+          <p>内置 {data.agent.type}，没有 agent 文件</p>
+        ) : (
+          <>
+            <p>
+              <code>.claude/agents/{data.agent.type}.md</code>{" "}
+              <Link to="/file" search={{ path: data.agent.path ?? `.claude/agents/${data.agent.type}.md` }}>查看文件</Link>
+            </p>
+            <dl className="fields">
+              <div><dt>说明</dt><dd>{data.agent.description ?? ""}</dd></div>
+              <div><dt>工具</dt><dd>{tools}</dd></div>
+              <div><dt>模型</dt><dd>{data.agent.model ?? "默认（文件没有写 model）"}</dd></div>
+              <div><dt>技能</dt><dd>{skills}</dd></div>
+            </dl>
+            <p className="muted">以 main 为准，只读；要改请提交这个文件或 roles.toml</p>
+          </>
+        )}
+      </section>
+      {data.members.length === 0 ? (
+        <p className="muted">还没有成员</p>
+      ) : mirror ? (
+        <section className="team">
+          <h2>其他成员 {data.members.length}</h2>
+          <ul>{data.members.map(row)}</ul>
+        </section>
+      ) : (
+        <>
+          {free.length > 0 && (
+            <section className="team">
+              <h2>空闲（可以派工） {free.length}</h2>
+              <ul>{free.map(row)}</ul>
+            </section>
+          )}
+          {rest.length > 0 && (
+            <section className="team">
+              <h2>其他成员 {rest.length}</h2>
+              <ul>{rest.map(row)}</ul>
+            </section>
+          )}
+        </>
+      )}
+      {add && people && <MemberDialog data={people} role={data.role.id} close={() => setAdd(false)} />}
+    </main>
+  );
+}
+
+/** `GET /api/roles/<role>`: the agent metadata, read-only, and the members, free first (9.8). */
+export function RolePageView() {
+  const { role } = roleRoute.useParams();
+  const people = usePeople();
+  return <Loaded query={useRole(role)}>{(data) => <RoleView data={data} people={people.data} />}</Loaded>;
+}
 
 export function MemberPageView() {
   const { id } = memberRoute.useParams();

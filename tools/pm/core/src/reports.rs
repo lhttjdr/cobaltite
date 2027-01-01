@@ -302,6 +302,7 @@ impl Reader {
         let (mut agents, mut pm) = (0, false);
         let mut items: BTreeMap<String, Share> = BTreeMap::new();
         let mut roles: BTreeMap<String, (i64, Share)> = BTreeMap::new();
+        let loaded_roles = crate::permissions::Roles::of(self.connection()).unwrap_or_default(); // `wake` tells of a fault
         let number = numbers.get(&day);
         for one in &kept {
             let Some(counts) = number
@@ -310,7 +311,8 @@ impl Reader {
             else {
                 continue;
             };
-            let role = roles.entry(one.role.clone()).or_default();
+            let role_id = loaded_roles.role_of_agent(&one.role).unwrap_or(&one.role);
+            let role = roles.entry(role_id.to_owned()).or_default();
             role.0 += 1;
             role.1.add(counts, 1);
             total.iter_mut().zip(counts).for_each(|(t, n)| *t += n);

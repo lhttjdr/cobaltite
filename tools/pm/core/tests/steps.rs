@@ -1095,7 +1095,7 @@ fn roles_which_do_not_fit_are_refused() {
     let mut test = Test::new();
     let cases = [
         (
-            ROLES.replace("set = \"helper\" }", "set = \"cook\" }"),
+            ROLES.replace("set = \"helper\"", "set = \"cook\""),
             "roles.toml: the set cook of helper is not there.",
         ),
         (
@@ -1113,7 +1113,7 @@ fn roles_which_do_not_fit_are_refused() {
     ];
     for (text, message) in cases {
         assert_eq!(
-            test.refused("human", Request::LoadRoles { text }).message,
+            test.refused("human", Request::LoadRoles { text, agents: None }).message,
             message
         );
     }
@@ -1121,6 +1121,7 @@ fn roles_which_do_not_fit_are_refused() {
         "human",
         Request::LoadRoles {
             text: ROLES.replace("\"waive\"", "\"fly\""),
+            agents: None,
         },
     );
     assert!(
@@ -1170,7 +1171,7 @@ fn roles_which_cannot_be_read_lock_nobody_out() {
         run: None,
     };
     test.store
-        .change(&who, None, &Request::LoadRoles { text: ROLES.into() }, None)
+        .change(&who, None, &Request::LoadRoles { text: ROLES.into(), agents: None }, None)
         .unwrap();
     test.change("human", &log("T0001", "a")).unwrap();
 }

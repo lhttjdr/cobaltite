@@ -1678,10 +1678,11 @@ fn every_column_comes_back_from_the_files() {
     let mut test = ledger.switched();
     test.done("pm", state("T0002", IssueState::Todo, Some("it came back")));
     test.done("pm", state("T0002", IssueState::Doing, None));
+    test.done("server", Request::LoadRoles { text: ROLES.into(), agents: Some(agent_files_with_model()) });
     work_of_every_kind(&mut test);
     test.store.export().unwrap();
     let mut back = Test::empty();
-    back.done("server", Request::LoadRoles { text: ROLES.into() });
+    back.done("server", Request::LoadRoles { text: ROLES.into(), agents: Some(agent_files_with_model()) });
     back.done("server", load_people());
     for text in [TEMPLATE, PLAIN, &docs_later(), DELIVERY, SPRINT] {
         back.done("server", Request::LoadTemplate { text: text.into() });
@@ -1822,7 +1823,7 @@ fn the_versions_of_the_templates_come_back() {
     let newest = DOCS.replace("审校", "复查");
     for (on_main, more) in [(DOCS, true), (&docs_later(), false), (&newest, true)] {
         let mut back = Test::empty();
-        back.done("server", Request::LoadRoles { text: ROLES.into() });
+        back.done("server", Request::LoadRoles { text: ROLES.into(), agents: None });
         back.done("server", load_people());
         for text in [TEMPLATE, PLAIN, on_main, DELIVERY, SPRINT] {
             back.done("server", Request::LoadTemplate { text: text.into() });
@@ -2523,7 +2524,7 @@ fn a_move_on_the_board_stands_in_the_files() {
 fn who_stands_in_the_old_files() {
     let ledger = Ledger::new();
     let mut test = Test::empty();
-    test.done("server", Request::LoadRoles { text: ROLES.into() });
+    test.done("server", Request::LoadRoles { text: ROLES.into(), agents: None });
     for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
         test.done("server", Request::LoadTemplate { text: text.into() });
     }

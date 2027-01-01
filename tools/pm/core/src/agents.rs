@@ -108,7 +108,7 @@ impl Agents {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct AtWork {
     pub agent: String,
-    /// `general-purpose` is `helper` here.
+    /// The role of the loaded roles which runs as this agent type; else the type itself (2.7).
     pub role: String,
     pub issues: Vec<String>,
     pub begun: i64,
@@ -176,11 +176,11 @@ pub(crate) fn seconds(at: &str) -> Option<i64> {
 impl Agents {
     /// Reads what is kept of all of them, thousands of files: at the start, so that the first page does not wait for it.
     pub fn warm(&self) {
-        self.since(0);
+        self.since(0, &crate::permissions::Roles::default());
     }
 
     /// The agents which wrote something since a moment and were started for an issue, the oldest first.
-    pub(crate) fn since(&self, moment: i64) -> Vec<AtWork> {
+    pub(crate) fn since(&self, moment: i64, roles: &crate::permissions::Roles) -> Vec<AtWork> {
         let mut found: Vec<AtWork> = Vec::new();
         for path in self
             .sessions()
@@ -212,9 +212,9 @@ impl Agents {
             }
             let mut one = AtWork {
                 agent: agent.to_owned(),
-                role: match meta["agentType"].as_str().unwrap_or_default() {
-                    "general-purpose" => "helper".into(),
-                    role => role.to_owned(),
+                role: {
+                    let agent = meta["agentType"].as_str().unwrap_or_default();
+                    roles.role_of_agent(agent).unwrap_or(agent).to_owned()
                 },
                 issues,
                 begun: begun(&path).unwrap_or(seen),

@@ -99,6 +99,8 @@ types! {
         workflow: i64,
         /// What is wrong with a newer one, which is not in force.
         workflow_fault: Option<String>,
+        /// What is wrong with `roles.toml` or `.claude/agents` on `main`; the roles before stay in force (2.7).
+        roles_fault: Option<String>,
         /// So many issues are done and not pushed.
         not_pushed: i64,
         notices: Vec<Notice>,

@@ -56,7 +56,7 @@ impl Test {
     /// Roles and one 大目标, and no member.
     fn nobody() -> Test {
         let mut test = Test::empty();
-        test.done("server", Request::LoadRoles { text: ROLES.into() });
+        test.done("server", Request::LoadRoles { text: ROLES.into(), agents: None });
         test.done("server", Request::LoadEpics { text: EPICS.into() });
         test
     }
@@ -74,6 +74,7 @@ impl Test {
             agents: &Agents(self.folder.path().join("projects")),
             epics: &Epics::parse(EPICS).unwrap(),
             workflow_fault: None,
+            roles_fault: None,
             ledger: self.folder.path(),
             repository: self.folder.path(),
             tests: Default::default(),
@@ -640,7 +641,7 @@ fn a_database_of_form_4() {
         std::fs::read_to_string(own.join(name)).unwrap()
     };
     for request in [
-        Request::LoadRoles { text: ROLES.into() },
+        Request::LoadRoles { text: ROLES.into(), agents: None },
         Request::LoadEpics {
             text: own("epics.toml"),
         },
@@ -655,7 +656,7 @@ fn a_database_of_form_4() {
         rows.map(Result::unwrap).collect()
     };
     let members = all("SELECT id FROM user WHERE kind = 'agent'");
-    assert_eq!((members.len(), members[0].as_str()), (35, "shen-yan"));
+    assert_eq!((members.len(), members[0].as_str()), (41, "shen-yan"));
     let old = "SELECT id || ' ' || name || ' ' || coalesce(role, '-') || ' ' || active FROM user WHERE kind = 'old' ORDER BY id";
     assert_eq!(
         all(old),

@@ -1,15 +1,22 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
-import type { Member, MemberPage, People } from "../api/people";
+import type { AgentInfo, Member, MemberPage, People, RolePage, RoleRow } from "../api/people";
+import type { Head } from "../api/types";
 import { idOf } from "../people";
 import { routeTree } from "../routes";
 import { delivery, head, workflow } from "./fixture";
 
-const java = { id: "java-engineer", label: "Java 工程师" };
-const runtime = { id: "runtime-engineer", label: "运行时工程师" };
+const agentOf = (id: string, more: Partial<AgentInfo> = {}): AgentInfo =>
+  id === "helper"
+    ? { type: "general-purpose", builtin: true, path: null, description: null, tools: null, model: null, skills: [], ...more }
+    : { type: id, builtin: false, path: `.claude/agents/${id}.md`, description: `做 ${id} 的事\n第二行`, tools: ["Read", "Grep"], model: null, skills: ["task-work"], ...more };
+const java = { id: "java-engineer", label: "Java 工程师", at_work: [], agent: agentOf("java-engineer", { description: "写 Java 和纯 Java 运行时" }) };
+const runtime = { id: "runtime-engineer", label: "运行时工程师", at_work: [], agent: agentOf("runtime-engineer", { description: "实现执行：语义、IR、解释器、运行时…" }) };
+const runner: RoleRow = { id: "ec2-runner", label: "测试机操作员", at_work: [], agent: agentOf("ec2-runner", { description: "在构建池里跑 cargo 构建和测试，报告结果", tools: null, skills: [] }) };
+const helper: RoleRow = { id: "helper", label: "助手", at_work: [], agent: agentOf("helper") };
 const member = (id: string, name: string, role: Member["role"], more: Partial<Member> = {}): Member => ({
   id, name, role, good_at: [], active: true, version: 1, state: "free", task: null, kind: null, since: head.read_at - 7200, sign: null, in_file: true, ...more,
 });
@@ -17,8 +24,9 @@ const ye = member("ye-qing", "叶青", java, { state: "working", task: "T1207-3"
 const zhou = member("zhou-mu", "周牧", runtime, { state: "waiting", task: "T1213-3", kind: { id: "code", label: "实装" }, good_at: [{ id: "mf", label: "Micro Focus" }] });
 const gone = member("jiu-ren", "旧人", java, { active: false, state: "retired" });
 const service = { ...head, mode: "service" as const };
-const all: People = { head: service, people: [ye, zhou, member("su-cheng", "苏澄", java, { in_file: false }), gone], roles: [{ ...java, at_work: [] }, { ...runtime, at_work: [] }, { id: "ec2-runner", label: "测试机操作员", at_work: [] }], epics: [{ id: "mf", label: "Micro Focus" }] };
+const all: People = { head: service, people: [ye, zhou, member("su-cheng", "苏澄", java, { in_file: false }), gone], roles: [java, runtime, runner], epics: [{ id: "mf", label: "Micro Focus" }] };
 const mirror: People = { ...all, head, people: [ye, zhou].map((m) => ({ ...m, state: null, task: null, kind: null, since: null, sign: null })), roles: [{ ...java, at_work: ["T1207-3", "T1318-3"] }, { ...runtime, at_work: [] }] };
+const rolePage = (row: RoleRow, members: Member[], head: Head = service): RolePage => ({ head, role: { id: row.id, label: row.label }, agent: row.agent, at_work: row.at_work, members });
 const page: MemberPage = {
   head: service, member: zhou,
   tasks: [{ task: "T1213-3", title: "文件名", kind: { id: "code", label: "实装" }, duty: "author", state: "review", category: "review", at: 1798728800 }, { task: "T1210-2", title: "索引", kind: { id: "design", label: "设计" }, duty: "reviewer", state: "done", category: "done", at: 1798720000 }],
@@ -35,6 +43,10 @@ beforeEach(() => {
   const [first, ...others] = delivery.tasks;
   answers = {
     "/api/workflow": workflow, "/api/people": all, "/api/people/zhou-mu": page, "/api/users": { users: [...users, { id: "human", name: "用户", role: null, kind: "human", free: false }] }, "/api/resolve": { words: {} },
+    "/api/roles/java-engineer": rolePage(java, [member("su-cheng", "苏澄", java, { in_file: false }), ye, gone]),
+    "/api/roles/runtime-engineer": rolePage(runtime, [zhou, member("chen-li", "陈砺", runtime, { state: "working", task: "T1213-4" })]),
+    "/api/roles/ec2-runner": rolePage(runner, []),
+    "/api/roles/helper": { head: service, role: { id: "helper", label: "助手" }, agent: helper.agent, at_work: [], members: [member("helper-a", "助手甲", helper)] },
     "/api/issues/B309": { ...delivery, tasks: [{ ...first!, holder, events: [{ at: 1, verb: "pass", by: "ye-qing", role: java, round: 1, text: "ok", cause: null, fault: null }] }, ...others] },
   };
   globalThis.fetch = (async (path: string) => {
@@ -123,6 +135,122 @@ test("the history tells the role once where the ledger gave no name, not the nam
   const event = { at: 1, verb: "pass", role: { id: "rules-reviewer", label: "代码审查员" }, round: 1, text: "ok", cause: null, fault: null };
   answers["/api/issues/B309"] = { ...issue, tasks: [{ ...issue.tasks[0]!, events: [{ ...event, by: "rules-reviewer-b" }] }] };
   open("/issue/B309");
-  expect((await screen.findByRole("link", { name: "代码审查员" })).getAttribute("href")).toBe("/people#rules-reviewer");
+  expect((await screen.findByRole("link", { name: "代码审查员" })).getAttribute("href")).toBe("/role/rules-reviewer");
   expect(document.querySelector(".history")!.textContent).not.toContain("rules-reviewer-b");
+});
+
+test("each role shows its agent type, counts and the first line of its description; a built-in says so", async () => {
+  open("/people");
+  const javaRole = await screen.findByRole("region", { name: "Java 工程师" });
+  expect(javaRole.textContent).toContain("Java 工程师 · java-engineer");
+  expect(javaRole.textContent).toContain("2 人 · 空闲 1 · 工作中 1 · 等评审 0");
+  expect(javaRole.textContent).toContain("写 Java 和纯 Java 运行时");
+  expect(javaRole.textContent).not.toContain("第二行");
+  expect(within(javaRole).getByRole("link", { name: "看角色" }).getAttribute("href")).toBe("/role/java-engineer");
+  const runnerRole = screen.getByRole("region", { name: "测试机操作员" });
+  expect(runnerRole.textContent).toContain("ec2-runner");
+  expect(runnerRole.textContent).toContain("在构建池里跑 cargo 构建和测试，报告结果");
+  answers["/api/people"] = { ...all, roles: [...all.roles, helper], people: [...all.people, member("helper-a", "助手甲", helper)] };
+  open("/people");
+  const helperRole = await screen.findByRole("region", { name: "助手" });
+  expect(helperRole.textContent).toContain("助手 · general-purpose（内置）");
+});
+
+test("the page of a role shows the agent metadata read-only, the file link and the members, free first", async () => {
+  open("/role/java-engineer");
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain("Java 工程师");
+  const text = document.querySelector("main")!.textContent!;
+  for (const t of ["Java 工程师 java-engineer", "2 人 · 空闲 1 · 工作中 1 · 等评审 0 · 已离开 1", "说明", "写 Java 和纯 Java 运行时", "工具", "Read · Grep", "模型", "默认（文件没有写 model）", "技能", "task-work", "以 main 为准，只读；要改请提交这个文件或 roles.toml", "空闲（可以派工） 1", "其他成员 2"]) expect(text).toContain(t);
+  const view = screen.getByRole("link", { name: "查看文件" });
+  expect(decodeURIComponent(view.getAttribute("href")!)).toContain("/file?path=.claude/agents/java-engineer.md");
+  expect(screen.getByRole("button", { name: "添加成员" })).toBeTruthy();
+  // Free first: 苏澄 is in the free group, before 叶青.
+  const items = screen.getAllByRole("listitem");
+  expect(items[0]!.getAttribute("aria-label")).toBe("苏澄");
+});
+
+test("a built-in role has no agent file", async () => {
+  open("/role/helper");
+  const text = (await screen.findByText(/内置 general-purpose/)).textContent!;
+  expect(text).toContain("没有 agent 文件");
+  expect(document.querySelector("main")!.textContent).toContain("general-purpose（内置）");
+  expect(screen.queryByRole("link", { name: "查看文件" })).toBeNull();
+});
+
+test("a role without a member still shows its agent", async () => {
+  open("/role/ec2-runner");
+  const runner = await screen.findByText("还没有成员");
+  expect(runner).toBeTruthy();
+  expect(document.querySelector("main")!.textContent).toContain("ec2-runner");
+  expect(document.querySelector("main")!.textContent).toContain("全部工具");
+});
+
+test("the page of a member links the role page and has the agent type and its model", async () => {
+  open("/people/zhou-mu");
+  await screen.findByRole("heading", { level: 1 });
+  const text = document.querySelector("main")!.textContent!;
+  expect(text).toContain("Agent 类型");
+  expect(text).toContain("runtime-engineer");
+  expect(text).toContain("模型 默认");
+  expect(screen.getAllByRole("link", { name: "运行时工程师" }).every((a) => a.getAttribute("href") === "/role/runtime-engineer")).toBe(true);
+});
+
+test("a drift of roles.toml or .claude/agents is shown on top of every screen", async () => {
+  answers["/api/people"] = { ...all, head: { ...service, roles_fault: "tools/pm/roles.toml line 57: runtime-engineer runs as runtime-engineer, but .claude/agents/runtime-engineer.md is not there" } };
+  open("/people");
+  expect(await screen.findByText(/roles\.toml 或 \.claude\/agents 有错，上一版继续有效：/)).toBeTruthy();
+  expect(document.body.textContent).toContain("roles.toml 或 .claude/agents 有错，上一版继续有效：tools/pm/roles.toml line 57: runtime-engineer runs as runtime-engineer, but .claude/agents/runtime-engineer.md is not there");
+});
+
+test("while the files rule the role page shows no state, no counts, and its add button is grey with the reason", async () => {
+  const row = mirror.roles[0]!;
+  answers["/api/roles/java-engineer"] = rolePage(row, mirror.people, head);
+  open("/role/java-engineer");
+  await screen.findByRole("heading", { level: 1 });
+  const main = document.querySelector("main")!.textContent!;
+  expect(main).toContain("2 人");
+  expect(main).not.toContain("空闲 0");
+  expect(main).toContain("台账里只有角色，没有成员的名字。谁在做什么，切换后按成员显示。");
+  expect(main).toContain("其他成员 2");
+  expect(main).not.toContain("空闲（可以派工）");
+  const list = screen.getAllByRole("listitem");
+  expect(list[0]!.textContent).not.toContain("空闲");
+  expect(list[0]!.textContent).not.toContain("小时");
+  const add = screen.getByRole<HTMLButtonElement>("button", { name: "添加成员" });
+  expect([add.disabled, add.title]).toEqual([true, "现在以台账文件为准，切换后可用"]);
+});
+
+// C16, C17 (DESIGN 2.7): the role select of 添加 and 改 shows label · agent type, and （内置） for a built-in.
+test("the role select of 添加 and 改 shows the label, the agent type and a built-in mark", async () => {
+  answers["/api/people"] = { ...all, roles: [...all.roles, helper] };
+  open("/people");
+  fireEvent.click(await screen.findByRole("button", { name: "添加成员" }));
+  const select = (await screen.findByRole("combobox")) as HTMLInputElement;
+  expect(select.value).toBe("");
+  const listed = [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent);
+  expect(listed).toContain("Java 工程师 · java-engineer");
+  expect(listed).toContain("助手 · general-purpose（内置）");
+  fireEvent.click(screen.getByRole("button", { name: "取消" }));
+  fireEvent.click(await screen.findByRole("button", { name: "改 叶青" }));
+  const change = (await screen.findByRole("combobox")) as HTMLInputElement;
+  expect(change.value).toBe("Java 工程师 · java-engineer");
+});
+
+// C16, C17 (DESIGN 2.7): 添加成员 on a role page opens the dialog with that role chosen, a built-in included.
+test("添加成员 on a role page opens the dialog with that role chosen", async () => {
+  answers["/api/people"] = { ...all, roles: [...all.roles, helper] };
+  open("/role/java-engineer");
+  await screen.findByRole("heading", { level: 1 });
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "添加成员" }).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "添加成员" }));
+  const select = (await screen.findByRole("combobox")) as HTMLInputElement;
+  expect(select.value).toBe("Java 工程师 · java-engineer");
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  answers["/api/roles/helper"] = { head: service, role: { id: "helper", label: "助手" }, agent: helper.agent, at_work: [], members: [] };
+  open("/role/helper");
+  await screen.findByRole("heading", { level: 1 });
+  await waitFor(() => expect(screen.getAllByRole<HTMLButtonElement>("button", { name: "添加成员" }).at(-1)!.disabled).toBe(false));
+  fireEvent.click(screen.getAllByRole("button", { name: "添加成员" }).at(-1)!);
+  const builtin = (await screen.findAllByRole("combobox")).at(-1) as HTMLInputElement;
+  expect(builtin.value).toBe("助手 · general-purpose（内置）");
 });

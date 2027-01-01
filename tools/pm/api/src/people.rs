@@ -23,12 +23,41 @@ pub struct Member {
     pub in_file: bool,
 }
 
+/// What the agent of a role is, from `.claude/agents/<type>.md` on `main` (2.7, 7.9).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct AgentInfo {
+    /// The Claude Code agent type.
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// A Claude Code built-in: no file, and `path` and `description` are null.
+    pub builtin: bool,
+    pub path: Option<String>,
+    pub description: Option<String>,
+    /// Null: all tools; empty: no tools.
+    pub tools: Option<Vec<String>>,
+    /// Null: the model of the session.
+    pub model: Option<String>,
+    pub skills: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct RoleRow {
     #[serde(flatten)]
     pub role: Named,
+    pub agent: AgentInfo,
     /// Tasks at which somebody of the role works whose name nobody knows.
     pub at_work: Vec<String>,
+}
+
+/// `GET /api/roles/<role>` (7.9).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct RolePage {
+    pub head: Head,
+    pub role: Named,
+    pub agent: AgentInfo,
+    pub at_work: Vec<String>,
+    /// All members of the role, free first.
+    pub members: Vec<Member>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

@@ -1,6 +1,6 @@
 import type { Backlog, Board, Card, Head, Issue, IssueRow, Task, TaskRow, WorkflowAnswer } from "../api/types";
 
-export const head: Head = { change: 7, mode: "mirror", read_at: 1798736000, workflow: 1, workflow_fault: null, not_pushed: 1, notices: [] };
+export const head: Head = { change: 7, mode: "mirror", read_at: 1798736000, workflow: 1, workflow_fault: null, roles_fault: null, not_pushed: 1, notices: [] };
 const LABEL: Record<string, string> = { study: "调查", design: "设计", code: "实装", unit: "测试" };
 
 export const task = (issue: string, n: number, kind: string, state: "todo" | "doing" | "review" | "done", more: Partial<TaskRow> = {}): TaskRow => ({
