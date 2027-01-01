@@ -4,7 +4,7 @@ What to change when a program which runs at `MF:VC-2.3-U2` gives another result,
 
 Related: [names of the versions](versions.md) · [`INITIALIZE` with `OCCURS DEPENDING ON`](initialize-depending.md) · [what `DISPLAY` shows of numbers](numbers.md#display-signs) · [strict mode](strict.md) · [directives](directives.md) · [the status of a run](status.md) · [`RECORD DELIMITER`](record-delimiter.md) · [files of Micro Focus](files.md) · [versions of the dialects](../dialects/dialect-versions.md) · [compatibility](../dialects/compatibility/README.md) · [all docs](../README.md)
 
-**Set the version with `--dialect MF:VC-9.0`, or with `dialect = "MF:VC-9.0"` in `cobaltite.toml`; 9.0 needs no `--rules`.** Three changes give another result without a message, three other changes are not shown by Cobaltite at all, and the rest are new refusals, reserved words or names. Each section links to its page.
+**Set the version with `--dialect MF:VC-9.0`, or with `dialect = "MF:VC-9.0"` in `cobaltite.toml`; 9.0 needs no `--rules`.** Three changes give another result without a message, three other changes are not shown by Cobaltite at all, and the rest are new refusals, reserved words or names. Where a section links to another page, that page tells more.
 
 ## Results which change without a message
 
@@ -92,7 +92,7 @@ cobaltite run --dialect MF:VC-9.0 DEP.cbl
 ```
 
 - `345` is what Cobaltite leaves in the occurrences above the count; the manual does not promise it (HRLHLHPDF40F).
-- To keep the result of 2.3 Update 2, clear the occurrences one by one, or name the version, or set `initialize-depending = "as-receiver"` in a rule file: [what to do](initialize-depending.md#what-to-do).
+- To keep the result of 2.3 Update 2, clear the occurrences one by one, or name the version, or set the rule `run.initialize-depending` to `"as-receiver"` (`initialize-depending = "as-receiver"` under `[run]` in a rule file): [what to do](initialize-depending.md#what-to-do).
 
 ### DISPLAY of a signed number with a dialect of the mainframe
 
@@ -127,17 +127,19 @@ cobaltite run --dialect MF:VC-9.0 SIGNS.cbl
 ```
 
 - The example shows the number with `UPON CONSOLE`, as `DIALECT"ENTCOBOL"` also sets `OUTDD`.
-- For another sign at 9.0: `$SET DISPSIGN"SEP"` shows `-012`; `SIGN TRAILING SEPARATE` shows `012-` and makes the item one byte longer; an edited item such as `PIC -(3)9` shows `-12`. [What `DISPLAY` shows of numbers](numbers.md#display-signs) has the items and the settings.
+- For another sign at 9.0: `$SET DISPSIGN"SEP"` shows `-012`; `SIGN TRAILING SEPARATE` shows `012-` and makes the item one byte longer; an edited item such as `PIC -(2)9` shows `-12`. [What `DISPLAY` shows of numbers](numbers.md#display-signs) has the items and the settings.
 
 ## New and dropped reserved words
 
-**With `--strict`, `check` reports a name which its version reserves, and `run`, `compile` and `java` stop; without `--strict` Cobaltite takes the name as a name and runs the program.** [Strict mode](strict.md).
+**With `--strict`, `check` reports a name which its version reserves, and `run`, `compile` and `java` stop; without `--strict` the program runs for the other new words and all dropped words.** At 9.0 `ALLOCATE` and `FREE` are also statements: they cannot be used as names in a statement, so give them another name. [Strict mode](strict.md).
 
 | Reserved from | Words |
 | --- | --- |
 | 3.0 | `ALLOCATE`, `FREE`, `JSON`, `END-JSON` |
 | 6.0 | `DECLARE`, `JSON-CODE`, `JSON-STATUS` |
 | 8.0 | `POINTER-32` |
+
+The table names the words the releases add, and the bullet below names some of the words they drop; each release's reserved-word table is in its Language Reference (HRLHLHARES01U005).
 
 - No longer reserved: from 6.0 `PARSE`, `ENCODING` and the names of SQL types (`SQL`, `TIMESTAMP`, `CHAR`, `BLOB`, and others); from 9.0 `FIXED`.
 
@@ -306,7 +308,7 @@ PARTS.cbl:22:12: FIRST-BYTE(1:7) is not within its 1 characters
 
 ## __unix, __windows and __native
 
-**From 9.0 on Micro Focus defines `__unix` or `__windows` by the platform which compiles (HRLHLHCOMP0N); at 2.3 Update 2 they are names which nothing defines.** Cobaltite works the condition out for both platforms: where the branches differ, a program without a platform is refused before it runs. Give `platform` in a rule file, or `--define __unix` or `--define __windows`. [Conditions of `$IF` and `>>IF`](directives.md#conditions-of-if-and-if).
+**From 9.0 on Micro Focus defines `__unix` or `__windows` by the platform which compiles and `__native` for native COBOL (HRLHLHCOMP0N); at 2.3 Update 2 none of them is defined.** Cobaltite works the condition out for both platforms: where the branches differ, a program without a platform is refused before it runs. Give `platform` in a rule file, or `--define __unix` or `--define __windows`. `cobaltite java` compiles for the JVM and defines `__jvm` instead, so the translated program prints `managed`. [Conditions of `$IF` and `>>IF`](directives.md#conditions-of-if-and-if).
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -336,7 +338,7 @@ cobaltite run --dialect MF:VC-9.0 --define __unix PLACE.cbl
 unix
 ```
 
-- Without `--define __unix` the run at 9.0 stops with `not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles …`.
+- Without `--define __unix`, `--define __windows` or a platform rule the run at 9.0 stops with `not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles …`; with `--define __windows` it prints `windows`, and with `--rules unix.toml` or `--rules windows.toml` it prints `unix` or `windows` and exits 0.
 
 ## Other changes of result and refusals
 
@@ -345,11 +347,11 @@ unix
 | `MOVE` of `PIC X(8) COMP-5` to characters (4.0) | runs with 18 digits | refused (`UAR021`): 18 or 19 digits | HRLHLHPDF40Q, [numbers](numbers.md) |
 | `RECORD DELIMITER IS LINE-SEQUENTIAL` (4.0) | the clause does nothing | refused (`UFI053`) | HRLHLHPDF209, [`RECORD DELIMITER`](record-delimiter.md) |
 | a boolean data item before a variable-length table with `ODOSLIDE` (5.0) | allowed | refused | HRCDRHCDIR4N, [directives](directives.md#odoslide-with-boolean-data-items) |
-| `$SET P64` and `RETURN-CODE` (5.0) | 8 bytes | refused unless `platform = "unix"` in a rule file; then 8 bytes | HRCDRHCDIR5S, [pointers and `RETURN-CODE`](directives.md#the-size-of-pointers-and-return-code) |
-| the item after `STOP RUN GIVING` (3.0) | 4 bytes | the size of `RETURN-CODE`, which `RTNCODE-SIZE` gives: 8 bytes with `platform = "unix"`, also without `$SET P64` (`P64` is the default there); 4 bytes with `platform = "windows"`, where `$SET P64` is refused | HRLHLHPDFC06, HRCDRHCDIR5S, [the status of a run](status.md) |
+| `$SET P64` and `RETURN-CODE` (5.0) | 8 bytes | refused unless `RTNCODE-SIZE` or `NOP64` follows `$SET P64` (`RTNCODE-SIZE` gives 4 or 8 bytes, `NOP64` gives 4), or `platform = "unix"` in a rule file (then 8 bytes unless `NOP64` or `RTNCODE-SIZE` says otherwise); with `platform = "windows"` `$SET P64` alone is refused with the message that names the disagreeing pages and says give `RTNCODE-SIZE` after `P64` | HRCDRHCDIR5S, [pointers and `RETURN-CODE`](directives.md#the-size-of-pointers-and-return-code) |
+| the item after `STOP RUN GIVING` (3.0) | 4 bytes | the size of `RETURN-CODE`, which `RTNCODE-SIZE` gives: 8 bytes with `platform = "unix"` (the default there, also without `$SET P64`) unless `NOP64` or `RTNCODE-SIZE` says otherwise and 4 bytes with `platform = "windows"` unless `NOP64` or `RTNCODE-SIZE` says otherwise; `RTNCODE-SIZE"4"` gives 4 bytes and `RTNCODE-SIZE"8"` gives 8 bytes with platform unix, windows or none; `$SET P64` with `RTNCODE-SIZE"4"` or `"8"` after it gives that size on any platform, and `$SET P64` with `NOP64` after it gives 4 bytes on any platform; a `$SET P64` alone is refused without a platform rule and on Windows as the `$SET P64` row says | HRLHLHPDFC06, HRCDRHCDIR5S, [the status of a run](status.md) |
 | `OPEN EXTEND` of a file which is not there | makes the file, status 05 | the same | HRLHLHPDF209, [files](files.md) |
 
-**At 9.0 without a platform rule Cobaltite takes the size of the item after `STOP RUN GIVING` from `RTNCODE-SIZE`, but does not yet apply the platform default of `P64` (8 bytes on UNIX, 4 on Windows) or refuse when the platform is not known: it takes `RTNCODE-SIZE` to be its 4-byte default, while `LENGTH OF RETURN-CODE` refuses as unknown.** Without `$SET P64` or `RTNCODE-SIZE`, a 4-byte item runs (its value is the exit status) and an 8-byte item is refused with `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)`; `$SET RTNCODE-SIZE"2"` refuses a 4-byte item with `RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` and runs a 2-byte item, and `$SET RTNCODE-SIZE"8"` runs an 8-byte item. A program with `$SET P64` is refused as the `$SET P64` row says. Give `platform = "unix"` or `platform = "windows"` in a rule file.
+**At 9.0 without a platform rule Cobaltite takes the size of the item after `STOP RUN GIVING` from `RTNCODE-SIZE`, but does not yet apply the platform default of `P64` (8 bytes on UNIX, 4 on Windows) or refuse when the platform is not known: it takes `RTNCODE-SIZE` to be its 4-byte default, while `LENGTH OF RETURN-CODE` refuses as unknown unless `NOP64` or `RTNCODE-SIZE` is given.** Without `$SET P64` or `RTNCODE-SIZE`, a 4-byte item runs (its value is the exit status) and an 8-byte item is refused with `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)`; `$SET RTNCODE-SIZE"2"` refuses a 4-byte item with `RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` and runs a 2-byte item; `$SET RTNCODE-SIZE"4"` gives a 4-byte item and refuses an 8-byte item with the 4-byte message, also with `platform = "unix"`; `$SET RTNCODE-SIZE"8"` runs an 8-byte item; and `$SET NOP64` gives 4 bytes, also with `platform = "unix"`, alone or after `$SET P64`. A program with `$SET P64` alone is refused as the `$SET P64` row says; with `$SET RTNCODE-SIZE"4"` or `"8"` after `P64` (on the same `$SET` line or a later one) it runs with 4 or 8 bytes, and with `$SET NOP64` after `P64` it runs with 4 bytes, with platform unix, windows or none. `$SET NOP64` (alone or after `$SET P64`) prints `0004` and `$SET RTNCODE-SIZE"2"`, `"4"` and `"8"` print `0002`, `0004` and `0008` for `LENGTH OF RETURN-CODE` (exit 0), each with no platform rule, `platform = "unix"` or `platform = "windows"`. At 2.3 Update 2 a 4-byte item runs without rules, and with `platform = "unix"` an 8-byte item also runs (exit 4), while without a platform rule or with `platform = "windows"` an 8-byte item is refused with the 4-byte message (Cobaltite's `status_sizes` before 3.0 is `[4, area]`, area 8 with unix); a 2-byte item without `RTNCODE-SIZE` is refused (4 bytes, or `4 or 8 bytes` with unix at 2.3 Update 2). Give `platform = "unix"` or `platform = "windows"` in a rule file.
 
 ## What Cobaltite does not show
 

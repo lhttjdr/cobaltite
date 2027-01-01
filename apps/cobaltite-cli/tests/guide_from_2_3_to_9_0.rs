@@ -3,8 +3,9 @@
 //! its exit status, and the remedies and rows of the page are tried. The pages cited: GUID-4ADDAE29 (FASTINIT), HRLHLHPDF90B
 //! (INITIALIZE), GUID-D16C5A95 (DISPSIGN), HRLHLHPDF80D (the sign before 4.0), HRCDRHCDIR1D and HRLHLHPDF209 (ASSIGN),
 //! HRLHLHPDF40F (the occurrences above the count), HRCDRHCDIR6Q (SSRANGE), HRLHLHCOMP0N (__unix, __windows), HRLHLHPDF40Q
-//! (COMP-5 to characters), HRCDRHCDIR4N (a boolean item with ODOSLIDE), HRCDRHCDIR5S (P64 and RETURN-CODE), HRLHLHPDFC06 (the
-//! status of the run), HRCDRHCDIRB3, HRCDRHCDIR53 and HRCDRHCDIR5H (names of dialects and values), GUID-9800783A (OPTIMIZECURSORS),
+//! (COMP-5 to characters), HRCDRHCDIR4N (a boolean item with ODOSLIDE), HRCDRHCDIR5S and HRCDRHCDIR92 (P64 and RETURN-CODE),
+//! HRLHLHPDFC06 (the status of the run), HRCDRHCDIRB3, HRCDRHCDIR53 and HRCDRHCDIR5H (names of dialects and values),
+//! HRLHLHARES01U005 (the reserved-word tables of the releases), GUID-9800783A (OPTIMIZECURSORS),
 //! HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N and HRLHLHCLANU935 (the storage pages of 8.0 and 9.0), and the
 //! Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0 (pp. 123, 133 and 135: COBCH0649, COBCH1888).
 
@@ -129,9 +130,19 @@ fn the_examples_of_the_page() {
         let file = pairs[0].0.split_whitespace().last().unwrap().to_string();
         f.write(&file, &source);
         for (command, expected) in &pairs {
+            assert!(command.starts_with("cobaltite run ") || command.starts_with("cobaltite check --strict "), "{command}");
             f.remove("DATFIL");
             f.remove("newfile.dat");
             let out = f.run(command);
+            if id == "SHOWME" && command.starts_with("cobaltite check --strict ") {
+                // The exact single line of the strict warning, stdout empty and exit 1, at both releases.
+                assert_eq!(
+                    (out.status.code(), text(&out.stdout).as_str(), text(&out.stderr).as_str()),
+                    (Some(1), "", expected.as_str()),
+                    "{command}: {}",
+                    shown(&out)
+                );
+            }
             if id == "SIGNS" {
                 let errors = text(&out.stderr);
                 if command.contains("MF:VC-2.3-U2") {
@@ -196,6 +207,7 @@ fn the_remedies_of_the_page() {
     let b = blocks(PAGES[0]);
     let f = Folder::new("remedies");
     let (fast, _) = example(&b, "FAST");
+    let (dep, _) = example(&b, "DEP");
     let (signs, _) = example(&b, "SIGNS");
     let (showme, _) = example(&b, "SHOWME");
     let (assign, _) = example(&b, "ASGN");
@@ -207,18 +219,90 @@ fn the_remedies_of_the_page() {
     let out = f.run("cobaltite run --dialect MF:VC-9.0 FAST.cbl");
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "[a c e ]\n"), "{}", shown(&out));
 
-    // DISPSIGN"SEP" shows -012; SIGN TRAILING SEPARATE shows 012-.
+    // DEP: the rule run.initialize-depending = "as-receiver" under [run] gives the result of 2.3 Update 2.
+    f.write("DEP.cbl", &dep);
+    f.write("recv.toml", "format = 1\nname = \"recv\"\nextends = [\"MF\"]\n\n[run]\ninitialize-depending = \"as-receiver\"\n");
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules recv.toml DEP.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "00345\n"), "{}", shown(&out));
+
+    // DISPSIGN"SEP" shows -012; SIGN TRAILING SEPARATE shows 012-; an edited item PIC -(2)9 shows -12.
     f.write("SIGNS.cbl", &signs.replace("$SET DIALECT\"ENTCOBOL\"", "$SET DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\""));
     let out = f.run("cobaltite run --dialect MF:VC-9.0 SIGNS.cbl");
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "-012\n"), "{}", shown(&out));
     f.write("SIGNS.cbl", &signs.replace("01 Z PIC S9(3) VALUE -12.", "01 Z PIC S9(3) SIGN TRAILING SEPARATE VALUE -12."));
     let out = f.run("cobaltite run --dialect MF:VC-9.0 SIGNS.cbl");
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "012-\n"), "{}", shown(&out));
+    f.write("EDITED.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. EDITED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 Z PIC S9(3) VALUE -12.\n       01 E PIC -(2)9.\n       PROCEDURE DIVISION.\n           MOVE Z TO E\n           DISPLAY E UPON CONSOLE\n           GOBACK.\n");
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 EDITED.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "-12\n"), "{}", shown(&out));
 
-    // With --strict, run stops at the reserved name.
+    // With --strict, run stops at the reserved name at both releases; without it, the program runs.
     f.write("NAMES.cbl", &showme);
     let out = f.run("cobaltite run --strict --dialect MF:VC-9.0 NAMES.cbl");
     assert!(told(&out, "NAMES.cbl: warning: 5:11: JSON is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)."), "{}", shown(&out));
+    assert_eq!(
+        (out.status.code(), text(&out.stdout).as_str(), text(&out.stderr).as_str()),
+        (Some(1), "", "NAMES.cbl: warning: 5:11: JSON is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22).\n"),
+        "{}",
+        shown(&out)
+    );
+    let out = f.run("cobaltite run --strict --dialect MF:VC-2.3-U2 NAMES.cbl");
+    assert_eq!(
+        (out.status.code(), text(&out.stdout).as_str(), text(&out.stderr).as_str()),
+        (Some(1), "", "NAMES.cbl: warning: 6:11: FIXED is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 2.3 Update 2 (MFLEVEL 18).\n"),
+        "{}",
+        shown(&out)
+    );
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        let out = f.run(&format!("cobaltite run --dialect {dialect} NAMES.cbl"));
+        assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "j f\n"), "{dialect}: {}", shown(&out));
+    }
+    // compile and java stop at the warning under --strict at 9.0 and write nothing.
+    f.remove("out.ll");
+    let out = f.run("cobaltite compile --emit-llvm --strict --dialect MF:VC-9.0 -o out NAMES.cbl");
+    assert!(told(&out, "NAMES.cbl: warning: 5:11: JSON is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)."), "{}", shown(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", shown(&out));
+    assert!(!f.exists("out.ll"), "{}", shown(&out));
+    let out = f.run("cobaltite java --strict --dialect MF:VC-9.0 -o outjava NAMES.cbl");
+    assert!(told(&out, "NAMES.cbl: warning: 5:11: JSON is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)."), "{}", shown(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", shown(&out));
+    assert!(!f.exists("outjava"), "{}", shown(&out));
+
+    // The reserved words of the table: check --strict warns the new ones at 9.0 and the dropped ones at 2.3 Update 2;
+    // without --strict the program runs, except that ALLOCATE and FREE at 9.0 are statements too.
+    let word_program = |word: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. W.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 {word} PIC X VALUE \"x\".\n       PROCEDURE DIVISION.\n           DISPLAY {word}\n           GOBACK.\n")
+    };
+    let new_words = ["ALLOCATE", "FREE", "JSON", "END-JSON", "DECLARE", "JSON-CODE", "JSON-STATUS", "POINTER-32"];
+    let dropped_words = ["PARSE", "ENCODING", "SQL", "TIMESTAMP", "CHAR", "BLOB", "FIXED"];
+    for (word, new) in new_words.iter().map(|w| (*w, true)).chain(dropped_words.iter().map(|w| (*w, false))) {
+        f.write("W.cbl", &word_program(word));
+        let at_23 = f.run("cobaltite check --strict --dialect MF:VC-2.3-U2 W.cbl");
+        let at_90 = f.run("cobaltite check --strict --dialect MF:VC-9.0 W.cbl");
+        let (warned, passed) = if new { (&at_90, &at_23) } else { (&at_23, &at_90) };
+        assert_eq!((passed.status.code(), text(&passed.stdout).as_str(), text(&passed.stderr).as_str()), (Some(0), "", ""), "{word}: {}", shown(passed));
+        let (level, release) = if new { ("MFLEVEL 22", "9.0") } else { ("MFLEVEL 18", "2.3 Update 2") };
+        let expected = format!("W.cbl: warning: 5:11: {word} is a reserved word of Micro Focus Visual COBOL and Enterprise Developer {release} ({level}).\n");
+        assert_eq!((warned.status.code(), text(&warned.stdout).as_str(), text(&warned.stderr).as_str()), (Some(1), "", expected.as_str()), "{word}: {}", shown(warned));
+        for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+            let out = f.run(&format!("cobaltite run --dialect {dialect} W.cbl"));
+            if new && matches!(word, "ALLOCATE" | "FREE") && dialect == "MF:VC-9.0" {
+                assert!(told(&out, &format!("not supported: DISPLAY…not supported: {word}")), "{word} {dialect}: {}", shown(&out));
+                assert_eq!(out.status.code(), Some(1), "{word} {dialect}: {}", shown(&out));
+            } else {
+                assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "x\n"), "{word} {dialect}: {}", shown(&out));
+            }
+        }
+    }
+    // At 9.0 MOVE FREE TO X is read as a MOVE statement, with X declared and undeclared.
+    f.write("MOVE.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. WFREE.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X.\n       PROCEDURE DIVISION.\n           MOVE FREE TO X\n           DISPLAY X\n           GOBACK.\n");
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 MOVE.cbl");
+    assert!(told(&out, "TO is not defined…not supported: MOVE"), "{}", shown(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", shown(&out));
+    f.write("MOVE.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. WFREEX.\n       PROCEDURE DIVISION.\n           MOVE FREE TO X\n           GOBACK.\n");
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 MOVE.cbl");
+    assert!(told(&out, "TO is not defined…X is not defined…not supported: MOVE"), "{}", shown(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", shown(&out));
 
     // ASSIGN: the literal; an item declared and the name moved to it before OPEN; EXTERNAL.
     f.write("ASSIGN.cbl", &assign.replace("ASSIGN TO DATFIL", "ASSIGN TO \"DATFIL\""));
@@ -259,11 +343,38 @@ fn the_remedies_of_the_page() {
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "ATANAKA\n"), "{}", shown(&out));
 
     // Without the platform, the condition on __unix is refused; with it, the branch is taken.
+    f.write("unix.toml", "format = 1\nname = \"unix\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+    f.write("windows.toml", "format = 1\nname = \"windows\"\nextends = [\"MF\"]\nplatform = \"windows\"\n");
     f.write("PLACE.cbl", &place);
     let out = f.run("cobaltite run --dialect MF:VC-9.0 PLACE.cbl");
     assert!(told(&out, "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles …"), "{}", shown(&out));
     let out = f.run("cobaltite run --dialect MF:VC-9.0 --define __windows PLACE.cbl");
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "windows\n"), "{}", shown(&out));
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules unix.toml PLACE.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "unix\n"), "{}", shown(&out));
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules windows.toml PLACE.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "windows\n"), "{}", shown(&out));
+
+    // __native: native code prints native at 9.0, and 2.3 Update 2 prints managed. cobaltite java defines __jvm,
+    // so the translated program prints managed at both releases.
+    f.write("NAT.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NAT.\n       PROCEDURE DIVISION.\n       >>IF __native DEFINED\n           DISPLAY \"native\"\n       >>ELSE\n           DISPLAY \"managed\"\n       >>END-IF\n           STOP RUN.\n");
+    let out = f.run("cobaltite run --dialect MF:VC-2.3-U2 NAT.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "managed\n"), "2.3 Update 2: {}", shown(&out));
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 NAT.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "native\n"), "9.0: {}", shown(&out));
+    for rule in ["unix.toml", "windows.toml"] {
+        let out = f.run(&format!("cobaltite run --dialect MF:VC-9.0 --rules {rule} NAT.cbl"));
+        assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "native\n"), "9.0 {rule}: {}", shown(&out));
+    }
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        let _ = fs::remove_dir_all(f.0.join("outnat"));
+        let out = f.run(&format!("cobaltite java --dialect {dialect} -o outnat NAT.cbl"));
+        assert!(out.status.success(), "java {dialect}: {}", shown(&out));
+        assert!(f.0.join("outnat").is_dir(), "java {dialect}: no folder outnat: {}", shown(&out));
+        let made = fs::read_to_string(f.0.join("outnat").join("Nat.java")).unwrap();
+        assert!(made.contains("Cobol.outPrintln(\"managed\")"), "java {dialect}: {}", made);
+        assert!(!made.contains("Cobol.outPrintln(\"native\")"), "java {dialect} printed native: {}", made);
+    }
 }
 
 /// The directives which 9.0 no longer has, and the dialect and option names which changed.
@@ -277,10 +388,20 @@ fn the_removed_directives_and_renamed_values() {
         if matches!(directive, "DLL" | "KEEPINT" | "COMS85") {
             assert_eq!((at_23.status.code(), text(&at_23.stdout).as_str()), (Some(0), "ok\n"), "{directive}: {}", shown(&at_23));
         } else {
-            assert!(!at_23.status.success(), "{directive}: {}", shown(&at_23));
+            // Each of the four has its own reason at 2.3 Update 2.
+            let reason = match directive {
+                "HOSTSIGNS" => "UDI021",
+                "CALLMCS" => "UDI022",
+                "EDITOR" => "in the source, as its page does not let it be in $SET",
+                "ENSUITE" => "as its page tells only that it is for internal use",
+                _ => unreachable!(),
+            };
+            assert!(told(&at_23, &format!("not supported: the option {directive}…{reason}")), "{directive}: {}", shown(&at_23));
+            assert_eq!(at_23.status.code(), Some(1), "{directive}: {}", shown(&at_23));
         }
         let at_90 = f.run("cobaltite run --dialect MF:VC-9.0 D.cbl");
         assert!(told(&at_90, &format!("not supported: the option {directive}, which is no directive of level 22: …")), "{directive}: {}", shown(&at_90));
+        assert_eq!(at_90.status.code(), Some(1), "{directive}: {}", shown(&at_90));
     }
     for (set, runs_23, runs_90, message) in [
         ("DIALECT\"COB370\"", true, false, "the option DIALECT\"COB370\", which is the name of the dialect on its page in Enterprise Developer 2.1 to 2.3 Update 2 only (HRCDRHCDIRB3): from 3.0 on that page names it COBOL370, COBOL371 or COBOL372"),
@@ -307,6 +428,18 @@ fn the_removed_directives_and_renamed_values() {
 fn the_rows_of_the_tables() {
     let f = Folder::new("rows");
     let fixed = |data: &str, procedure: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{data}\n       PROCEDURE DIVISION.\n{procedure}\n           GOBACK.\n");
+    let expect = |label: &str, out: &Output, code: i32, stdout: &str| {
+        assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(code), stdout), "{label}: {}", shown(out));
+    };
+    let expect_told = |label: &str, out: &Output, words: &str| {
+        assert!(told(out, words), "{label}: {}", shown(out));
+        assert_eq!(out.status.code(), Some(1), "{label}: {}", shown(out));
+    };
+    f.write("unix.toml", "format = 1\nname = \"unix\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+    f.write("windows.toml", "format = 1\nname = \"windows\"\nextends = [\"MF\"]\nplatform = \"windows\"\n");
+    // The three platform settings: no rules, platform windows, platform unix.
+    let cases: [(&str, &str); 3] = [("none", ""), ("windows", " --rules windows.toml"), ("unix", " --rules unix.toml")];
+    let give = |dialect: &str, rules: &str| f.run(&format!("cobaltite run --dialect {dialect}{rules} M.cbl"));
 
     // PIC X(8) COMP-5 moved to characters: 18 digits at 2.3 Update 2, refused at 9.0.
     let comp5 = fixed("       01 A PIC X(8) COMP-5 VALUE 12.\n       01 B PIC X(20).", "           MOVE A TO B\n           DISPLAY \"[\" B \"]\"");
@@ -316,68 +449,231 @@ fn the_rows_of_the_tables() {
     let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
     assert!(told(&out, "not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, … (UAR021 …)"), "{}", shown(&out));
 
-    // RECORD DELIMITER IS LINE-SEQUENTIAL: does nothing at 2.3 Update 2, refused at 9.0.
+    // RECORD DELIMITER IS LINE-SEQUENTIAL: does nothing at 2.3 Update 2 and makes the file, refused at 9.0 before OPEN.
     let delim = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO \"delim.dat\"\n             RECORD DELIMITER IS LINE-SEQUENTIAL.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 R PIC X(4).\n       PROCEDURE DIVISION.\n           OPEN OUTPUT F\n           MOVE \"ab\" TO R\n           WRITE R\n           CLOSE F\n           DISPLAY \"done\"\n           GOBACK.\n";
     f.write("M.cbl", delim);
     f.remove("delim.dat");
     let out = f.run("cobaltite run --dialect MF:VC-2.3-U2 M.cbl");
-    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "done\n"), "{}", shown(&out));
+    expect("RECORD DELIMITER 2.3 Update 2", &out, 0, "done\n");
+    assert!(f.exists("delim.dat"), "2.3 Update 2: no delim.dat");
     f.remove("delim.dat");
     let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
-    assert!(told(&out, "not supported: RECORD DELIMITER IS LINE-SEQUENTIAL of F, … (UFI053 …)"), "{}", shown(&out));
+    expect_told("RECORD DELIMITER 9.0", &out, "not supported: RECORD DELIMITER IS LINE-SEQUENTIAL of F, … (UFI053 …)");
+    assert!(!f.exists("delim.dat"), "9.0: the refused program made delim.dat: {}", shown(&out));
 
     // A boolean item before a variable-length table with ODOSLIDE: allowed at 2.3 Update 2, refused at 9.0.
     let flags = "      $SET ODOSLIDE\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 N PIC 9 VALUE 2.\n       01 ORDER-REC.\n          05 IS-PAID PIC 1.\n          05 ITEM-CODE OCCURS 1 TO 3 DEPENDING ON N PIC X.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           STOP RUN.\n";
     f.write("M.cbl", flags);
     let out = f.run("cobaltite run --dialect MF:VC-2.3-U2 M.cbl");
-    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "done\n"), "{}", shown(&out));
+    expect("ODOSLIDE 2.3 Update 2", &out, 0, "done\n");
     let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
-    assert!(told(&out, "not supported: ITEM-CODE, a variable-length table after the boolean data item IS-PAID in the same record, which ODOSLIDE does not allow (HRCDRHCDIR4N from 5.0 on)"), "{}", shown(&out));
+    expect_told("ODOSLIDE 9.0", &out, "not supported: ITEM-CODE, a variable-length table after the boolean data item IS-PAID in the same record, which ODOSLIDE does not allow (HRCDRHCDIR4N from 5.0 on)");
 
-    // P64 and RETURN-CODE: 8 bytes at 2.3 Update 2; at 9.0 the platform has to be given.
-    f.write("unix.toml", "format = 1\nname = \"unix\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
-    let p64 = "      $SET P64\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 N PIC 9(4).\n       PROCEDURE DIVISION.\n           COMPUTE N = LENGTH OF RETURN-CODE\n           DISPLAY N\n           GOBACK.\n";
-    f.write("M.cbl", p64);
-    let out = f.run("cobaltite run --dialect MF:VC-2.3-U2 M.cbl");
-    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "0008\n"), "{}", shown(&out));
-    let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
-    assert!(told(&out, "it is not known how MF executes programs: there is no rule for run.return-code: P64 sets RTNCODE-SIZE\"8\", …"), "{}", shown(&out));
-    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules unix.toml M.cbl");
-    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "0008\n"), "{}", shown(&out));
+    // LENGTH OF RETURN-CODE: refused without a platform rule, NOP64 or RTNCODE-SIZE; 8 bytes with unix, 4 with windows.
+    let lrc_plain = fixed("       01 N PIC 9(4).", "           COMPUTE N = LENGTH OF RETURN-CODE\n           DISPLAY N");
+    f.write("M.cbl", &lrc_plain);
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        let out = give(dialect, "");
+        expect_told(&format!("{dialect} LENGTH OF RETURN-CODE no platform"), &out, "not supported: the length of RETURN-CODE,…and the platform is not known");
+        let out = give(dialect, " --rules unix.toml");
+        expect(&format!("{dialect} LENGTH OF RETURN-CODE unix"), &out, 0, "0008\n");
+        let out = give(dialect, " --rules windows.toml");
+        expect(&format!("{dialect} LENGTH OF RETURN-CODE windows"), &out, 0, "0004\n");
+    }
+    let lrc_set = |set: &str| format!("      $SET {set}\n{lrc_plain}");
+    // $SET NOP64 gives 0004 and RTNCODE-SIZE"2"/"4"/"8" give 0002/0004/0008, with no platform rule, unix or windows.
+    for (set, expected) in [("NOP64", "0004\n"), ("RTNCODE-SIZE\"2\"", "0002\n"), ("RTNCODE-SIZE\"4\"", "0004\n"), ("RTNCODE-SIZE\"8\"", "0008\n")] {
+        f.write("M.cbl", &lrc_set(set));
+        for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+            for (platform, rules) in cases {
+                let out = give(dialect, rules);
+                expect(&format!("{dialect} $SET {set} LENGTH OF RETURN-CODE {platform}"), &out, 0, expected);
+            }
+        }
+    }
+    // $SET P64 alone: 8 bytes at 2.3 Update 2; at 9.0 refused without a platform rule and with windows, 8 bytes with unix.
+    f.write("M.cbl", &lrc_set("P64"));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-2.3-U2", rules);
+        expect(&format!("MF:VC-2.3-U2 $SET P64 LENGTH OF RETURN-CODE {platform}"), &out, 0, "0008\n");
+    }
+    let out = give("MF:VC-9.0", "");
+    expect_told("MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE no platform", &out, "it is not known how MF executes programs: there is no rule for run.return-code: P64 sets RTNCODE-SIZE\"8\", …");
+    let out = give("MF:VC-9.0", " --rules unix.toml");
+    expect("MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE unix", &out, 0, "0008\n");
+    let out = give("MF:VC-9.0", " --rules windows.toml");
+    expect_told("MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE windows", &out, "it is not known how windows executes programs: there is no rule for run.return-code: P64 sets RTNCODE-SIZE\"8\", … so the two pages disagree on Windows: give RTNCODE-SIZE after P64");
+    // $SET P64 with RTNCODE-SIZE"4" or "8" after it, on the same $SET line or a later one: that size on any platform.
+    for (set, expected) in [
+        ("P64 RTNCODE-SIZE\"4\"", "0004\n"),
+        ("P64 RTNCODE-SIZE\"8\"", "0008\n"),
+        ("P64\n      $SET RTNCODE-SIZE\"4\"", "0004\n"),
+        ("P64\n      $SET RTNCODE-SIZE\"8\"", "0008\n"),
+    ] {
+        f.write("M.cbl", &lrc_set(set));
+        for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+            for (platform, rules) in cases {
+                let out = give(dialect, rules);
+                expect(&format!("{dialect} $SET {set} LENGTH OF RETURN-CODE {platform}"), &out, 0, expected);
+            }
+        }
+    }
+    // $SET P64 then $SET NOP64: 4 bytes on any platform at both releases.
+    f.write("M.cbl", &lrc_set("P64\n      $SET NOP64"));
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        for (platform, rules) in cases {
+            let out = give(dialect, rules);
+            expect(&format!("{dialect} $SET P64 $SET NOP64 LENGTH OF RETURN-CODE {platform}"), &out, 0, "0004\n");
+        }
+    }
 
-    // The item after STOP RUN GIVING: 4 bytes at 2.3 Update 2; at 9.0 the size of RETURN-CODE, which is 8 with
-    // platform unix (P64 is the default there, also without $SET P64) and 4 with platform windows, where $SET P64 is refused.
-    // Without a platform rule at 9.0 Cobaltite takes the size from RTNCODE-SIZE (its default 4 bytes), but does not yet
-    // apply the platform default of P64 (8 on UNIX, 4 on Windows) or refuse when the platform is not known.
-    f.write("windows.toml", "format = 1\nname = \"windows\"\nextends = [\"MF\"]\nplatform = \"windows\"\n");
+    // The item after STOP RUN GIVING: the size of RETURN-CODE, which RTNCODE-SIZE gives.
     let giving = |kind: &str| {
         format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 RC {kind} VALUE 4.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           STOP RUN GIVING RC.\n")
     };
-    let four = giving("PIC S9(9) COMP-5");
-    let eight = giving("PIC S9(18) COMP-5");
-    f.write("M.cbl", &four);
-    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
-        let out = f.run(&format!("cobaltite run --dialect {dialect} --rules windows.toml M.cbl"));
-        assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "{dialect} windows: {}", shown(&out));
+    let giving_set = |set: &str, kind: &str| format!("      $SET {set}\n{}", giving(kind));
+    let four_kind = "PIC S9(9) COMP-5";
+    let eight_kind = "PIC S9(18) COMP-5";
+    let two_kind = "PIC S9(4) COMP-5";
+    let msg4 = "RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)";
+    let msg4_old = "RC after GIVING has to have the 4 bytes of the status of the run (HRLHLHPDFC06)";
+    let msg8 = "RC after GIVING has to have the 8 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)";
+    let msg2 = "RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)";
+    let msg_unix23 = "RC after GIVING has to have the 4 or 8 bytes of the status of the run (HRLHLHPDFC06)";
+
+    // Plain RC: at 2.3 Update 2 a 4-byte RC runs on any platform and an 8-byte RC runs with unix; at 9.0 the size
+    // is 8 with unix and 4 without a platform rule or with windows.
+    f.write("M.cbl", &giving(four_kind));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-2.3-U2", rules);
+        expect(&format!("2.3 Update 2 4-byte RC {platform}"), &out, 4, "done\n");
+        let out = give("MF:VC-9.0", rules);
+        if platform == "unix" {
+            expect_told("9.0 4-byte RC unix", &out, msg8);
+        } else {
+            expect(&format!("9.0 4-byte RC {platform}"), &out, 4, "done\n");
+        }
     }
-    let out = f.run("cobaltite run --dialect MF:VC-2.3-U2 --rules unix.toml M.cbl");
-    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "2.3 Update 2 unix: {}", shown(&out));
-    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules unix.toml M.cbl");
-    assert!(told(&out, "RC after GIVING has to have the 8 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)"), "{}", shown(&out));
-    f.write("M.cbl", &eight);
-    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules unix.toml M.cbl");
-    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "9.0 unix 8 bytes: {}", shown(&out));
-    f.write("M.cbl", &format!("      $SET P64\n{four}"));
-    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules windows.toml M.cbl");
-    assert!(told(&out, "it is not known how windows executes programs: there is no rule for run.return-code: P64 sets RTNCODE-SIZE\"8\", … disagree on Windows: give RTNCODE-SIZE after P64"), "{}", shown(&out));
-    // Without a platform rule at 9.0: a 4-byte item runs (its value is the exit status); an 8-byte item is refused
-    // with the 4-byte message (what the page says holds today).
-    f.write("M.cbl", &four);
-    let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
-    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "9.0 without platform 4 bytes: {}", shown(&out));
-    f.write("M.cbl", &eight);
-    let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
-    assert!(told(&out, "RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)"), "9.0 without platform 8 bytes: {}", shown(&out));
+    f.write("M.cbl", &giving(eight_kind));
+    let out = give("MF:VC-2.3-U2", "");
+    expect_told("2.3 Update 2 8-byte RC none", &out, msg4_old);
+    let out = give("MF:VC-2.3-U2", " --rules windows.toml");
+    expect_told("2.3 Update 2 8-byte RC windows", &out, msg4_old);
+    let out = give("MF:VC-2.3-U2", " --rules unix.toml");
+    expect("2.3 Update 2 8-byte RC unix", &out, 4, "done\n");
+    for (platform, rules) in cases {
+        let out = give("MF:VC-9.0", rules);
+        if platform == "unix" {
+            expect("9.0 8-byte RC unix", &out, 4, "done\n");
+        } else {
+            expect_told(&format!("9.0 8-byte RC {platform}"), &out, msg4);
+        }
+    }
+    // A 2-byte RC without RTNCODE-SIZE is refused at both releases.
+    f.write("M.cbl", &giving(two_kind));
+    let out = give("MF:VC-2.3-U2", "");
+    expect_told("2.3 Update 2 2-byte RC none", &out, msg4_old);
+    let out = give("MF:VC-2.3-U2", " --rules windows.toml");
+    expect_told("2.3 Update 2 2-byte RC windows", &out, msg4_old);
+    let out = give("MF:VC-2.3-U2", " --rules unix.toml");
+    expect_told("2.3 Update 2 2-byte RC unix", &out, msg_unix23);
+    for (platform, rules) in cases {
+        let out = give("MF:VC-9.0", rules);
+        let expected = if platform == "unix" { msg8 } else { msg4 };
+        expect_told(&format!("9.0 2-byte RC {platform}"), &out, expected);
+    }
+    // $SET RTNCODE-SIZE and $SET NOP64 alone at 9.0.
+    f.write("M.cbl", &giving_set("RTNCODE-SIZE\"2\"", four_kind));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-9.0", rules);
+        expect_told(&format!("9.0 RTNCODE-SIZE 2 with 4-byte RC {platform}"), &out, msg2);
+    }
+    f.write("M.cbl", &giving_set("RTNCODE-SIZE\"2\"", two_kind));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-9.0", rules);
+        expect(&format!("9.0 RTNCODE-SIZE 2 with 2-byte RC {platform}"), &out, 4, "done\n");
+    }
+    f.write("M.cbl", &giving_set("RTNCODE-SIZE\"4\"", four_kind));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-9.0", rules);
+        expect(&format!("9.0 RTNCODE-SIZE 4 with 4-byte RC {platform}"), &out, 4, "done\n");
+    }
+    f.write("M.cbl", &giving_set("RTNCODE-SIZE\"4\"", eight_kind));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-9.0", rules);
+        expect_told(&format!("9.0 RTNCODE-SIZE 4 with 8-byte RC {platform}"), &out, msg4);
+    }
+    f.write("M.cbl", &giving_set("RTNCODE-SIZE\"8\"", eight_kind));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-9.0", rules);
+        expect(&format!("9.0 RTNCODE-SIZE 8 with 8-byte RC {platform}"), &out, 4, "done\n");
+    }
+    f.write("M.cbl", &giving_set("NOP64", four_kind));
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        for (platform, rules) in cases {
+            let out = give(dialect, rules);
+            expect(&format!("{dialect} NOP64 with 4-byte RC {platform}"), &out, 4, "done\n");
+        }
+    }
+    // $SET P64 alone with STOP RUN GIVING: at 2.3 Update 2 both RC sizes run; at 9.0 with unix a 4-byte RC is refused
+    // with the 8-byte message, and with windows the pages disagree.
+    f.write("M.cbl", &giving_set("P64", four_kind));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-2.3-U2", rules);
+        expect(&format!("2.3 Update 2 $SET P64 4-byte RC {platform}"), &out, 4, "done\n");
+    }
+    let out = give("MF:VC-9.0", " --rules unix.toml");
+    expect_told("9.0 $SET P64 4-byte RC unix", &out, msg8);
+    let out = give("MF:VC-9.0", " --rules windows.toml");
+    expect_told("9.0 $SET P64 4-byte RC windows", &out, "it is not known how windows executes programs: there is no rule for run.return-code: P64 sets RTNCODE-SIZE\"8\", … so the two pages disagree on Windows: give RTNCODE-SIZE after P64");
+    f.write("M.cbl", &giving_set("P64", eight_kind));
+    for (platform, rules) in cases {
+        let out = give("MF:VC-2.3-U2", rules);
+        expect(&format!("2.3 Update 2 $SET P64 8-byte RC {platform}"), &out, 4, "done\n");
+    }
+    // $SET P64 with RTNCODE-SIZE"4" or "8" after it, one line or two, with a 4-byte or 8-byte RC:
+    // at 9.0 that size on any platform; at 2.3 Update 2 both RC sizes run (P64 sets the area to 8 and status_sizes before 3.0 gives [4, area]).
+    for (set, size) in [
+        ("P64 RTNCODE-SIZE\"4\"", 4),
+        ("P64\n      $SET RTNCODE-SIZE\"4\"", 4),
+        ("P64 RTNCODE-SIZE\"8\"", 8),
+        ("P64\n      $SET RTNCODE-SIZE\"8\"", 8),
+    ] {
+        for (kind, bytes, label) in [(four_kind, 4, "4-byte RC"), (eight_kind, 8, "8-byte RC")] {
+            f.write("M.cbl", &giving_set(set, kind));
+            for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+                for (platform, rules) in cases {
+                    let out = give(dialect, rules);
+                    let what = format!("{dialect} $SET {set} {label} {platform}");
+                    if dialect == "MF:VC-2.3-U2" || bytes == size {
+                        expect(&what, &out, 4, "done\n");
+                    } else if bytes == 8 {
+                        expect_told(&what, &out, msg4);
+                    } else {
+                        expect_told(&what, &out, msg8);
+                    }
+                }
+            }
+        }
+    }
+    // $SET P64 then $SET NOP64: 4 bytes on any platform at both releases; an 8-byte RC is refused with the 4-byte
+    // message (without the RTNCODE-SIZE clause at 2.3 Update 2).
+    for kind in [four_kind, eight_kind] {
+        f.write("M.cbl", &giving_set("P64\n      $SET NOP64", kind));
+        for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+            for (platform, rules) in cases {
+                let out = give(dialect, rules);
+                let label = format!("{dialect} $SET P64 $SET NOP64 {} {platform}", if kind == four_kind { "4-byte RC" } else { "8-byte RC" });
+                if kind == four_kind {
+                    expect(&label, &out, 4, "done\n");
+                } else if dialect == "MF:VC-9.0" {
+                    expect_told(&label, &out, msg4);
+                } else {
+                    expect_told(&label, &out, msg4_old);
+                }
+            }
+        }
+    }
 
     // OPEN EXTEND of a file which is not there: makes it, status 05, at both versions.
     let openx = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO \"newfile.dat\"\n             ORGANIZATION SEQUENTIAL\n             FILE STATUS S.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 FR PIC X(4).\n       WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n           OPEN EXTEND F\n           DISPLAY \"extend \" S\n           CLOSE F\n           GOBACK.\n";
@@ -401,8 +697,11 @@ fn what_cobaltite_does_not_show() {
         assert_eq!((out.status.code(), text(&out.stdout).as_str(), text(&out.stderr).as_str()), (Some(0), "ok\n", ""), "{dialect}: {}", shown(&out));
     }
     f.write("M.cbl", &program("SQL(OPTIMIZECURSORS=NO)"));
-    let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
-    assert!(told(&out, "not supported: the option SQL(OPTIMIZECURSORS=NO), with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0"), "{}", shown(&out));
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        let out = f.run(&format!("cobaltite run --dialect {dialect} M.cbl"));
+        assert!(told(&out, "not supported: the option SQL(OPTIMIZECURSORS=NO), with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0"), "{dialect}: {}", shown(&out));
+        assert_eq!(out.status.code(), Some(1), "{dialect}: {}", shown(&out));
+    }
 
     let typedefs = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. TDA.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 NAMES TYPEDEF PIC X(4).\n       01 A USAGE NAMES.\n       PROCEDURE DIVISION.\n           MOVE \"a\" TO A\n           DISPLAY A\n           GOBACK.\n       END PROGRAM TDA.\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. TDB.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 NAMES TYPEDEF PIC 9(4).\n       01 B USAGE NAMES.\n       PROCEDURE DIVISION.\n           MOVE 12 TO B\n           DISPLAY B\n           GOBACK.\n       END PROGRAM TDB.\n";
     f.write("td.cbl", typedefs);
@@ -437,12 +736,123 @@ fn releases_8_0_9_0_and_10_0() {
     assert_eq!((out.status.code(), text(&out.stdout).as_str(), text(&out.stderr).as_str()), (Some(0), "", ""), "{}", shown(&out));
     let out = f.run("cobaltite layout --dialect MF:VC-9.0 BIG.cbl");
     assert!(out.status.success() && text(&out.stdout).contains("64000") && text(&out.stdout).contains("01 BIG"), "{}", shown(&out));
-    // 8.0 and 10.0 run without --rules too.
+    // 8.0 and 10.0 run, compile, translate and lay out without --rules too.
     for dialect in ["MF:VC-8.0", "MF:VC-10.0"] {
         let out = f.run(&format!("cobaltite run --dialect {dialect} DEP.cbl"));
         assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "00000\n"), "{dialect}: {}", shown(&out));
+        f.remove("OUTDEP.ll");
+        let out = f.run(&format!("cobaltite compile --emit-llvm --dialect {dialect} -o OUTDEP DEP.cbl"));
+        assert!(out.status.success(), "{dialect} compile: {}", shown(&out));
+        assert!(f.exists("OUTDEP.ll"), "{dialect} compile: no OUTDEP.ll: {}", shown(&out));
+        let _ = fs::remove_dir_all(f.0.join("outdep"));
+        let out = f.run(&format!("cobaltite java --dialect {dialect} -o outdep DEP.cbl"));
+        assert!(out.status.success(), "{dialect} java: {}", shown(&out));
+        assert!(f.exists("outdep"), "{dialect} java: no outdep folder: {}", shown(&out));
+        let out = f.run(&format!("cobaltite layout --dialect {dialect} BIG.cbl"));
+        assert!(out.status.success() && text(&out.stdout).contains("64000") && text(&out.stdout).contains("01 BIG"), "{dialect} layout: {}", shown(&out));
     }
     // 3.0 to 7.0 ask for the rules.
     let out = f.run("cobaltite run --dialect MF:VC-7.0 FAST.cbl");
     assert!(told(&out, "The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: …"), "{}", shown(&out));
+}
+
+/// The links of the three pages resolve: every relative target is a file, every #anchor exists in its target
+/// (a heading as GitHub makes its slug, or an explicit <a id="…">), and the zh and ja anchors of GMG-002 are used.
+#[test]
+fn the_links_of_the_page_resolve() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let pages: [(&str, Vec<&str>); 3] = [
+        ("using/from-2-3-to-9-0.md", vec!["numbers.md#display-signs"]),
+        (
+            "zh/using/from-2-3-to-9-0.md",
+            vec![
+                "numbers.md#display-signs",
+                "initialize-depending.md#怎么办",
+                "directives.md#if-和-if-的条件",
+                "directives.md#odoslide-与布尔数据项",
+                "directives.md#指针和-return-code-的大小",
+            ],
+        ),
+        (
+            "ja/using/from-2-3-to-9-0.md",
+            vec![
+                "numbers.md#display-signs",
+                "initialize-depending.md#対処",
+                "directives.md#if-と-if-の条件",
+                "directives.md#odoslide-とブール項目",
+                "directives.md#ポインターと-return-code-の大きさ",
+            ],
+        ),
+    ];
+    for (page, anchors) in pages {
+        let path = root.join(page);
+        let base = path.parent().unwrap().to_path_buf();
+        let text = fs::read_to_string(&path).unwrap();
+        let mut targets = Vec::new();
+        let mut rest = text.as_str();
+        while let Some(at) = rest.find("](") {
+            rest = &rest[at + 2..];
+            let end = rest.find(')').unwrap_or_else(|| panic!("{page}: unclosed link"));
+            let target = &rest[..end];
+            rest = &rest[end + 1..];
+            targets.push(target.to_string());
+            if target.starts_with("http://") || target.starts_with("https://") || target.starts_with("mailto:") {
+                continue;
+            }
+            let (file, anchor) = match target.split_once('#') {
+                Some((f, a)) => (f, Some(a)),
+                None => (target, None),
+            };
+            let target_path = if file.is_empty() { path.clone() } else { base.join(file) };
+            let content = fs::read_to_string(&target_path)
+                .unwrap_or_else(|why| panic!("{page}: link {target}: {}: {why}", target_path.display()));
+            if let Some(anchor) = anchor {
+                let mut found = false;
+                let mut again = content.as_str();
+                while let Some(at) = again.find("<a id=\"") {
+                    again = &again[at + 7..];
+                    let end = again.find('"').unwrap();
+                    if &again[..end] == anchor {
+                        found = true;
+                        break;
+                    }
+                }
+                let mut fenced = false;
+                for line in content.lines() {
+                    let trimmed = line.trim_start();
+                    if trimmed.starts_with("```") {
+                        fenced = !fenced;
+                        continue;
+                    }
+                    if fenced {
+                        continue;
+                    }
+                    if let Some(heading) = trimmed.strip_prefix('#') {
+                        let title = heading.trim_start_matches('#').trim();
+                        if slug(title) == anchor {
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                assert!(found, "{page}: anchor #{anchor} is not in {}", target_path.display());
+            }
+        }
+        for wanted in anchors {
+            assert!(targets.iter().any(|t| t == wanted), "{page}: no link to {wanted}");
+        }
+    }
+}
+
+/// The anchor which GitHub gives a heading: lowercase, spaces to hyphens, letters, digits, `-` and `_` only.
+fn slug(heading: &str) -> String {
+    let mut out = String::new();
+    for ch in heading.chars().flat_map(char::to_lowercase) {
+        if ch.is_alphanumeric() || ch == '-' || ch == '_' {
+            out.push(ch);
+        } else if ch == ' ' {
+            out.push('-');
+        }
+    }
+    out
 }

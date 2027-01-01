@@ -4,7 +4,7 @@
 
 関連：[バージョンの名前](versions.md) · [`OCCURS DEPENDING ON` のある `INITIALIZE`](initialize-depending.md) · [`DISPLAY` が示す数](numbers.md#display-signs) · [厳格モード](strict.md) · [指令](directives.md) · [実行の状態](status.md) · [`RECORD DELIMITER`](record-delimiter.md) · [Micro Focus のファイル](files.md) · [方言のバージョン](../dialects/dialect-versions.md) · [互換性](../dialects/compatibility/README.md) · [すべての文書](../README.md)
 
-**`--dialect MF:VC-9.0` でバージョンを指定するか、`cobaltite.toml` に `dialect = "MF:VC-9.0"` を書きます。9.0 に `--rules` は要りません。** メッセージなしに別の結果になる変化が 3 つ、別に Cobaltite がまったく示さない変化が 3 つあり、残りは新たな拒否、予約語、または名前の変化です。各節からそれぞれのページにリンクします。
+**`--dialect MF:VC-9.0` でバージョンを指定するか、`cobaltite.toml` に `dialect = "MF:VC-9.0"` を書きます。9.0 に `--rules` は要りません。** メッセージなしに別の結果になる変化が 3 つ、別に Cobaltite がまったく示さない変化が 3 つあり、残りは新たな拒否、予約語、または名前の変化です。節が別のページにリンクしているときは、そのページに詳しい説明があります。
 
 ## メッセージなしに結果が変わる場所
 
@@ -92,7 +92,7 @@ cobaltite run --dialect MF:VC-9.0 DEP.cbl
 ```
 
 - `345` は Cobaltite が数より上の出現に残す値です。マニュアルはこれを約束していません（HRLHLHPDF40F）。
-- 2.3 Update 2 の結果にするには、出現を 1 つずつ消すか、バージョンを指定するか、規則ファイルで `initialize-depending = "as-receiver"` を設定します：[何をするか](initialize-depending.md#対処)。
+- 2.3 Update 2 の結果にするには、出現を 1 つずつ消すか、バージョンを指定するか、規則ファイルで規則 `run.initialize-depending` を `"as-receiver"` に設定します（`[run]` の下に `initialize-depending = "as-receiver"` と書きます）：[何をするか](initialize-depending.md#対処)。
 
 ### メインフレームの方言での符号付きの数の DISPLAY
 
@@ -127,17 +127,19 @@ cobaltite run --dialect MF:VC-9.0 SIGNS.cbl
 ```
 
 - 例は `UPON CONSOLE` で数を示します。`DIALECT"ENTCOBOL"` は `OUTDD` も設定するためです。
-- 9.0 で別の符号にするには：`$SET DISPSIGN"SEP"` は `-012` を示し、`SIGN TRAILING SEPARATE` は `012-` を示して項目が 1 バイト長くなり、編集項目 `PIC -(3)9` は `-12` を示します。[`DISPLAY` が示す数](numbers.md#display-signs) に項目と設定があります。
+- 9.0 で別の符号にするには：`$SET DISPSIGN"SEP"` は `-012` を示し、`SIGN TRAILING SEPARATE` は `012-` を示して項目が 1 バイト長くなり、編集項目 `PIC -(2)9` は `-12` を示します。[`DISPLAY` が示す数](numbers.md#display-signs) に項目と設定があります。
 
 ## 新しく予約され、予約されなくなった語
 
-**`--strict` では `check` がその版が予約する名前を報告し、`run`、`compile`、`java` は止まります。`--strict` なしでは Cobaltite はその名前を名として扱い、プログラムを実行します。**[厳格モード](strict.md)。
+**`--strict` では `check` がその版が予約する名前を報告し、`run`、`compile`、`java` は止まります。`--strict` なしでは、ほかの新しい予約語と予約されなくなったすべての語でプログラムが実行されます。** 9.0 では `ALLOCATE` と `FREE` は文でもあるため、文の中で名として使えません。別の名前にしてください。[厳格モード](strict.md)。
 
 | 予約された版 | 語 |
 | --- | --- |
 | 3.0 | `ALLOCATE`、`FREE`、`JSON`、`END-JSON` |
 | 6.0 | `DECLARE`、`JSON-CODE`、`JSON-STATUS` |
 | 8.0 | `POINTER-32` |
+
+表は各版が加えた語を挙げ、下の項目は廃止された語の一部を挙げています。各版の予約語の表はその Language Reference にあります（HRLHLHARES01U005）。
 
 - 予約されなくなった語：6.0 から `PARSE`、`ENCODING` と SQL 型の名前（`SQL`、`TIMESTAMP`、`CHAR`、`BLOB` など）。9.0 から `FIXED`。
 
@@ -306,7 +308,7 @@ PARTS.cbl:22:12: FIRST-BYTE(1:7) is not within its 1 characters
 
 ## __unix、__windows、__native
 
-**9.0 から Micro Focus はコンパイルするプラットフォームによって `__unix` または `__windows` を定義します（HRLHLHCOMP0N）。2.3 Update 2 ではどちらも定義されない名前です。** Cobaltite は両方のプラットフォームについて条件を計算します：枝の結果が違い、プラットフォームが与えられていないときは、実行の前に拒否します。規則ファイルで `platform` を与えるか、`--define __unix` か `--define __windows` を与えてください。[`$IF` と `>>IF` の条件](directives.md#if-と-if-の条件)。
+**9.0 から Micro Focus はコンパイルするプラットフォームによって `__unix` または `__windows` を定義し、ネイティブ COBOL のために `__native` を定義します（HRLHLHCOMP0N）。2.3 Update 2 ではどれも定義されない名前です。** Cobaltite は両方のプラットフォームについて条件を計算します：枝の結果が違い、プラットフォームが与えられていないときは、実行の前に拒否します。規則ファイルで `platform` を与えるか、`--define __unix` か `--define __windows` を与えてください。`cobaltite java` は JVM のためにコンパイルして `__jvm` を定義するため、翻訳されたプログラムは `managed` を表示します。[`$IF` と `>>IF` の条件](directives.md#if-と-if-の条件)。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -336,7 +338,7 @@ cobaltite run --dialect MF:VC-9.0 --define __unix PLACE.cbl
 unix
 ```
 
-- `--define __unix` なしの 9.0 の実行は `not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles …` で止まります。
+- `--define __unix`、`--define __windows` またはプラットフォームの規則なしでは、9.0 の実行は `not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles …` で止まります。`--define __windows` では `windows` を表示し、`--rules unix.toml` または `--rules windows.toml` ではそれぞれ `unix` または `windows` を表示して終了状態 0 になります。
 
 ## そのほかの結果と拒否の変化
 
@@ -345,11 +347,11 @@ unix
 | `PIC X(8) COMP-5` を文字へ移す（4.0） | 18 桁で動く | 拒否（`UAR021`）：18 桁か 19 桁かわからない | HRLHLHPDF40Q、[数](numbers.md) |
 | `RECORD DELIMITER IS LINE-SEQUENTIAL`（4.0） | 句は何もしない | 拒否（`UFI053`） | HRLHLHPDF209、[`RECORD DELIMITER`](record-delimiter.md) |
 | `ODOSLIDE` で可変長の表の前にブール値のデータ項目（5.0） | 許される | 拒否 | HRCDRHCDIR4N、[指令](directives.md#odoslide-とブール項目) |
-| `$SET P64` と `RETURN-CODE`（5.0） | 8 バイト | 規則ファイルに `platform = "unix"` がないと拒否、あれば 8 バイト | HRCDRHCDIR5S、[ポインタと `RETURN-CODE`](directives.md#ポインターと-return-code-の大きさ) |
-| `STOP RUN GIVING` の後の項目（3.0） | 4 バイト | `RETURN-CODE` の大きさ、つまり `RTNCODE-SIZE` が決める大きさ：`platform = "unix"` では 8 バイトで、`$SET P64` なしでもそう（そこでは `P64` が既定）；`platform = "windows"` では 4 バイトで、そこでは `$SET P64` は拒否される | HRLHLHPDFC06、HRCDRHCDIR5S、[実行の状態](status.md) |
+| `$SET P64` と `RETURN-CODE`（5.0） | 8 バイト | `$SET P64` の後に `RTNCODE-SIZE` か `NOP64` が続く（`RTNCODE-SIZE` は 4 か 8 バイト、`NOP64` は 4 バイト）か、規則ファイルに `platform = "unix"` がある（そのときは `NOP64` か `RTNCODE-SIZE` が別に定めない限り 8 バイト）とき以外は拒否される。`platform = "windows"` では `$SET P64` だけは拒否され、メッセージはページの食い違いを挙げ、`P64` の後に `RTNCODE-SIZE` を与えるよう言う | HRCDRHCDIR5S、[ポインタと `RETURN-CODE`](directives.md#ポインターと-return-code-の大きさ) |
+| `STOP RUN GIVING` の後の項目（3.0） | 4 バイト | `RETURN-CODE` の大きさ、つまり `RTNCODE-SIZE` が決める大きさ：`platform = "unix"` では 8 バイト（そこでは既定で、`$SET P64` なしでもそう）、ただし `NOP64` か `RTNCODE-SIZE` が別に定めない限り。`platform = "windows"` では 4 バイト、ただし `NOP64` か `RTNCODE-SIZE` が別に定めない限り。`RTNCODE-SIZE"4"` は 4 バイト、`RTNCODE-SIZE"8"` は 8 バイトを、プラットフォームが unix、windows、指定なしのいずれでも与える。`$SET P64` の後に `RTNCODE-SIZE"4"` か `"8"` があればどのプラットフォームでもその大きさを与え、`$SET P64` の後に `NOP64` があればどのプラットフォームでも 4 バイトを与える。`$SET P64` だけのときは、プラットフォームの規則がなくても Windows でも拒否される（上の `$SET P64` の行のとおり） | HRLHLHPDFC06、HRCDRHCDIR5S、[実行の状態](status.md) |
 | ないファイルへの `OPEN EXTEND` | ファイルを作り、状態 05 | 同じ | HRLHLHPDF209、[ファイル](files.md) |
 
-**9.0 でプラットフォームの規則がないとき、Cobaltite は `STOP RUN GIVING` の後の項目の大きさを `RTNCODE-SIZE` から決めますが、まだ `P64` のプラットフォームの既定値（UNIX では 8 バイト、Windows では 4 バイト）を当てず、プラットフォームがわからないときに拒否もしません：`RTNCODE-SIZE` の既定の 4 バイトをとりますが、`LENGTH OF RETURN-CODE` はわからないとして拒否されます。** `$SET P64` も `RTNCODE-SIZE` もなければ、4 バイトの項目は実行され（その値が終了状態です）、8 バイトの項目は `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` で拒否されます。`$SET RTNCODE-SIZE"2"` は 4 バイトの項目を `RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` で拒否し 2 バイトの項目は実行され、`$SET RTNCODE-SIZE"8"` は 8 バイトの項目を実行します。`$SET P64` のあるプログラムは上の表の `$SET P64` の行のとおり拒否されます。規則ファイルに `platform = "unix"` か `platform = "windows"` を書いてください。
+**9.0 でプラットフォームの規則がないとき、Cobaltite は `STOP RUN GIVING` の後の項目の大きさを `RTNCODE-SIZE` から決めますが、まだ `P64` のプラットフォームの既定値（UNIX では 8 バイト、Windows では 4 バイト）を当てず、プラットフォームがわからないときに拒否もしません：`RTNCODE-SIZE` の既定の 4 バイトをとりますが、`NOP64` か `RTNCODE-SIZE` を与えない限り `LENGTH OF RETURN-CODE` はわからないとして拒否されます。** `$SET P64` も `RTNCODE-SIZE` もなければ、4 バイトの項目は実行され（その値が終了状態です）、8 バイトの項目は `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` で拒否されます。`$SET RTNCODE-SIZE"2"` は 4 バイトの項目を `RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` で拒否し 2 バイトの項目は実行され、`$SET RTNCODE-SIZE"4"` は 4 バイトを与えて 8 バイトの項目を 4 バイトのメッセージで拒否し（`platform = "unix"` でも同じ）、`$SET RTNCODE-SIZE"8"` は 8 バイトの項目を実行し、`$SET NOP64` は `platform = "unix"` でも、単独でも `$SET P64` の後でも 4 バイトを与えます。`$SET P64` だけのプログラムは上の表の `$SET P64` の行のとおり拒否されます。`P64` の後に `$SET RTNCODE-SIZE"4"` か `"8"` を書くと（同じ `$SET` 行でも後の行でも）4 か 8 バイトで実行され、`P64` の後に `$SET NOP64` を書くと 4 バイトで実行されます。プラットフォームが unix、windows、指定なしのいずれでも同じです。`$SET NOP64`（単独でも `$SET P64` の後でも）は `LENGTH OF RETURN-CODE` に `0004` を表示し、`$SET RTNCODE-SIZE"2"`、`"4"`、`"8"` はそれぞれ `0002`、`0004`、`0008` を表示します（終了状態 0）。プラットフォームの規則なしでも、`platform = "unix"` でも `platform = "windows"` でも同じです。2.3 Update 2 では 4 バイトの項目は規則なしでも実行され、`platform = "unix"` では 8 バイトの項目も実行されます（終了状態 4）。プラットフォームの規則がないか `platform = "windows"` のときは、8 バイトの項目は 4 バイトのメッセージで拒否されます（Cobaltite の 3.0 より前の `status_sizes` は `[4, area]` で、unix では area が 8 です）。`RTNCODE-SIZE` のない 2 バイトの項目は拒否されます（4 バイト、2.3 Update 2 の unix では `4 or 8 bytes`）。規則ファイルに `platform = "unix"` か `platform = "windows"` を書いてください。
 
 ## Cobaltite が示さないもの
 
