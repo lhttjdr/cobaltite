@@ -47,7 +47,7 @@ fn files() {
 class Fake(t.Tree):
     def __init__(self, files):
         self.commit, self.rust, self.known, self.files = None, {}, dict(files), set(files)
-        self.roots = [f for f in files if f == FOLDER + "a_cases.rs"]
+        self.roots = [f for f in files if f in (FOLDER + "a_cases.rs", FOLDER + "s_cases.rs")]
 
 
 class Changed(t.Needed):
@@ -76,6 +76,23 @@ class Cases(unittest.TestCase):
                 self.assertEqual({test: list(ids) for (_, _, test), ids in needed.cases.items()}, {"a_cases": ["a-001", "a-002"]})
             needed = Changed(FOLDER + "b_cases.txt")
             self.assertEqual({test: list(ids) for (_, _, test), ids in needed.cases.items()}, {"b_cases": ["b-001"]})
+
+    def test_a_changed_row_of_a_table_in_json(self):
+        # As source_cases.json: its name is no id, and a test of another table which reads a program of it does not know its ids.
+        path, rows = FOLDER + "s_cases.json", '[{"id": "S-1", "a": 1}, {"id": "S-2", "a": %d}]'
+        tests = {
+            path: rows % 2,
+            FOLDER + "s_cases.rs": 'mod selection;\n\n#[test]\nfn programs() {\n    selection::selected(read("tests/s_cases.json"));\n}\n',
+            FOLDER + "a_cases.rs": FILES[FOLDER + "a_cases.rs"].replace("fn files() {", 'fn files() {\n    selection::selected(include_str!("s_cases.json"));'),
+        }
+        with unittest.mock.patch.dict(FILES, tests):
+            needed = Changed(path, rows % 1)
+            self.assertEqual({(target, test): list(ids) for (_, target, test), ids in needed.cases.items()}, {("s_cases", "programs"): ["S-2"]})
+            self.assertEqual(list(needed.some["cobaltite-cli", "a_cases"]), ["files"])
+            self.assertEqual(needed.unknown, [])
+            # A row which went changes none: all of them.
+            needed = Changed(path, (rows % 2).replace("]", ', {"id": "S-3"}]'))
+            self.assertEqual((dict(needed.cases), list(needed.some["cobaltite-cli", "s_cases"])), ({}, ["programs"]))
 
     def test_a_changed_head_is_of_all_cases(self):
         needed = Changed(FOLDER + "a_cases.txt", "another head\n" + FILES[FOLDER + "a_cases.txt"])
