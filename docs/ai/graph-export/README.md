@@ -1118,6 +1118,13 @@ What the analysis cannot know is said so, never guessed.
 - Level 1 of LIBRARIAN and PANVALET ignores its statements (HRCDRHCDIR8W, HRCDRHCDIR93): they are not in the graph. `COPY RESOURCE` of ACUCOBOL-GT and the BASIS statement copy no text and are not there either.
 - With `expand = false` no book is looked for: each statement has `found: false`, also one which level 1 ignores. A `COPY` in a comment-entry is text for most dialects and has no edge ([which](../../using/copybooks.md#a-copy-in-a-comment-entry)).
 
+### Format 30: the storage rules of Micro Focus 8.0 to 10.0, and flags 128 of `CBL_READ_FILE`
+
+**Two other changes give another graph of format 30 from the same sources.** Write a new base layer with `analyze -o` once, which covers these and the edges of copied books above; what you keep outside the graph by the id of a method or an edge which changes has to be made anew.
+
+- **`MF:VC-8.0`, `MF:VC-9.0` and `MF:VC-10.0` have their storage rules** (levels 22 and 23 too): each `DataItem` has `offset` and `length` instead of `unknown: ["storage-rules"]`, and a method with a group parameter has its size in the id, as `show(G5)` instead of `show(G?)` ([Storage rules not known](#storage-rules-not-known)).
+- **`CALL "CBL_READ_FILE"` with the literal `X"80"` for flags has no `USES` edge** from the `CALL` to the buffer, nor to a parameter which passes it on ([byte-stream files](../../using/library-routines.md#byte-stream-files)). With other flags, or flags in an item or a level-78 constant, the edge stays.
+
 ### Format 29 and before
 
 The rows on `form` of `unknown` and the answers which changed are new with format 29.

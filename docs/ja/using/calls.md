@@ -937,6 +937,8 @@ END PROGRAM S.
 
 **`CHAIN USING` は、項目から仮引数への `MOVE` と同じことをします。**`MOVE` のページ（`HRLHLHPDFA02`）が禁じるものは、値を移す前に、`CHAIN` のところで `MOVE` のメッセージを出して実行が止まります。それまでの表示は残ります。どちらかが集団項目なら、仮引数にはバイトが入ります。効くのは `CHAIN` を実行するプログラムの指令で、対象のプログラムのものではありません：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"`、`SIGNDISCARD`。Micro Focus の `run` とコンパイルしたプログラムだけです。[`check --json --for run,compile`](json.md#runcompilejava-が拒否するもの) は、必ず止まる `CHAIN` をそれぞれ示します（`check.calls.chain`）。値によるものは示しません。
 
+**値のないバイトを持つ項目は、`CHAIN` のところで実行を止めます。**変数のない `ACCEPT G FROM ENVIRONMENT` の後では、`CHAIN "S" USING G` は `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`（HRLHLHPDF801）で止まります。`HOSTFD` では、レコード領域にないバイトは `UFI040` または `UFI041` として止めます。`CHAIN` の前に項目に値を入れてください。そのようなバイトをそのまま残す `INITIALIZE` は止めず、実行は続いてその使用を知らせます（[未定義のバイト](other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)）。
+
 止まるもの：
 
 | 作用対象と仮引数 | 以前の Cobaltite | メッセージ | すること |

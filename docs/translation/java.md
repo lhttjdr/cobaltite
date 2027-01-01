@@ -1334,9 +1334,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   interpreter ends it, by the rules of `cobaltite_ir::undefined` (`undefined.rs`). The records of such
   a file are an area, and `Cobol` keeps the undefined bytes of areas: `Cobol.readTo` after `READ`,
   `Cobol.used` for what a statement uses, checked at its start, `Cobol.defined` in a condition,
-  `checking` before `WRITE` and `REWRITE`, and `Cobol.forget` at the start of a statement which the
-  interpreter does not follow, such as `ACCEPT`. What is put into an area is not undefined any more;
-  a `MOVE` to a part of such an item puts only that part.
+  `checking` before `WRITE` and `REWRITE`, and `Cobol.passedOver` before `INITIALIZE`, which leaves
+  the marks as they are and tells when such bytes are used. No statement forgets the marks of bytes
+  which it does not store. What is put into an area is not undefined any more; a `MOVE` to a part of
+  such an item puts only that part.
 - **A `CALL` with a part of such a record** asks with `Cobol.usedBehind`, before the program is entered, for what is after the argument,
   as far as the parameter of the program called goes. A parameter which is passed on to a longer one has a second field, as `behindA`,
   in which each `CALL` puts the record from the argument on (`undefined::carried`). A part as `R(1:N)` for a longer parameter gets the

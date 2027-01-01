@@ -925,6 +925,8 @@ Refusals, with the words which the run prints:
 
 **`CHAIN USING` does what `MOVE` from the item to the parameter does.** What the page of `MOVE` (`HRLHLHPDFA02`) forbids stops the run at the `CHAIN`, with the message of `MOVE`, before a value is moved; what the program displayed before stays. A group on either side gives the bytes. The directives of the chaining program count, not those of the program chained to: `HOST-NUMMOVE`, `RM`, `TRUNC"ACU"`, `DE-EDIT"1"` and `SIGNDISCARD`. Micro Focus only, `run` and compiled programs. [`check --json --for run,compile`](json.md#what-run-compile-and-java-refuse) tells each `CHAIN` which is certain to stop, `check.calls.chain`; what depends on the value it does not tell.
 
+**An item whose bytes have no value stops the run at the `CHAIN`.** After `ACCEPT G FROM ENVIRONMENT` of a variable which is not there, `CHAIN "S" USING G` stops with `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` (HRLHLHPDF801), and with `HOSTFD` bytes which the record area does not have stop it as `UFI040` or `UFI041`. Give the item a value before the `CHAIN`; an `INITIALIZE` which leaves such bytes as they were does not stop it, and the run goes on and tells their use ([undefined bytes](other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)).
+
 These stop:
 
 | Operand and parameter | An earlier Cobaltite | Message | What to do |
