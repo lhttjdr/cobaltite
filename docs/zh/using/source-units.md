@@ -118,7 +118,7 @@ cobaltite check --dialect MF --preprocess src
 ```
 
 - **页面：** 头“可以从 B 区开始”（HRLHLHCPRO01U984）；程序名之后的注释只属于 `PROGID-COMMENT` 选择的格式（HRLHLHPDFX02、HRCDRHCDIR94）。IBM 和 ISO 1985 要求头写在第 8 到 11 列：这样的程序照样运行，`--strict` 会报告。
-- **有什么变化：** 写在那里的 `LOCAL-STORAGE SECTION` 中的计数器，每次 `CALL` 都重新开始；写在那里的 `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` 生效。在固定格式或可变格式中，写在那里的 `OPTIONS.` 及其子句，在语言有 OPTIONS 段的 GnuCOBOL 和 ISO 2002 及以后中会被读取；在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 中仍是注释；Fujitsu 和 Hitachi 没有页面说明，也仍是注释。在自由格式中，程序名之后（同一行或下一行）的 `OPTIONS.` 在每种方言中都是 OPTIONS 段：不是 OPTIONS 子句的词，或单独 `OPTIONS.` 之后不能跟在后面的词，会使程序由语法分析在那个词处停止（`Incomplete parse`），缺少的结尾句点报告在下一个词（`PROCEDURE DIVISION.`）；子句和单独 `OPTIONS.` 都能运行，`--strict` 在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 中报告 `does not have this options paragraph`，在 GnuCOBOL、ISO 2002 及以后、Fujitsu 和 Hitachi 中不报告。写在那里的 `COPY` 如果找不到 copybook，不加 `--preprocess` 也会报告。
+- **有什么变化：** 写在那里的 `LOCAL-STORAGE SECTION` 中的计数器，每次 `CALL` 都重新开始；写在那里的 `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` 生效。在固定格式、可变格式或 TANDEM 格式中，写在程序名同一行或下一行第 12 列起的 `OPTIONS.` 及其子句，在语言有 OPTIONS 段的 GnuCOBOL 和 ISO 2002 及以后中会被读取；在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 中仍是注释；Fujitsu 和 Hitachi 没有页面说明，也仍是注释。在下一行程序名后的注释结束之处开始的 `OPTIONS.`（第 8 至 11 列；TANDEM 格式中为第 2 至 11 列），以及自由格式中程序名之后（同一行或下一行）的 `OPTIONS.`，无论带子句还是单独出现，在每种方言中都是 OPTIONS 段：不是 OPTIONS 子句的词，或单独 `OPTIONS.` 之后不能跟在后面的词，会使程序由语法分析在那个词处停止（`Incomplete parse`），缺少的结尾句点报告在下一个词（`PROCEDURE DIVISION.`）；子句和单独 `OPTIONS.` 都能运行，`--strict` 在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 中报告 `does not have this options paragraph`，在 GnuCOBOL、ISO 2002 及以后、Fujitsu 和 Hitachi 中不报告。写在那里的 `COPY` 如果找不到 copybook，不加 `--preprocess` 也会报告。
 - **仍然是注释：** 不具备头的完整形式的文字，如 `PROCEDURE DIVISION OF THE OLD PROGRAM.` 或 `THIS IS A COMMENT.`；以及下方第 8 到 11 列还有同一个部、节或段的头，因为程序中每个头只有一次。
 
 **写在 `AUTHOR.` 等段之后、从第 12 列开始的内容是注释，头也不例外。** 下面的程序与以前一样什么都不做，但现在会说明；对 Micro Focus，状态仍为 0：
@@ -184,7 +184,7 @@ SHOW.cbl: error: 1:41: Incomplete parse.
 ```
 
 - 如果是段，如 `SPECIAL-NAMES. NONE.`，消息为 `not understood: NONE`。
-- 程序名之后（同一行或下一行的 B 区）的 `OPTIONS.`，在固定格式或可变格式中，在 GnuCOBOL 和 ISO 2002 及以后中在那里是头，因为这些语言有 OPTIONS 段；在自由格式中，每种方言都把它读作 OPTIONS 段。不是 OPTIONS 子句的词，或单独 `OPTIONS.` 之后不能跟在后面的词，会使程序由语法分析在那个词处停止（`Incomplete parse`），与 `AUTHOR.` 之后的独立一行相同；子句之后缺少的句点报告在下一个词（下一行的 `PROCEDURE DIVISION.`：固定格式 4:8，自由格式 4:1）。
+- 程序名之后同一行或下一行第 12 列起的 `OPTIONS.`，在固定格式、可变格式或 TANDEM 格式中，在 GnuCOBOL 和 ISO 2002 及以后中在那里是头，因为这些语言有 OPTIONS 段；在自由格式中，以及在下一行程序名后的注释结束之处（第 8 至 11 列；TANDEM 格式中为第 2 至 11 列），每种方言都把它读作 OPTIONS 段。不是 OPTIONS 子句的词，或单独 `OPTIONS.` 之后不能跟在后面的词，会使程序由语法分析在那个词处停止（`Incomplete parse`），与 `AUTHOR.` 之后的独立一行相同；子句之后缺少的句点报告在下一个词（`PROCEDURE DIVISION.`）。
 - **办法：** 改成注释行（自由格式中在行前加 `*>`）。在固定格式或可变格式中，Micro Focus 也可以用指令 `PROGID-COMMENT` 保持原样：
 
 ```cobol
@@ -212,7 +212,7 @@ SHOW.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR
 
 - 使用 Micro Focus 的 `OSVS` 和 `DOSVS` 时，这样的行仍是注释；Hitachi 和 Fujitsu 也是如此，因为读过的页面没有别的说法。在这些情况下，头同样结束注释。
 - 如果语言有 OPTIONS 段，`OPTIONS.` 及其子句就是头：GnuCOBOL（按 cobc 3.2 实测；INTERMEDIATE ROUNDING 仅按其手册）和 ISO 2002 及以后。在那里，这一行结束注释，并读取该段；不是 OPTIONS 子句的词，或单独 `OPTIONS.` 之后不能跟在后面的词（如 `OPTIONS. NONE.`），会使程序由语法分析在那个词处停止，而不是给出这条消息；子句之后缺少的句点报告在下一个词处（下一行的 `PROCEDURE DIVISION.`，固定格式 4:8，自由格式 4:1）。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 没有 OPTIONS 段：对它们给出上面的消息，与任何不是头的行一样。Fujitsu 和 Hitachi 没有页面说明该段是否存在：在 `AUTHOR.` 之后它和以前一样仍是注释；在 `PROGRAM-ID.` 之后单独一行时，该段和带子句时一样被读取，单独的 `OPTIONS.` 也是如此，`--strict` 什么都不说。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER` 和 `REPOSITORY` 在所有方言中都是头：它们按独立一行解析，其子句生效（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`），不是其子句的词会被拒绝（`SPECIAL-NAMES. NONE.`）。
-- 自由格式中，注释与以前一样到行尾结束；现在的消息说明原因：`in free format the comment-entry of AUTHOR ends with its line`。下一行上的 `OPTIONS.` 及其子句，在 GnuCOBOL 和 ISO 2002 及以后会被读取；在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop、ILE、Fujitsu 和 Hitachi 中给出上面针对自由格式的消息。固定格式中开始的注释之后，自由格式的行也是如此；这种情况以前能运行。
+- 自由格式中，注释与以前一样到行尾结束；现在的消息说明原因：`in free format the comment-entry of AUTHOR ends with its line`。下一行上的 `OPTIONS.` 及其子句或单独的 `OPTIONS.`，在 GnuCOBOL 和 ISO 2002 及以后会被读取；在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop、ILE、Fujitsu 和 Hitachi 中给出上面针对自由格式的消息。固定格式中开始的注释之后，自由格式的行也是如此；这种情况以前能运行。
 - **办法：** 让这一行从第 12 列开始：
 
 ```cobol
