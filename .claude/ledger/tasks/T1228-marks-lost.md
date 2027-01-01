@@ -42,6 +42,7 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - 2027-01-01 06:43 runtime-engineer: return 2 (P18) answered, 1743032329: an INITIALIZE which fills nothing is an operation of its own, PassOver, which asks for nothing (CHK-263); INSPECT copies its item only where it has a mark. 7cb5f5e297 was committed with a red test of cobaltite-ir and is replaced by it; no branch had it.
 - 2027-01-01 07:23 runtime-engineer: return 3 (P19) answered, 08ee347790: PassOver is out; an INITIALIZE which fills nothing does nothing and a use behind it stops, as on main. All 124 programs of the task were run with main: selfcheck/T1228-logs/on-main.tsv; the guide corrected by it.
 - 2027-01-01 07:49 runtime-engineer: return 4 (P20) answered, 687db0733b, words and CHK-197: Micro Focus from Net Express 4.0 to 6.0 has as-receiver by its version; guide, design, on-main.tsv.
+- 2027-01-01 09:26 runtime-engineer: tests alone, a53230bb3e: `--- told nothing`, the count in CHK-190 to 193, CHK-258 with V(3) again.
 
 ## Time
 - 2026-12-31 23:50 → 2027-01-01 02:53 runtime-engineer: 168 min for T1228 and T1207 together, without the pause 00:36 to 00:51
@@ -50,11 +51,12 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - 2027-01-01 05:52 → 2027-01-01 06:43 runtime-engineer: 51 min (the same after the usage limit; most of it runs, two of them lost to a full disk and an ended machine)
 - 2027-01-01 06:48 → 2027-01-01 07:23 runtime-engineer: 34 min (return 3, P19)
 - 2027-01-01 07:28 → 2027-01-01 07:49 runtime-engineer: 22 min (return 4, P20)
+- 2027-01-01 08:55 → 2027-01-01 09:26 runtime-engineer: 31 min (return of the unit, tests alone; most of it waiting for machines)
 
 ## Result
 
 - **Done:** each statement takes the marks of what it stores; forget_own, own_watched, forget_changed, end_forgotten, forget_reads, Cobol.forget are gone. Rows CHK-152 to 154 and 169 to 208: 64 programs, run, compiled and Java where it has the statement.
-- **Commits (branch t1228):** 5e29308fb8, 678790ab67 (join), 196355ba8a, 50afee04b8 (told results, no file; on top of T1207), c06ab17678 (P16), a695bba1b6 (P17), 1743032329 (P18), 08ee347790 (P19), 687db0733b (P20).
+- **Commits (branch t1228):** 5e29308fb8, 678790ab67 (join), 196355ba8a, 50afee04b8 (told results, no file; on top of T1207), c06ab17678 (P16), a695bba1b6 (P17), 1743032329 (P18), 08ee347790 (P19), 687db0733b (P20), a53230bb3e (tests).
 - **Not in the design, changed there:** a line of a report in Java showed the rest of a shorter record too (CHK-172b, c), same cause as the argument of a section; one helper `defined_before_part`. OCCURS DEPENDING ON and CURSOR within the ACCEPT are refused for the screen before the run, so CHK-203 and 205 have other forms. `List::found` keeps its own walk, as it notes what is only read as a number.
 - **Affected:** programs which use undefined bytes after SORT, CANCEL, FREE, XML PARSE, a report, a section with parameters or on the screen went on and now stop. After INITIALIZE which leaves the bytes as they were (FILLER, index data item, pointer, REPLACING) they go on as before, and now tell a warning, run.data.undefined-bytes (P16; CHK-190 to 193); docs/using/other-results.md, "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements" (en, zh, ja), with the ways out, tested. Of the programs in the tests three newly stop, CHK-152, 153 and 154, the rows whose defect this corrects (XML PARSE, a PERFORM with parameters, CANCEL, and then a use of undefined bytes); 5 name SR in place of R in the message. All in Changed-results.
 - **Tests:** selfcheck/T1228-logs. **Docs:** other-results.md, national-dbcs.md, native.md in three languages; design/checks-of-operations.md.

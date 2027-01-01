@@ -43,6 +43,7 @@ Row DFL-1011 of the design of T1187 (defect).
 - But: design files in t1262 (1d440229b, 0e4fc10f6, return 2 9d9fde31a, return 3 3e5fd1ead); uncommitted: none in t1262.
 - Next: design review of return 1 fix; then code loop waiting for T1268 merge into next and T1242 code (D5).
 - Touched design/dataflow.md and design/cases/dataflow.tsv, inside T1268's broad claims; no product code, tests or docs edited.
+- 2027-01-01 09:29 runtime-engineer: code 1af246f717 + 566be7584 on t1262 (tips merged in 03140dd91c); design fitted the new uses.rs; DFL-1080 was taken by T1268, renumbered DFL-1121; tests, precheck green; controls in selfcheck/T1262-logs/controls.log; check of bisect program +0.0008 %.
 
 ## Result (study / feasibility check)
 - Verdict: PASS (go on S1; design can start; code waits T1268/T1242 claims, D5).

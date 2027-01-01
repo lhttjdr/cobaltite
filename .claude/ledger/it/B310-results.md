@@ -54,7 +54,7 @@ Tree 3fca084778, 07:26 to 08:06, 3 machines. `pm_green=no`, for `three_ways` and
 | --- | --- | --- |
 | **Real, messages alone** | `into_is_the_written_move`, 42 pairs of a pointer and an item which is none, Micro Focus, with HOSTFD too: refused either way. The written MOVE also tells `R0 is numeric, so it cannot be moved to T0, which is a pointer` (or the other way round); `READ … INTO` does not | T1309: `is_no_address_beside_one` is asked in `moved` (`semantics/src/types.rs:824`), which MOVE and FROM go through, and not for INTO, which calls `move_item` (`types.rs:1022`) |
 
-- **Its fix:** 4b2cd3e09b, joined in 5e8d925012; `into_moves` and `from_moves` green on fe7b2adfc4. Its review: PENDING.
+- **Its fix:** 4b2cd3e09b, joined in 5e8d925012; `into_moves` and `from_moves` green on fe7b2adfc4. It passed its review (1044 programs, no exit status changed).
 
 **The other five killed ones are green** with less load beside them: `arithmetic_cases` 25 (407 s), `file_cases` 45 (681 s), `from_moves` 5 (672 s), `mf_record_locks` 48 (183 s), `sql` of the Java crate (229 s).
 

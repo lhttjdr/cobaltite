@@ -1,0 +1,32 @@
+pool-run: waiting, place 6: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1340b, t1338, t1390ctl, t1402, t1285
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1338, t1390ctl, t1402, t1285
+pool-run: waiting, place 4: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1390ctl, t1402, t1285
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1285
+pool-run: took i-080b1e9fad9866f98: emptiest of 1: load 34 of 96, 4 runs
+pool-run: t1328-base starts from the build of none
+cases of address_cases.txt, 111 of these rows; each switch once
+    Finished `test` profile [optimized] target(s) in 1m 20s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+@@ MUT=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 85.40s 
+@@ MUT=1
+calls-2100  calls-2100-factory  calls-2100-ws  calls-2101  calls-2101-never  calls-2102  calls-2103  calls-2104  calls-2105  calls-2105-remedy  calls-2106-parameter  calls-2106-remedy  calls-2107  calls-2108  calls-2108-kinds  calls-2109  calls-2109-call  calls-2109-reference  calls-2111  calls-2113  calls-2114  calls-2115  calls-2115-b  calls-2116  calls-2116-b  calls-2116-b-value  calls-2116-d  calls-2116-d-value  calls-2116-value  calls-2119  calls-2119-inherited  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 72.31s 
+@@ MUT=2
+calls-2110  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 33.49s 
+@@ MUT=3
+calls-2100  calls-2100-factory  calls-2100-ws  calls-2101  calls-2101-never  calls-2102  calls-2103  calls-2104  calls-2105  calls-2106-parameter  calls-2106-remedy  calls-2107  calls-2107-behind  calls-2108  calls-2108-kinds  calls-2109  calls-2109-call  calls-2109-reference  calls-2110  calls-2111  calls-2113  calls-2114  calls-2115  calls-2115-b  calls-2116  calls-2116-b  calls-2116-b-value  calls-2116-d  calls-2116-d-value  calls-2116-value  calls-2117  calls-2119  calls-2119-inherited  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 36.14s 
+@@ MUT=4
+calls-2114  calls-2116-b  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 43.56s 
+@@ MUT=5
+calls-2103  calls-2104  calls-2106-parameter  calls-2107  calls-2115  calls-2116-d  calls-2116-d-value  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 42.29s 
+@@ MUT=6
+calls-2106-remedy  calls-2115  calls-2115-b  calls-2116-d  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 37.98s 
+@@ MUT=7
+calls-2106  calls-2106-d  calls-2115-other  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 38.09s 
+@@ MUT=8
+calls-1923-mf  calls-1927-b-mf  calls-1927-mf  calls-1937-mf  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 29.78s 
+@@ MUT=9
+calls-1931-asked  calls-2106  calls-2106-d  calls-2115-other  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 27.85s 
+@@ MUT=10
+calls-1931-asked  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 24.51s 
+pool-run: sccache: Compile requests 177 Cache hits 130 Cache misses 5 Non-cacheable calls 36 

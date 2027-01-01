@@ -1,0 +1,18 @@
+pool-run: waiting, place 8: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1390ctl, t1402, t1285, t1328-base, t1407b, t1407c, t1407a
+pool-run: waiting, place 6: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1285, t1328-base, t1407b, t1407c, t1407a
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310, 1 machine held for b310speed; before it: t1407a
+pool-run: waiting, place 1: 3 machines full, 1 machine held for b310, 1 machine held for b310speed
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310, 1 machine held for b310speed; before it: b309des2
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 89 of 96, 4 runs
+pool-run: t1262 starts from the build of none
+exit 1
+commit   ok        1 s
+text     ok        8 s
+check    ok       37 s
+clippy   FAILED    1 s
+rules    ok       29 s
+tests    ok       27 s
+
+precheck of 566be7584 against 1af246f71: FAILED: clippy (103 s)
+PRE done
+pool-run: sccache: Compile requests 1145 Cache hits 602 Cache misses 0 Non-cacheable calls 526 
