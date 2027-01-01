@@ -321,7 +321,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
     - `EXECUTE ... USING` のホスト変数は、準備したテキストが値を与えうるとき `update`（Pro*COBOL Programmer's Guide 10.2、9-22）：PL/SQL ブロック、CALL、RETURNING、またはファイルの中でリテラルでないテキスト。それ以外は `read` で、Db2 では常に `read`。OpenESQL で値を与えるのは、`OUT`、`OUTPUT`、`INOUT`、`? =` のある呼び出し（Visual COBOL 12.0 の cdz1742952471651）と、ファイルの中でリテラルでないテキストだけです。そのような呼び出しのカーソルの `CLOSE` が `OPEN ... USING` のホスト変数に与える値は示しません。
     - OpenESQL では、CALL のパラメーターは書かれた方向に従い、書かれていなければ入力である。EXECSP のパラメーターは OUT または OUTPUT があるときだけ出力である（Visual COBOL 11.0、HRDBRHESQL04、HRDBRHESQL0F）。
     - どれも前の書き込みを終わらせない。文が失敗することも、代入まで進まないこともある。
-  - INDEXED BY の指標名は、それだけで 1 つの `DataItem` になり、`usage: index-name` と `index_of`（その表の ID）を持つ。レコードの一部ではないので（HRLHLHPDF40F）、`level`、`offset`、`length` はない。SET、PERFORM VARYING、添字は、項目と同じように使う。SEARCH はその表の指標を、VARYING が同じ表の指標を指すときはその指標を、`implicit` 付きで読み書きする。SEARCH ALL は前の値を読まない（HRLHLHPDFC01）。
+  - INDEXED BY の指標名は、それだけで 1 つの `DataItem` になり、`usage: index-name` と `index_of`（その表の ID）を持つ。レコードの一部ではないので（HRLHLHPDF40F）、`level`、`offset`、`length` はない。SET、PERFORM VARYING、添字は、項目と同じように使う。SEARCH はその表の指標を、VARYING が同じ表の指標を指すときはその指標を、`implicit` 付きで読み書きする。SEARCH ALL は前の値を読まない（HRLHLHPDFC01）。SET が各呼び出しの指標に与えた値は次の CALL に引き継がれない。
   - 表を含む集団項目を使う文は、その表の DEPENDING ON の項目を読む（`implicit` 付き）。集団項目の長さがそれで決まるからである（HRLHLHPDF40F）。集団項目が値を受け取り、その項目が中にあるときは読まない。表の要素 1 つだけを使うときも読まない。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - READ と RETURN は、記憶域を共有するファイルの 01 レコードをすべて書く（HRLHLHPDFB02）。
