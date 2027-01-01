@@ -254,7 +254,7 @@ impl<'r> Desk<'r> {
             .iter()
             .map(|r| (text(r, "name").to_owned(), text(r, "label").to_owned()))
             .collect();
-        let loaded_roles = crate::permissions::Roles::of(reader.connection()).unwrap_or_default();
+        let loaded_roles = crate::permissions::Roles::of(reader.connection()).unwrap_or_default(); // `wake` tells of a fault
         let setting = |name: &str| -> Result<Option<Fields>> {
             let sql =
                 "SELECT version, text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1";

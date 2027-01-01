@@ -1,7 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import type { AgentInfo, Member, MemberPage, People, RolePage, RoleRow } from "../api/people";
 import type { Head } from "../api/types";
@@ -218,4 +218,37 @@ test("while the files rule the role page shows no state, no counts, and its add 
   expect(list[0]!.textContent).not.toContain("小时");
   const add = screen.getByRole<HTMLButtonElement>("button", { name: "添加成员" });
   expect([add.disabled, add.title]).toEqual([true, "现在以台账文件为准，切换后可用"]);
+});
+
+test("the role select of 添加 and 改 shows the label, the agent type and a built-in mark", async () => {
+  answers["/api/people"] = { ...all, roles: [...all.roles, helper] };
+  open("/people");
+  fireEvent.click(await screen.findByRole("button", { name: "添加成员" }));
+  const select = (await screen.findByRole("combobox")) as HTMLInputElement;
+  expect(select.value).toBe("");
+  const listed = [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent);
+  expect(listed).toContain("Java 工程师 · java-engineer");
+  expect(listed).toContain("助手 · general-purpose（内置）");
+  fireEvent.click(screen.getByRole("button", { name: "取消" }));
+  fireEvent.click(await screen.findByRole("button", { name: "改 叶青" }));
+  const change = (await screen.findByRole("combobox")) as HTMLInputElement;
+  expect(change.value).toBe("Java 工程师 · java-engineer");
+});
+
+test("添加成员 on a role page opens the dialog with that role chosen", async () => {
+  answers["/api/people"] = { ...all, roles: [...all.roles, helper] };
+  open("/role/java-engineer");
+  await screen.findByRole("heading", { level: 1 });
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "添加成员" }).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "添加成员" }));
+  const select = (await screen.findByRole("combobox")) as HTMLInputElement;
+  expect(select.value).toBe("Java 工程师 · java-engineer");
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  answers["/api/roles/helper"] = { head: service, role: { id: "helper", label: "助手" }, agent: helper.agent, at_work: [], members: [] };
+  open("/role/helper");
+  await screen.findByRole("heading", { level: 1 });
+  await waitFor(() => expect(screen.getAllByRole<HTMLButtonElement>("button", { name: "添加成员" }).at(-1)!.disabled).toBe(false));
+  fireEvent.click(screen.getAllByRole("button", { name: "添加成员" }).at(-1)!);
+  const builtin = (await screen.findAllByRole("combobox")).at(-1) as HTMLInputElement;
+  expect(builtin.value).toBe("助手 · general-purpose（内置）");
 });

@@ -5,6 +5,8 @@ import calendar, collections, glob, json, os, re, sys, time, tomllib
 LEDGER = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/Workspaces/koopa-rs/.claude/ledger")
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = {t["name"]: t for t in (tomllib.load(open(f, "rb")) for f in glob.glob(HERE + "/templates/*.toml"))}
+# The map agentType -> role from roles.toml, as the service reads it (DESIGN.md, 2.7).
+ROLE_OF_AGENT = {r.get("agent", n): n for n, r in tomllib.load(open(HERE + "/roles.toml", "rb")).get("role", {}).items()}
 when = lambda s: calendar.timegm(time.strptime(s[:19], "%Y-%m-%dT%H:%M:%S"))
 local = lambda s: time.mktime(time.strptime(s[:16], "%Y-%m-%d %H:%M"))
 lines = collections.defaultdict(list)
@@ -20,7 +22,7 @@ for f in glob.glob(os.path.expanduser("~/.cobaltite/pm/usage/*.jsonl")):
     # The order in which the issues are named stands only in the description.
     meta = glob.glob(os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{h['agent']}.meta.json"))
     named = re.findall(r"T\d{4}", json.load(open(meta[0])).get("description", "")) if meta else []
-    working.append((when(h["from"]), alive, {"general-purpose": "helper"}.get(h["role"], h["role"]), list(dict.fromkeys(named))))
+    working.append((when(h["from"]), alive, ROLE_OF_AGENT.get(h["role"], h["role"]), list(dict.fromkeys(named))))
 front = lambda s, k: (re.search(rf"^{k}:[ \t]*(.*)$", s, re.M) or [0, ""])[1].strip().strip('"')
 KIND = {"code": "software"}
 count, issues, notices, held = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()

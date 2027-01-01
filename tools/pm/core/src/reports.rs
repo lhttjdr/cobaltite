@@ -302,7 +302,7 @@ impl Reader {
         let (mut agents, mut pm) = (0, false);
         let mut items: BTreeMap<String, Share> = BTreeMap::new();
         let mut roles: BTreeMap<String, (i64, Share)> = BTreeMap::new();
-        let loaded_roles = crate::permissions::Roles::of(self.connection()).unwrap_or_default();
+        let loaded_roles = crate::permissions::Roles::of(self.connection()).unwrap_or_default(); // `wake` tells of a fault
         let number = numbers.get(&day);
         for one in &kept {
             let Some(counts) = number

@@ -2656,6 +2656,35 @@ async fn a_roles_drift_is_told_until_a_good_load() {
     let (status, _, body) = ask_tag!(app, "/api/people", Some(new_tag.as_str()));
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["head"]["roles_fault"], Value::Null);
+
+    // A refusal with several details: roles_fault and the wake AGENTS line are the details joined with "; ".
+    std::fs::write(
+        repository.join(".claude/agents/foo.md"),
+        "---\nname: foo\ndescription: x\n---\n",
+    )
+    .unwrap();
+    std::fs::remove_file(&file).unwrap();
+    git(&repository, &["add", "-A"]);
+    git(&repository, &["commit", "-qm", "two faults"]);
+    let (status, answer) = client
+        .send(Method::POST, "/api/templates/load", json!({}))
+        .await;
+    let two = [
+        ".claude/agents/foo.md: this agent belongs to no role in roles.toml",
+        "tools/pm/roles.toml line 57: runtime-engineer runs as runtime-engineer, but .claude/agents/runtime-engineer.md is not there",
+    ];
+    assert_eq!(status, 400, "{answer}");
+    assert_eq!(answer["error"], json!("bad_request"));
+    assert_eq!(answer["message"], json!(two[0]));
+    assert_eq!(answer["details"], json!(two));
+    let joined = two.join("; ");
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["head"]["roles_fault"], json!(joined));
+    let wake = client.get("/api/wake").await.1;
+    let lines = without_people(&wake);
+    assert_eq!(lines.len(), 1, "{wake}");
+    assert_eq!(lines[0]["kind"], json!("AGENTS"));
+    assert_eq!(lines[0]["text"], json!(joined));
 }
 
 /// C22 and C24: the reads before the items; a roles drift beside good words and templates; and the first fault in item order.
@@ -2795,4 +2824,26 @@ async fn a_bad_machines_file_and_item_order_on_load() {
         .unwrap();
     let people = client.get("/api/people").await.1;
     assert_eq!(people["head"]["roles_fault"], agents["text"]);
+}
+
+/// C24: a git fault while `load::from` reads a file of `main` is the answer before any item.
+#[actix_web::test]
+async fn a_git_fault_in_load_from_is_the_answer_before_any_item() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let before = client.last_change().await;
+    git(&repository, &["rm", "-q", "tools/pm/roles.toml"]);
+    git(&repository, &["commit", "-qm", "no roles"]);
+    let refused = client.service.load(&server()).unwrap_err();
+    assert!(
+        refused
+            .message
+            .starts_with("git show main:tools/pm/roles.toml in "),
+        "{refused}"
+    );
+    assert_eq!(client.last_change().await, before, "nothing was stored");
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["head"]["roles_fault"], Value::Null);
+    assert_eq!(people["roles"].as_array().unwrap().len(), 21);
+    assert!(without_people(&client.get("/api/wake").await.1).is_empty());
 }

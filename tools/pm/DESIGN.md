@@ -338,7 +338,7 @@ When `roles.toml` reads, the load takes the top-level `.claude/agents/*.md` of `
 | `ec2-runner` and `dispatcher` have no member in `people.toml` | Not a drift: a role without a member is allowed and nobody is dispatched as it | Shown as 还没有成员 with 添加 and the agent's details |
 | `pm.md` has no `tools` and no `skills`; no agent file has `model` | Absent means all tools, no skills, default model | Shown as 全部工具, 无, 默认 |
 | Built-in types in transcripts (`Explore`, `claude`, `fork`, `web-fetch`) have no file and no role | Agents of Claude Code itself, not roles of the team | Not a difference; no role is made |
-| All 40 members of the working `tools/pm/people.toml` hold a role of `roles.toml` | `main` HEAD has 35 until the working file is committed; `people.toml` of 2027-01-01 added `pei-ning` and `lu-qing` (task-investigator), `qiao-an` (procobol-engineer), `tao-ran` (feasibility-checker) and `lin-shu` (internal-designer) | – |
+| All 41 members of the working `tools/pm/people.toml` hold a role of `roles.toml` | `main` HEAD has 35 until the working file is committed; `people.toml` of 2027-01-01 added `pei-ning` and `lu-qing` (task-investigator), `qiao-an` (procobol-engineer), `tao-ran` (feasibility-checker), `lin-shu` (internal-designer) and `bai-lu` (design-reviewer) | – |
 
 **Who changes what:**
 

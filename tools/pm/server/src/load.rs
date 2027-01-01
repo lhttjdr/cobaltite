@@ -52,10 +52,8 @@ pub fn state(repository: &Path, revision: &str) -> Result<String, Refusal> {
 
 /// The top-level `.md` files of `.claude/agents` on `main`; none when the folder is absent (2.7).
 fn agent_files(repository: &Path, revision: &str) -> Result<Vec<AgentFile>, Refusal> {
-    let listing = match git(repository, &["ls-tree", revision, ".claude/agents/"]) {
-        Ok(listing) => listing,
-        Err(_) => return Ok(Vec::new()),
-    };
+    // An absent folder is an empty listing with exit 0; a git fault is the refusal before any item (C24).
+    let listing = git(repository, &["ls-tree", revision, ".claude/agents/"])?;
     let mut paths: Vec<String> = Vec::new();
     for line in listing.lines() {
         let Some((meta, path)) = line.split_once('\t') else {

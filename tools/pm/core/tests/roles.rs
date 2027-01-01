@@ -373,6 +373,31 @@ fn a_role_left_out_and_former() {
     assert!(test.tables()["role"].iter().all(|r| r["name"] != json!("former")));
 }
 
+/// 2.7: a good load removes the agent rows of the types no longer among the files.
+#[test]
+fn agent_rows_of_types_no_longer_there_are_removed() {
+    let mut test = Test::new();
+    let text = |agent: &str| {
+        format!("{ROLES}a = {{ label = \"甲\", short = \"aa\", set = \"author\", agent = \"{agent}\" }}\n")
+    };
+    let file = |name: &str| format!("---\nname: {name}\ndescription: x\n---\n");
+    let names = |test: &Test| -> Vec<String> {
+        test.tables()["agent"]
+            .iter()
+            .filter_map(|r| r["name"].as_str().map(str::to_owned))
+            .collect()
+    };
+    test.done("server", load(&text("x"), with_file(&files(), "x", &file("x"))));
+    assert!(names(&test).contains(&"x".to_owned()), "{:?}", names(&test));
+    // The role now runs as y and x.md is gone: the row x is removed with it.
+    let swapped = with_file(&without(&files(), "x"), "y", &file("y"));
+    test.done("server", load(&text("y"), swapped));
+    let after = names(&test);
+    assert!(after.contains(&"y".to_owned()), "{after:?}");
+    assert!(!after.contains(&"x".to_owned()), "{after:?}");
+    assert_eq!(after.len(), 21);
+}
+
 /// C8: all faults at once, sorted by their whole line without repeats; a TOML fault is that one line alone.
 #[test]
 fn all_faults_at_once_and_roles_parse_first() {
