@@ -8,10 +8,10 @@
 
  Test Files  11 passed (11)
       Tests  90 passed (90)
-   Start at  06:57:13
-   Duration  7.12s (tests 37%, import 29%, environment 28%, setup 4%, transform 1%)
+   Start at  07:15:29
+   Duration  6.87s (tests 37%, environment 29%, import 28%, setup 5%, transform 1%)
 
-Environment  jsdom was created 11 times · 5.55s total, 28% of tracked time
+Environment  jsdom was created 11 times · 5.58s total, 29% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 
@@ -34,4 +34,4 @@ node_modules/.build/assets/index-Cv6fWNMv.js   940.96 kB │ gzip: 294.31 kB
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 484ms
+✓ built in 504ms
