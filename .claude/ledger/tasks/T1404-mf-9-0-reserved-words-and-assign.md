@@ -22,8 +22,10 @@ sprint: 2027-01-01
 - studies/T1401.md rows 5 and list 2; tasks 3 and 4 of its section 7. D2: a warning in run, check and lint without --strict; the misleading "TO is not defined" names the reserved word. D1: search for what 9.0 does (release notes, published results); if a page or a result refuses, it stays refused with a message which says so and names the way out; if nothing is found, the file of that name with a warning, as at 2.3 U2. D3: `p::a` stays refused, the message names the note of 9.0.
 
 ## Log
+- 2027-01-01 13:28 task-investigator: started study (loop 0); read T1401 study, word tables, strict-mode docs; reproduced reserved words with devbox binary.
 
 ## Time
+- 2027-01-01 13:26 → (open) task-investigator
 
 ## Result
 
