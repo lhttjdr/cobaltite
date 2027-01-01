@@ -61,3 +61,10 @@ State at 10:52, tip 12c03f7067: clean, compiles (per 09:41 note). T1228 FASTINIT
 - T1228 correction check before testing: no Cargo.toml/Cargo.lock change; docs other-results.md in en, zh, ja together; rows CHK-267 to 271 in design/cases/checks-of-operations.tsv (highest CHK-271; no row twice against b311); design/checks-of-operations.md updated; no compatibility README change.
 - Machines: i-02c2adf9610d80acd reserved b311 (mine); i-0b0ad6ef0ef50a495 reserved b310speed, i-0b67e7eb23d279fbb and i-080b1e9fad9866f98 in use by other tasks (2 places free of 7 at 10:52). Spend to 10:xx: 40.07 USD of 45; after midnight a new day.
 - To come: docs writer on the final tree, beside311.sh (needs a free machine, not the speed one), speed311.sh on the quiet i-02c2adf9610d80acd once b310speed ends (12:55; already reserved b311), full311.sh (needs 4 free places by default, or NEED=3). Ask PM: a second 32-core machine for the full test, since only 2 places are free now.
+
+### 10:56 update
+
+- **T1228 FASTINIT correction `4bf6445d69`: RETURNED by rules-reviewer at 10:54** (5 points: first_element_copy needs Area::Own, not LINKAGE/GLOBAL/EXTERNAL; Java all_uses should use as_moved; Java copyMarks clears unknown marks; translation/java docs in 3 languages miss copyMarks; selfcheck lines wrong). **Not joined.** Author must correct and resubmit; I merge when `gates.tsv` has T1228 pass code for the new commit.
+- **main merged into batch311**: 35f35d44c1 "Join main, with the PM service and the ledger, into delivery 311" (from 12c03f7067; main at 4acb87fb6e). `git log batch311..main --name-only | grep -v '^.claude/' | grep -v '^tools/pm/'` is empty.
+- T1402: no new submit yet (last gate 10:08 return; author running suites on t1402).
+- Waiting on: T1228 pass + join, T1402 resubmit + pass, docs writer on final tree, beside311.sh machine, speed311.sh on quiet b311 machine, full311.sh (needs 4 free places by default / NEED=3; 2 free at 10:52). Ask PM for a second 32-core machine for the full test.
