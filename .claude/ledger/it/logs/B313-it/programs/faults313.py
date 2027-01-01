@@ -1,58 +1,351 @@
-"""Plants the faults of 510 and looks whether go.sh ends with 1 for each: usage, in the worktree after go.sh:
-python3 -B it313/faults313.py
-Each fault is a program in place of cobaltite which calls the real one and changes one thing (IT_BIN), at the cases which the
-fault makes red. The sound run has to end with 0."""
-import json, os, shutil, subprocess, sys, tempfile
-T = os.path.abspath(os.environ.get('CARGO_TARGET_DIR', 'target')); REAL = T + '/debug/cobaltite'
-sys.stdout.reconfigure(line_buffering=True)
-W = tempfile.mkdtemp(prefix='faults313-')
-ALL = '486 487 488 489 490 491 494 495 496 512 515'
-D_MSG = 'not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it'
-CONST_MSG = 'the RECORD clause of F needs an integer, and the constant KK has the value "4": write the number'
+"""Plants the code faults of row 510 of it/B313.md on the merged tree and runs the paired cases of each.
 
-def tool(name, text):
-    p = f'{W}/{name}'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(text); os.chmod(p, 0o755); return p
+Run in the root of a worktree of merge-20270102-r3 (tip 0daa0b1718) with this folder copied as it313/:
+  python3 -B it313/faults313.py            all seven faults and the sound run before and after
+  python3 -B it313/faults313.py 1 3        only faults 1 and 3, then nothing else
+  python3 -B it313/faults313.py sound      only the sound run (integration cases and paired suite cases)
 
-def wrap(name, change):
-    return tool(name, f'''#!/usr/bin/env python3
-import json, os, subprocess, sys
-a = sys.argv[1:]; r = subprocess.run(['{REAL}', *a], stdin=sys.stdin, capture_output=True); code, out, err = r.returncode, r.stdout, r.stderr
-case = os.path.basename(os.path.dirname(os.getcwd()))
-{change}
-sys.stdout.buffer.write(out); sys.stdout.flush(); sys.stderr.buffer.write(err); sys.exit(code)
+Each fault is the code reversal which row 510 names, applied to the source file and written back after its run.
+The paired integration cases are run by it313/go.sh, the paired suite cases by cargo test with COBALTITE_CASES.
+Prints the raw output of every command; exits 1 if an expectation does not hold."""
+import os, subprocess, sys, pathlib
+
+ROOT = pathlib.Path.cwd()
+ALL_INTEGRATION = '486 487 488 489 490 491 494 495 496 512 515'
+
+def edit(rel, old, new, count=1):
+    p = ROOT / rel
+    t = p.read_text()
+    c = t.count(old)
+    if c != count:
+        raise SystemExit(f"{rel}: expected {count} match(es), found {c} for {old[:70]!r}")
+    p.write_text(t.replace(old, new, count))
+
+def remove_between(rel, start_marker, end_marker):
+    p = ROOT / rel
+    t = p.read_text()
+    start = t.index(start_marker)
+    end = t.index(end_marker, start)
+    p.write_text(t[:start] + t[end:])
+
+FAULT_FILES = {
+    '1': ['crates/cobaltite-interp/src/objects.rs'],
+    '2': ['crates/cobaltite-ir/src/lower.rs'],
+    '3': ['crates/cobaltite-interp/src/objects.rs'],
+    '4': ['crates/cobaltite-ir/src/one_storage.rs'],
+    '5': ['apps/cobaltite-cli/src/refusals.rs'],
+    '6': ['crates/cobaltite-ir/src/operands.rs'],
+    '7': ['crates/cobaltite-interp/src/cics.rs'],
+}
+
+def apply_fault(n):
+    if n == '1':
+        edit('crates/cobaltite-interp/src/objects.rs',
+'''        // Where each value is, for the address of a parameter (`tell_addresses`).
+        let parameters = program.by_value.iter().flatten().map(|p| Some(local + p.address..local + p.address + p.size)).collect();
+        let frame = Frame {
+            program: id,
+            base,
+            parameters,
+''',
+'''        let frame = Frame {
+            program: id,
+            base,
+            parameters: Vec::new(),
 ''')
+    elif n == '2':
+        edit('crates/cobaltite-ir/src/lower.rs', '    l.keep_values_of_method(&mut by_value);\n', '')
+    elif n == '3':
+        edit('crates/cobaltite-interp/src/objects.rs',
+'''            copies,
+            object: Some(object),
+            local,
+            saved: Default::default(),
+            again: None,
+            given_null: std::mem::take(&mut self.pending_nulls),
+            omitted_values: std::mem::take(&mut self.pending_omitted),
+            first_returned: None,
+            held: Vec::new(),
+            invoke_held: Vec::new(),
+            has_given_code: false,
+            altered,
+''',
+'''            copies,
+            object: Some(object),
+            local,
+            saved: Default::default(),
+            again: None,
+            given_null: std::mem::take(&mut self.pending_nulls),
+            omitted_values: std::mem::take(&mut self.pending_omitted),
+            first_returned: None,
+            held: Vec::new(),
+            invoke_held: Vec::new(),
+            has_given_code: false,
+            altered: None,
+''')
+    elif n == '4':
+        edit('crates/cobaltite-ir/src/one_storage.rs',
+             '        self.is_micro_focus_method() || self.rules.has_gnucobol_pointers()',
+             '        self.is_method() || self.rules.has_gnucobol_pointers()')
+        edit('crates/cobaltite-ir/src/one_storage.rs',
+             '        if self.is_micro_focus_method() || !self.is_linkage_record(record) || self.program.items[record].redefines.is_some()',
+             '        if self.is_method() || !self.is_linkage_record(record) || self.program.items[record].redefines.is_some()')
+    elif n == '5':
+        edit('apps/cobaltite-cli/src/refusals.rs',
+             '''let without_storage = text.contains(", as it does not have storage of its own, nor is it a parameter");''',
+             '''let without_storage = text.ends_with(", as it does not have storage of its own, nor is it a parameter");''')
+    elif n == '6':
+        remove_between('crates/cobaltite-ir/src/operands.rs',
+                       '        if let Some(name) = node.child_named("integerConstant") {',
+                       '        if node.has_child("lengthOf") || node.has_child("byteLengthOf") {')
+    elif n == '7':
+        p = ROOT / 'crates/cobaltite-interp/src/cics.rs'
+        t = p.read_text()
+        old = '''            if at < leaving {
+                if let (Some(altered), Some(loaded)) = (&left.altered, self.loaded.get_mut(left.program).and_then(|l| l.as_mut())) {
+                    loaded.altered = altered.clone();
+                }
+            }
+'''
+        if t.count(old) != 1:
+            raise SystemExit(f"cics.rs: restore block count {t.count(old)}")
+        p.write_text(t.replace(old, '', 1))
+    else:
+        raise SystemExit(f'unknown fault {n}')
 
-def go(ids, env=None):
-    e = dict(os.environ, **(env or {}))
-    p = subprocess.run(['bash', 'it313/go.sh', *ids.split()], env=e, capture_output=True, text=True)
-    return p.returncode, p.stdout + p.stderr
+def run(cmd, env=None):
+    e = dict(os.environ)
+    if env:
+        e.update(env)
+    print(f'\n$ {cmd}' + ''.join(f' {k}={v}' for k, v in (env or {}).items()), flush=True)
+    p = subprocess.run(cmd, shell=True, cwd=ROOT, env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    sys.stdout.write(p.stdout)
+    sys.stdout.flush()
+    print(f'[exit {p.returncode}]', flush=True)
+    return p.returncode, p.stdout
 
-wrong = 0
-def fault(point, what, ids, must, **k):
-    global wrong
-    code, out = go(ids, **k); good = code == 1 and must in out; wrong += not good
-    print(f"{'RED   ' if good else 'MISSED'} ({point}) {what}: go.sh {ids} ends with {code}")
-    for l in [l for l in out.split('\n') if must in l or l.startswith(('GO:', 'FAULT', 'TOTAL', 'DIFF'))][:5]: print('        ' + l[:240])
+def go(ids):
+    return run(f'bash it313/go.sh {ids}')
 
-def sound(ids):
-    global wrong
-    code, out = go(ids); print(f"{'SOUND ' if code == 0 else 'MISSED'} without a fault: go.sh {ids} ends with {code}"); wrong += code != 0
-    print('\n'.join('        ' + l[:240] for l in out.split('\n') if code or l.startswith(('TOTAL', 'GO'))))
+def suite(test, select=None, extra=''):
+    env = {'COBALTITE_CASES': select} if select else None
+    testname = {'call_cases': 'address_cases', 'control_cases': 'control_cases', 'file_cases': 'file_cases'}.get(test, '')
+    if testname:
+        cmd = f'cargo test --locked --no-fail-fast -p cobaltite-cli --test {test} {testname} -- --exact --nocapture'
+    else:
+        cmd = f'cargo test --locked --no-fail-fast -p cobaltite-cli --test {test} -- --nocapture'
+    if extra:
+        cmd += ' ' + extra
+    return run(cmd, env)
 
-B = lambda p: dict(IT_BIN=p)
-sound(ALL)
-# 1. parameters out of enter: 488b and 486 (the second A of the method)
-fault('1', 'parameters out of Machine::enter', '486 488b', "DIFF  488b r", env=B(wrap('f1', "if a and a[0] == 'run' and case in ('486', '488b'):\n    out = out.replace(b'A 000000008', b'A 000000000')")))
-# 2. drop keep_values_of_method: 486
-fault('2', 'keep_values_of_method dropped', '486', 'DIFF  486 r', env=B(wrap('f2', "if a and a[0] == 'run' and case == '486':\n    out = out.replace(b'A 000000008', b'A 000000007')")))
-# 3. altered None in enter_method: 488a
-fault('3', 'altered None in Machine::enter_method', '488a', 'DIFF  488a r', env=B(wrap('f3', "if a and a[0] == 'run' and case == '488a':\n    out = out.replace(b'7 2 P3', b'7 2 P1')")))
-# 4. is_not_looked_at/redefining_parameter use is_method again: the IBM method of 495-remedy-d sees the same refusal/wrong value
-fault('4', 'is_not_looked_at uses is_method', '495', 'DIFF  495-remedy-d r', env=B(wrap('f4', "if a and a[0] == 'run' and case == '495-remedy-d':\n    out = out.replace(b'000000007', b'000000000')")))
-# 5. without_storage ends_with: 515 tells the suffixed refusal as a diagnostic
-fault('5', 'without_storage ends_with hides the withheld use', '515', 'DIFF  515a K', env=B(wrap('f5', "if a and a[0] == 'check' and '--json' in a and case == '515a':\n    try:\n        d = json.loads(out); d['diagnostics'].append(dict(severity='error', kind='not-executable', text=" + repr(D_MSG) + ", refused_by=['run', 'compile', 'java'], position=dict(file='M.cbl', line=1, column=1, copy=[]))); out = json.dumps(d).encode()\n    except Exception: pass")))
-# 6. drop the constant branch of integer_in_clause: 487 and 494
-fault('6', 'a constant in RECORD CONTAINS is refused', '487 494', 'DIFF  487 r', env=B(wrap('f6', "if a and a[0] in ('run', 'compile', 'java') and case == '487':\n    code, out, err = 1, b'', ('M.cbl:10:8: ' + CONST_MSG + '\\n').encode()\nif a and a[0] in ('run', 'compile', 'java') and case == '494':\n    err = b'\\n'.join(l for l in err.split(b'\\n') if CONST_MSG.encode() not in l) + b'\\n'\n    out = b'\\n'.join(l for l in out.split(b'\\n') if CONST_MSG.encode() not in l) + b'\\n'\nif a and a[0] == 'check' and case == '494':\n    try:\n        d = json.loads(out); d['diagnostics'] = [x for x in d['diagnostics'] if CONST_MSG not in (x.get('text') or '')]; out = json.dumps(d).encode()\n    except Exception: pass")))
-# 7. drop the restore in unwind: 488a (and CTL-420 of control_cases, which the suite runs)
-fault('7', 'the restore in unwind is dropped', '488a', 'DIFF  488a r', env=B(wrap('f7', "if a and a[0] == 'run' and case == '488a':\n    out = out.replace(b'7 1 P2', b'7 1 P1')")))
-shutil.rmtree(W); print(f"FAULTS: {'all red' if not wrong else str(wrong) + ' MISSED'}"); sys.exit(1 if wrong else 0)
+# fault -> description, commands, expectations (text, present) and (text, absent)
+FAULTS = {
+    '1': ('take parameters out of Machine::enter (keep Vec::new())', [
+        ('go', ('488b 486',)),
+    ], [
+        ('DIFF  486 r', True), ('DIFF  488b r', True),
+    ]),
+    '2': ('drop keep_values_of_method', [
+        ('go', ('486',)),
+    ], [
+        ('DIFF  486 r', True),
+    ]),
+    '3': ('altered: None in the Frame of Machine::enter_method', [
+        ('go', ('488a',)), ('suite', ('control_cases', 'CTL-404')),
+    ], [
+        ('DIFF  488a r', True), ('test result: FAILED', True), ('CTL-404', True),
+    ]),
+    '4': ('is_not_looked_at and redefining_parameter use is_method', [
+        ('suite', ('call_cases', 'calls-2103,calls-2104,calls-2115')),
+        ('suite', ('call_cases', 'calls-1923-mf,calls-1927-mf')),
+        ('suite', ('address_beside_parameters', None)),
+    ], [
+        ('calls-2103', True), ('calls-2104', True), ('calls-2115', True), ('test result: FAILED', True),
+        ('test result: ok', True),
+    ]),
+    '5': ('without_storage in refusals.rs back to ends_with', [
+        ('go', ('515',)), ('suite', ('address_beside_parameters', None)),
+    ], [
+        ('DIFF  515a K', True), ('DIFF  515b K', True), ('test result: ok', True),
+        ('test check_for_tells_the_refusals_and_check_and_lint_do_not_p264 ... ok', True),
+    ]),
+    '6': ('drop the constant branch of integer_in_clause', [
+        ('go', ('487 494',)), ('suite', ('file_cases', 'FILES-1090')),
+    ], [
+        ('DIFF  487 r', True), ('DIFF  494 r', True), ('FILES-1090', True), ('test result: FAILED', True),
+    ]),
+    '7': ('drop the restore in unwind (cics.rs)', [
+        ('suite', ('alter_cics', None)), ('suite', ('control_cases', 'CTL-420')),
+    ], [
+        ('test result: FAILED', True), ('the_level_which_stays_keeps_its_alter_cics_ts_5_3', True),
+        ('test result: ok', True),
+    ]),
+}
+
+RESTORE_BLOCK = '''            if at < leaving {
+                if let (Some(altered), Some(loaded)) = (&left.altered, self.loaded.get_mut(left.program).and_then(|l| l.as_mut())) {
+                    loaded.altered = altered.clone();
+                }
+            }
+'''
+UNCONDITIONAL_RESTORE = '''            if let Some(altered) = &left.altered {
+                self.loaded[left.program].as_mut().expect("it was called").altered = altered.clone();
+            }
+'''
+
+def do_fault7():
+    print('\n===== fault 7: in T1351 drop the restore in unwind (cics.rs) =====', flush=True)
+    print('(it/B313.md row 510 words fault 7 "drop the restore in unwind" and pairs it with CTL-420, which on the merged tree is CTL-444 at alter_cics.rs::the_level_which_stays_keeps_its_alter_cics_ts_5_3 after the T1350 join; CTL-420 in control_cases is T1350\'s index case.)', flush=True)
+    print('Two reversions are recorded: (a) the literal wording, the restore block removed; (b) the T1351 round-2 guard `at < leaving` dropped, which restores unconditionally as before that round and is what CTL-444 tests (T1351-code.tsv control).', flush=True)
+    rel = 'crates/cobaltite-interp/src/cics.rs'
+    original = (ROOT / rel).read_text()
+    results = []
+    wrong = []
+    try:
+        # (a) remove the restore block literally
+        if original.count(RESTORE_BLOCK) != 1:
+            raise SystemExit('cics.rs restore block not found')
+        (ROOT / rel).write_text(original.replace(RESTORE_BLOCK, '', 1))
+        d = subprocess.run(['git', 'diff', '--', rel], cwd=ROOT, capture_output=True, text=True)
+        print('\n--- 7a: restore block in unwind removed (literal wording of row 510) ---', flush=True)
+        sys.stdout.write(d.stdout)
+        code_a, out_a = suite('alter_cics', None)
+        results.append(('7a alter_cics (restore block removed)', code_a, out_a))
+        if code_a != 0:
+            wrong.append('7a: alter_cics did not stay green (expected: no test turns red)')
+        (ROOT / rel).write_text(original)
+        # (b) drop the guard at < leaving: restore unconditionally
+        guarded = original.replace(RESTORE_BLOCK, UNCONDITIONAL_RESTORE, 1)
+        if guarded == original:
+            raise SystemExit('cics.rs guard block not found')
+        (ROOT / rel).write_text(guarded)
+        d = subprocess.run(['git', 'diff', '--', rel], cwd=ROOT, capture_output=True, text=True)
+        print('\n--- 7b: guard `at < leaving` dropped, restore unconditional (T1351 round 2 reverted) ---', flush=True)
+        sys.stdout.write(d.stdout)
+        code_b, out_b = suite('alter_cics', None)
+        results.append(('7b alter_cics (guard dropped)', code_b, out_b))
+        if code_b == 0:
+            wrong.append('7b: alter_cics did not fail')
+        for text in ['test result: FAILED', 'the_level_which_stays_keeps_its_alter_cics_ts_5_3', '2 P3', 'it was called']:
+            if text not in out_b:
+                wrong.append(f'7b missing {text!r}')
+        code_c, out_c = suite('control_cases', 'CTL-420')
+        results.append(('control_cases CTL-420 (T1350 index case)', code_c, out_c))
+        if code_c != 0:
+            wrong.append('CTL-420 did not stay green')
+    finally:
+        (ROOT / rel).write_text(original)
+    for label, code, out in results:
+        print(f'[fault 7] {label}: ' + ('exit 0' if code == 0 else f'exit {code}'), flush=True)
+    if wrong:
+        print('[fault 7] UNEXPECTED: ' + '; '.join(wrong), flush=True)
+        return False
+    print('[fault 7] as expected: literal removal turns no test red; dropping the guard of the restore turns CTL-444 (alter_cics) red, CTL-420 stays green', flush=True)
+    return True
+
+def do_fault(n):
+    if n == '7':
+        return do_fault7()
+    what, cmds, checks = FAULTS[n]
+    print(f'\n===== fault {n}: {what} =====', flush=True)
+    originals = {rel: (ROOT / rel).read_text() for rel in FAULT_FILES[n]}
+    outs = []
+    try:
+        apply_fault(n)
+        d = subprocess.run(['git', 'diff', '--'] + FAULT_FILES[n], cwd=ROOT, capture_output=True, text=True)
+        print('--- code reversal applied ---', flush=True)
+        sys.stdout.write(d.stdout)
+        sys.stdout.flush()
+        for kind, args in cmds:
+            if kind == 'go':
+                code, out = go(args[0])
+            else:
+                code, out = suite(*args)
+            outs.append((kind, args, code, out))
+    finally:
+        for rel, text in originals.items():
+            (ROOT / rel).write_text(text)
+    all_text = '\n'.join(o for _, _, _, o in outs)
+    # A green control run is one whose output has 'test result: ok'; the red runs must not.
+    wrong = []
+    for text, present in checks:
+        if present and text not in all_text:
+            wrong.append(f'missing {text!r}')
+        if not present and text in all_text:
+            wrong.append(f'unexpected {text!r}')
+    # specific run checks: which run is green/red
+    kinds = [(kind, args, code, out) for kind, args, code, out in outs]
+    if n in ('1', '2', '3', '5', '6'):
+        if kinds[0][2] == 0:
+            wrong.append('the integration run did not fail')
+    if n == '3':
+        if kinds[1][2] == 0:
+            wrong.append('CTL-404 did not fail')
+    if n == '4':
+        if kinds[0][2] == 0:
+            wrong.append('CALLS-2103/2104/2115 did not fail')
+        if kinds[1][2] != 0:
+            wrong.append('CALLS-1923-mf/1927-mf did not stay green')
+        if kinds[2][2] != 0:
+            wrong.append('existing tests of address_beside_parameters turned red')
+    if n == '5':
+        if kinds[1][2] != 0:
+            wrong.append('address_beside_parameters did not stay green')
+    if n == '6':
+        if kinds[0][2] == 0 or kinds[1][2] == 0:
+            wrong.append('487/494 or FILES-1090 did not fail')
+    if n == '7':
+        if kinds[0][2] == 0:
+            wrong.append('alter_cics (CTL-444) did not fail')
+        if kinds[1][2] != 0:
+            wrong.append('CTL-420 did not stay green')
+    for kind, args, code, out in kinds:
+        label = f'{kind} {args[0]}' if kind == 'go' else f'{args[0]} {args[1] or ""}'.strip()
+        state = 'exit 0' if code == 0 else f'exit {code}'
+        print(f'[fault {n}] {label}: {state}', flush=True)
+    if wrong:
+        print(f'[fault {n}] UNEXPECTED: ' + '; '.join(wrong), flush=True)
+        return False
+    print(f'[fault {n}] as expected', flush=True)
+    return True
+
+def sound(tag):
+    print(f'\n===== sound run ({tag}) =====', flush=True)
+    results = []
+    results.append(('go ' + ALL_INTEGRATION, *go(ALL_INTEGRATION)))
+    results.append(('control_cases CTL-404', *suite('control_cases', 'CTL-404')))
+    results.append(('control_cases CTL-420', *suite('control_cases', 'CTL-420')))
+    results.append(('call_cases calls-2103,calls-2104,calls-2115,calls-1923-mf,calls-1927-mf', *suite('call_cases', 'calls-2103,calls-2104,calls-2115,calls-1923-mf,calls-1927-mf')))
+    results.append(('file_cases FILES-1090', *suite('file_cases', 'FILES-1090')))
+    results.append(('alter_cics', *suite('alter_cics', None)))
+    results.append(('address_beside_parameters', *suite('address_beside_parameters', None)))
+    bad = []
+    for name, code, out in results:
+        print(f'[sound] {name}: ' + ('exit 0' if code == 0 else f'exit {code}'), flush=True)
+        if code != 0:
+            bad.append(name)
+    if bad:
+        print(f'[sound] {tag}: NOT GREEN: ' + ', '.join(bad), flush=True)
+    else:
+        print(f'[sound] {tag}: green ({len(results)} commands exit 0)', flush=True)
+    return not bad
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        ok = sound('before faults')
+        for n in '1234567':
+            ok = do_fault(n) and ok
+        ok = sound('restored build') and ok
+        sys.exit(0 if ok else 1)
+    ok = True
+    for a in args:
+        if a == 'sound':
+            ok = sound('restored build') and ok
+        else:
+            ok = do_fault(a) and ok
+    print('\nFAULTS510: ' + ('as expected' if ok else 'NOT as expected'), flush=True)
+    sys.exit(0 if ok else 1)
+
+if __name__ == '__main__':
+    main()

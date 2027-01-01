@@ -1,0 +1,122 @@
+pool-run: took i-0076f39c21de2cd75: it ran there last, and it is at most half full: load 6 of 96, 1 runs
+
+===== fault 3: altered: None in the Frame of Machine::enter_method =====
+--- code reversal applied ---
+diff --git a/crates/cobaltite-interp/src/objects.rs b/crates/cobaltite-interp/src/objects.rs
+index ffa381584..a9d0b1fef 100644
+--- a/crates/cobaltite-interp/src/objects.rs
++++ b/crates/cobaltite-interp/src/objects.rs
+@@ -1035,7 +1035,7 @@ impl<'a> Machine<'a> {
+             held: Vec::new(),
+             invoke_held: Vec::new(),
+             has_given_code: false,
+-            altered,
++            altered: None,
+         };
+         self.callers.push(std::mem::replace(&mut self.current, frame));
+         self.tell_addresses()?;
+
+$ bash it313/go.sh 488a
+    Finished `dev` profile [optimized] target(s) in 26.80s
+DIFF  488a r exit=0 out='7 1 P1\n7 2 P1\n7 3 P1\n7 3 P1\n7 2 P1\n7 1 P1\nEND\n8 4 P1\n8 4 P2\n'
+      ! output '7 1 P1\n7 2 P1\n7 3 P1\n7 3 P1\n7 2 P1\n7 1 P1\nEND\n8 4 P1\n8 4 P2\n', expected '7 1 P1\n7 2 P1\n7 3 P1\n7 3 P1\n7 2 P3\n7 1 P2\nEND\n8 4 P1\n8 4 P2\n'
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+EQUAL 488a c exit=0 out='7 1 P1\n7 2 P1\n7 3 P1\n7 3 P1\n7 2 P3\n7 1 P2\nEND\n8 4 P1\n8 4 P2\n'
+TOTAL 2 runs, judged 2, equal 1, different 1
+GO: FAILED
+[exit 1]
+
+$ cargo test --locked --no-fail-fast -p cobaltite-cli --test control_cases control_cases -- --exact --nocapture COBALTITE_CASES=CTL-404
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+warning: unused variable: `altered`
+    --> crates/cobaltite-interp/src/objects.rs:1004:13
+     |
+1004 |         let altered = Some(std::mem::take(&mut self.loaded[id].as_mut().expect("it was called").altered));
+     |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_altered`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-interp` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-interp` to apply 1 suggestion)
+   Compiling proc-macro2 v1.0.107
+   Compiling syn v2.0.119
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.23s
+  Executable tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/177c23116c5b6113/out/control_cases-177c23116c5b6113)
+warning: unused variable: `altered`
+    --> crates/cobaltite-interp/src/objects.rs:1004:13
+     |
+1004 |         let altered = Some(std::mem::take(&mut self.loaded[id].as_mut().expect("it was called").altered));
+     |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_altered`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-interp` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-interp` to apply 1 suggestion)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/177c23116c5b6113/out/control_cases-177c23116c5b6113)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.18s
+1 of 381 cases (COBALTITE_CASES)
+
+thread 'control_cases' (950855) panicked at apps/cobaltite-cli/tests/control_cases.rs:211:5:
+1 of 1 cases differ:
+CTL-404 MF: the same in a method, INVOKE SELF, ended by GOBACK, EXIT METHOD and the end of the method; then a second INVOKE after it came back (lyz1742953030681 (VC 12.0 en); HRLHLHCPRO01U958 (ED 2.1 en))
+expected: 1 P1
+2 P1
+3 P1
+3 P1
+2 P3
+1 P2
+END
+4 P1
+4 P2
+run is wrong, and yes in the case: Some(0)
+1 P1
+2 P1
+3 P1
+3 P1
+2 P1
+1 P1
+END
+4 P1
+4 P2
+What the program does may depend on rules which are only assumed: run.byte-order
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test control_cases ... FAILED
+
+failures:
+
+failures:
+    control_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 8.02s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test control_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test control_cases`
+[exit 101]
+[fault 3] go 488a: exit 1
+[fault 3] control_cases CTL-404: exit 101
+[fault 3] as expected
+
+FAULTS510: as expected
+pool-run: sccache: Compile requests 33 Cache hits 26 Cache misses 2 Non-cacheable calls 4 

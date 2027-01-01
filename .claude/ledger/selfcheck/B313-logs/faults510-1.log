@@ -1,0 +1,42 @@
+pool-run: took i-0076f39c21de2cd75: it ran there last, and it is at most half full: load 8 of 96, 1 runs
+
+===== fault 1: take parameters out of Machine::enter (keep Vec::new()) =====
+--- code reversal applied ---
+diff --git a/crates/cobaltite-interp/src/objects.rs b/crates/cobaltite-interp/src/objects.rs
+index ffa381584..23b2be56c 100644
+--- a/crates/cobaltite-interp/src/objects.rs
++++ b/crates/cobaltite-interp/src/objects.rs
+@@ -564,12 +564,10 @@ impl<'a> Machine<'a> {
+             let at = if program.is_local(myself.address) { local } else { base };
+             self.put_object(at + myself.address..at + myself.address + myself.size, object);
+         }
+-        // Where each value is, for the address of a parameter (`tell_addresses`).
+-        let parameters = program.by_value.iter().flatten().map(|p| Some(local + p.address..local + p.address + p.size)).collect();
+         let frame = Frame {
+             program: id,
+             base,
+-            parameters,
++            parameters: Vec::new(),
+             returning: Some(&invoke.returning),
+             performs: Vec::new(),
+             ends: Default::default(),
+
+$ bash it313/go.sh 488b 486
+    Finished `dev` profile [optimized] target(s) in 8.03s
+DIFF  486 r exit=0 out='A 000000042\nZ 000000055 W 000000042\nA 000000042\nZ 000000055 W 000000042\nABCD.\nEFGH.\n'
+      ! output 'A 000000042\nZ 000000055 W 000000042\nA 000000042\nZ 000000055 W 000000042\nABCD.\nEFGH.\n', expected 'A 000000007\nZ 000000055 W 000000042\nA 000000008\nZ 000000055 W 000000042\nABCD.\nEFGH.\n'
+      err: 
+DIFF  488b r exit=3 out=''
+      ! told besides on the standard error: M.cbl:40:8: A is used, but it has no address
+      ! exit 3, expected 0
+      ! output '', expected 'in 000000007\nA 000000042\nZ 000000055 W 000000042\nin 000000008\nA 000000008\nZ 000000055 W 000000042\n'
+      err: M.cbl:40:8: A is used, but it has no address
+           
+TOTAL 2 runs, judged 2, equal 0, different 2
+GO: FAILED
+[exit 1]
+[fault 1] go 488b 486: exit 1
+[fault 1] as expected
+
+FAULTS510: as expected
+pool-run: sccache: Compile requests 3 Cache hits 2 Cache misses 0 Non-cacheable calls 1 

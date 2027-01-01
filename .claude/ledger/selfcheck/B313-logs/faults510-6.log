@@ -1,0 +1,130 @@
+pool-run: took i-0076f39c21de2cd75: it ran there last, and it is at most half full: load 11 of 96, 1 runs
+
+===== fault 6: drop the constant branch of integer_in_clause =====
+--- code reversal applied ---
+diff --git a/crates/cobaltite-ir/src/operands.rs b/crates/cobaltite-ir/src/operands.rs
+index 964a91d73..2015d074d 100644
+--- a/crates/cobaltite-ir/src/operands.rs
++++ b/crates/cobaltite-ir/src/operands.rs
+@@ -1083,21 +1083,6 @@ impl Lowerer<'_> {
+         if is_digits(written) {
+             return fitting(written.parse().ok());
+         }
+-        if let Some(name) = node.child_named("integerConstant") {
+-            let Some(Target { program, definition }) = self.resolved(&self.name(&name)?.node)? else { return error(node, format!("{} is not defined", upper(&name))) };
+-            let Definition::Constant(i) = definition else {
+-                return refused(format!("{} is no constant", upper(&name)), format!("write the number, or the name of a constant of level 78 which is described before {before}"));
+-            };
+-            let Some((_, there)) = self.around(program) else { return unsupported(node) };
+-            let constant = &there.program.constants[i];
+-            self.has_value(constant, node)?;
+-            let value = constant.value.trim();
+-            return match cobaltite_semantics::integer_value(&there.program.settings, value) {
+-                Some(n) => fitting(Some(n)),
+-                None if is_digits(value) => fitting(None),
+-                None => refused(format!("the constant {} has the value {value}", constant.name), format!("give it an integer, as VALUE 4 at level 78 or {}(4) in the directive CONSTANT", constant.name)),
+-            };
+-        }
+         if node.has_child("lengthOf") || node.has_child("byteLengthOf") {
+             let remedy = format!("write the number, or the name of a constant of level 78 with this for its VALUE, described behind the item and before {before}");
+             return refused(format!("{} is neither", upper(node)), remedy);
+
+$ bash it313/go.sh 487 494
+    Finished `dev` profile [optimized] target(s) in 47.69s
+DIFF  487 r exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      ! told besides on the standard error: M.cbl:13:33: the RECORD clause of F needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and kk is none: write the number of characters
+      ! exit 1, expected 0
+      ! output '', expected '1 P1\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n'
+      ! file o.dat: None, expected '1 P12 P13 P1'
+      err: M.cbl:13:33: the RECORD clause of F needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and kk is none: write the number of characters
+           
+DIFF  487 c exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      ! told besides on the standard error: M.cbl:13:33: the RECORD clause of F needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and kk is none: write the number of characters
+      ! exit 1, expected 0
+      ! output '', expected '1 P1\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n'
+      ! file o.dat: None, expected '1 P12 P13 P1'
+      err: [compile] M.cbl:13:33: the RECORD clause of F needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and kk is none: write the number of characters
+           
+DIFF  487 J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      ! notes [], expected ['note: D can lose the first digits of a large number here']
+      ! told besides on the standard error: M.cbl:13:33: the RECORD clause of F needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and kk is none: write the number of characters
+      ! exit 1, expected 0
+      ! output '', expected '1 P1\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n'
+      ! file o.dat: None, expected '1 P12 P13 P1'
+      err: [java] M.cbl:13:33: the RECORD clause of F needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and kk is none: write the number of characters
+           
+DIFF  494 r exit=1 out=''
+      ! told besides on the standard error: M.cbl:9:33: the RECORD clause of F needs an integer, and kk is none: write the number
+      ! not told: the RECORD clause of F needs an integer, and the constant KK has the value "4": write the number
+      err: M.cbl:9:33: the RECORD clause of F needs an integer, and kk is none: write the number
+           M.cbl:16:8: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
+           
+DIFF  494 c exit=1 out=''
+      ! told besides on the standard error: M.cbl:9:33: the RECORD clause of F needs an integer, and kk is none: write the number
+      ! not told: the RECORD clause of F needs an integer, and the constant KK has the value "4": write the number
+      err: [compile] M.cbl:9:33: the RECORD clause of F needs an integer, and kk is none: write the number
+           M.cbl:16:8: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
+           
+DIFF  494 J exit=1 out=''
+      ! told besides on the standard error: M.cbl:9:33: the RECORD clause of F needs an integer, and kk is none: write the number
+      ! not told: the RECORD clause of F needs an integer, and the constant KK has the value "4": write the number
+      err: [java] M.cbl:9:33: the RECORD clause of F needs an integer, and kk is none: write the number
+           M.cbl:16:8: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
+           
+DIFF  494 K exit=1
+      ! 0 diagnostics with 'the RECORD clause of F needs an integer, and the constant KK has the value "4": write the number', expected 1
+      ! told besides: [{"id": "run.program.not-executable", "kind": "not-executable", "position": {"column": 33, "copy": [], "file": "M.cbl", "line": 9}, "refused_by": ["run", "compile", "java"], "severity": "error", "text": "the RECORD clause of F needs an integer, and kk is none: write the number"}]
+      ! not told: the RECORD clause of F needs an integer, and the constant KK has the value "4": write the number
+      err: 
+EQUAL 494 k exit=0
+EQUAL 494 L exit=0
+TOTAL 9 runs, judged 9, equal 2, different 7
+GO: FAILED
+[exit 1]
+
+$ cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases file_cases -- --exact --nocapture COBALTITE_CASES=FILES-1090
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.38s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8abaebdd580cb07a/out/file_cases-8abaebdd580cb07a)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8abaebdd580cb07a/out/file_cases-8abaebdd580cb07a)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+1 of 2229 cases (COBALTITE_CASES)
+
+thread 'file_cases' (984350) panicked at apps/cobaltite-cli/tests/file_cases.rs:326:5:
+1 of 1 cases differ:
+FILES-1090 into-constant-varying-mf: Micro Focus: RECORD CONTAINS VARYING-L, a constant of 4, record 9(3)V9 into an edited item: no RECORD VARYING (HRLHLHPDFB02 (ED 2.1 en))
+run: Some(1)
+/home/ubuntu/t/tmp/file-cases-984349/FILES-1090/m.cbl:13:23: the RECORD clause of G1 needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and varying-l is none: write the number of characters
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/file-cases-984349/FILES-1090/m.cbl:13:23: the RECORD clause of G1 needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and varying-l is none: write the number of characters
+
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-984349/FILES-1090/m.cbl:13:23: the RECORD clause of G1 needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and varying-l is none: write the number of characters
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test file_cases ... FAILED
+
+failures:
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 49 filtered out; finished in 3.57s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test file_cases`
+[exit 101]
+[fault 6] go 487 494: exit 1
+[fault 6] file_cases FILES-1090: exit 101
+[fault 6] as expected
+
+FAULTS510: as expected
+pool-run: sccache: Compile requests 7 Cache hits 0 Cache misses 5 Non-cacheable calls 2 
