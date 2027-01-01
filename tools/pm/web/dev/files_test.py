@@ -72,8 +72,11 @@ class Links(unittest.TestCase):
     def test_file_place(self):
         # tree= serves the disk content of every file of the place, not only uncommitted ones (DESIGN.md 7.8, C13-C21).
         s, f = self.get(path="docs/a.md", tree="main")
-        self.assertEqual((s, f["where"], f["masked"]), (200, "working", False))
+        self.assertEqual((s, f["where"], f["masked"], f["page"]), (200, "working", False, "/pages/docs/a.md"))
         self.assertTrue(f["text"].startswith("# A"))
+        # A knowledge page in a worktree is not a page place: main/disk/working only (show.rs:107).
+        s, f = self.get(path="docs/a.md", tree="koopa-rs-t0001")
+        self.assertEqual((s, f["where"], f["page"]), (200, "worktree", None))
         s, f = self.get(path="crates/cobaltite-ir/src/lib.rs", tree="koopa-rs")
         self.assertEqual((s, f["where"], f["text"]), (200, "working", "one\ntwo"))
         s, f = self.get(path="crates/cobaltite-ir/src/lib.rs", tree="koopa-rs-t0001")

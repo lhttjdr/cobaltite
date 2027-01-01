@@ -1,6 +1,6 @@
 import { Button, Tooltip } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { canWrite, newKey, useChange } from "../api/change";
 import { useCodeFile, useCodeGraph, type GraphAnswer, type Place } from "../api/code";
 import { useIssue } from "../api/client";
@@ -49,6 +49,8 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
   const [panel, setPanel] = useState<"problems" | "graph" | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
   const [defMenu, setDefMenu] = useState<{ entries: { location: LspLocation; label: string }[]; at?: { x: number; y: number } } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuBox, setMenuBox] = useState<{ w: number; h: number } | null>(null);
   const hasText = file?.text != null;
   const marked = linesOf(line);
   const lineKey = `${marked?.[0] ?? ""}-${marked?.[1] ?? ""}`;
@@ -235,6 +237,17 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
     handleRef.current?.setTheme(dark);
   }, [dark]);
 
+  useLayoutEffect(() => {
+    if (!defMenu) {
+      setMenuBox(null);
+      return;
+    }
+    const el = menuRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setMenuBox((old) => (old && old.w === r.width && old.h === r.height ? old : { w: r.width, h: r.height }));
+  }, [defMenu]);
+
   if (!path) return <p className="muted">在左边选一个文件</p>;
   if (!file) {
     if (query.error) {
@@ -310,7 +323,7 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
         </p>
       )}
       {defMenu && (
-        <div className="def-menu" role="menu" aria-label={`${defMenu.entries.length} 处定义`} style={defMenuStyle(defMenu.at)}>
+        <div ref={menuRef} className="def-menu" role="menu" aria-label={`${defMenu.entries.length} 处定义`} style={defMenuStyle(defMenu.at, menuBox)}>
           <div className="def-title">{defMenu.entries.length} 处定义</div>
           {defMenu.entries.map((entry, index) => (
             <button
@@ -670,10 +683,18 @@ function LineComposer({ comment, item, path }: { comment: CommentState; item: st
   );
 }
 
-/** The definitions menu opens at the cursor's pixel point (fixed), kept inside the window. */
-function defMenuStyle(at?: { x: number; y: number }): React.CSSProperties | undefined {
+/** The definitions menu opens at the cursor's pixel point (fixed), kept inside the window by its measured size. */
+function defMenuStyle(at?: { x: number; y: number }, box?: { w: number; h: number } | null): React.CSSProperties | undefined {
   if (!at) return undefined;
   const width = typeof window === "undefined" ? 1024 : window.innerWidth;
   const height = typeof window === "undefined" ? 768 : window.innerHeight;
-  return { left: Math.max(4, Math.min(at.x, width - 240)), top: Math.max(4, Math.min(at.y, height - 60)) };
+  const w = box?.w || 240;
+  const h = box?.h || 0;
+  const left = Math.max(4, Math.min(at.x, width - 4 - w));
+  let top = Math.max(4, at.y);
+  if (top + h > height - 4) {
+    const above = at.y - h;
+    top = above >= 4 ? above : Math.max(4, height - 4 - h);
+  }
+  return { left, top };
 }

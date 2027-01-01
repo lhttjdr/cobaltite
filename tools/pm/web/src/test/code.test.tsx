@@ -640,6 +640,48 @@ test("several definitions offer a menu; a location outside the place root is tol
   expect(search(router).line).toBe(3);
 });
 
+test("several definitions menu stays inside the window by its measured size", async () => {
+  const width = window.innerWidth, height = window.innerHeight;
+  const rect = { x: 0, y: 0, left: 0, top: 0, right: 220, bottom: 180, width: 220, height: 180, toJSON: () => ({}) } as DOMRect;
+  const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains("def-menu")) return rect;
+    return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) } as DOMRect;
+  });
+  const tall = vi.spyOn(window, "innerHeight", "get").mockReturnValue(height);
+  try {
+    open("/code?path=src%2Fpayroll.cbl");
+    await waitFor(() => expect(lastEditor()).toBeTruthy());
+    const show = (at: { x: number; y: number }) =>
+      act(() =>
+        lastEditor()!.options.onDefinitionResult(
+          [
+            { uri: "file:///repo/src/payroll.cbl", range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } } },
+            { uri: "file:///repo/src/other.cbl", range: { start: { line: 1, character: 0 }, end: { line: 1, character: 1 } } },
+          ],
+          at,
+        ),
+      );
+    // Near the bottom edge the menu flips above the cursor line and keeps its full height inside the window.
+    show({ x: width - 5, y: height - 10 });
+    let menu = await screen.findByRole("menu", { name: "2 处定义" });
+    expect([menu.style.left, menu.style.top]).toEqual([`${width - 4 - 220}px`, `${height - 10 - 180}px`]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "src/payroll.cbl:1" }));
+    // No room above either (a short window): the top clamps so the bottom stays inside.
+    tall.mockReturnValue(300);
+    show({ x: 10, y: 150 });
+    menu = await screen.findByRole("menu", { name: "2 处定义" });
+    expect([menu.style.left, menu.style.top]).toEqual(["10px", "116px"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "src/payroll.cbl:1" }));
+    // A menu which fits below the cursor point stays there.
+    show({ x: 120, y: 80 });
+    menu = await screen.findByRole("menu", { name: "2 处定义" });
+    expect([menu.style.left, menu.style.top]).toEqual(["120px", "80px"]);
+  } finally {
+    spy.mockRestore();
+    tall.mockRestore();
+  }
+});
+
 test("one definition outside the root shows an alert", async () => {
   open("/code?path=src%2Fpayroll.cbl");
   await waitFor(() => expect(lastEditor()).toBeTruthy());

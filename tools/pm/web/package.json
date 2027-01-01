@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build --outDir node_modules/.build --emptyOutDir && mkdir -p dist && cp -r node_modules/.build/. dist/",
+    "build": "tsc --noEmit && vite build --outDir node_modules/.build --emptyOutDir && rm -rf dist && mkdir dist && cp -r node_modules/.build/. dist/",
     "test": "vitest run",
     "e2e": "npm run build && playwright test"
   },

@@ -256,7 +256,7 @@ class Files:
             out = self.git("log", "-1", "--format=%h%x1f%ct%x1f%s", commit or "main", "--", f":(top,literal){path}").strip().split("\x1f")
             if len(out) == 3: change = dict(commit=out[0], at=int(out[1]), subject=self.k.hide(out[2]))
         binary = b"\0" in data[:8000]
-        page = self.k.look().docs.get(path) if where in ("main", "disk") else None
+        page = self.k.look().docs.get(path) if where in ("main", "disk", "working") else None
         said = dict(path=path, where=where, rev=commit[:10] if commit and where != "main" else None, commit=commit, size=len(data), binary=binary, masked=False, page=f"/pages/{quote(path)}" if page and self.page_target(path, None) else None, change=change, note=None)
         if binary: return dict(said, lines=None, **{"from": None}, to=None, text=None, more=False, note="不是文本文件。")
         try: text = data.decode("utf8")
