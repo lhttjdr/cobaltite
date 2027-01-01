@@ -977,6 +977,14 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
         for command in ["check", "lint"] {
             let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", dialect, "--format", "free"]).arg(&file).output().unwrap();
             let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            // A crash, a parse error or another exit status is no pass: `check` exits 0 and `lint` exits 0, or 1 where
+            // the row has remarks (its rules are warnings); the relation changes remarks alone.
+            let expected_exit = command == "lint" && !expected.is_empty();
+            let exit = out.status.code();
+            if (exit != Some(i32::from(expected_exit))) || text.contains("error:") || text.contains("panicked") || text.contains("Could not parse") {
+                wrong.push(format!("DFL-{id} {command}: exit {exit:?}, not Some({expected_exit}): {text}"));
+                continue;
+            }
             // The item of each remark and the code.
             let mut found: Vec<String> = text
                 .lines()

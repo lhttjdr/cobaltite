@@ -43,7 +43,8 @@ impl<'a> MovedUses<'a> {
     /// The pairs of the items of one program for which `is_own` holds.
     pub(crate) fn new(p: &'a Program, id: ProgramId, moved: &HashMap<ItemId, Moved>, is_own: &dyn Fn(ItemId) -> bool, ways: &Ways) -> MovedUses<'a> {
         let mut out = MovedUses::default();
-        // A count of another program is an item of that one: this program's flow does not show its changes.
+        // Only the counts which this program owns take part; a count owned by another program (a GLOBAL or EXTERNAL item
+        // of an outer program, even where this program writes it directly) is S2 and not followed (row DFL-1099).
         let counts_here = |m: &Moved| m.counts.iter().filter(|c| c.0 == id).map(|c| c.1).collect::<Vec<_>>();
         // The counts of the items which move, which this program changes, and at which steps.
         let mut changes: HashMap<ItemId, Vec<StepId>> = HashMap::new();
