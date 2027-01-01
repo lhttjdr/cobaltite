@@ -1,0 +1,25 @@
+---
+name: daily-scrum
+description: 每日站会 (Daily Scrum) — the PM's short mid-sprint stand-up with the members at work: each gives three lines (done since the sprint start, next, blockers), the PM resolves blockers on the spot and records it. Use every day mid-sprint (13:35 JST), in one-day sprints; a sprint being short compresses the events, it does not remove them.
+---
+
+# 每日站会（Daily Scrum）
+
+sprint 是一天（09:00 → 次日 09:00），事件压缩但不省略：09:05 Sprint Planning（PM 定目标与任务）、13:35 Daily Scrum（本节）、批次推送即 Sprint Review（增量被评审并接受）、08:35 KPT 振り返り（Sprint Retrospective，见 skill daily-kpt）。
+
+## 步骤（15 分钟）
+
+1. 读在途：`tools/pm/pm -t <PM token> team`、`wake --all`（哪些成员在做什么、卡在哪）。
+2. 对每位手上有任务的成员发一条短消息（SendMessage 到其 agent；已结束的成员跳过），只要三行，不要多写：
+   - 自 sprint 开始（09:00）完成了什么（一句，带提交/测试数字）；
+   - 接下来到 sprint 结束（09:00）做什么；
+   - 阻碍是什么（等机器、等评审、等决定、等依赖）。
+3. 汇总进 `.claude/ledger/sprints/<sprint 日期>.md` 的 `## Daily Scrum <时间>` 一节：每位成员一行 + 阻碍清单。
+4. 当场处理阻碍（这就是站会的产出）：派工/改派、豁免、决定、开关机器、调优先级；不能当场定的写成给用户的一个问题。改派与决定记在任务评论里。
+5. 回报用户：一行结论 + 阻碍与处理 + 对 sprint 目标的进度（按任务数或估算工时百分比）。
+
+## 约束
+
+- 三行一人，不写经过；不重复看板状态。
+- 只问在途成员；不打断刚完成正在评审的流程。
+- 站会不是评审会：不评审设计/代码，只对齐与清障。
