@@ -13,7 +13,6 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | The program has | Java from an earlier version | Java now, as `cobaltite run` |
 | --- | --- | --- |
 | an index of a table in `LOCAL-STORAGE` or `LINKAGE` kept from one `CALL` to the next, in Micro Focus with a `LOCAL-STORAGE SECTION`, IBM with `RECURSIVE`, or a method, or used before the `CALL` that gives it a value by `SET … TO`, `PERFORM VARYING` FROM or `SEARCH ALL` | the index was one field for all calls: it kept the value of the last call, and a recursive call used the index of the inner one | each call has its own, and an index which the call has not SET is told or stops the run, as [the index of a table in LOCAL-STORAGE or LINKAGE](calls.md) tells |
-| Micro Focus: a recursive program or a method with `ALTER`, or a program with an independent segment | `ALTER` was one for all calls | each call begins with the `GO TO`s as written, and the call around it keeps its own, as [the control flow](control-flow.md) tells |
 | an `EXTERNAL` file which a called program reads without naming its record | the caller has the record from before the `CALL` | the record which was read |
 | an `EXTERNAL` item as an argument, which a called program changes by its name, or the other way round | one of the two changes is lost | both are one storage |
 | an item as an argument, which a `GLOBAL` declarative of the program around the called one changes, or a program which that calls | one of the two changes is lost | both are one storage |

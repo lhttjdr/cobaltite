@@ -343,7 +343,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。每次调用有自己的存储的程序（有 `LOCAL-STORAGE SECTION` 的 Micro Focus、带 `RECURSIVE` 的 IBM、方法）中，`LOCAL-STORAGE` 或 `LINKAGE` 中表的索引，以及程序查看该索引时旁边的字段 `xIsSet`，也是这样的字段。
 - **递归程序**同样只有一个对象。
   - 尚未支持：没有任何类带 `main` 的运行，即第一个程序被运行中的某个程序（例如它自身）调用，其余程序也都被调用。`cobaltite java` 会说明：`DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it`。
-  - 调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE 以及 `DECLARE` 和参数化节的数据项（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器、每次调用的索引及 `xIsSet`、`ALTER` 的字段和独立的 `segment`。
+  - 调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE 以及 `DECLARE` 和参数化节的数据项（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器、每次调用的索引及 `xIsSet`。
   - 调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。
   - 其中的程序各有一个对象，因为解释器对它们只有一份存储。
   - 调用使用指针或带有节的 `BY REFERENCE` 参数的此类程序会被拒绝，因为解释器不给这种框架地址。

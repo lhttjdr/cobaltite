@@ -862,8 +862,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections
     (the objects which `startLocalStorage()` made), its indexes of each call with `xIsSet`, its
     parameters and the item after RETURNING (the characters of a group or an area), where its
-    LINKAGE records are, the counters of loops, the fields of `ALTER` and its independent
-    `segment`.
+    LINKAGE records are, the counters of loops.
   - After the call it takes what is given back into local variables, gives the frame back
     with `restoreFrame()`, and only then stores into the items of the caller, which can be
     those of the frame (`recursion.rs`).

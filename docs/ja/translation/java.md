@@ -343,7 +343,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **LOCAL-STORAGE** は、`run()` が最初に `startLocalStorage()` で設定するフィールドです。呼び出しごとに自分の記憶域を持つプログラム（`LOCAL-STORAGE SECTION` のある Micro Focus、`RECURSIVE` の IBM、メソッド）で、`LOCAL-STORAGE` または `LINKAGE` の表の指標と、プログラムがその指標を見るときに添えるフィールド `xIsSet` も同じフィールドです。
 - **再帰的なプログラム**もオブジェクトは一つです。
   - まだ対応していないもの：どのクラスにも `main` がない実行。最初のプログラムが実行内のプログラム（自分自身を含む）から呼び出され、ほかのプログラムもすべて呼び出される場合です。`cobaltite java` は `DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it` と知らせます。
-  - 実行中でありうるプログラムの `CALL` は、実行中の呼び出しが自分のものとして持つものを `saveFrame()` で保持します：LOCAL-STORAGE と、`DECLARE` およびパラメータ付きの節の項目（`startLocalStorage()` が作ったオブジェクト）、パラメータと RETURNING の後の項目（集団項目や領域はその文字）、LINKAGE のレコードの場所、ループのカウンタ、呼び出しごとの指標と `xIsSet`、`ALTER` のフィールドと独立した `segment` です。
+  - 実行中でありうるプログラムの `CALL` は、実行中の呼び出しが自分のものとして持つものを `saveFrame()` で保持します：LOCAL-STORAGE と、`DECLARE` およびパラメータ付きの節の項目（`startLocalStorage()` が作ったオブジェクト）、パラメータと RETURNING の後の項目（集団項目や領域はその文字）、LINKAGE のレコードの場所、ループのカウンタ、呼び出しごとの指標と `xIsSet` です。
   - 呼び出しの後、返されたものをローカル変数に取り、`restoreFrame()` でフレームを戻してから、呼び出し側の項目に格納します。それがフレームの項目である場合があるからです（`recursion.rs`）。
   - 中のプログラムはそれぞれオブジェクトを一つ持ちます。インタプリタがそれらに記憶域を一つしか持たないためです。
   - ポインタを使うもの、または節の `BY REFERENCE` のパラメータを持つものの呼び出しは拒否します。インタプリタがそのようなフレームにアドレスを与えないためです。
