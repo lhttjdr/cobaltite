@@ -11,7 +11,7 @@ depends: [T1195]
 worktree: koopa-rs-t1272
 claims: []
 progress: 45
-updated: 2027-01-01 06:08
+updated: 2027-01-01 09:04
 parent: T1195
 kind: code
 phases: [study, design, code, unit]
@@ -40,6 +40,8 @@ The design of T1195 put lets_retry into RecordLocks of every file; that record i
 - 2027-01-01 06:52 runtime-engineer: found changes saved in ~/.cobaltite/patches/t1272-found.patch, read against the design, completed (MDR-656e indexed, EXTERNAL in the table of the guide, the pinned version of the runtime); the two-run test waited for output which its program had not written yet, corrected. Code 29fcc9f4ad on aff7a00123, precheck ok. Progress 85%
 
 - 2027-01-01 07:45 runtime-engineer: join with e2476ef2b1 committed (299d04eff2); its suites 4351 passed, 0 failed; unit submitted. Progress 95%
+
+- 2027-01-01 09:03 runtime-engineer: return of unit answered, a1ad1d4535: MDR-655d, READ in IF of a locked record, stops in the three ways
 
 ## Result
 

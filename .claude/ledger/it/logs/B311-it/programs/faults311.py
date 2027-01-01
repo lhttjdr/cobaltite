@@ -64,19 +64,16 @@ if 'T1390' in HAS:
     fault('T1390', 'the program does nothing, without a word', '471', "output ''", env=RUN('nothing', "code, err, out = 0, b'', b''"))
     fault('T1390', 'the header in a comment is not told', '472', 'not told: PROCEDURE DIVISION', env=B(wrap('untold', "out = b'' if a[0] == 'check' else out; err = b'' if a[0] == 'run' else err")))
 if 'T1228' in HAS:
-    fault('T1228 x T1232', 'Java stops the CALL for bytes which INITIALIZE only passed over', '464', "exit 3, expected 0", env=B(tool('java-told', f"""#!/usr/bin/env python3
-# the class of the runtime with the fault of usedBehind: the mark which is only told stops the run
-import subprocess, sys
-a = sys.argv[1:]; r = subprocess.run(['{REAL}', *a]); 
-if a[0] == 'java' and r.returncode == 0:
-    d = a[a.index('-o') + 1]; w = open(d + '/Told.java', 'w'); w.write('public class Told {{}}'); w.close()
-    import glob, os
-    m = [f for f in glob.glob(d + '/M.class')]
-    if m and b'TAKES' in open(m[0], 'rb').read():
-        open(d + '/M.java', 'w').write('public class M {{ public static void main(String[] a) {{ System.err.println("what is after K in its record is used by TAKES"); System.exit(3); }} }}')
-        subprocess.run(['javac', '-d', d, d + '/M.java'])
-sys.exit(r.returncode)
-""")))
+    JV = shutil.which('java')
+    shim = tool('told/java', f"""#!/usr/bin/env python3
+# the fault of usedBehind: a mark of bytes which are only told stops the CALL
+import os, sys
+if os.path.exists('M.cbl') or os.path.exists('p.cbl'):
+    t = open('M.cbl' if os.path.exists('M.cbl') else 'p.cbl').read()
+    if 'INITIALIZE R' in t and 'TAKES' in t: sys.exit('what is after K in its record is used by TAKES, whose parameter B is longer, but READ left it undefined')
+os.execv('{JV}', ['{JV}', *sys.argv[1:]])
+""")
+    fault('T1228 x T1232', 'Java stops the CALL for bytes which INITIALIZE only passed over', '464', 'DIFF  464-passed J', path=os.path.dirname(shim))
     fault('T1228 x T1369', 'CHAIN does not tell of what INITIALIZE passed over', '466', 'not told: G is used, with bytes which INITIALIZE', env=RUN('chaintold', "err = err.split(b'warning: G is used')[0] if code == 0 else err"))
     fault('T1228', 'CANCEL forgets the marks', '418', 'exit 0, expected 3', env=RUN('forgets', "code, err, out = (0, b'', out + b'ALL  AB          |\\n') if code == 3 else (code, err, out)"))
     fault('T1228', 'the use of what INITIALIZE left is not told', '418', 'not told: R is used, with bytes which INITIALIZE', env=RUN('nowarn', "err = b'' if code == 0 else err"))

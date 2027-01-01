@@ -2,15 +2,14 @@
 id: T1273
 title: "WRITE and REWRITE of a record shorter than the area: undefined bytes behind it go into the file without a word"
 short: "短记录后面写出未赋值的字节，没有提示"
-state: blocked
-wait_reason: "设计已通过；写代码要等 T1228 的代码"
+state: running
 priority: high
 size: M
 estimate_h: 3.5
 depends: [T1217, T1125]
 claims: []
 progress: 15
-updated: 2027-01-01 00:31
+updated: 2027-01-01 09:04
 kind: code
 phases: [study, design, code, unit]
 sprint: 2027-01-01
