@@ -1,0 +1,32 @@
+reader	P13 who joins files: one place; the run takes File::area from it, and keeps only what it refuses	crates/cobaltite-semantics/src/build.rs:481, crates/cobaltite-ir/src/environment.rs:501
+reader	git grep first_record: first_there (uses.rs, given.rs, calls.rs), overlaps.rs, graph/data.rs read the joined value without a change; clears asks the clause now, as the storage no longer tells the clause	crates/cobaltite-semantics/src/uses.rs:845; rows DFL-432, 433, 1121
+reader	P14 every use of Area::External (git grep): 17 take own, each by the compiler; what compares areas takes the equality	crates/cobaltite-ir/src/lib.rs:1320, crates/cobaltite-ir/src/externals.rs:21; rows SHS-241 to 245
+reader	who compares items by number: shared.rs four places ask is_same_item; held.rs compares address, size and kind too, where equal is equal for the value	crates/cobaltite-ir/src/lib.rs:1374, crates/cobaltite-ir/src/shared.rs:328
+reader	Java, interp, llvm and native take areas and externals of the IR; the record of an area by own (data.rs, nest.rs, sharing.rs, pointers.rs)	crates/cobaltite-java/src/data.rs; selfcheck/T1406-logs/tests.log
+valid	14 other ways of one storage and 10 statements run as with one name	rows SHS-245; selfcheck/T1406-logs/tests.log
+valid	MOVE N TO N, COMPUTE N = N + 1, SET N TO N and STRING N INTO N beside another description of the record run	row SHS-244; selfcheck/T1406-logs/tests.log
+valid	two files without a clause, GnuCOBOL and ISO 1985 with SAME AREA, IBM with one file with keys: nothing changes	rows MUF-658, SHS-248, 249; selfcheck/T1406-logs/tests.log
+refusal	URR061 for MOVE, COMPUTE, STRING and SET between the two descriptions; remedy, an item between, run as the guide has it	rows SHS-243, 244; apps/cobaltite-cli/tests/call_cases.rs:247; selfcheck/T1406-logs/tests.log
+refusal	a function beside the record of another file with SAME AREA; remedy MOVE before, run	row MUF-658; apps/cobaltite-cli/tests/user_function_cases.rs:702; selfcheck/T1406-logs/tests.log
+claim	P15 check.storage.shared is a warning, uncertain, status 0, for check and lint	apps/cobaltite-cli/tests/graph_cases.rs:1077; rows SHS-034, 249
+claim	P16 the graph by dialect: MF and RM always, IBM for two files with keys, GC and ISO 1985 never	apps/cobaltite-cli/tests/graph_cases.rs:1077; row SHS-248; docs/ai/graph-export/README.md
+claim	P17 DAT001, DAT003, DAT010 before and after, 14 programs (7 uses, sequential and indexed) for MF, IBM, RM, GC: DAT001 and DAT003 are told in none; DAT010 goes where a used item of the other file has the same byte, as with SAME RECORD AREA. Before is delivery 307, after 20b3e81ea8	selfcheck/T1406-logs/p17-before.log, selfcheck/T1406-logs/p17-after.log; row SHS-250, a line of the design table and of other-results.md
+claim	the Java case of SHS-245 is SHS-247: its own program gives the same line which javac refuses, Cobol.Area without a name for the record of the outer file; where the outer program names the record it is right (SHS-241, 242)	row SHS-247, now a program of its own (shs-247-mf), marked wrong for Java; selfcheck/T1406-logs/java-245-is-247.log
+when	the rule files.same-area decides, no dialect is named in the code; EXTERNAL by is_same_record with the rules of the program (letters count or not)	crates/cobaltite-semantics/src/build.rs:485, crates/cobaltite-ir/src/externals.rs:11
+told	guide: five rows and a section in other-results.md, overlapping-operands.md, graph-export/README.md, in en, zh, ja; design: state, section 10, slices cut (4a alone), mf-user-functions.md already stands on it	git grep "SAME AREA" docs: semantic-rules.md is still true; design/shared-storage.md:5
+control	1 a clause with RECORD joins by itself	red without it: uses.rs, GnuCOBOL; selfcheck/T1406-logs/controls.log
+control	2 a clause with SORT joins nothing	red without it: uses.rs, SAME SORT AREA; selfcheck/T1406-logs/controls.log
+control	3 storage joins all	red without it: SHS-248, 249, MUF-658; selfcheck/T1406-logs/controls.log
+control	4 IBM only keyed files	red without it: SHS-248, 249; selfcheck/T1406-logs/controls.log
+control	5 IBM keyed files at all	red without it: SHS-248, 249, and the run; selfcheck/T1406-logs/controls.log
+control	6 no-effect joins nothing	red without it: SHS-248, 250; selfcheck/T1406-logs/controls.log
+control	7 equality by first	red without it: SHS-241 to 244; selfcheck/T1406-logs/controls.log
+control	8 an item by its own description	red without it: SHS-243, 244; selfcheck/T1406-logs/controls.log
+control	9 the same in add	red without it: SHS-243, 244; selfcheck/T1406-logs/controls.log
+control	10 the same in goes_one_by_one	red without it: SHS-244, string-accepted; selfcheck/T1406-logs/controls.log
+control	11 the same in itself	red without it: SHS-243, 244; selfcheck/T1406-logs/controls.log
+control	12 the same in is_one_place	red without it: SHS-244, set; selfcheck/T1406-logs/controls.log
+control	13 FDCLEAR: RECORD	red without it: DFL-432; selfcheck/T1406-logs/controls.log
+control	14 FDCLEAR: SAME AREA	red without it: DFL-433; selfcheck/T1406-logs/controls.log
+control	15 FDCLEAR: another file	red without it: DFL-1121; selfcheck/T1406-logs/controls.log
+question	a shared predicate at every caller; one description longer than the other; second run: no state is new	rows SHS-245, MUF-658; selfcheck/T1406-logs/tests.log

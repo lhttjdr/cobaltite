@@ -8,6 +8,8 @@ gate.py return <T####> <study|design|code|unit> <who> "<reason>" [study|design|c
 gate.py submit|pass <B###> <itdesign|it> <who> "<...>"      integration test of a batch: its cases, then its result
 gate.py return <B###> itdesign <who> "<reason>"
 gate.py return <B###> it <who> "<reason>" "T0001:code T0002:design join"    each task named goes back there; join: the merge itself is wrong
+         (submit unit: a change of the operations or of the analysis needs selfcheck/T####-logs/speed.log, by tools/dev/speed.sh; a row above its
+         bound only with the reason in the text, "speed: ...")
 gate.py proof <T####> <design|code>      what is missing in selfcheck/T####-<loop>.tsv, which a hand-over of design or code needs
 gate.py json               the same for web/, the live board
 gate.py list [batch]      stage of each task in work, and what the PM has to do next
@@ -108,6 +110,24 @@ def proof(task, gate, returns):
         bad.append(f'{returns} returns: a line `cause` for each from the second on: the common cause, found with the PM, and the search that shows no other place has it')
     return bad
 
+def speed_open(task, what):
+    """Why the unit test of a task is not handed over for its speed: a change of the operations or of the analysis needs selfcheck/T####-logs/speed.log
+    (tools/dev/speed.sh, bound 2 %). A row above it is taken when `what` says why it has to be: "speed: ..."."""
+    tools = os.path.abspath('../../tools/dev')
+    if not os.path.exists(f'{tools}/speed.py'): return ''        # not on this main yet
+    if tools not in sys.path: sys.path.append(tools)
+    import speed
+    head = open(glob.glob(f'tasks/{task}*.md')[0], encoding='utf8').read()
+    named = re.search(r'^branch: *(\S+)', head, re.M)
+    # Most heads name none: then the branch t#### on which the last commit is.
+    own = (speed.git('for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', f'refs/heads/{task.lower()}', f'refs/heads/{task.lower()}-*') or '').split()
+    branch = named.group(1) if named else own[0] if own else ''
+    if not branch: return ''
+    base, files = speed.needed(branch)
+    why = speed.log_says(f'selfcheck/{task}-logs/speed.log', branch) if files else None
+    if not why or ': over the ' in why and re.search(r'\bspeed: *\S', what): return ''
+    return f'{why}\n  {files[0]}{f" and {len(files) - 1} more" if files[1:] else ""} of {branch} can make check or a program slower: tools/dev/speed.sh <worktree> ({base[:10]} is its base)' + ('; or say in the hand-in why it has to be so: "speed: ..."' if ': over the ' in why else '')
+
 def record(verb, task, gate, who, what, to=''):
     ev = events(); st, back, by = status(task, ev); at = GATES.index(gate)
     if task not in {t[0] for t in tasks()}: sys.exit(f'no open task {task}')
@@ -119,6 +139,7 @@ def record(verb, task, gate, who, what, to=''):
         old = any(e[1] == task and e[3] == 'code' and e[2] == 'submit' and e[0] < '2026-12-30 04:15' for e in ev)
         bad = [] if old else proof(task, gate, back[gate])
         if bad: sys.exit(f'{task}: not handed over, the self-check is not whole:\n  ' + '\n  '.join(bad))
+    if verb == 'submit' and gate == 'unit' and (bad := speed_open(task, what)): sys.exit(f'{task}: not handed over: {bad}')
     if verb == 'pass' and gate == 'study' and not os.path.exists(f'selfcheck/{task}-points.md'):
         sys.exit(f'{task}: the checker of the study writes selfcheck/{task}-points.md first: what the reviews of design and code will ask')
     if verb != 'submit':

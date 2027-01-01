@@ -22,6 +22,8 @@ sprint: 2027-01-01
 
 ## Log
 
+- 2027-01-01 09:14 runtime-engineer: about 90 %. Code, rows STR-371 to 418, guide, controls (45 rules switched off; 14 had no red row: 4 conditions without effect taken out, rows added for the others) done; t1306 joined at 4b57c47f28; EXEC SQL INCLUDE in area A behind AUTHOR is a statement, a missing one is refused as a COPY is. Golden full: cobol85 459 and 510 files, 0 differ; koopa_free 1 differs (free.CBL has text behind AUTHOR on a line of its own, which has its own node now): its row is being renewed. NIST 5/5. Left: the related tests in the pool (queue place 6), precheck, commit. 09:30 is not sure.
+
 - 2027-01-01 07:58 runtime-engineer: t1306 joined (9a8c027ded); rule, messages, guide in three languages, rows STR-371 to 418 and the sweep of 72 kinds as tests are written; program_headers and guide_source_units green, uncommitted. Changed against the design: the table has every section of the grammar; REPLACE and further paragraphs may follow text or REPLACE in area A (metadata), found by the sweep; with PROGID-COMMENT only a lost PROCEDURE DIVISION is told; flow, layout and uses tell the text.
 
 - 2027-01-01 06:19 internal-designer: return 3 answered, c6ec37afe6: STR-371 to 416; every rule in each source format (selfcheck/T1390-logs/fmt.log).

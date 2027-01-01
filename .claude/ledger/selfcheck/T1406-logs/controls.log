@@ -1,0 +1,226 @@
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1340b
+pool-run: waiting, place 1: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine with a full disk
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 56 of 96, 3 runs
+pool-run: t1406ctl starts from the build of none
+=== 0 no change
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 13.90s
+test shared_storage_cases ... ok
+test cases_of_the_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 1.54s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 2.32s
+test what_a_called_program_can_change ... ok
+=== 1 RECORD does not join of itself
+assertion `left == right` failed: GnuCobol, SAME RECORD AREA FOR RECORD1 F2
+  left: false
+ right: true
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.07s
+=== 2 SORT is no exception
+assertion `left == right` failed: MicroFocus, SAME SORT AREA FOR RECORD1 F2
+  left: true
+ right: false
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.06s
+=== 3 SAME AREA joins nothing with storage
+assertion `left == right` failed: MicroFocus, SAME AREA FOR RECORD1 F2
+  left: false
+ right: true
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.06s
+MUF-658, MF: check --for does not tell it: []: Some(0)
+MUF-658, MF: compile does not refuse it: Some(0)
+MUF-658, MF: run does not refuse it: Some(0)
+MUF-658, MF: run: Some(0)
+MUF-658, MF: the compiled program: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 42 filtered out; finished in 2.56s
+test what_a_called_program_can_change ... FAILED
+=== 4 IBM joins all files
+assertion `left == right` failed: Ibm, SAME AREA FOR RECORD1 F2
+  left: true
+ right: false
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.07s
+=== 5 IBM joins none
+=== 6 no-effect joins
+assertion `left == right` failed: GnuCobol, SAME AREA FOR RECORD1 F2
+  left: true
+ right: false
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.07s
+=== 7 two descriptions are two areas
+shs-241-ibm an EXTERNAL record which the contained program describes again: INITIALIZE of a counter and the element which it finds (HRLHLHPDF409 HRLHLHPDF90B)
+shs-241-ibm-file the same with the record of an EXTERNAL file (HRLHLHPDF409 HRLHLHPDF90B)
+shs-241-mf an EXTERNAL record which the contained program describes again: INITIALIZE of a counter and the element which it finds (HRLHLHPDF409 HRLHLHPDF90B)
+shs-241-mf-file the same with the record of an EXTERNAL file (HRLHLHPDF409 HRLHLHPDF90B)
+shs-242-ibm the same items: UNSTRING into the counter and the element (HRLHLHPDF409 HRLHLHPDFC0B)
+shs-242-ibm-file the same with the record of an EXTERNAL file (HRLHLHPDF409 HRLHLHPDFC0B)
+shs-242-mf the same items: UNSTRING into the counter and the element (HRLHLHPDF409 HRLHLHPDFC0B)
+shs-242-mf-file the same with the record of an EXTERNAL file (HRLHLHPDF409 HRLHLHPDFC0B)
+shs-243-ibm-compute the same items: COMPUTE of the one by the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-guide the program of the guide (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-move the same items: MOVE of the one to the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-remedy the same with its remedy (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-words the words of the stop (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-compute the same items: COMPUTE of the one by the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-guide the program of the guide (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-move the same items: MOVE of the one to the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-remedy the same with its remedy (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-words the words of the stop (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf K and N have one number in their programs and are two descriptions (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf-set SET of a pointer to the one which is its storage by another description (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf-string STRING of the one into the other, which are two descriptions; of the item into itself it goes byte by byte (HRLHLHPDF409 HRLHLHPDFC07)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 9.15s
+test shared_storage_cases ... FAILED
+=== 8 one number is one item in two descriptions
+shs-243-ibm-compute the same items: COMPUTE of the one by the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-guide the program of the guide (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-move the same items: MOVE of the one to the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-words the words of the stop (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-compute the same items: COMPUTE of the one by the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-guide the program of the guide (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-move the same items: MOVE of the one to the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-words the words of the stop (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf K and N have one number in their programs and are two descriptions (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf-set SET of a pointer to the one which is its storage by another description (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf-string STRING of the one into the other, which are two descriptions; of the item into itself it goes byte by byte (HRLHLHPDF409 HRLHLHPDFC07)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 6.91s
+test shared_storage_cases ... FAILED
+=== 9 the same in add
+shs-243-mf-compute the same items: COMPUTE of the one by the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-guide the program of the guide (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-move the same items: MOVE of the one to the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-words the words of the stop (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf K and N have one number in their programs and are two descriptions (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf-set SET of a pointer to the one which is its storage by another description (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf-string STRING of the one into the other, which are two descriptions; of the item into itself it goes byte by byte (HRLHLHPDF409 HRLHLHPDFC07)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 9.86s
+test shared_storage_cases ... FAILED
+=== 10 the same in goes_one_by_one
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 8.07s
+test shared_storage_cases ... ok
+=== 11 the same in itself
+shs-243-ibm-compute the same items: COMPUTE of the one by the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-guide the program of the guide (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-move the same items: MOVE of the one to the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-ibm-words the words of the stop (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-compute the same items: COMPUTE of the one by the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-guide the program of the guide (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-move the same items: MOVE of the one to the other (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-243-mf-words the words of the stop (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf K and N have one number in their programs and are two descriptions (HRLHLHPDF409 HRLHLHDPF60RU031)
+shs-244-mf-set SET of a pointer to the one which is its storage by another description (HRLHLHPDF409 HRLHLHDPF60RU031)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 7.74s
+test shared_storage_cases ... FAILED
+=== 12 the same in is_one_place
+shs-244-mf-set SET of a pointer to the one which is its storage by another description (HRLHLHPDF409 HRLHLHDPF60RU031)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 7.47s
+test shared_storage_cases ... FAILED
+=== 13 FDCLEAR does not ask for RECORD
+DFL432 reach 3:RB<1: {"2"}
+test cases_of_the_table ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 69 filtered out; finished in 1.37s
+=== 14 FDCLEAR does not ask for SAME AREA
+DFL433 reach 3:RB<1,2: {"2"}
+test cases_of_the_table ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 69 filtered out; finished in 1.32s
+=== 15 FDCLEAR, a clause with the file alone
+test cases_of_the_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 1.38s
+=== SHS-247
+--- a
+What the program does may depend on rules which are only assumed: run.program-names
+ls: cannot access '*.class': No such file or directory
+Main.java:130: error: <identifier> expected
+        private final Cobol.Area  = Cobol.external("F", "FD F", 1, 32, "INNER", false);
+                                ^
+1 error
+Error: Could not find or load main class MAIN
+Caused by: java.lang.ClassNotFoundException: MAIN
+Error: Could not find or load main class Main
+Caused by: java.lang.ClassNotFoundException: Main
+--- b
+What the program does may depend on rules which are only assumed: run.program-names
+Main$Fr.class
+Main$Inner$Fn.class
+Main$Inner$Fr.class
+Main$Inner$Tt.class
+Main$Inner.class
+Main.class
+Error: Could not find or load main class MAIN
+Caused by: java.lang.ClassNotFoundException: MAIN
+--- c
+What the program does may depend on rules which are only assumed: run.program-names
+ls: cannot access '*.class': No such file or directory
+Main.java:126: error: <identifier> expected
+        private final Cobol.Area  = Cobol.external("F", "FD F", 1, 32, "INNER", false);
+                                ^
+1 error
+Error: Could not find or load main class MAIN
+Caused by: java.lang.ClassNotFoundException: MAIN
+Error: Could not find or load main class Main
+Caused by: java.lang.ClassNotFoundException: Main
+pool-run: sccache: Compile requests 203 Cache hits 138 Cache misses 10 Non-cacheable calls 47 
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1328-base, t1285, t1402, t1228
+pool-run: waiting, place 4: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1285, t1402, t1228
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: b309des, t1285, t1402, t1228
+pool-run: waiting, place 3: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: b309des2, t1228
+pool-run: waiting, place 4: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: b309des2, b311-passed, t1228
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 94 of 96, 4 runs
+=== 0 no change
+test overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 9.49s
+test same_area_by_dialect_in_graph_check_and_run_hrlhlhpdf20a ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 18.60s
+test shared_storage_cases ... ok
+test cases_of_the_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 4.12s
+=== 3 SAME AREA joins nothing with storage
+check of MF, indexed, COMPUTE KC = KA + 1: Some(0) [] 
+check of MF, indexed, MOVE KA TO KC: Some(0) [] 
+check of MF, mixed, COMPUTE KC = KA + 1: Some(0) [] 
+check of MF, mixed, MOVE KA TO KC: Some(0) [] 
+check of MF, sequential, COMPUTE KC = KA + 1: Some(0) [] 
+check of MF, sequential, MOVE KA TO KC: Some(0) [] 
+graph of MF, indexed: [], DISPLAY KA reached by {"1"}
+graph of MF, mixed: [], DISPLAY KA reached by {"1"}
+graph of MF, sequential: [], DISPLAY KA reached by {"1"}
+graph of RM, indexed: [], DISPLAY KA reached by {"1"}
+=== 4 IBM joins all files
+check of IBM, mixed, COMPUTE KC = KA + 1: Some(0) ["\"warning\" \"uncertain\" \"COMPUTE with KA and KC, which share storage: the manual calls the result undefined, and th
+check of IBM, mixed, MOVE KA TO KC: Some(0) ["\"warning\" \"uncertain\" \"MOVE with KA and KC, which share storage: the manual calls the result undefined, and the run sto
+check of IBM, sequential, COMPUTE KC = KA + 1: Some(0) ["\"warning\" \"uncertain\" \"COMPUTE with KA and KC, which share storage: the manual calls the result undefined, a
+check of IBM, sequential, MOVE KA TO KC: Some(0) ["\"warning\" \"uncertain\" \"MOVE with KA and KC, which share storage: the manual calls the result undefined, and the ru
+graph of IBM, mixed: ["RC>RA"], DISPLAY KA reached by {"2"}
+graph of IBM, sequential: ["RC>RA"], DISPLAY KA reached by {"2"}
+lint of IBM, mixed, COMPUTE KC = KA + 1: Some(0) ["\"warning\" \"uncertain\" \"COMPUTE with KA and KC, which share storage: the manual calls the result undefined, and the
+lint of IBM, mixed, MOVE KA TO KC: Some(0) ["\"warning\" \"uncertain\" \"MOVE with KA and KC, which share storage: the manual calls the result undefined, and the run stop
+lint of IBM, mixed: DAT010 for XA false
+lint of IBM, sequential, COMPUTE KC = KA + 1: Some(0) ["\"warning\" \"uncertain\" \"COMPUTE with KA and KC, which share storage: the manual calls the result undefined, an
+=== 5 IBM joins none
+check of IBM, indexed, COMPUTE KC = KA + 1: Some(0) [] 
+check of IBM, indexed, MOVE KA TO KC: Some(0) [] 
+graph of IBM, indexed: [], DISPLAY KA reached by {"1"}
+lint of IBM, indexed, COMPUTE KC = KA + 1: Some(0) [] 
+lint of IBM, indexed, MOVE KA TO KC: Some(0) [] 
+lint of IBM, indexed: DAT010 for XA true
+run of IBM, indexed, COMPUTE KC = KA + 1: Some(0) 3
+run of IBM, indexed, MOVE KA TO KC: Some(0) 3
+test overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a ... ok
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 68 filtered out; finished in 11.27s
+=== 6 no-effect joins
+graph of GC, indexed: ["RC>RA"], DISPLAY KA reached by {"2"}
+graph of GC, mixed: ["RC>RA"], DISPLAY KA reached by {"2"}
+graph of GC, sequential: ["RC>RA"], DISPLAY KA reached by {"2"}
+graph of ISO:1985, indexed: ["RC>RA"], DISPLAY KA reached by {"2"}
+graph of ISO:1985, mixed: ["RC>RA"], DISPLAY KA reached by {"2"}
+graph of ISO:1985, sequential: ["RC>RA"], DISPLAY KA reached by {"2"}
+lint of GC, indexed: DAT010 for XA false
+lint of GC, mixed: DAT010 for XA false
+lint of GC, sequential: DAT010 for XA false
+lint of ISO:1985, indexed: DAT010 for XA false
+=== 10 the same in goes_one_by_one
+shs-244-mf-string-accepted STRING of the other description with the point accepted: what it had before, as with REDEFINES (HRLHLHPDF409 HRLHLHPDFC07)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 14.72s
+test shared_storage_cases ... FAILED
+=== 15 FDCLEAR, a clause with the file alone
+DFL1121 reach 3:RB<2: {"1"}
+test cases_of_the_table ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 69 filtered out; finished in 2.66s
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

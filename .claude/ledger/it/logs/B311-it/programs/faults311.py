@@ -42,7 +42,7 @@ def graph(name, change):  # change: what is done with g, the lines of the graph 
 RUN = lambda name, text: B(wrap(name, f"if a[0] == 'run':\n    " + text))
 JAVA = lambda name, text: B(wrap(name, f"if a[0] == 'java':\n    " + text))
 HAS = os.environ.get('WITH', '').replace('all', 'T1402,T1390,T1228').split(',')
-sound('465 466 467 468 469 473 476 477 478' + (' 461 463 474 475' if 'T1402' in HAS else '') + (' 470 471 472' if 'T1390' in HAS else '') + (' 418 419 464' if 'T1228' in HAS else '') + (' 462' if {'T1402', 'T1228'} <= set(HAS) else ''))
+sound('465 466 467 468 469 473 476 477 478' + (' 461 463 474-2.3 474-9.0 475' if 'T1402' in HAS else '') + (' 470 471 472' if 'T1390' in HAS else '') + (' 418 419 464' if 'T1228' in HAS else '') + (' 462' if {'T1402', 'T1228'} <= set(HAS) else ''))
 fault('ways', 'a new case is lost', '476', 'FAULT 476: 3 ways, expected 6', copy=('cases311.py', "case('476-status'", "if 0: case('476-status'"))
 fault('T1391', 'the value goes over the whole longer record', '467', "output '[000", env=RUN('whole', "out = out.replace(b'[AB1]', b'[000]')"))
 fault('T1391', 'the record is used beyond what was passed', '467', 'exit 0, expected 255', env=RUN('beyond', "code, err, out = (0, b'', out + b'[AB12   ]\\n') if code == 255 else (code, err, out)"))

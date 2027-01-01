@@ -1,8 +1,16 @@
 # B311: joins and results
 
-State at 09:00, 2027-01-01. **Tip ccd2ed59e0**, branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. All members but T1402 and T1390 are joined. At a4d28f7137 the workspace with its tests compiled with 0 warnings; behind it came tests and one condition in `Cobol.java`, which javac takes; the text step and the docs tests are green. No full test before the PM says so.
+State at 09:15, 2027-01-01. **Tip 9a6c172b5d**, branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. All members but T1402 and T1390 are joined. At a4d28f7137 the workspace with its tests compiled with 0 warnings; behind it came tests and one condition in `Cobol.java`, which javac takes; the text step and the docs tests are green. No full test before the PM says so.
 
-**Join check** (base 6445da55d4) on 218296dd69, on i-080b1e9fad9866f98 since 08:43: check ok, 373 test binaries built, the tests are running; it names failures only at its end. Two earlier starts gave nothing: the source could not be unpacked, and a wrong base of mine.
+**Join check** (base 6445da55d4) on 218296dd69, ended 09:11: **red, 5 of 311 binaries**, 6550 tests passed. Left to the full test: golden, three_ways, NIST. Two earlier starts gave nothing: the source could not be unpacked, and a wrong base of mine.
+
+| Red | Task | Cause | State |
+| --- | --- | --- | --- |
+| `call_cases` `chain_values_cases`: calls-2055, 1 of 192 | T1391 with T1276 (309) | the case expects X"00" behind the first description in WORKING-STORAGE; Micro Focus has spaces there (HRCDRHCDIR2L) | corrected by cf1c9a5a29 |
+| `file_cases`: CHK-098, 1 of 1981 | T1232 | Java was marked `wrong`, and holds now: T1232 corrected it | one of the four rows of T1232, to come on b311-passed |
+| `library_routines_java` `examples_of_the_guide_in_java` | T1285 | the test counts the blocks of `library-routines.md`, and T1285 added some | 7e8003c3d1 finds them by their content; waits to be named |
+| `source_cases`: no case `source_cases` | the tool, by T1306 | `tests-for.py` takes the name of the changed table `source_cases.json` for the id of a case | no fault of the tree; the suite runs whole now. The tool needs a task |
+| `arithmetic_cases`: no result | none | cut off after 900 s; the tests shown until then were `ok` | runs again now |
 
 | Member | Commit | Conflicts, and how they were resolved |
 | --- | --- | --- |
@@ -16,6 +24,8 @@ State at 09:00, 2027-01-01. **Tip ccd2ed59e0**, branch batch311, worktree `/home
 | T1228, T1207 | 687db0733b | 11 files, below |
 | T1306, tests | 4b57c47f28 | none |
 | b311-passed (T1232 with T1228) | baa2f2e199 | none; four rows of T1232 follow on that branch |
+| b311-2055 (T1391 with T1276) | cf1c9a5a29 | none |
+| T1282, a test | a1ad1d4535, taken as one commit (9a6c172b5d): below it on t1272 lies d28003bc26 of T1272, which is not in | none; **its code pass was still running when it was joined** |
 | T1402, T1390 | | to come |
 
 **T1228 against 308, T1135 and T1232:**
@@ -33,4 +43,4 @@ Names of functions, cases and rows were compared with both sides after each join
 
 **Against the trial join of `B311.md`, "Found while writing" 1:** the places of code are settled in the same way there and here. The review of a4d28f7137 found one thing more: `Cobol.usedBehind` has to skip marks which are only told (`u.passed`); baa2f2e199 does that.
 
-**To come, each when the PM names it:** the four rows of b311-passed, T1285 (tests and guide), T1282 (one test), T1402, T1390 (only if its code is submitted by about 09:45), the later commits of batch310. Then a dry run of `beside311.sh` and `speed311.sh`; the second one asks that the tip of batch310 is in.
+**To come, each when the PM names it:** the four rows of b311-passed, T1285 (7e8003c3d1, tests and guide), T1402, T1390 (only if its code is submitted by about 09:45), the later commits of batch310. Then a dry run of `beside311.sh` and `speed311.sh`; the second one asks that the tip of batch310 is in.

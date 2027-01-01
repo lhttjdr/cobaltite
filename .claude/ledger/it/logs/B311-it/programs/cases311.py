@@ -53,9 +53,11 @@ if not RELEASE:
         case('474-' + n, c474('01 G.\n', '    MOVE "aBcDeF" TO G\n'), o, needs='T1402', exp=ok(t), ways='rcJ')
         # with T1228: over what ACCEPT left undefined: no FILLER gets a value of its own, so the use is told, at both
         case('474-undefined-' + n, c474('01 VN PIC X(8) VALUE "NOPE_311".\n01 G1 PIC X(6) VALUE "aBcDeF".\n01 G REDEFINES G1.\n', '    ACCEPT G1 FROM ENVIRONMENT VN\n'), o, needs='T1402 T1228', exp=ok(t, err='G is used, with bytes which INITIALIZE of G left as they were'), J=ENVJ, ways='rcJ')
+        # only the named items are used, which INITIALIZE has set: nothing to tell
+        case('474-named-' + n, F(P('M', '01 VN PIC X(8) VALUE "NOPE_311".\n01 G1 PIC X(6) VALUE "aBcDeF".\n01 G REDEFINES G1.\n   05 E OCCURS 3.\n      10 FILLER PIC X.\n      10 V PIC X.\n', '    ACCEPT G1 FROM ENVIRONMENT VN\n    INITIALIZE G\n    DISPLAY "[" V(1) V(2) V(3) "]"\n    GOBACK.\n')), o, needs='T1402 T1228', exp=ok('[   ]\n'), J=ENVJ, ways='rcJ')
     # ---- 475 T1402: DISPLAY of a negative number with a dialect of the mainframe: the sign behind it, from 4.0 on (DISPSIGN) in its last digit
     S475 = F('$SET DIALECT"ENTCOBOL" NOINDD NOOUTDD\n' + P('M', '01 AMOUNT PIC S9(5) VALUE -120.\n', '    DISPLAY "AMOUNT " AMOUNT\n    GOBACK.\n'))
-    for o, n, t in ((C2, '2.3', 'AMOUNT 00120-\n'), (C9, '9.0', 'AMOUNT 0012}\n')): case('475-' + n, S475, o, needs='T1402', exp=ok(t), J=bad('not supported in Java'), ways='rcJ')
+    for o, n, t in ((C2, '2.3', 'AMOUNT 00120-\n'), (C9, '9.0', 'AMOUNT 0012}\n')): case('475-' + n, S475, o, needs='T1402', exp=ok(t), assumed='run.display-numbers' if o is C2 else '', J=bad('not supported in Java'), ways='rcJ')
 # ---- 467 T1391 x T1276 T1279: CHAIN USING the longer item, whose end is behind its first description, to a parameter which a longer record redefines: as far as the operand is long
 def c467(n): return F(P('M', LONG, '    CHAIN "S" USING LONGER.\n') + P('S', '', f'    DISPLAY "[" L "]"\n    DISPLAY "[" Q(1:{n}) "]"\n    GOBACK.\n', link='01 L PIC X(3).\n01 Q REDEFINES L PIC X(10).\n', using=' USING L'))
 case('467-reach', c467(6), exp=ok('[AB1]\n[AB12  ]\n'), J=CHJ, assumed=PN, ways='rcJ')
