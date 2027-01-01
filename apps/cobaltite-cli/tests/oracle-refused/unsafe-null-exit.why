@@ -1,0 +1,1 @@
+N7 is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES

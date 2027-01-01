@@ -300,8 +300,8 @@ sqlcode = -501
 - 游标在 `OPEN` 之前、`CLOSE` 之后，以及确定关闭了它的语句之后，是未打开的。自动提交模式之后，这一点不确定：`FETCH` 需要答案。
 - 第二次 `OPEN` 失败后游标保持关闭，因为 `OPEN` 会先关闭它（ssm1742952490517）。其后的 `FETCH`、`CLOSE` 和 `DESCRIBE CURSOR` 停止运行并要求答案；经 ODBC 时被拒绝，与任何未打开的游标相同。再次 `OPEN` 会打开它。
 - `FETCH` 自己的带 `sqlcode` 的答案保持该 SQLCODE，有 `ANSI92ENTRY` 时的 0 也一样；此时其他列照常放入。
-- -19516 之后的 `SQLERRMC` 是 "Cursor is duplicated"（hqm1742952528237）。没有页面给出 -19519 和 -19425 的文本：查看它的程序被拒绝，-19425 之后查看 `SQLERRD(3)` 的程序也一样。
-- 没有页面说明取到这样的 NULL 之后宿主变量的内容。`run` 和 Java 在程序查看它时停止；编译后的程序无法标记它，因此拒绝该 `FETCH`。`SELECT INTO` 取到这样的 NULL 时被拒绝，因为它的页面没有提到。
+- -19516 之后的 `SQLERRMC` 是 "Cursor is duplicated"（hqm1742952528237），-19425 之后是 "NULL value returned but no indicator variable supplied"（Server Express 2.0 和 4.0 SP2 的 `dbdata.htm`；12.0 的表中没有这一行）。没有页面给出 -19519 的文本：查看它的程序被拒绝，-19425 之后查看 `SQLERRD(3)` 的程序也一样。
+- 没有页面说明取到这样的 NULL 之后宿主变量的内容。`FETCH` 之后运行继续；如果某个程序在该项得到新值之前使用它，运行在那里结束：`D is used, but what is in it is not known, as it comes from a NULL without an indicator`。使用 `run` 和编译后的程序时，对接收了该项内容的其他项以及得到该项的其他程序也是如此。Java 目前结束得更早：在对该项执行 `MOVE` 或 `STRING` 时，在 `CALL` 把它传给会使用它的程序时，在把 NULL 取到参数中的程序返回时，以及在使用该项中已知的部分时。`SELECT INTO` 取到这样的 NULL 时被拒绝，因为它的页面没有提到。
 - 没有页面给出 `EXECUTE IMMEDIATE` 的 +1 之后的 `SQLSTATE`：查看它的程序需要答案中有 `sqlstate`。
 - 行中值的个数与宿主变量不同，或文本比宿主变量长，是答案中的错误：运行停止。数据库会设置 `SQLWARN3` 和 `SQLWARN1`；请按程序得到的样子写这一行，并加上 `sqlwarn = [3]`。
 
@@ -312,10 +312,16 @@ sqlcode = -501
 | 用 `ANSI92ENTRY` 再次打开已打开的游标 | 运行停止："is open already" | -19516 和 `07005` | 无需处理 |
 | 用 `ANSI92ENTRY` 从未打开的游标取行 | 运行停止："is not open" 或 "is still open after" | -19519 和 `24000` | 无需处理 |
 | 解释执行或在 Java 中，取到 NULL 而没有指示变量 | 运行停止："has NULL for" | 表中的值 | 程序使用该值时加上指示变量 |
+| 编译后，取到 NULL 而没有指示变量 | 运行在 `FETCH` 处结束："not supported in a compiled program" | 表中的值；运行在使用该项的地方结束，此前显示和写入的内容保留 | 使用该项之前先查看 `SQLSTATE`，或加上指示变量 |
+| 在 -19425 之后读取 `SQLERRMC` 或 `MFSQLMESSAGETEXT`，或有查找其文本的 `ERRORMAP` | 运行在查看处结束；记录不匹配 | 上面的文本；文本含有所查找的内容时记录匹配 | 检查错误映射中适用于任何 SQLCODE 的记录 |
+| 用 `run` 时，第一个程序以 `GOBACK RETURNING` 或 `GIVING` 结束，而该项取到了这样的 NULL | 退出状态是该项之前的值，没有任何提示 | 运行在那里结束，消息为 "is used, but what is in it is not known"，状态为 3 | `SQLSTATE` 为 `22002` 时给该项赋值，或加上指示变量 |
+| 用 `run` 时，用带 `RETURNING` 的 `CALL` 把 RETURN-CODE 传给把这样的 NULL 取入其中的程序，然后不带数据项结束或返回 | 返回 RETURN-CODE 之前的值，没有任何提示 | 运行在那里结束，消息相同 | 在 `CALL` 之后给 RETURN-CODE 赋值 |
 | 使用答案，用 `EXECUTE IMMEDIATE` 执行查询 | 运行停止："has rows" | +1 | 无需处理 |
 | 在 `CHECKDUPCURSOR` 的 -19516 之后读取 `SQLERRMC` | 空格 | "Cursor is duplicated" | 无需处理 |
 | 使用答案，在第二次 `OPEN` 失败后读取或关闭该游标 | 第一次 `OPEN` 的行，以及 0 | 运行停止："the failed OPEN closed the cursor" | 在 `OPEN` 之后检查 SQLCODE，或为 `FETCH` 或 `CLOSE` 给出答案 |
 | 经 ODBC，在第二次 `OPEN` 失败后关闭该游标 | 0 | 运行停止："which is not open" | 在 `OPEN` 之后检查 SQLCODE |
+
+编译后的运行中，只要有一个 `FETCH` 带有没有指示变量的宿主变量或描述符，该运行的所有程序在每次使用某项之前都会检查其内容是否已知。用没有屏幕的程序实测，在没有取到 NULL 时占用 0 到 3 % 的时间。每个宿主变量都有指示变量时没有这种检查。
 
 有了这个答案，不带指示变量的 `FETCH` 到 `:N, :NAME, :PRICE` 给出 0、`22002` 和 `SQLWARN2`，`:N` 和 `:PRICE` 得到 1 和 1.5。有 `ANSI92ENTRY` 时给出 -19425，`:PRICE` 保持原样：
 
@@ -323,6 +329,56 @@ sqlcode = -501
 [[sql]]
 statement = "SELECT A, B, C FROM T"
 rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
+```
+
+<a id="null-without-an-indicator"></a>
+这个程序在使用价格之前先检查 `SQLSTATE`，因此以各种方式都能运行到结束：
+
+```cobol
+      $SET SQL
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCODE PIC S9(9) COMP-5.
+       01 SQLSTATE PIC X(5).
+       01 ITEM-NAME PIC X(10).
+       01 ITEM-PRICE PIC S9(5)V99 COMP-3.
+       01 SHOWN PIC ZZZZ9.99.
+       PROCEDURE DIVISION.
+           EXEC SQL DECLARE C1 CURSOR FOR
+               SELECT NAME, PRICE FROM ITEMS
+           END-EXEC
+           EXEC SQL OPEN C1 END-EXEC
+           EXEC SQL FETCH C1 INTO :ITEM-NAME, :ITEM-PRICE END-EXEC
+           PERFORM UNTIL SQLCODE NOT = 0
+               IF SQLSTATE = "22002"
+                   DISPLAY ITEM-NAME "NO PRICE"
+               ELSE
+                   MOVE ITEM-PRICE TO SHOWN
+                   DISPLAY ITEM-NAME SHOWN
+               END-IF
+               EXEC SQL FETCH C1 INTO :ITEM-NAME, :ITEM-PRICE END-EXEC
+           END-PERFORM
+           STOP RUN.
+```
+
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM ITEMS"
+rows = [["PENCIL", 1.5], ["PAPER", { null = true }], ["INK", 12]]
+```
+
+```
+cobaltite run --dialect MF --input answers.toml PRICE.cbl
+```
+
+```
+PENCIL        1.50
+PAPER     NO PRICE
+INK          12.00
 ```
 
 有了这些答案，第二次 `OPEN` 给出 -10000，其后的 `FETCH` 给出 -501：
@@ -341,7 +397,7 @@ statement = "FETCH C1 INTO :NAME"
 sqlcode = -501
 ```
 
-测试：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`、`cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`；经 ODBC：`cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`、`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`；编译：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
+测试：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`null_without_an_indicator_wyi1742952484157`、`example_of_the_guide`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`、`cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`；经 ODBC：`cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`、`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`；编译：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
 
 ## 日期和时间
 

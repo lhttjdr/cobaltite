@@ -282,11 +282,17 @@ impl Gen<'_> {
             self.start(&label);
             match e {
                 Entry::Place(p) => {
+                    // Its subscripts are read here, not at the statement; the item itself where it is used.
+                    if !with_numbers {
+                        let uses = cobaltite_ir::unknown::place_uses(p);
+                        self.check_known(&uses[..uses.len() - 1]);
+                    }
                     self.given_numbers = with_numbers.then_some(p as *const Place);
                     self.located(p);
                     self.given_numbers = None;
                 }
                 Entry::Number(n) => {
+                    self.check_known(&cobaltite_ir::unknown::expression_uses(n));
                     let h = self.evaluate(n);
                     let wide = self.value();
                     self.line(format!("{wide} = zext i32 {h} to i64"));

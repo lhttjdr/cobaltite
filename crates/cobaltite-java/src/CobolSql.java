@@ -10317,7 +10317,8 @@ final class CobolSql {
                 r.ending.state = "22002";
                 r.ending.warnings.add(2);
                 r.ending.rowsNotKnown = "SQLERRD(3)" + why;
-                r.ending.messageNotKnown = "SQLERRMC" + why;
+                // dbdata.htm of Server Express 2.0 and 4.0 SP2, as open_esql_errors.rs.
+                r.ending.message = "NULL value returned but no indicator variable supplied";
                 return r;
             }
             if (ending.state == null) {

@@ -145,6 +145,8 @@ These fields can be not known:
 | Pro*COBOL | `SQLWARN`, `SQLSTATE` | the cases of `USQ115`, as UPDATE and DELETE without WHERE ([flags which are not known](sqlca.md#flags-which-are-not-known)) |
 | OpenESQL through ODBC | `SQLSTATE` | an error of OpenESQL itself, as -19701 (hqm1742952528237), and +1 after rows which a dynamic statement discarded (ezh1742952515167) |
 | OpenESQL through ODBC | `SQLERRMC`, `SQLERRML` | -19701 and -19702 (`USQ059`), and a value which was cut (`USQ083`) |
+| OpenESQL | `SQLERRD(3)` | -19425, a NULL without an indicator in a `FETCH` with `ANSI92ENTRY` ([errors of cursors](openesql.md#errors-of-cursors-null-and-execute-immediate)) |
+| OpenESQL | `SQLERRMC`, `SQLERRML` | -19519, a `FETCH` of a cursor which is not open, with `ANSI92ENTRY` |
 
 **Compiled programs.** They end where `run` does. A version without this rule did otherwise for the fields other than `SQLERRD(3)`:
 

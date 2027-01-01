@@ -300,8 +300,8 @@ sqlcode = -501
 - カーソルが開いていないのは、`OPEN` の前、`CLOSE` の後、そして確実に閉じた文の後です。自動コミット モードの後は確実ではないので、`FETCH` に答えが要ります。
 - 2 回目の `OPEN` が失敗すると、カーソルは閉じたままです。`OPEN` が先に閉じるからです（ssm1742952490517）。その後の `FETCH`、`CLOSE`、`DESCRIBE CURSOR` は実行を止めて答えを求めます。ODBC 経由では、開いていないほかのカーソルと同じく拒否します。もう一度 `OPEN` すれば開きます。
 - `FETCH` 自身の `sqlcode` のある答えは、その SQLCODE を保ちます。`ANSI92ENTRY` があるときの 0 も同じで、ほかの列も入ります。
-- -19516 の後の `SQLERRMC` は "Cursor is duplicated" です（hqm1742952528237）。-19519 と -19425 のテキストを示すページはなく、それを見るプログラムは拒否します。-19425 の後の `SQLERRD(3)` も同じです。
-- そのような NULL の後にホスト変数が何を持つかを示すページはありません。`run` と Java はプログラムがそれを見るところで止まります。コンパイルしたプログラムは印を付けられないため、その `FETCH` を拒否します。`SELECT INTO` のそのような NULL は、ページが述べていないため拒否します。
+- -19516 の後の `SQLERRMC` は "Cursor is duplicated"（hqm1742952528237）、-19425 の後は "NULL value returned but no indicator variable supplied" です（Server Express 2.0 と 4.0 SP2 の `dbdata.htm`。12.0 の表にはこの行がありません）。-19519 のテキストを示すページはなく、それを見るプログラムは拒否します。-19425 の後の `SQLERRD(3)` も同じです。
+- そのような NULL の後にホスト変数が何を持つかを示すページはありません。実行は `FETCH` の後も続き、項目が別の値を得る前にどれかのプログラムがそれを使うと、そこで終わります：`D is used, but what is in it is not known, as it comes from a NULL without an indicator`。`run` とコンパイルしたプログラムでは、項目を移した先の項目や、項目を受け取ったプログラムでも同じです。Java は今のところもっと早く終わります：項目の `MOVE` か `STRING`、項目を使うプログラムに渡す `CALL`、NULL をパラメーターに取り出したプログラムからの戻り、項目の分かっている部分の使用のところです。`SELECT INTO` のそのような NULL は、ページが述べていないため拒否します。
 - `EXECUTE IMMEDIATE` の +1 の後の `SQLSTATE` を示すページはありません。それを見るプログラムには、答えに `sqlstate` が要ります。
 - 値の数がホスト変数の数と違う行と、ホスト変数より長いテキストは、答えの誤りです。実行は止まります。データベースなら `SQLWARN3` と `SQLWARN1` を設定します。プログラムが受け取るとおりの行を書き、`sqlwarn = [3]` を加えてください。
 
@@ -312,10 +312,16 @@ sqlcode = -501
 | `ANSI92ENTRY` で、開いているカーソルをもう一度開く | 実行が止まる："is open already" | -19516 と `07005` | 何もしない |
 | `ANSI92ENTRY` で、開いていないカーソルから取り出す | 実行が止まる："is not open" か "is still open after" | -19519 と `24000` | 何もしない |
 | インタープリターか Java で、標識変数なしに NULL を取り出す | 実行が止まる："has NULL for" | 表の値 | プログラムがその値を使うなら標識変数を加える |
+| コンパイルして、標識変数なしに NULL を取り出す | `FETCH` で実行が終わる："not supported in a compiled program" | 表の値。項目を使うところで実行が終わり、それまでに表示したものと書いたものは残る | 項目の前に `SQLSTATE` を見るか、標識変数を加える |
+| -19425 の後に `SQLERRMC` か `MFSQLMESSAGETEXT` を読む、またはそのテキストを探す `ERRORMAP` がある | 見るところで実行が終わる。レコードは合わない | 上のテキスト。探すものがテキストにあればレコードが合う | エラーマップの、どの SQLCODE にも合うレコードを確かめる |
+| `run` で、最初のプログラムが、そのような NULL を受け取った項目の `GOBACK RETURNING` か `GIVING` で終わる | 項目の前の値が終了状態になり、何も表示されない | そこで実行が終わり、メッセージは "is used, but what is in it is not known"、状態は 3 | `SQLSTATE` が `22002` のときに項目へ値を入れるか、標識変数を加える |
+| `run` で、`RETURNING` のある `CALL` で RETURN-CODE を渡し、相手がそこに NULL を受け取った後、項目なしで終わるか戻る | RETURN-CODE の前の値が返り、何も表示されない | そこで同じメッセージとともに実行が終わる | `CALL` の後に RETURN-CODE へ値を入れる |
 | 答えを使い、`EXECUTE IMMEDIATE` で問い合わせを実行する | 実行が止まる："has rows" | +1 | 何もしない |
 | `CHECKDUPCURSOR` の -19516 の後で `SQLERRMC` を読む | 空白 | "Cursor is duplicated" | 何もしない |
 | 答えを使い、2 回目の `OPEN` が失敗した後でカーソルを読む、または閉じる | 最初の `OPEN` の行と 0 | 実行が止まる："the failed OPEN closed the cursor" | `OPEN` の後で SQLCODE を調べるか、`FETCH` か `CLOSE` に答えを書く |
 | ODBC 経由で、2 回目の `OPEN` が失敗した後でカーソルを閉じる | 0 | 実行が止まる："which is not open" | `OPEN` の後で SQLCODE を調べる |
+
+コンパイルした実行の中に、標識変数のないホスト変数か記述子を持つ `FETCH` が一つでもあると、その実行のすべてのプログラムが、項目を使う前にその内容が分かっているかを調べます。画面のないプログラムでの測定では、NULL が来ないあいだ時間の 0 ～ 3 % でした。どのホスト変数にも標識変数があれば、この検査はありません。
 
 この答えがあれば、標識変数のない `:N, :NAME, :PRICE` への `FETCH` は 0、`22002`、`SQLWARN2` を返し、`:N` と `:PRICE` は 1 と 1.5 を受け取ります。`ANSI92ENTRY` があれば -19425 を返し、`:PRICE` は元のままです：
 
@@ -323,6 +329,56 @@ sqlcode = -501
 [[sql]]
 statement = "SELECT A, B, C FROM T"
 rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
+```
+
+<a id="null-without-an-indicator"></a>
+このプログラムは価格を使う前に `SQLSTATE` を調べるので、どの方法でも最後まで動きます：
+
+```cobol
+      $SET SQL
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCODE PIC S9(9) COMP-5.
+       01 SQLSTATE PIC X(5).
+       01 ITEM-NAME PIC X(10).
+       01 ITEM-PRICE PIC S9(5)V99 COMP-3.
+       01 SHOWN PIC ZZZZ9.99.
+       PROCEDURE DIVISION.
+           EXEC SQL DECLARE C1 CURSOR FOR
+               SELECT NAME, PRICE FROM ITEMS
+           END-EXEC
+           EXEC SQL OPEN C1 END-EXEC
+           EXEC SQL FETCH C1 INTO :ITEM-NAME, :ITEM-PRICE END-EXEC
+           PERFORM UNTIL SQLCODE NOT = 0
+               IF SQLSTATE = "22002"
+                   DISPLAY ITEM-NAME "NO PRICE"
+               ELSE
+                   MOVE ITEM-PRICE TO SHOWN
+                   DISPLAY ITEM-NAME SHOWN
+               END-IF
+               EXEC SQL FETCH C1 INTO :ITEM-NAME, :ITEM-PRICE END-EXEC
+           END-PERFORM
+           STOP RUN.
+```
+
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM ITEMS"
+rows = [["PENCIL", 1.5], ["PAPER", { null = true }], ["INK", 12]]
+```
+
+```
+cobaltite run --dialect MF --input answers.toml PRICE.cbl
+```
+
+```
+PENCIL        1.50
+PAPER     NO PRICE
+INK          12.00
 ```
 
 これらの答えがあれば、2 回目の `OPEN` は -10000 を、その後の `FETCH` は -501 を返します：
@@ -341,7 +397,7 @@ statement = "FETCH C1 INTO :NAME"
 sqlcode = -501
 ```
 
-テスト：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`、`cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`。ODBC 経由：`cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`、`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`。コンパイル：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
+テスト：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`null_without_an_indicator_wyi1742952484157`、`example_of_the_guide`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`、`cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`。ODBC 経由：`cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`、`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`。コンパイル：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
 
 ## 日付と時刻
 

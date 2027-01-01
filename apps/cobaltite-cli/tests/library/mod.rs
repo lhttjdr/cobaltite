@@ -22,6 +22,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+pub mod translated;
+
 /// What every warning of these has, and nothing else.
 pub const WARNING: &str = "The run ends there if it is reached";
 

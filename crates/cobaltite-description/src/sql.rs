@@ -87,7 +87,7 @@ pub trait Memory {
     /// what it marks (`cobaltite_ir::unknown::can_arise`).
     fn follows_not_known(&self) -> bool;
     /// What is in the place is not known any more, and using it ends the program: fields of the SQLCA and the ORACA, and
-    /// the host variables which a block of PL/SQL leaves undefined.
+    /// the host variables which a block of PL/SQL leaves undefined, or which get a NULL without an indicator.
     fn mark_not_known(&mut self, p: &Self::Place, why: &str) -> Result<(), Wrong> {
         self.not_known(p, why)
     }
@@ -7023,15 +7023,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Cell::Null if h.indicator.is_none() && s.oracle.is_some() => return Ok(Put::Null),
                 // FETCH of OpenESQL tells of it in SQLCODE, SQLSTATE and SQLWARN2 ([`Executing::null_fetched`]), not what the
                 // host variable then has; with the error of ANSI92ENTRY "no further columns are processed" (wyi1742952484157).
-                Cell::Null if h.indicator.is_none() && s.open_esql.is_some() && matches!(s.action, SqlAction::Fetch { .. }) => {
+                Cell::Null if h.indicator.is_none() && s.goes_on_after_null() => {
                     let why = "a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)";
-                    match &h.value {
-                        HostValue::Item(p) => self.m.not_known(p, why)?,
-                        HostValue::Varying { length, text } => {
-                            self.m.not_known(length, why)?;
-                            self.m.not_known(text, why)?;
-                        }
-                    }
+                    self.host_not_known(h, why)?;
                     self.null_of_open_esql = true;
                     if s.open_esql.is_some_and(|o| o.ansi92_entry) && !self.code_told {
                         return Ok(Put::Null);

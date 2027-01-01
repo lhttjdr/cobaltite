@@ -22,8 +22,8 @@
 //!   known of the text of a dynamic statement into it as such.
 //!
 //! Compiled programs follow them by the same rules in a run which [`can_arise`] tells: what a statement of SQL leaves
-//! unknown in the SQLCA and the ORACA, in the host variables of a block of PL/SQL, and in those which get a NULL with
-//! UNSAFE_NULL=YES; and memory of CBL_ALLOC_MEM of Micro Focus which nothing was put into (design/mf-library-memory.md).
+//! unknown in the SQLCA and the ORACA, in the host variables of a block of PL/SQL, in those which get a NULL with
+//! UNSAFE_NULL=YES, and in those which get a NULL without an indicator in a FETCH of OpenESQL (wyi1742952484157); and memory of CBL_ALLOC_MEM of Micro Focus which nothing was put into (design/mf-library-memory.md).
 
 use cobaltite_runtime::calls::TextFunction;
 use cobaltite_runtime::sql::{AreasUse, SqlAction, SqlNumber};
@@ -70,7 +70,8 @@ pub fn end_places<'a>(end: &'a End, program: &'a Program) -> Vec<&'a Place> {
 /// SQLCA or the ORACA, as SQLERRD(3) of Pro*COBOL after an error (Programmer's Guide 10.2, 8-9), if a program looks at
 /// it, or at all of the SQLCA, or moves or passes that; and the host variables of a block of PL/SQL, or of a dynamic
 /// statement, which can be one (the targets of INTO after an exception, PL/SQL Language Reference 23, 7-2); and a host
-/// variable which gets a NULL with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4).
+/// variable which gets a NULL with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4), or without an indicator in a
+/// FETCH of OpenESQL (wyi1742952484157 of Visual COBOL 12.0), whatever the program looks at.
 ///
 /// After a statement of Pro*COBOL whose FOR is 0 it is all of the SQLCA (Programmer's Guide 8.0.5, 10-12).
 ///
@@ -92,8 +93,10 @@ pub fn can_arise(programs: &[Program]) -> bool {
                     SqlAction::Call | SqlAction::ExecutePrepared { .. } => true,
                     _ => false,
                 };
-                // A NULL for a host variable without an indicator, in the items of INTO or of a descriptor (5-4, 14-30).
-                let leaves_null = s.oracle.is_some_and(|o| o.unsafe_null);
+                // A NULL for a host variable without an indicator, in the items of INTO or of a descriptor (5-4, 14-30). The indicators
+                // of a descriptor are known only in the run.
+                let leaves_null = s.oracle.is_some_and(|o| o.unsafe_null)
+                    || s.goes_on_after_null() && (s.through.is_some() || s.into.iter().any(|h| h.indicator.is_none()));
                 // FOR of 0 leaves all of the SQLCA so (USQ138), and SQLCODE is looked at in every program.
                 let may_be_none = s.oracle.is_some() && s.rows.as_ref().is_some_and(|r| r.wanted.as_ref().is_some_and(|n| !matches!(n, SqlNumber::Constant(1..))));
                 has_area && (all || named && looks || may_be_none) || is_block && !s.uses.is_empty() || leaves_null

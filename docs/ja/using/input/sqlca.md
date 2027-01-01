@@ -337,6 +337,10 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 | DATE、TIMESTAMP、INTERVAL、RAW、BLOB、CLOB、NCLOB、BFILE を数値の項目に取り出す | 同じメッセージで止まった。NULL なら標識変数が -1 か SQLCODE が -1405、行がなければ SQLCODE が 1403 | どの場合も、どの `FETCH` でも SQLCODE は -932。23 より古いリリースでは止まる | 問い合わせで列を変換する。例：`TO_NUMBER(TO_CHAR(D, 'YYYYMMDD'))` |
 | ROWID、UROWID、LONG を数値の項目に取り出す | 値があれば同じメッセージで止まった。NULL か行がなければ続行した | その文で止まる | `PIC X` の項目に取り出す |
 | コンパイルしたプログラムで、UNSAFE_NULL=YES のとき標識変数なしで NULL を受け取る、またはブロックが ORA-01405 になる | その文で止まった | 続行し、その項目かブロックのほかのホスト変数を見るところで止まる | 標識変数を付けるか、問い合わせで `NVL` を使う |
+| `run` で、UNSAFE_NULL=YES のとき標識変数なしに NULL を受け取った項目の `GOBACK RETURNING` か `GIVING` で最初のプログラムが終わる | 項目の前の値が終了状態になった | そこでメッセージとともに実行が終わり、状態は 3 | 標識変数か、問い合わせの `NVL` を使う。または項目に値を入れる |
+| RETURNING のある CALL で RETURN-CODE を渡し、相手がそこに NULL を受け取った後、項目なしで終わるか戻る | RETURN-CODE の前の値が返った | そこでメッセージとともに実行が終わり、状態は 3 | CALL の後に RETURN-CODE へ値を入れる |
+| コンパイルして、そのような項目か、内容の分からない SQLERRD を、画面の LINE、COLUMN、SIZE、色、TIME-OUT に使う | 古い値が使われた | そこで終わる | 同じ |
+| `run` かコンパイルしたプログラムで、そのような NULL を受け取るプログラムに RETURN-CODE を参照で渡し、その後 RETURN-CODE を見るか、終わる | 実行が止まった | RETURN-CODE は、CALL の後に戻される、呼び出されたプログラムのコード | なし |
 | COMP-1 を送る | 元の値に戻る最短の数値 .1 | 2 進数としての値 .100000001490116。Oracle と同じで、`WHERE V = :C1` は NUMBER が .1 の行を見つけない | COMP-3 か COMP-2 を使うか、`ROUND(:C1, 6)` と比較する |
 | 15 桁を超える COMP-2 を送る | すべての桁 | 15 桁。Oracle と同じ | それより多い桁が必要なら COMP-3 を使う |
 | 1E-38 のように 1.18E-38 より小さい数値を COMP-1 に取り出す | 桁の少ない数値か 0 | SQLCODE は -1426 | 項目を COMP-2 で宣言する |

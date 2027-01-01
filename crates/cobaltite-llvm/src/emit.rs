@@ -3738,6 +3738,7 @@ impl<'a> Gen<'a> {
                         // Refused with @sa if its size is not known.
                         None => {
                             if let Some(area) = area_of(&programs[program]) {
+                                self.check_known(&[&programs[program].return_code]);
                                 let (tag, id, ptr, len, name) = self.source(&Operand::Item(programs[program].return_code.clone()));
                                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
                                 let kind = self.t.kind(&area.kind);
@@ -5128,6 +5129,7 @@ impl<'a> Gen<'a> {
                     let (from, to) = (&callee.return_code, &programs[program].return_code);
                     if cobaltite_ir::is_same_number(from, to) {
                         self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", from.size));
+                        self.knows(&at, &from.size.to_string());
                         if callee.returning.is_none() {
                             self.passes_status(&source, from.size, &at, from.size);
                         }

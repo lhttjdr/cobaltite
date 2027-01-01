@@ -1236,7 +1236,7 @@ fn json_of_parameters_which_are_not_known() {
 
 /// The number of GO TO ... DEPENDING ON, the name which CALL calls and what finds its arguments end the run in Java as in the
 /// interpreter, when the description of the input leaves them not known (docs/using/input/README.md, "Parameters"): the statement after GO TO, and ON EXCEPTION,
-/// are not executed. GIVING of the first program is read by nobody (HRLHLHPDF907).
+/// are not executed. GIVING of the first program: [`an_exit_status_which_is_not_known`].
 #[test]
 fn numbers_and_names_which_are_not_known_at_the_end_of_a_statement() {
     MICRO_FOCUS.with(|m| m.set(true));
@@ -1253,7 +1253,6 @@ fn numbers_and_names_which_are_not_known_at_the_end_of_a_statement() {
         main("CALL P-NAME ON EXCEPTION DISPLAY 'NONE' END-CALL. DISPLAY 'AFTER'. GOBACK."),
         main("CALL 'SUB' USING E(N) ON EXCEPTION DISPLAY 'NONE' END-CALL. GOBACK."),
         main("CALL 'SUB' USING E(1)(1:N) ON EXCEPTION DISPLAY 'NONE' END-CALL. GOBACK."),
-        main("GOBACK GIVING N."),
         main("MOVE 2 TO N. GO TO A B DEPENDING ON N. DISPLAY 'ON'. GOBACK.\nA. DISPLAY 'A'.\nB. DISPLAY 'B'. GOBACK."),
     ];
     MICRO_FOCUS.with(|m| m.set(false));
@@ -1262,7 +1261,30 @@ fn numbers_and_names_which_are_not_known_at_the_end_of_a_statement() {
         ("BEFORE\n".to_string(), Err(told))
     };
     let ends = |out: &str| (out.to_string(), Ok(0));
-    assert_eq!(all, [why("N"), why("P-NAME"), why("N"), why("N"), ends("BEFORE\n"), ends("BEFORE\nB\n")]);
+    assert_eq!(all, [why("N"), why("P-NAME"), why("N"), why("N"), ends("BEFORE\nB\n")]);
+}
+
+/// ONI-063: the exit status is a use of the item behind GIVING: the run ends there if the description of the input leaves it not known. Java
+/// does so for STOP RUN; at GOBACK it does not look yet, and ends with the number of the bytes, 0 (design/openesql-null.md, "Known limits").
+#[test]
+fn an_exit_status_which_is_not_known() {
+    let description = description("[[parameters]]\nname = 'P'\nrest = 'unknown'\n[parameters.values]\nK = 'k'\n");
+    let why = "N is used, but what is in it is not known, as it comes from the parameter P, of which the description of the input does not tell all";
+    let told = || Err(why.to_string());
+    for (end, in_run, java) in [("GOBACK GIVING N", told(), Ok(0)), ("STOP RUN GIVING N", told(), told()), ("MOVE 0 TO N GOBACK GIVING N", Ok(0), Ok(0))] {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P.\n 05 K PIC X.\n 05 N PIC S9(9) COMP-5.\n\
+             PROCEDURE DIVISION USING P.\nDISPLAY 'BEFORE'.\n{end}.\n"
+        );
+        let models = [model_with(&source, None)];
+        let (out, result, _) = interpreted(&models, true, Some(&description));
+        let (folder, _, java_out, java_result, errors) = in_java(&models, true, Some(&description), &test_name());
+        MICRO_FOCUS.with(|m| m.set(false));
+        assert_eq!((out.as_str(), result), ("BEFORE\n", in_run), "{end}");
+        assert_eq!((java_out.as_str(), java_result), ("BEFORE\n", java), "{end}: {errors}");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 }
 
 /// T0317: names of the program in Japanese (HRLHLHDBCS01S007) are found by the names of the description: Java had
