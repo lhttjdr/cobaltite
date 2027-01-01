@@ -3,7 +3,7 @@
 design/interfaces.md, run against every TSF row, the real tree, the four committed tables, the real
 design/interfaces.tsv and design/interfaces.md at main (63 surfaces) and at T1447-2's branch (table
 edits cb29464a7e; Reading section c0808c9c73), the real task-work SKILL.md against DESIGN 18.7, and
-the production tests-for.py (Needed.list_of_three_ways).
+the real tools/dev/tests-for.py (Needed.list_of_three_ways).
 
 Rules modelled:
   A. reading and validating design/interfaces.tsv, md-table ids and Interfaces touched (interfaces.md,
@@ -789,8 +789,8 @@ def docs_mapping(path, rows):
 
 # ---------- real rows: design/interfaces.tsv at main and at T1447-2 ----------
 
-def production_list_of_three_ways(old_text, new_text, path, name):
-    """Call the production Needed.list_of_three_ways of tools/dev/tests-for.py on an old/new file text."""
+def real_list_of_three_ways(old_text, new_text, path, name):
+    """Call the real Needed.list_of_three_ways of tools/dev/tests-for.py on an old/new file text."""
     class ReadTree:
         def read(self, p):
             return new_text if p == path else TREE.read(p)
@@ -1075,12 +1075,12 @@ def main():
            all(("cobaltite-cli", g) in need_gui.whole for g in GUIDE_TESTS), DOCUMENTS in need_gui.others,
            "python3 tools/dev/precheck_test.py" in need_gui.others),
           (True, True, True, True, True))
-    # TSF-037 changed row of differences.tsv: production list_of_three_ways
+    # TSF-037 changed row of differences.tsv: real list_of_three_ways
     diff_path = "apps/cobaltite-cli/tests/three_ways/differences.tsv"
     real_diff = TREE.read(diff_path)
     diff_lines = real_diff.splitlines()
     last_program = diff_lines[-1].split("\t")[1]
-    res_add, ways_add, notes_add = production_list_of_three_ways("\n".join(diff_lines[:-1]) + "\n", real_diff, diff_path, "differences.tsv")
+    res_add, ways_add, notes_add = real_list_of_three_ways("\n".join(diff_lines[:-1]) + "\n", real_diff, diff_path, "differences.tsv")
     need37m = mapping([diff_path], MAIN_ROWS)
     for w, why in ways_add.items():
         need37m.ways[w] = why
@@ -1091,13 +1091,13 @@ def main():
     old_prog = diff_lines[idx].split("\t")[1]
     changed_line = "\t".join([diff_lines[idx].split("\t")[0], "generated::changed program"] + diff_lines[idx].split("\t")[2:])
     old_text = "\n".join(diff_lines[:idx] + [changed_line] + diff_lines[idx + 1:]) + "\n"
-    res_ch, ways_ch, _ = production_list_of_three_ways(old_text, real_diff, diff_path, "differences.tsv")
+    res_ch, ways_ch, _ = real_list_of_three_ways(old_text, real_diff, diff_path, "differences.tsv")
     old_comma = real_diff
     new_comma = real_diff + "\njava status+out\tsome_case.txt::A-1#deadbeef,other\tx\n"
-    res_com, ways_com, _ = production_list_of_three_ways(real_diff, real_diff + "\njava status+out\tgenerated::a,generated::b\tx\n", diff_path, "differences.tsv")
-    res_hash, ways_hash, _ = production_list_of_three_ways(real_diff, real_diff + "\n# a comment only\n", diff_path, "differences.tsv")
-    res_msg, ways_msg, notes_msg = production_list_of_three_ways(real_diff, real_diff + "\nengine out\tpath::x#00000000\tx\n", "apps/cobaltite-cli/tests/three_ways/messages.tsv", "messages.tsv")
-    check("TSF-037", "differences.tsv changed row: production list_of_three_ways selects changed/added programs; tables; surfaces; main no *, t1447 * skip",
+    res_com, ways_com, _ = real_list_of_three_ways(real_diff, real_diff + "\njava status+out\tgenerated::a,generated::b\tx\n", diff_path, "differences.tsv")
+    res_hash, ways_hash, _ = real_list_of_three_ways(real_diff, real_diff + "\n# a comment only\n", diff_path, "differences.tsv")
+    res_msg, ways_msg, notes_msg = real_list_of_three_ways(real_diff, real_diff + "\nengine out\tpath::x#00000000\tx\n", "apps/cobaltite-cli/tests/three_ways/messages.tsv", "messages.tsv")
+    check("TSF-037", "differences.tsv changed row: real list_of_three_ways selects changed/added programs; tables; surfaces; main no *, t1447 * skip",
           (res_add is None and ways_add.get(last_program) == diff_path,
            old_prog in ways_ch and "generated::changed program" in ways_ch,
            list(ways_com) == ["generated::a*"],

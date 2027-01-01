@@ -100,17 +100,17 @@ n31m = M.mapping(["crates/cobaltite-ir/src/lower.rs"], M.MAIN_ROWS)
 n31t = M.mapping(["crates/cobaltite-ir/src/lower.rs"], M.T47_ROWS)
 row("ir: crates/cobaltite-ir/src/lower.rs", ", ".join(s for s, _, _ in n31m.surfaces), "main vs t1447 row edits", "precheck mapped",
     "main: " + describe(n31m) + " | t1447: " + describe(n31t), "TSF-031 TSF-065")
-# three-way table paths: surfaces + production list_of_three_ways
+# three-way table paths: surfaces + real list_of_three_ways
 diff_path = "apps/cobaltite-cli/tests/three_ways/differences.tsv"
 diff_lines = M.TREE.read(diff_path).splitlines()
 last_program = diff_lines[-1].split("\t")[1]
-_, ways_add, _ = M.production_list_of_three_ways("\n".join(diff_lines[:-1]) + "\n", M.TREE.read(diff_path), diff_path, "differences.tsv")
+_, ways_add, _ = M.real_list_of_three_ways("\n".join(diff_lines[:-1]) + "\n", M.TREE.read(diff_path), diff_path, "differences.tsv")
 ndm = M.mapping([diff_path], M.MAIN_ROWS)
 ndt = M.mapping([diff_path], M.T47_ROWS)
 for w, why in ways_add.items():
     ndm.ways[w] = why
     ndt.ways[w] = why
-row("tables: apps/cobaltite-cli/tests/three_ways/differences.tsv", ", ".join(s for s, _, _ in ndm.surfaces), "changed row selected by production list_of_three_ways", "precheck mapped",
+row("tables: apps/cobaltite-cli/tests/three_ways/differences.tsv", ", ".join(s for s, _, _ in ndm.surfaces), "changed row selected by real list_of_three_ways", "precheck mapped",
     f"main: {describe(ndm)} | t1447: {describe(ndt)}", "TSF-037")
 for p, extra in (("apps/cobaltite-cli/tests/three_ways/messages.tsv", "TSF-038"), ("apps/cobaltite-cli/tests/three_ways/not_yet.tsv", "TSF-038")):
     nm = M.mapping([p], M.MAIN_ROWS)
