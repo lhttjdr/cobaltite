@@ -694,3 +694,45 @@ fn all_eight_words_items_and_access_data_rad_089_to_096_122_140() {
         assert_eq!(err.matches(&strict_text("ACCESS")).count(), 1, "ACCESS {command} strict: {err}");
     }
 }
+
+/// RAD-107: `REMOVE"JSON"` from outside the source also takes the 9.0 warning away: `--directives 'REMOVE"JSON"'` on
+/// the command line, and `[source] directives = ['REMOVE"JSON"']` of a project. run prints ABCD, exit 0, with no
+/// reserved-word warning; check and lint exit 0; with `--strict` exit 0 and no warning (ppu1743704978514).
+#[test]
+fn directives_from_outside_the_source_take_the_warning_away_rad_107() {
+    let f = Folder::new("outside-directives");
+    let source = unit("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 JSON PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4).\nPROCEDURE DIVISION.\nMOVE JSON TO X.\nDISPLAY X.\nSTOP RUN.");
+    f.write("PROG.cbl", &source);
+    // On the command line: `--directives 'REMOVE"JSON"'` (the quote is passed as written).
+    let directive = ["--directives", "REMOVE\"JSON\"", "PROG.cbl"];
+    let (code, out, err) = mf9_call(&f, "run", &directive);
+    assert_eq!((code, out.trim()), (Some(0), "ABCD"), "--directives run: {err}");
+    assert!(!err.contains("is used as a name"), "--directives run: {err}");
+    let (code, out, err) = mf9_call(&f, "run", &["--strict", &directive[0], &directive[1], &directive[2]]);
+    assert_eq!((code, out.trim()), (Some(0), "ABCD"), "--directives run strict: {err}");
+    assert_eq!(err, "", "--directives run strict: {err}");
+    for command in ["check", "lint"] {
+        let (code, _, err) = mf9_call(&f, command, &directive);
+        assert_eq!((code, err.as_str()), (Some(0), ""), "--directives {command}");
+        let (code, _, err) = mf9_call(&f, command, &["--strict", "--directives", "REMOVE\"JSON\"", "PROG.cbl"]);
+        assert_eq!((code, err.as_str()), (Some(0), ""), "--directives {command} strict");
+    }
+    // In a project: `[source] directives = ['REMOVE"JSON"']`.
+    let toml = |strict: bool| format!("[project]\nsources = [\".\"]\n\n[source]\ndialect = \"MF:VC-9.0\"\nrules = [\"MF\"]\nstrict = {strict}\ndirectives = ['REMOVE\"JSON\"']\n");
+    f.write("cobaltite.toml", &toml(false));
+    let (code, out, err) = f.run(&["run", "--project", ".", "PROG.cbl"]);
+    assert_eq!((code, out.trim()), (Some(0), "ABCD"), "project run: {err}");
+    assert!(!err.contains("is used as a name"), "project run: {err}");
+    for command in ["check", "lint"] {
+        let (code, _, err) = f.run(&[command, "--project", ".", "PROG.cbl"]);
+        assert_eq!((code, err.as_str()), (Some(0), ""), "project {command}");
+    }
+    f.write("cobaltite.toml", &toml(true));
+    for command in ["check", "lint"] {
+        let (code, _, err) = f.run(&[command, "--project", ".", "PROG.cbl"]);
+        assert_eq!((code, err.as_str()), (Some(0), ""), "project strict {command}");
+    }
+    let (code, out, err) = f.run(&["run", "--project", ".", "PROG.cbl"]);
+    assert_eq!((code, out.trim()), (Some(0), "ABCD"), "project strict run: {err}");
+    assert_eq!(err, "", "project strict run: {err}");
+}
