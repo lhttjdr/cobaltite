@@ -70,6 +70,16 @@ fn shown(o: &Output) -> String {
     format!("{:?}\n{}", o.status.code(), text.lines().take(30).collect::<Vec<_>>().join("\n"))
 }
 
+/// Standard error without the line of the rules which are only assumed, which `run` tells and compiled programs and Java do not.
+fn stderr_text(o: &Output) -> String {
+    String::from_utf8_lossy(&o.stderr)
+        .replace("\r\n", "\n")
+        .lines()
+        .filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed:"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// Whether the program did what the case has.
 fn fits(case: &Case, o: &Output) -> bool {
     let wanted = if cfg!(windows) { case.windows.or(case.status) } else { case.status };
@@ -78,8 +88,9 @@ fn fits(case: &Case, o: &Output) -> bool {
         None => o.status.code().is_some_and(|c| c != 0),
     };
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
-    let told = case.told.as_ref().is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t.as_str()));
-    let quiet = !case.quiet || String::from_utf8_lossy(&o.stderr).trim().is_empty();
+    let err = stderr_text(o);
+    let told = case.told.as_ref().is_none_or(|t| err.contains(t.as_str()));
+    let quiet = !case.quiet || err.trim().is_empty();
     is_status && out.trim_end_matches('\n') == case.out && told && quiet
 }
 
@@ -182,7 +193,7 @@ fn control_cases() {
                 .iter()
                 .zip(&did)
                 .filter_map(|(way, d)| match d {
-                    Some(Did::Ran(o)) => Some((way, String::from_utf8_lossy(&o.stderr).replace("\r\n", "\n").trim_end().to_string())),
+                    Some(Did::Ran(o)) => Some((way, stderr_text(o).trim_end().to_string())),
                     _ => None,
                 })
                 .collect();
@@ -369,7 +380,7 @@ fn guide_on_index() {
     fs::create_dir_all(&runtime).unwrap();
     fs::write(work.join("runtime/m.cbl"), &programs[0]).unwrap();
     let built = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
-        .args(["java", "--format", "FREE", "--dialect", "MF", "m.cbl", "-o", "."])
+        .args(["java", "--format", "FREE", "--dialect", "MF", "m.cbl", "-o", "j"])
         .current_dir(work.join("runtime"))
         .stdin(Stdio::null())
         .output()
@@ -385,7 +396,7 @@ fn guide_on_index() {
     let expected: [(&str, i32, &str, Option<&str>); 5] = [
         ("Example 1", runtime_error, "1", Some("both")),
         ("the way out keeps the number in WORKING-STORAGE", 0, "1\n2\n3", None),
-        ("SET X TO 1 at the start of each CALL", 0, "1\n2\n3", None),
+        ("SET X TO 1 at the start of each CALL", 0, "1\n2\n2", None),
         ("Example 2", 3, "F\n--", Some("for T")),
         ("SET X TO 1 before SEARCH", 0, "F\n--\nF", None),
     ];
@@ -442,7 +453,7 @@ fn guide_on_index() {
             assert_eq!(o.status.code(), Some(status), "{name}, {way}: {}", shown(o));
             let got = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
             assert_eq!(got.trim_end_matches('\n'), out, "{name}, {way}: {}", shown(o));
-            let err = String::from_utf8_lossy(&o.stderr).replace("\r\n", "\n");
+            let err = stderr_text(o);
             match told {
                 None => assert!(err.trim().is_empty(), "{name}, {way} tells nothing: {}", shown(o)),
                 Some(which) => {
@@ -453,7 +464,7 @@ fn guide_on_index() {
                 }
             }
         }
-        let words: Vec<String> = outcomes.iter().map(|(w, o)| format!("{w}: {}", String::from_utf8_lossy(&o.stderr).replace("\r\n", "\n").trim_end())).collect();
+        let words: Vec<String> = outcomes.iter().map(|(w, o)| format!("{w}: {}", stderr_text(o).trim_end())).collect();
         assert!(
             words.iter().all(|w| w.split_once(": ").map(|(_, t)| t) == words[0].split_once(": ").map(|(_, t)| t)),
             "{name}: the ways tell different words:\n{}",

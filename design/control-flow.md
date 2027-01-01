@@ -133,7 +133,7 @@ EXIT PROGRAM, GOBACK, EXIT METHOD, the end of the program, STOP RUN, a USE proce
 
 ### Java
 
-- An index of each call is a field without a first value; `startLocalStorage` sets it, and `saveFrame` has it. An index which is looked at has beside it `boolean xIsSet` (false at the start of each call, true when the call gives it a number), in `local` and `kept` the same way; the index's tests are `Cobol.index` and `Cobol.indexNotSet` of item 5 above. `has_local_storage` is true for such an index alone, also without an item of LOCAL-STORAGE (CTL-378).
+- An index of each call is a field without a first value; `startLocalStorage` sets it, and `saveFrame` has it. An index which is looked at has beside it `boolean xIsSet` (false at the start of each call, true when the call gives it a number), in `local` and `kept` the same way; the index's tests are `Cobol.index` and `Cobol.indexNotSet` of item 5 above. `has_local_storage` is true for such an index alone, also without an item of LOCAL-STORAGE (CTL-378), and for a recursive program which starts the run (`is_called` or `is_recursive`). A first program which calls itself is still the one with `main`: only a call from another program keeps it from starting the run (`called_by_other`), and it still has a program object for its recursive call (CTL-384). A read of an index of each call inside `SET X UP BY 1` calls `Cobol.index` and is not folded into `x++` (CTL-418).
 - The count of TIMES and the result of a section are locals of a method, or in `counters`, which `saveFrame` has.
 - Each INVOKE of a method has an object of its own, with its index.
 

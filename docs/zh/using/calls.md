@@ -1192,7 +1192,7 @@ the index X is used for T, but was not SET since this call began: each call has 
        END PROGRAM S.
 ```
 
-在每次 CALL 开始时 `SET X TO 1`，正如消息所说，运行结束状态为 0，不给任何提示，并显示同样的结果：
+在每次 CALL 开始时 `SET X TO 1`，正如消息所说，运行结束状态为 0，不给任何提示，并显示 `1`、`2`、`2`：索引在每次 CALL 都从 1 开始，所以后面 CALL 的 `SET X UP BY 1` 得到 2：
 
 ```cobol
        IDENTIFICATION DIVISION.

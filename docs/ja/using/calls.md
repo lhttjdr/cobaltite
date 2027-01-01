@@ -1192,7 +1192,7 @@ the index X is used for T, but was not SET since this call began: each call has 
        END PROGRAM S.
 ```
 
-各 CALL の始めに `SET X TO 1` すれば、メッセージのとおり、状態 0 で終わり、何も告げず、同じ結果を表示する：
+各 CALL の始めに `SET X TO 1` すれば、メッセージのとおり、状態 0 で終わり、何も告げず、`1`、`2`、`2` を表示する：指標は各 CALL で 1 から始まるので、後の CALL の `SET X UP BY 1` は 2 になる：
 
 ```cobol
        IDENTIFICATION DIVISION.

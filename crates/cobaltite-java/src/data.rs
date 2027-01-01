@@ -1159,7 +1159,7 @@ impl<'a> Translator<'a> {
 
     /// Whether there are data which are new for each call.
     pub fn has_local_storage(&self) -> bool {
-        self.is_called()
+        (self.is_called() || self.ir.is_recursive)
             && (self.fields.records.iter().any(|r| self.is_per_call(r.0) && !self.fields.hidden.contains(&r.0))
                 || self.program.own_indexes.clone().any(|i| self.program.index_is_of_each_call(i, self.ir.is_recursive)))
     }

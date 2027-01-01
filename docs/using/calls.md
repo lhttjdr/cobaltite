@@ -1180,7 +1180,7 @@ The way out keeps the number in WORKING-STORAGE: `01 KEPT PIC 9(5) VALUE 1.`, `S
        END PROGRAM S.
 ```
 
-`SET X TO 1` at the start of each CALL, as the messages say, runs with status 0, tells nothing and shows the same:
+`SET X TO 1` at the start of each CALL, as the messages say, runs with status 0, tells nothing and shows `1`, `2`, `2`: the index begins again at 1 in each CALL, so the `SET X UP BY 1` of the later CALLs gives 2:
 
 ```cobol
        IDENTIFICATION DIVISION.

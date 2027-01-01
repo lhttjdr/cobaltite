@@ -9066,6 +9066,16 @@ END PROGRAM S.
 === CTL-401 MF: COMPUTE C = FUN(A) + LW(X) in a program with LOCAL-STORAGE, A in WORKING-STORAGE, LW in LOCAL-STORAGE, FUN a function of the user which CALLs a program, X the index of a table in LINKAGE (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en))
 --- status 0 dialect MF run yes compiled yes java no
 IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE "12345".
+PROCEDURE DIVISION.
+CALL "R" USING A
+STOP RUN.
+END PROGRAM M.
+
+IDENTIFICATION DIVISION.
 FUNCTION-ID. FUN.
 DATA DIVISION.
 LINKAGE SECTION.
@@ -9076,21 +9086,13 @@ CALL "OTHER"
 MOVE P TO R.
 GOBACK.
 END FUNCTION FUN.
+
 IDENTIFICATION DIVISION.
 PROGRAM-ID. OTHER.
 PROCEDURE DIVISION.
 GOBACK.
 END PROGRAM OTHER.
-IDENTIFICATION DIVISION.
-PROGRAM-ID. M.
-DATA DIVISION.
-WORKING-STORAGE SECTION.
-01 A PIC X(5) VALUE "12345".
-PROCEDURE DIVISION.
-CALL "R" USING A
-DISPLAY "END"
-STOP RUN.
-END PROGRAM M.
+
 IDENTIFICATION DIVISION.
 PROGRAM-ID. R.
 ENVIRONMENT DIVISION.
@@ -10312,9 +10314,9 @@ F
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
 
-=== CTL-433 MF with a LOCAL-STORAGE SECTION: S has the outer table O of 2 with index X and its inner table T of 3 in LINKAGE, is called twice, SETs X to 2 in the first CALL only, then SORT T ASCENDING KEY T and DISPLAY G (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); HRLHLHPDFC04 (ED 2.1 en); ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-433 MF with a LOCAL-STORAGE SECTION: S has the outer table O of 2 with index X and its inner table T of 3 in LINKAGE, is called twice, SETs X to 2 in the first CALL only, then SORT T(X) ASCENDING KEY T and DISPLAY G (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); HRLHLHPDFC04 (ED 2.1 en); ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 255 windows 32 dialect MF run yes compiled yes java no
---- not yet not supported in Java: SORT T ASCENDING KEY T
+--- not yet not supported in Java: SORT T(X) ASCENDING KEY T
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -10340,7 +10342,7 @@ LINKAGE SECTION.
 PROCEDURE DIVISION USING G.
 ADD 1 TO D
 IF D = 1 SET X TO 2 END-IF
-SORT T ASCENDING KEY T
+SORT T(X) ASCENDING KEY T
 DISPLAY G
 GOBACK.
 END PROGRAM S.

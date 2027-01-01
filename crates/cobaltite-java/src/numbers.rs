@@ -1409,11 +1409,15 @@ impl Translator<'_> {
         let code = self.with_sign_asked(code, to, asks);
         let is_field = !to.item.is_some_and(|i| self.is_accessor(i));
         if let Some((sign, left, right)) = sum.filter(|_| !self.unchecked.adds_small() && is_field && kind != Type::Big && code == whole) {
-            if matches!(&**left, Expression::Item(p) if p.part.is_none() && self.path(p)? == target) {
-                let more = self.number(right)?;
-                let is_one = literal(right) == Some(1) || more.literal.and_then(Decimal::to_integer) == Some(1);
-                let update = if is_one { format!("{sign}{sign}") } else { format!(" {sign}= {}", more.code) };
-                return Ok(target + &update);
+            if let Expression::Item(p) = &**left {
+                // A read of an index of each call which is not SET tells: `x++` would leave that out.
+                let tells = self.quiet_index == 0 && self.unset_index_set(p).is_some();
+                if p.part.is_none() && !tells && self.path(p)? == target {
+                    let more = self.number(right)?;
+                    let is_one = literal(right) == Some(1) || more.literal.and_then(Decimal::to_integer) == Some(1);
+                    let update = if is_one { format!("{sign}{sign}") } else { format!(" {sign}= {}", more.code) };
+                    return Ok(target + &update);
+                }
             }
         }
         Ok(assigned(&target, &code))

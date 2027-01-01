@@ -3393,7 +3393,7 @@ impl Lowerer<'_> {
         if self.rules.recursion == cobaltite_rules::Recursion::Recursive && self.is_recursive {
             let place = if self.is_method() { "a method".to_string() } else { format!("{}, which is RECURSIVE", self.program.name) };
             let text = format!(
-                "not supported: ALTER in {place}, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317).                  Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF"
+                "not supported: ALTER in {place}, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF"
             );
             return error(s, text);
         }
