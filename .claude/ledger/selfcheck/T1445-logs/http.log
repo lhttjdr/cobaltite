@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/http.rs (target/debug/build/pm-server/e1c5521c64551a7f/out/http-e1c5521c64551a7f)
+
+running 23 tests
+test a_repeated_request_gets_the_first_answer ... ok
+test a_sprint_and_a_delivery_by_their_addresses ... ok
+test agents_are_linked_to_their_runs ... ok
+test a_design_is_handed_over_only_with_its_proof ... ok
+test an_old_private_word_leaves_the_service_nowhere ... ok
+test an_issue_by_its_pm_an_author_and_a_reviewer ... ok
+test an_answer_which_is_there_already ... ok
+test a_faulty_workflow_on_main ... ok
+test each_address_changes_and_reads ... ok
+test checks_run_as_they_are_on_main ... ok
+test other_names_of_this_machine_are_not_answered ... ok
+test refusals_have_their_status_and_say_what_is_wrong ... ok
+test main_moves ... ok
+test files_count_only_as_they_are_committed_on_main ... ok
+test the_members_by_their_addresses ... ok
+test the_ledger_is_followed_and_then_written ... ok
+test the_screens_read ... ok
+test token_counts_are_kept_beside_the_database ... ok
+test the_words_of_a_text_lead_somewhere ... ok
+test what_the_search_lacks_and_what_the_machines_run_is_told ... ok
+test without_a_user_everything_is_only_read ... ok
+test test_machines_by_their_addresses ... ok
+test the_search_and_the_pages_by_their_addresses ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+

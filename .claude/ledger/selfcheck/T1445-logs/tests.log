@@ -1,0 +1,95 @@
+   Compiling pm-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1445/tools/pm/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running tests/code.rs (target/debug/build/pm-core/339d8d9c5e4686b4/out/code-339d8d9c5e4686b4)
+
+running 38 tests
+test diff_binary ... ok
+test diff_ids ... ok
+test diff_many_files ... ok
+test diff_list ... ok
+test diff_merge ... ok
+test diff_same ... ok
+test diff_path_beyond_cap ... ok
+test diff_path_match ... ok
+test file_notes ... ok
+test file_of_order ... ok
+test diff_text ... ok
+test file_unknown_place ... ok
+test file_working ... ok
+test file_parts ... ok
+test file_working_alias ... ok
+test file_worktree ... ok
+test graph_masked ... ok
+test graph_missing_tool ... ok
+test graph_no_graph ... ok
+test graph_order_and_program_refusal ... ok
+test graph_program_rule ... ok
+test graph_refused ... ok
+test graph_project ... ok
+test graph_runs ... ok
+test manual_in_place ... ok
+test masked_flag ... ok
+test graph_caps ... ok
+test paths_not_opened_as_asked ... ok
+test places_without_worktrees ... ok
+test places_issue_of_worktree ... ok
+test places_main_and_worktrees ... ok
+test graph_timeout ... ok
+test refs ... ok
+test secrets_never_shown ... ok
+test tree_dir ... ok
+test tree_lists_real_files_only ... ok
+test tree_main_root ... ok
+test tree_worktree ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.30s
+
+     Running tests/leads.rs (target/debug/build/pm-core/b079cef19f569f1b/out/leads-b079cef19f569f1b)
+
+running 6 tests
+test a_private_word_on_two_lines_is_hidden_everywhere ... ok
+test a_commit_with_its_files_and_its_difference ... ok
+test each_form_of_a_word ... ok
+test what_only_the_branch_of_the_issue_has ... ok
+test files_are_shown_and_never_those_which_no_list_has ... ok
+test what_the_branch_has_instead_stands_first ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.11s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/code.rs (target/debug/build/pm-server/a76216e6aebc9d73/out/code-a76216e6aebc9d73)
+
+running 17 tests
+test file_masked ... ok
+test diff_refusals ... ok
+test file_in_place ... ok
+test diff_beyond_cap ... ok
+test file_refusals ... ok
+test graph_order ... ok
+test graph_program ... ok
+test methods ... ok
+test missing_fields ... ok
+test graph ... ok
+test places ... ok
+test places_refusals ... ok
+test tree ... ok
+test tree_refusals ... ok
+test refs_and_diff ... ok
+test tree_refusals_order ... ok
+test graph_two_at_once ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.49s
+
+     Running tests/lsp.rs (target/debug/build/pm-server/37ec565fb9919563/out/lsp-37ec565fb9919563)
+
+running 7 tests
+test lsp_full ... ok
+test lsp_ends ... ok
+test lsp_refusals ... ok
+test lsp_relays ... ok
+test lsp_two_sessions ... ok
+test lsp_bad_frames ... ok
+test lsp_missing ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
