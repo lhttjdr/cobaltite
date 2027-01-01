@@ -599,8 +599,10 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
       where they are executed ask only for the bytes their pages tell the program to fill ([an I/O area which is filled in part](../../using/input/README.md#an-io-area-which-is-filled-in-part)).
     - A program which is not there uses nothing: `ON EXCEPTION` is done, or the run ends as there is
       no such program.
-    - Java does not do so yet: it takes the whole record as used, and stops at each `CALL` with a part
-      of a record which has undefined bytes.
+    - Java too asks for what is behind the argument only as far as the parameter goes, but not for a
+      parameter which the program called uses if it is longer than the argument: by a literal the program
+      is refused when it is translated, by a name in an item or a pointer the run stops at the `CALL`
+      ([the guide](../../using/other-results.md#a-call-with-a-part-of-a-shorter-record)).
   - A `CALL` also uses the records of `GLOBAL` files, whatever it calls, as a contained program uses
     them as its own. So calling with undefined bytes in a `GLOBAL` record is the error too.
   - A run in which a program takes or sets the address of a `LINKAGE` item and a `CALL` passes an item
