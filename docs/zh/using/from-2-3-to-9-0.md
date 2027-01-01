@@ -253,7 +253,7 @@ cobaltite run --dialect MF:VC-9.0 ASSIGN.cbl
 ```
 
 ```text
-ASSIGN.cbl:6:31: not supported: a file assigned to DATFIL, which the program neither declares nor has anywhere else, … (UFI027 …)
+ASSIGN.cbl:6:31: not supported: a file assigned to DATFIL, which the program neither declares nor has anywhere else: … (UFI027 …)
 ```
 
 ## 不带值的 SSRANGE
