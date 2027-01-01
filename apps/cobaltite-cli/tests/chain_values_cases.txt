@@ -4518,7 +4518,7 @@ stop run.
 end program S.
 --- out
 [abc][abcdefghij]
-=== calls-2055 both in WORKING-STORAGE: the longer record has its own storage (HRLHLHDPF602, HRLHLHPDF806)
+=== calls-2055 both in WORKING-STORAGE: the longer record has its own storage, with spaces behind the parameter (HRLHLHDPF602, HRLHLHPDF806, HRCDRHCDIR2L)
 --- status 0 dialect MF compiled yes java no
 --- not yet (java) not supported in Java: CHAIN is not executed yet
 identification division.
@@ -4537,13 +4537,13 @@ working-storage section.
 01 q redefines p pic x(10).
 procedure division chaining p.
 display "[" p "]"
-if q(4:7) = low-values display "low" else display "other" end-if
+if q(4:7) = spaces display "blank" else display "other" end-if
 display "[" q(1:3) "]"
 stop run.
 end program S.
 --- out
 [123]
-low
+blank
 [123]
 === calls-2056-shorter a shorter record over the parameter (HRLHLHDPF602, HRLHLHPDF806)
 --- status 0 dialect MF compiled yes java no
