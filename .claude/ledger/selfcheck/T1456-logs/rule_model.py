@@ -1321,7 +1321,11 @@ def c105():
         "owners_owner_role": "`owners()`'s SELECT (`wake.rs:203-207`) takes `i.*` from `item` only" in sec
                              and "into the `Owner` record" in sec
                              and "`Reader::wake` keeps the vector it gets at `wake.rs:490`" in sec,
-        "rule1_summaries": ("no open `waits_for` link to a target not over and no open cut issue" in block_41
+        "rule1_summaries": ("a `waits_for` link that is open to a target over" in block_41
+                            and "a `waits_for` link that is open to a target over" in stale_row
+                            and "ended or waived at or after the block" in block_41
+                            and "ended or waived at or after the block" in stale_row
+                            and "no open `waits_for` link to a target not over and no open cut issue" in block_41
                             and "at or after the block" in block_41 and "WF-031, WF-126" in block_41
                             and "at or after the block" in stale_row
                             and "no open link to a target not over and no open cut issue" in stale_row
