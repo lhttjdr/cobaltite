@@ -24,4 +24,20 @@ CONTROL PASS  C5 no times fail: got False, want False
 CONTROL PASS  C5 bare none fail: got False, want False
 CONTROL PASS  C5 pushed without commit fail: got False, want False
 CONTROL PASS  C5 other lead fail: got False, want False
+CONTROL PASS  C6 all three forms named: got {'two_times', 'no_delivery_next', 'pushed_commit'}, want {'two_times', 'no_delivery_next', 'pushed_commit'}
+CONTROL PASS  C6 push report not faulted: got 'ok', want 'ok'
+CONTROL PASS  C6 two-times report ok: got 'ok', want 'ok'
+CONTROL PASS  C6 no-delivery next ok: got 'ok', want 'ok'
+CONTROL PASS  C6 old wording faults push report: got 'Problem', want 'Problem'
+CONTROL PASS  C6 missing commit faults: got 'Problem', want 'Problem'
+CONTROL PASS  C6 two times unscoped after green not permitted: got set(), want set()
+CONTROL PASS  C7 process rule accepted: got True, want True
+CONTROL PASS  C7 selfcheck accepted: got True, want True
+CONTROL PASS  C7 interp product rejected: got False, want False
+CONTROL PASS  C7 tools/pm code rejected: got False, want False
+CONTROL PASS  C7 empty rejected: got False, want False
+CONTROL PASS  C8 35 13 fires 13:35: got '13:35', want '13:35'
+CONTROL PASS  C8 35 20 fires 20:35: got '20:35', want '20:35'
+CONTROL PASS  C8 old 20 13 fires 13:20: got '13:20', want '13:20'
+CONTROL PASS  C8 old 20 20 fires 20:20: got '20:20', want '20:20'
 RESULT PASS  (controls failing: 0)

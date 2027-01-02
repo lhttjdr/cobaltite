@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 import sys
 import pathlib
-from datetime import datetime, timedelta
+import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 MATRIX = ROOT / ".claude/ledger/selfcheck/T1453-matrix.tsv"
@@ -17,6 +17,29 @@ DAILY = ".claude/skills/daily-scrum/SKILL.md"
 SCHEDULE = ".claude/skills/schedule/SKILL.md"
 FLOW = ".claude/skills/task-flow/SKILL.md"
 EST = ".claude/ledger/estimates.md"
+
+OLD_DAILY_CHECK = "当天每份给用户的报告首行是当前交付与两个时间（`当前交付 …；<最早>–<最晚>`）。"
+VALID_FIRST_LINES = (
+    "当前交付 B314：合并测试，剩 2 项；13:38–14:30",
+    "当前交付 B314：已推送 33d6257cf7",
+    "当前交付：无；下一批 B315 14:00–15:00",
+)
+INVALID_FIRST_LINES = (
+    "当前交付 B314：测试中",
+    "当前交付 B314：测试；14:30",
+    "当前交付：无",
+    "当前交付 B314：已推送",
+    "进度：80%",
+)
+
+ALLOWED_T1453 = (
+    ".claude/skills/daily-scrum/SKILL.md",
+    ".claude/skills/schedule/SKILL.md",
+    ".claude/skills/task-flow/SKILL.md",
+    ".claude/ledger/estimates.md",
+    ".claude/ledger/crons.md",
+    "tools/pm/DESIGN.md",
+)
 
 
 def read(rel: str) -> str:
@@ -56,15 +79,59 @@ def retro_due(push: str, written: str) -> bool:
     return _minutes(written) <= _minutes(push) + 60
 
 
+def report_form(line: str) -> str | None:
+    """Which valid first-line form a line has: pushed_commit | two_times |
+    no_delivery_next, or None."""
+    if re.match(r"^当前交付 B\d+：已推送 [0-9a-f]{7,40}$", line):
+        return "pushed_commit"
+    if re.match(r"^当前交付 B\d+：.+；\d{2}:\d{2}[–-]\d{2}:\d{2}$", line):
+        return "two_times"
+    if re.match(r"^当前交付：无；下一批 B\d+ \d{2}:\d{2}[–-]\d{2}:\d{2}$", line):
+        return "no_delivery_next"
+    return None
+
+
 def report_first_line_ok(line: str) -> bool:
     """Current delivery + two times (or none+next), or the pushed commit."""
-    if re.match(r"^当前交付 B\d+：已推送 [0-9a-f]{7,40}$", line):
-        return True
-    if re.match(r"^当前交付 B\d+：.+；\d{2}:\d{2}[–-]\d{2}:\d{2}$", line):
-        return True
-    if re.match(r"^当前交付：无；下一批 B\d+ \d{2}:\d{2}[–-]\d{2}:\d{2}$", line):
-        return True
-    return False
+    return report_form(line) is not None
+
+
+def check_sentence_forms(sentence: str) -> set[str]:
+    """Report first-line forms a check sentence permits, read from its text:
+    two times only before the last test is green, the pushed commit after it."""
+    forms: set[str] = set()
+    before = "最后一个测试绿之前" in sentence
+    after = "最后一个测试绿之后" in sentence
+    if before and re.search(r"当前交付 B###：.*?<最早.*?<最晚", sentence):
+        forms.add("two_times")
+    if (before or after) and "当前交付：无；下一批" in sentence:
+        forms.add("no_delivery_next")
+    if after and re.search(r"当前交付 B###：已推送 <(commit|sha)>", sentence):
+        forms.add("pushed_commit")
+    return forms
+
+
+def kpt_verdict(sentence: str, line: str) -> str:
+    """What the KPT check does with a report first line: 'ok' or 'Problem'."""
+    form = report_form(line)
+    if form is None:
+        return "Problem"
+    return "ok" if form in check_sentence_forms(sentence) else "Problem"
+
+
+def cron_fires(cron_line: str) -> str | None:
+    """HH:MM a `M H * * *` cron line fires at."""
+    p = cron_line.split()
+    if len(p) == 5 and p[2:] == ["*", "*", "*"] and p[0].isdigit() and p[1].isdigit():
+        return f"{int(p[1]):02d}:{int(p[0]):02d}"
+    return None
+
+
+def diff_scope_ok(paths: list[str]) -> bool:
+    """Process rules and their T1453 selfcheck only; no product/COBOL code."""
+    return bool(paths) and all(
+        p in ALLOWED_T1453 or p.startswith(".claude/ledger/selfcheck/T1453-")
+        for p in paths)
 
 
 def wake_open(through: int) -> tuple[str, str | None]:
@@ -214,7 +281,7 @@ def run() -> list[tuple[str, bool, str]]:
     ok = all(x in sched for x in (
         "Every report to the user (stand-up, progress, delivery push; skills `progress`, `daily-scrum`, `task-flow`)",
         "No report begins with anything else"))
-    ok = ok and "The report of the push to the user begins with the current delivery and two times" in flow
+    ok = ok and "The report of the push to the user begins with the first line rule of skill `schedule`" in flow
     ok = ok and "同一首行格式用于每次进度报告和推送报告" in daily
     check("TS-15", ok, "schedule covers stand-up, progress, push; task-flow and daily-scrum name it")
 
@@ -232,13 +299,19 @@ def run() -> list[tuple[str, bool, str]]:
           and not report_first_line_ok("当前交付 B314：已推送"))
     check("TS-17", ok, "after push form in schedule; model pushed-commit pass, missing commit fails")
 
-    # TS-18 verification checklist in all four files + review date
+    # TS-18 verification checklist in all four files + review date + modeled first-line forms
     ok = all("2027-01-03" in t for t in (daily, sched, flow, est))
     ok = ok and ("检查（复查日 2027-01-03，daily-kpt）" in daily
                  and "Check (review 2027-01-03, daily-kpt)" in sched
                  and "Check (review 2027-01-03, daily-kpt)" in flow
                  and "Check (review 2027-01-03, daily-kpt)" in est)
-    check("TS-18", ok, "checklist sentence + review date 2027-01-03 in all four files")
+    m = re.search(r"- \*\*检查（复查日 2027-01-03，daily-kpt）：\*\* (.+)", daily)
+    sentence = m.group(1) if m else ""
+    ok = ok and check_sentence_forms(sentence) == {"two_times", "pushed_commit", "no_delivery_next"}
+    ok = ok and all(kpt_verdict(sentence, l) == "ok" for l in VALID_FIRST_LINES)
+    ok = ok and all(kpt_verdict(sentence, l) == "Problem" for l in INVALID_FIRST_LINES)
+    ok = ok and kpt_verdict(OLD_DAILY_CHECK, "当前交付 B314：已推送 33d6257cf7") == "Problem"
+    check("TS-18", ok, "checklist sentence + review date 2027-01-03 in all four files; daily-scrum check modeled over all valid/invalid forms (pushed commit not faulted; old wording faulted)")
 
     # TS-19 verification method: pushed time and estimates commit time
     ok = ("The push time is the `pushed` time of `$PM delivery show B###`" in sched
@@ -268,11 +341,12 @@ def run() -> list[tuple[str, bool, str]]:
           and "until its last test is green" in sched)
     check("TS-23", ok, "model two times before green and pushed commit after green")
 
-    # TS-24 crons.md mismatch recorded
+    # TS-24 crons.md corrected in this change (was ~13:50/~20:50 outside claims)
     crons = read(".claude/ledger/crons.md")
-    ok = ("~13:50" in crons and "~20:50" in crons
-          and "13:35" not in crons and "20:35" not in crons)
-    check("TS-24", ok, "crons.md still says ~13:50/~20:50 (outside claims; recorded for PM)")
+    ok = ("~13:50" not in crons and "~20:50" not in crons
+          and "13:35" in crons and "20:35" in crons
+          and "exact times of the mandatory stand-ups" in crons)
+    check("TS-24", ok, "crons.md corrected in this change: labels 13:35/20:35, old ~13:50/~20:50 gone, cron-time alignment stated")
 
     # TS-25 ec2-round consistent, no deadline there
     ec2 = read(".claude/skills/ec2-round/SKILL.md")
@@ -295,11 +369,17 @@ def run() -> list[tuple[str, bool, str]]:
     ok = ("先查昨天的 Try" in kpt and "estimates.md" in kpt and "2027-01-03" not in kpt)
     check("TS-28", ok, "daily-kpt unchanged; its Try check is the 2027-01-03 check point")
 
-    # TS-29 DESIGN.md conflict recorded
+    # TS-29 DESIGN.md:543 and :3014 corrected in this change
     design = read("tools/pm/DESIGN.md")
-    ok = ("Past records; nothing is added any more. New retrospectives are texts of the sprint" in design
-          and "estimates.md" in design)
-    check("TS-29", ok, "DESIGN.md:543 says estimates.md past records (conflict recorded; outside claims)")
+    old1 = "| `estimates.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records; nothing is added any more. New retrospectives are texts of the sprint |"
+    old2 = "| `estimates.md`, `board.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records | One node \"旧记录\" which shows the files. New decisions are pages, new retrospectives texts of the sprint |"
+    est_rows = [l for l in design.splitlines() if l.startswith("| `estimates.md` |")]
+    ok = (old1 not in design and old2 not in design
+          and len(est_rows) == 2
+          and all("within 1 h after each delivery push" in r for r in est_rows)
+          and "| `ec2.md`, `pool-*.md`, `resume-*.md` | Past records; nothing is added any more |" in design
+          and "| `board.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records |" in design)
+    check("TS-29", ok, "DESIGN.md:543 and :3014 split estimates.md from past records: both name the retrospective appended within 1 h after each delivery push; old rows gone")
 
     # TS-30 ledger README PM only
     lr = read(".claude/ledger/README.md")
@@ -317,10 +397,70 @@ def run() -> list[tuple[str, bool, str]]:
           and "当前交付 B###" not in today)
     check("TS-31", ok, "today.log baseline: no new rules before edit; 20:50 only; 311/313 missing; wake 13")
 
-    # TS-32 no COBOL/product change
-    changed = ["daily-scrum", "schedule", "task-flow", "estimates.md"]
-    ok = all(x in sched + daily + flow + est for x in [])
-    check("TS-32", ok, "process rules only; no COBOL/product behaviour; run/compiled/Java/check/lint/graph n/a")
+    # TS-32 no COBOL/product change: the T1453 commits touch process rules only
+    base = "b760c149d48e909c0ace2f0bc212dd1c6a24056b^"
+    log = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%H\t%s", f"{base}..HEAD"],
+                         capture_output=True, text=True, check=True).stdout
+    shas = [l.split("\t")[0] for l in log.splitlines()
+            if l.startswith("b760c149d4") or l.split("\t", 1)[1].startswith(("Design: T1453", "Fix T1453-1"))]
+    touched: set[str] = set()
+    for sha in shas:
+        shown = subprocess.run(["git", "-C", str(ROOT), "show", "--name-only", "--format=", sha],
+                               capture_output=True, text=True, check=True).stdout
+        touched.update(x for x in shown.splitlines() if x.strip())
+    ok = diff_scope_ok(sorted(touched)) and ".claude/skills/daily-scrum/SKILL.md" in touched
+    check("TS-32", ok, f"T1453 commits ({len(shas)}) touch process rules and selfcheck only ({len(touched)} paths); no product/COBOL code")
+
+    # TS-33 daily-scrum check sentence and step 5 follow the rule's three first-line forms
+    m = re.search(r"- \*\*检查（复查日 2027-01-03，daily-kpt）：\*\* (.+)", daily)
+    sentence = m.group(1) if m else ""
+    ok = check_sentence_forms(sentence) == {"two_times", "pushed_commit", "no_delivery_next"}
+    ok = ok and all(kpt_verdict(sentence, l) == "ok" for l in VALID_FIRST_LINES)
+    ok = ok and all(kpt_verdict(sentence, l) == "Problem" for l in INVALID_FIRST_LINES)
+    ok = ok and kpt_verdict(OLD_DAILY_CHECK, "当前交付 B314：已推送 33d6257cf7") == "Problem"
+    ok = ok and OLD_DAILY_CHECK not in daily
+    step5 = next((l for l in daily.splitlines() if l.startswith("5. 回报用户")), "")
+    ok = ok and all(x in step5 for x in (
+        "已推送 <commit>", "最后一个测试绿之前", "最后一个测试绿之后", "当前交付：无；下一批"))
+    check("TS-33", ok, "daily-scrum check sentence names all three forms; KPT model accepts valid lines, rejects invalid, faults old wording; step 5 names pushed commit after green")
+
+    # TS-34 task-flow push-report bullet matches the rule forms; other check sentences hold
+    bullet = next((l for l in flow.splitlines() if l.startswith("- The report of the push to the user")), "")
+    ok = all(x in bullet for x in (
+        "已推送 <commit>", "before the last test is green", "after the last test is green",
+        "当前交付：无；下一批"))
+    ok = ok and "begins with the current delivery and two times" not in bullet
+    ok = ok and ("begins with one line: the **current delivery** and **two times**" in sched
+                 and "`当前交付 B###：<状态，剩余什么>；<最早时间>–<最晚时间>`" in sched
+                 and "`当前交付：无；下一批 B### <最早>–<最晚>`" in sched
+                 and "After the last test is green, name the pushed commit instead of the two times" in sched
+                 and "Check (review 2027-01-03): each report of the day starts with this line." in sched)
+    ok = ok and "every delivery pushed on the day has its `estimates.md` retrospective within 60 minutes of `pushed`" in flow
+    ok = ok and "every push of the sprint has its retrospective within 60 min" in est
+    ok = ok and retro_due("11:00", "12:00") and not retro_due("11:00", "12:01")
+    check("TS-34", ok, "task-flow push-report bullet names pushed-commit and two-times forms; schedule:49, task-flow:40, estimates.md:147 check sentences match the rule")
+
+    # TS-35 crons.md: stand-up crons fire at 13:35/20:35; labels and headings align
+    crons = read(".claude/ledger/crons.md")
+    rows = [l for l in crons.splitlines()
+            if l.startswith("| `") and ".claude/skills/daily-scrum/SKILL.md" in l]
+    fires = sorted((cron_fires(r.split("|")[1].strip().strip("`")) or "bad") for r in rows)
+    ok = (len(rows) == 2 and fires == ["13:35", "20:35"]
+          and "Daily Scrum, mid-sprint (13:35)" in crons and "Daily Scrum, evening (20:35)" in crons
+          and "## Daily Scrum 13:35" in crons and "## Daily Scrum 20:35" in crons
+          and "`35 13 * * *`" in crons and "`35 20 * * *`" in crons
+          and "exact times of the mandatory stand-ups" in crons
+          and "`20 13 * * *`" not in crons and "`20 20 * * *`" not in crons
+          and "13:50" not in crons and "20:50" not in crons)
+    check("TS-35", ok, f"crons.md stand-up crons fire at {fires}; labels 13:35/20:35; exact headings in prompts; old 20 13/20 20 and ~13:50/~20:50 gone")
+
+    # TS-36 model soundness: diff scope guard rejects product code; no vacuous check
+    ok = (diff_scope_ok([".claude/skills/daily-scrum/SKILL.md", "tools/pm/DESIGN.md"])
+          and diff_scope_ok([".claude/ledger/selfcheck/T1453-logs/rule_model.py"])
+          and not diff_scope_ok(["crates/cobaltite-interp/src/lib.rs"])
+          and not diff_scope_ok(["tools/pm/cli/src/show.rs"])
+          and not diff_scope_ok([]))
+    check("TS-36", ok, "diff_scope_ok accepts process rules + T1453 selfcheck, rejects product code (cobaltite-interp, tools/pm code) and empty set")
 
     return out
 

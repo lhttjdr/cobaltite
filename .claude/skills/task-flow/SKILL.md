@@ -35,7 +35,7 @@ An issue through all its tasks: `state T#### merge-queue`, and after its join `j
 ## After the push: mandatory steps within 1 h (2027-01-02)
 
 - `$PM delivery push B### --commit <sha>` is not the end of the delivery: within **1 hour** after the push, append the retrospective to `.claude/ledger/estimates.md` — History rows for each task of the batch, `## Retrospective of batch <N> (<YYYY-MM-DD HH:MM>)`, recomputed factor and throughput tables (skill `schedule`, "After a batch"). The push time is `pushed` in `$PM delivery show B###`; each push gets its own retrospective.
-- The report of the push to the user begins with the current delivery and two times (skill `schedule`, "Every report to the user": `当前交付 B###：…；<最早>–<最晚>`).
+- The report of the push to the user begins with the first line rule of skill `schedule`, "Every report to the user": after the last test is green it names the pushed commit — `当前交付 B###：已推送 <commit>` — or, with no open delivery, the next delivery (`当前交付：无；下一批 B### <最早>–<最晚>`); before the last test is green it carries the current delivery and two times: `当前交付 B###：…；<最早>–<最晚>`.
 - At each dispatch round, a `through, not pushed` count above 0 in `$PM wake` is a due reminder to push; the retrospective clock starts at the push.
 - Check (review 2027-01-03, daily-kpt): every delivery pushed on the day has its `estimates.md` retrospective within 60 minutes of `pushed`; a miss is a Problem.
 

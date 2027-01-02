@@ -540,7 +540,8 @@ Every change goes through one function: it checks permission and rules, changes 
 | `design/`, `docs/`, `reference/` | Product | link |
 | `.claude/agents/*.md` | Instructions of the agents, loaded by Claude Code | read from `main` and parsed (metadata 2.7); shown by the file view (15.2) |
 | `priority.md`, the rules for agents (today in `README.md`) | Rules are changed by review | thresholds are settings |
-| `estimates.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records; nothing is added any more. New retrospectives are texts of the sprint | link; searchable through `import_file` |
+| `estimates.md` | Kept by hand as today: history, factors, and the retrospective (History rows + `## Retrospective of batch <N>` section) appended within 1 h after each delivery push (skill `schedule`, "After a batch"); new sprint retrospectives are texts of the sprint | link; searchable through `import_file` |
+| `ec2.md`, `pool-*.md`, `resume-*.md` | Past records; nothing is added any more | link; searchable through `import_file` |
 | Files beside the issues (patches, a C program) | Evidence | link to the issue whose number they carry |
 
 The server shows linked files read-only, and only below the ledger folder and the worktrees of this project.
@@ -3011,7 +3012,8 @@ Issues are the half that Jira has; this is the half that Confluence has, in the 
 | `it/B###.md` | Page | Belongs to `B###-1` 集成用例 |
 | `cases.md` | Page, with one heading for each area | Reviewers and the coach add to it. At the import it is only taken over; the PM has its 100 KB cut under headings, so that an agent reads the area it needs |
 | Retrospective and report of a sprint, report of a delivery | Texts of the issue: 收尾 of the sprint, the delivery (3.2a) | Shown in the tree as pages. Not kept a second time |
-| `estimates.md`, `board.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records | One node "旧记录" which shows the files. New decisions are pages, new retrospectives texts of the sprint |
+| `estimates.md` | Kept by hand as today: history, factors, and the retrospective appended within 1 h after each delivery push (skill `schedule`, "After a batch") | One node "旧记录" which shows the file; new sprint retrospectives are texts of the sprint |
+| `board.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records | One node "旧记录" which shows the files. New decisions are pages |
 | `found.md`, `wbs.md` | **Not pages**. `found.md` is worked off line by line into issues (4.6); of `wbs.md` the division is the 大目标 and the links, its gaps are issues, and its text is a past record |
 | `reference/` (2.9 GB, not in git, manuals of the vendors) | The disk | Neither shown nor searched. A page id in a text stays a word |
 
