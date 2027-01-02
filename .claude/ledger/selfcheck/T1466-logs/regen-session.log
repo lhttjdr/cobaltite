@@ -1,0 +1,68 @@
+pool-run: took i-0e365da8ffceb1bb0: it ran there last, and it is at most half full: load 1 of 96, 1 runs
+== tree d89219c748cf23dacaa418b22ba33ee00a19b9b8 host TZ=<unset> date-zone=UTC
+== commit diff ce17c48d9d..HEAD tools/pm/cli/tests/commands.txt
+ tools/pm/cli/tests/commands.txt | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+diff --git a/tools/pm/cli/tests/commands.txt b/tools/pm/cli/tests/commands.txt
+index 09548984f..983c2c14d 100644
+--- a/tools/pm/cli/tests/commands.txt
++++ b/tools/pm/cli/tests/commands.txt
+@@ -901 +901 @@ $ pm history pm
+-115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run; R0009 agent_id: – → 215b6b09-ba77-41d6-92c1-1048233c…
++115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run; R0009 agent_id: – → commands-test-session
+@@ -916,2 +916,2 @@ Sprint
+-  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
+-  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
++  sprint:<date>  Sprint <today>  --:--  unread 0 @0  
++  sprint:<date>  Sprint <tomorrow>  --:--  unread 0 @0  
+@@ -940,2 +940,2 @@ Sprint
+-  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
+-  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
++  sprint:<date>  Sprint <today>  --:--  unread 0 @0  
++  sprint:<date>  Sprint <tomorrow>  --:--  unread 0 @0  
+@@ -1015,2 +1015,2 @@ Sprint
+-  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
+-  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
++  sprint:<date>  Sprint <today>  --:--  unread 0 @0  
++  sprint:<date>  Sprint <tomorrow>  --:--  unread 0 @0  
+== command: env TZ=UTC PM_WRITE_SESSION=1 cargo test --locked -p pm-cli --test commands a_session_of_each_command -- --exact --nocapture (in tools/pm)
+   Compiling pm-cli v0.1.0 (/home/ubuntu/src/tools/pm/cli)
+    Finished `test` profile [unoptimized] target(s) in 1.41s
+  Executable tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+    Finished `test` profile [unoptimized] target(s) in 0.08s
+     Running tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+
+running 1 test
+pm-server: tidy i-2: No such file or directory (os error 2)
+test a_session_of_each_command ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 30.02s
+
+exit=0
+sha256 before=5178f5c232e340c9c5799021d507994069992ff5ba95ff51dd8d063f45b26780 after=5178f5c232e340c9c5799021d507994069992ff5ba95ff51dd8d063f45b26780
+git-status-lines=0
+== command: env TZ=Asia/Tokyo PM_WRITE_SESSION=1 cargo test --locked -p pm-cli --test commands a_session_of_each_command -- --exact --nocapture (in tools/pm)
+    Finished `test` profile [unoptimized] target(s) in 0.08s
+     Running tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+
+running 1 test
+pm-server: tidy i-2: No such file or directory (os error 2)
+test a_session_of_each_command ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 30.11s
+
+exit=0
+sha256 before=5178f5c232e340c9c5799021d507994069992ff5ba95ff51dd8d063f45b26780 after=5178f5c232e340c9c5799021d507994069992ff5ba95ff51dd8d063f45b26780
+git-status-lines=0
+== command: env TZ=UTC CLAUDE_CODE_SESSION_ID=215b6b09-ba77-41d6-92c1-1048233cb3b0 cargo test --locked -p pm-cli --test commands a_session_of_each_command -- --exact --nocapture (in tools/pm)
+    Finished `test` profile [unoptimized] target(s) in 0.08s
+     Running tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+
+running 1 test
+pm-server: tidy i-2: No such file or directory (os error 2)
+test a_session_of_each_command ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 30.07s
+
+exit=0
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
