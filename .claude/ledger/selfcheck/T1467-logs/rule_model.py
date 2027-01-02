@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
 """T1467 design model: the case-state gate of tools/dev/precheck.py, run against the PCK rows (fixtures) and against
-the real commits of the 2027-01-02 incident and its neighbours (git), for selfcheck/T1467-logs/rule-against-rows.log."""
+the real commits of the 2027-01-02 incident and its neighbours (git), for selfcheck/T1467-logs/rule-against-rows.log.
+
+Round 2: executable_case_file is every file under (crates|apps)/<pkg>/tests/ except *.rs; design-ness and R3 are judged
+per commit of the range; the --no-tests guard refuses only a change that touches executable case files and has no
+product code; JSON body changes and wrong->holds upgrades have rows; the no-tests message and its remedies are tried;
+design/cases row-only changes do not count as executable case files."""
 import json
 import os
 import re
-import subprocess
 import sys
 
 REPO = "/home/demo/Workspaces/koopa-rs"
 FACT = re.compile(r"\b(run|compiled|java|check|graph) (\S+)")
 REFUSING = {"refused", "no", "stops"}
 NOT_YET = "--- not yet "
-PROGRAM_FOLDERS = re.compile(r"apps/cobaltite-cli/tests/(?:compile/|graph/cases/|flow/programs/|oracle-statements/)")
-EXTRA_PROGRAMS = ("apps/cobaltite-cli/tests/evaluate_when_programs.txt", "apps/cobaltite-cli/tests/floating_moves.txt",
-                  "apps/cobaltite-cli/tests/external_float_refusals.txt")
+TEST_FOLDER = re.compile(r"(?:crates|apps)/[^/]+/tests/")
+NO_TESTS_MSG = ("this change touches executable case files ({files}); --no-tests would skip their state check: "
+                "run the tests step, or the commands of precheck.py case-state <base>")
 
 
 def executable_case_file(path):
-    if re.fullmatch(r"(?:crates|apps)/[^/]+/tests/(?:.*/)?\w+_cases\.(?:txt|json)", path):
-        return True
-    return path in EXTRA_PROGRAMS or bool(PROGRAM_FOLDERS.match(path))
+    """Every file under a crate's or app's tests/ which a test runs as a case, program, fixture or expectation;
+    only the test code (*.rs) and Markdown stay product code."""
+    return bool(TEST_FOLDER.match(path)) and not path.endswith(".rs")
 
 
 def product_code(path):
@@ -71,11 +75,11 @@ def json_parts(row):
     return {"state": row.get("state"), "body": json.dumps({k: v for k, v in row.items() if k != "state"}, sort_keys=True, ensure_ascii=False)}
 
 
-class Fixture:
-    """A change made of files: base text and new text of each changed path, and the commit subjects."""
-    def __init__(self, base, new, subjects=()):
+class Commit:
+    """One commit: the base and new text of each changed path, its file list and its subject."""
+    def __init__(self, base, new, subject=""):
         self.files = {p: p for p in new}
-        self._base, self._new, self.subjects = dict(base), dict(new), list(subjects)
+        self._base, self._new, self.subject = dict(base), dict(new), subject
 
     def old(self, path):
         return self._base.get(path, "")
@@ -84,12 +88,39 @@ class Fixture:
         return self._new.get(path, "")
 
 
-def is_design_change(change):
-    if any(product_code(p) for p in change.files):
+class Range:
+    """Commits base..head in order; each judged as a commit of its own (its subject and its files)."""
+    def __init__(self, *commits):
+        self.commits = list(commits)
+        self.files = {}
+        for c in self.commits:
+            for p in c._new:
+                self.files[p] = p
+
+
+class Fixture(Commit):
+    """A single-commit change made of files: base text and new text of each changed path, and the subjects."""
+    def __init__(self, base, new, subjects=()):
+        super().__init__(base, new, subjects[0] if subjects else "")
+
+
+def is_design_commit(commit):
+    if any(product_code(p) for p in commit.files):
         return False
-    if any(p.startswith(".claude/ledger/selfcheck/") for p in change.files):
+    if any(p.startswith(".claude/ledger/selfcheck/") for p in commit.files):
         return True
-    return any(s.startswith("Design") for s in change.subjects)
+    return commit.subject.startswith("Design")
+
+
+def touches_case(change):
+    return any(executable_case_file(p) for p in change.files)
+
+
+def no_tests_guard(change, no_tests):
+    if not no_tests or not touches_case(change) or any(product_code(p) for p in change.files):
+        return []
+    files = ", ".join(sorted(p for p in change.files if executable_case_file(p)))
+    return [NO_TESTS_MSG.format(files=files)]
 
 
 def blocks_of(path, text):
@@ -118,13 +149,10 @@ def rows_of(text):
     return out
 
 
-def gate(change, strict=None):
-    """Errors of the case-state gate. strict: whether the design change rule applies; None: ask is_design_change."""
+def commit_checks(change, strict):
     errors = []
     case_files = sorted(p for p in change.files if executable_case_file(p))
     tables = sorted(p for p in change.files if p.startswith("design/cases/") and p.endswith(".tsv"))
-    if strict is None:
-        strict = is_design_change(change)
     changed_rows = {}
     for p in tables:
         old, new = rows_of(change.old(p)), rows_of(change.new(p))
@@ -148,8 +176,8 @@ def gate(change, strict=None):
                 elif strict and solid(info["state"]):
                     base = json_parts(old_blocks[cid]) if old_blocks.get(cid) else None
                     if not base or not solid(base["state"]) or base["body"] != info["body"]:
-                        why = "the case is new" if not base else ("its program changed" if base["body"] != info["body"] else f"it was {base['state']} at the base")
-                        errors.append(f"{p}: {cid}: {info['state']}, but this design change (no code under crates/ or apps/) cannot make the tree satisfy it: {why}. Mark it with what the tree gives today (wrong + what it shows), or land this case with the code task")
+                        why = "the case is new" if not base else ("its program or expectation changed" if base["body"] != info["body"] else f"the base tree has it {base['state']}")
+                        errors.append(f"{p}: {cid}: {info['state']}, but this design change (no code under crates/ or apps/) cannot make the tree satisfy it: {why}. Mark it wrong with what it shows, or land this case with the code task")
                 continue
             info = case_parts(block)
             marks = info["marks"]
@@ -168,7 +196,7 @@ def gate(change, strict=None):
                         if not ms:
                             errors.append(f"{p}: {cid}: {w} is {m}, and no `--- not yet <words>` line says why")
                         elif not any(len(words.split()) > 1 for _, words in ms):
-                            errors.append(f"{p}: {cid}: {w} is {m}, and its `--- not yet` line has one word only")
+                            errors.append(f"{p}: {cid}: {w} is {m}, and its `--- not yet` line has one word only; give two words or more")
                 for way, words in info["not_yet"]:
                     if way in ("check", "graph"):
                         continue
@@ -215,6 +243,30 @@ def gate(change, strict=None):
     return errors
 
 
+def gate(change, no_tests=False):
+    """Errors of the case-state gate: each commit of the change is judged on its own (R1, R2, R3 when the commit is
+    a design commit), then the --no-tests guard over the whole change."""
+    commits = change.commits if isinstance(change, Range) else [change]
+    errors = []
+    for commit in commits:
+        errors += commit_checks(commit, is_design_commit(commit))
+    errors += no_tests_guard(change, no_tests)
+    return errors
+
+
+def run_lines_of(plan):
+    """The `run:` lines case-state prints for the plan lines of mapped(change)."""
+    out = []
+    for kind, env, crate, a, b, c in plan:
+        if kind == "case":
+            prefix = f"COBALTITE_CASES={a} " if a != "-" else ""
+            out.append(f"run: {prefix}cargo test --locked -p {crate} --test {b} -- {c}")
+        elif kind in ("cargo", "cargo-env") and a.startswith("--test ") and "three_ways" not in a:
+            prefix = f"{env} " if env and env != "-" else ""
+            out.append(f"run: {prefix}cargo test --locked -p {crate} {a}")
+    return out
+
+
 # ---- fixtures: the PCK rows ----
 R = "apps/cobaltite-cli/tests/strings_cases.txt"
 Y = "apps/cobaltite-cli/tests/data_cases.txt"
@@ -250,9 +302,10 @@ def code_case(**files):
 r_row = lambda run="yes", compiled="yes", java="yes", state="ok": row(["X-1", "sum", "shown: 1", "ours: a", run, compiled, java, "t::t", state])
 y_row = lambda run="yes", compiled="yes", java="yes", state="ok": row_y(["DAT-001", "x", "shown: 1", "ours: a", run, compiled, java, "t::t", state, "", "yes", "yes"])
 
-TESTS = []
-def case(id, fixture, expect):
-    TESTS.append((id, fixture, expect))
+
+TESTS = []  # (id, fixture, expected errors, no_tests)
+def case(id, fixture, expect, no_tests=False):
+    TESTS.append((id, fixture, expect, no_tests))
 
 case("PCK-001", design(**{R: rcase("run right compiled right java right"), T: r_row()}), 3)
 case("PCK-002", design(**{R: rcase("run right compiled right java refused", extra=notyet), T: r_row()}), 3)
@@ -274,14 +327,30 @@ case("PCK-017", design(**{R: (rcase("run right compiled right java right"), rcas
 case("PCK-018", design(**{J: json.dumps([{"id": "CPR-001", "state": "ok", "shows": ["x"]}])}), 1)
 case("PCK-019", design(**{R: rcase("run refused compiled refused java refused", extra=notyet), T: r_row("no", "no", "yes")}), 1)
 case("PCK-020", design(**{R: (rcase("run right compiled right java right"), rcase("run right compiled right java right")), T: (r_row(), r_row("yes", "yes", "no"))}), 1)
-case("PCK-021", code_case(**{R: rcase("run right compiled right java right"), T: r_row()}), 0)
+case("PCK-021", code_case(**{R: rcase("run right compiled right java right"), T: r_row()}), 0, no_tests=True)
 case("PCK-022", code_case(**{R: rcase("run right compiled right java right"), T: r_row()}), 0)
 case("PCK-023", Fixture({R: rcase("run right compiled right java right")}, {R: rcase("run right compiled right java right", body="01 b pic x.\nprocedure division.\ndisplay b\n")}), 0)
-case("PCK-024", Fixture({R: rcase("run refused compiled refused java refused", extra=notyet)}, {R: rcase("run right right" and "run right compiled right java right")}), 0)
+case("PCK-024", Fixture({R: rcase("run refused compiled refused java refused", extra=notyet)}, {R: rcase("run right compiled right java right")}), 0)
 case("PCK-025", Fixture({}, {"docs/using/a.md": "x\n"}), 0)
+case("PCK-038", design(**{J: (json.dumps([{"id": "CPR-001", "state": "holds", "shows": ["x"]}]), json.dumps([{"id": "CPR-001", "state": "holds", "shows": ["y"]}]))}), 1)
+case("PCK-039", design(**{J: (json.dumps([{"id": "CPR-001", "state": "wrong", "shows": ["x"]}]), json.dumps([{"id": "CPR-001", "state": "holds", "shows": ["x"]}]))}), 1)
+case("PCK-040", Fixture({T: row(["X-1", "sum", "shown: 1", "ours: a", "yes", "yes", "no", "t::t", "ok"]),
+                          "tools/dev/precheck.py": "old\n" },
+                         {T: row(["X-1", "sum", "shown: 1", "ours: a", "yes", "yes", "no", "t::t", "refused"]),
+                          "tools/dev/precheck.py": "new\n"}, ["T1446-2 round 2: x"]), 0, no_tests=True)
+case("PCK-042", design(**{"apps/cobaltite-cli/tests/inline/a.cbl": "01 a pic x.\n"}), 0)
+case("PCK-042/--no-tests", design(**{"apps/cobaltite-cli/tests/inline/a.cbl": "01 a pic x.\n"}), 1, no_tests=True)
+
+# PCK-043: a range of a Design commit (not-yet rows) and a unit-fix commit whose body change keeps right marks.
+X2 = rcase("run right compiled right java right").replace("X-1", "X-2")
+C1 = Commit({R: X2}, {R: X2 + "\n=== X-1 one (P)\n--- run refused compiled refused java refused\n--- not yet not supported in Java: this thing\n",
+                      T: r_row("no", "no", "no"), ".claude/ledger/selfcheck/T0001-design.tsv": "x\n"}, "Design T0001: x")
+C2_BASE = {R: C1.new(R)}
+C2 = Commit(C2_BASE, {R: C1.new(R).replace("display a\n", "display b\n")}, "T0001 unit: fix case programs")
+RANGE1 = Range(C1, C2)
 
 PREDICATE = [
-    ("PCK-026", Fixture({}, {".claude/ledger/selfcheck/T0001-design.tsv": "x\n", R: rcase("run right compiled right java right")})),
+    ("PCK-026", Fixture({}, {".claude/ledger/selfcheck/T0001-design.tsv": "x\n", R: rcase("run right compiled right java right")}, ["Design T0001: x"])),
     ("PCK-027", Fixture({}, {R: rcase("run right compiled right java right")}, ["Design T0001: x"])),
     ("PCK-028", Fixture({}, {R: rcase("run right compiled right java right")}, ["T0001 unit: fix"])),
 ]
@@ -293,8 +362,24 @@ CASESTATE = [
     ("PCK-032", Fixture({}, {"docs/using/a.md": "x\n"}), "none"),
 ]
 
-PLAN = [("PCK-033", [R, T], True), ("PCK-034", [R, T], True), ("PCK-035", ["apps/cobaltite-cli/tests/compile/a.cbl"], True),
-        ("PCK-036", [T], True)]
+FOLDER_SAMPLES_TRUE = [
+    "apps/cobaltite-cli/tests/compile/a.cbl", "apps/cobaltite-cli/tests/flow/controls/a.cbl",
+    "apps/cobaltite-cli/tests/flow/programs/a.cbl", "apps/cobaltite-cli/tests/graph/calls/src/a.cbl",
+    "apps/cobaltite-cli/tests/graph/cases/mf/src/a.cbl", "apps/cobaltite-cli/tests/graph/text/src/a.cbl",
+    "apps/cobaltite-cli/tests/inline/a.cbl", "apps/cobaltite-cli/tests/usage-bytes/a.cbl",
+    "apps/cobaltite-cli/tests/settings/ITEMIN", "apps/cobaltite-cli/tests/settings/cobaltite.toml",
+    "apps/cobaltite-cli/tests/oracle/a.cbl", "apps/cobaltite-cli/tests/oracle-sjis/a.cbl",
+    "apps/cobaltite-cli/tests/oracle-refused/a.cbl", "apps/cobaltite-cli/tests/oracle-statements/a.cbl",
+    "apps/cobaltite-cli/tests/strings_cases.txt", "apps/cobaltite-cli/tests/source_cases.json",
+    "apps/cobaltite-cli/tests/floating_moves.txt", "apps/cobaltite-cli/tests/mq/client.c",
+    "crates/cobaltite-interp/tests/pcw/a.cbl", "crates/cobaltite-parser/tests/micro_focus/a.cbl",
+    "crates/cobaltite-cobol/tests/data/a.cbl", "crates/cobaltite-semantics/tests/understood/a.cob",
+]
+FOLDER_SAMPLES_FALSE = [
+    "apps/cobaltite-cli/tests/compile.rs", "apps/cobaltite-cli/tests/three_ways/corpus.rs",
+    "crates/cobaltite-interp/tests/pcw.rs", "apps/cobaltite-cli/src/run.rs", "design/precheck.md",
+    "tools/dev/precheck.py", "docs/using/a.md",
+]
 
 
 def whole_tree():
@@ -340,14 +425,18 @@ def report():
     print(f"{'PASS' if ok else 'FAIL'} PCK-037 whole_tree_structure errors={len(bad)}")
     passed += ok
     failed += not ok
-    for id, fixture, expect in TESTS:
-        errs = gate(fixture)
+    for id, fixture, expect, no_tests in TESTS:
+        errs = gate(fixture, no_tests=no_tests)
         ok = len(errs) == expect
-        print(f"{'PASS' if ok else 'FAIL'} {id} expected_errors={expect} got={len(errs)}" + (f" first=\"{errs[0][:110]}\"" if errs else ""))
+        extra = f" first=\"{errs[0][:110]}\"" if errs else ""
+        if id == "PCK-042/--no-tests":
+            ok = ok and any("tests/inline/a.cbl" in e for e in errs)
+            extra = f" msg=\"{errs[0][:150]}\"" if errs else ""
+        print(f"{'PASS' if ok else 'FAIL'} {id} no_tests={no_tests} expected_errors={expect} got={len(errs)}{extra}")
         passed += ok
         failed += not ok
     for id, fixture in PREDICATE:
-        got = is_design_change(fixture)
+        got = is_design_commit(fixture)
         expect = id != "PCK-028"
         ok = got == expect
         print(f"{'PASS' if ok else 'FAIL'} {id} design_change={got}")
@@ -355,14 +444,14 @@ def report():
         failed += not ok
     for id, fixture, expect in CASESTATE:
         errs = gate(fixture)
-        changed = any(executable_case_file(p) for p in fixture.files)
+        changed = touches_case(fixture)
         code = any(product_code(p) for p in fixture.files)
         if expect == "errors":
             ok = bool(errs)
             print(f"{'PASS' if ok else 'FAIL'} {id} case-state design range errors={len(errs)}")
         elif expect == "run":
             ok = not errs and changed and not code
-            print(f"{'PASS' if ok else 'FAIL'} {id} case-state errors={len(errs)} needs_run={changed and not code}")
+            print(f"{'PASS' if ok else 'FAIL'} {id} case-state errors={len(errs)} needs_run={changed and not code} (run lines printed from mapped: see 5e0a50f8ee below)")
         elif expect == "code":
             ok = not errs and code
             print(f"{'PASS' if ok else 'FAIL'} {id} case-state errors={len(errs)} code_in_range={code} needs_run={changed and not code}")
@@ -371,14 +460,61 @@ def report():
             print(f"{'PASS' if ok else 'FAIL'} {id} case-state errors={len(errs)} changed_case_files={changed}")
         passed += ok
         failed += not ok
-    for id, paths, expect in PLAN:
-        got = any(executable_case_file(p) or (p.startswith("design/cases/") and p.endswith(".tsv")) for p in paths)
-        ok = got == expect
-        print(f"{'PASS' if ok else 'FAIL'} {id} case_file_plan={got} (plan lines emitted by the current mapped: see today.log)")
-        passed += ok
-        failed += not ok
+    # PCK-041: executable_case_file over the test folders.
+    wrong = [p for p in FOLDER_SAMPLES_TRUE if not executable_case_file(p)] + [p for p in FOLDER_SAMPLES_FALSE if executable_case_file(p)]
+    ok = not wrong
+    print(f"{'PASS' if ok else 'FAIL'} PCK-041 executable_case_file samples_true={len(FOLDER_SAMPLES_TRUE)} samples_false={len(FOLDER_SAMPLES_FALSE)} wrong={wrong}")
+    passed += ok
+    failed += not ok
+    # PCK-042: design change touching a program folder.
+    folder = design(**{"apps/cobaltite-cli/tests/inline/a.cbl": "01 a pic x.\n"})
+    ok = is_design_commit(folder) and not product_code("apps/cobaltite-cli/tests/inline/a.cbl") and touches_case(folder)
+    print(f"{'PASS' if ok else 'FAIL'} PCK-042 program_folder_design_change={is_design_commit(folder)} product_code={product_code('apps/cobaltite-cli/tests/inline/a.cbl')} touches_case={touches_case(folder)}")
+    passed += ok
+    failed += not ok
+    # PCK-020? (no-tests message and remedies)
+    d = design(**{R: rcase("run right compiled right java right"), T: r_row()})
+    guard = no_tests_guard(d, True)
+    ok = len(guard) == 1 and guard[0] == NO_TESTS_MSG.format(files=R) and not no_tests_guard(d, False) and not no_tests_guard(code_case(**{R: rcase("run right compiled right java right")}), True)
+    print(f"{'PASS' if ok else 'FAIL'} PCK-034 message_and_remedies guard_error={len(guard)} guard={guard[0][:80] if guard else ''}")
+    passed += ok
+    failed += not ok
+    # PCK-043: a range with a Design commit and a unit-fix commit is judged per commit.
+    errs = gate(RANGE1)
+    ok = not errs
+    print(f"{'PASS' if ok else 'FAIL'} PCK-043 range Design+unit-fix commits={len(RANGE1.commits)} subjects={[c.subject for c in RANGE1.commits]} errors={len(errs)}")
+    passed += ok
+    failed += not ok
+    # PCK-036: a row-only change is not a case-file change and may use --no-tests.
+    rowonly = Fixture({T: row(["X-1", "sum", "shown: 1", "ours: a", "yes", "yes", "no", "t::t", "ok"]), "tools/dev/precheck.py": "old\n"},
+                      {T: row(["X-1", "sum", "shown: 1", "ours: a", "yes", "yes", "no", "t::t", "refused"]), "tools/dev/precheck.py": "new\n"},
+                      ["T1446-2 round 2: x"])
+    ok = not touches_case(rowonly) and not gate(rowonly, no_tests=True)
+    print(f"{'PASS' if ok else 'FAIL'} PCK-036 row_only_tools touches_case={touches_case(rowonly)} errors_no_tests={len(gate(rowonly, no_tests=True))}")
+    passed += ok
+    failed += not ok
     print(f"MODEL: {passed} passed, {failed} failed")
     return failed
+
+
+def git_range(base, head):
+    sys.path.insert(0, os.path.join(REPO, "tools/dev"))
+    import precheck
+    old = os.getcwd()
+    os.chdir(REPO)
+    try:
+        ch = precheck.Change(base, head)
+        shas = precheck.git("rev-list", "--reverse", f"{ch.base}..{ch.head}").split()
+        commits = []
+        for sha in shas:
+            sub = precheck.Change(sha + "^", sha)
+            subj = precheck.git("log", "-1", "--format=%s", sha).strip()
+            c = Commit({}, {p: "" for p in sub.files}, subj)
+            c.old, c.new = sub.old, sub.new
+            commits.append(c)
+        return Range(*commits), ch
+    finally:
+        os.chdir(old)
 
 
 def real_commits():
@@ -388,18 +524,45 @@ def real_commits():
     for base, head, label in [("45c5711b61^", "45c5711b61", "45c5711b61 Design T1460 (the incident, main red)"),
                               ("70c5bf98d0^", "70c5bf98d0", "70c5bf98d0 fix: mark with main's Java state"),
                               ("72de561c87^", "72de561c87", "72de561c87 Design T1460 round 2"),
-                              ("5e0a50f8ee^", "5e0a50f8ee", "5e0a50f8ee T1351 unit: fix case programs")]:
+                              ("5e0a50f8ee^", "5e0a50f8ee", "5e0a50f8ee T1351 unit: fix case programs"),
+                              ("371dbddf04^", "371dbddf04", "371dbddf04 code+case (--no-tests look-alike)"),
+                              ("480b7ce95^", "480b7ce95", "480b7ce95 code+case (--no-tests look-alike)"),
+                              ("25963ff99b^", "25963ff99b", "25963ff99b row-only tools change (--no-tests look-alike)")]:
+        commit, ch = git_range(base, head)
+        old = os.getcwd()
+        os.chdir(REPO)
+        try:
+            plan = precheck.mapped(ch)
+        finally:
+            os.chdir(old)
+        errs = gate(commit, no_tests=False)
+        errs_nt = gate(commit, no_tests=True)
+        runs = run_lines_of(plan)
+        print(f"{label}: files={len(ch.files)} commits={len(commit.commits)} design={[is_design_commit(c) for c in commit.commits]} "
+              f"touches_case={touches_case(commit)} code={any(product_code(p) for p in commit.files)} "
+              f"errors={len(errs)} errors_no_tests={len(errs_nt)} run_lines={len(runs)}"
+              + (f" first=\"{errs[0][:130]}\"" if errs else ""))
+        if head == "5e0a50f8ee":
+            print(f"   first run line: {runs[0] if runs else '-'}")
+    # PCK-033: a case-table change in mapped (70c5); PCK-035: a compile program in mapped (a2427364d3);
+    # PCK-036: a row-only change in mapped (a28e49a93d).
+    for base, head, label, want in [("70c5bf98d0^", "70c5bf98d0", "PCK-033 mapped case line (strings_cases)", ("case", "strings_cases")),
+                                    ("a2427364d3^", "a2427364d3", "PCK-035 mapped compile line", ("cargo", "--test compile")),
+                                    ("a28e49a93d^", "a28e49a93d", "PCK-036 mapped row-only case line (openesql_null)", ("case", "openesql_null"))]:
         old = os.getcwd()
         os.chdir(REPO)
         try:
             ch = precheck.Change(base, head)
-            subjects = precheck.git("log", "--format=%s", f"{ch.base}..{ch.head}").splitlines()
+            plan = precheck.mapped(ch)
         finally:
             os.chdir(old)
-        fx = Fixture({}, {p: "" for p in ch.files}, subjects)
-        fx.old, fx.new = ch.old, ch.new
-        errs = gate(fx)
-        print(f"{label}: files={len(ch.files)} design_change={is_design_change(fx)} model_errors={len(errs)}" + (f" first=\"{errs[0][:130]}\"" if errs else ""))
+        if want[0] == "case":
+            hit = [l for l in plan if l[0] == "case" and l[4] == want[1]]
+        else:
+            hit = [l for l in plan if l[0] == "cargo" and want[1] in l[3]]
+        print(f"{label}: plan_lines={len(plan)} hit={bool(hit)} first={hit[0] if hit else '-'}")
+        if head == "a2427364d3":
+            print(f"   executable_case_file(compile/a.cbl)={executable_case_file('apps/cobaltite-cli/tests/compile/a.cbl')}; sample compile line: {run_lines_of(hit)[:1]}")
 
 
 if __name__ == "__main__":

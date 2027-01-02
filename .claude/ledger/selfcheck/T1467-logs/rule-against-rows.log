@@ -1,44 +1,58 @@
 PASS PCK-037 whole_tree_structure errors=0
-PASS PCK-001 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
-PASS PCK-002 expected_errors=3 got=3 first="design/cases/strings-functions.tsv: X-1: java yes, but its program says java refused in apps/cobaltite-cli/tes"
-PASS PCK-003 expected_errors=0 got=0
-PASS PCK-004 expected_errors=2 got=2 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
-PASS PCK-005 expected_errors=0 got=0
-PASS PCK-006 expected_errors=0 got=0
-PASS PCK-007 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
-PASS PCK-008 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: java is right, but this design change (no code under crates/ "
-PASS PCK-009 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/data_cases.txt: DAT-001: run is yes, but this design change (no code under crates/ or"
-PASS PCK-010 expected_errors=2 got=2 first="apps/cobaltite-cli/tests/data_cases.txt: DAT-001: run is yes, but this design change (no code under crates/ or"
-PASS PCK-011 expected_errors=0 got=0
-PASS PCK-012 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/source_cases.json: CPR-001: holds, but this design change (no code under crates/ or a"
-PASS PCK-013 expected_errors=0 got=0
-PASS PCK-014 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is refused, and no `--- not yet <words>` line says why"
-PASS PCK-015 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is refused, and its `--- not yet` line has one word only"
-PASS PCK-016 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: a `--- not yet (run)` line is for a way which is not refusing"
-PASS PCK-017 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: java is maybe, not one of right wrong refused ?"
-PASS PCK-018 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/source_cases.json: CPR-001: state ok is not holds or wrong"
-PASS PCK-019 expected_errors=1 got=1 first="design/cases/strings-functions.tsv: X-1: java yes, but its program says java refused in apps/cobaltite-cli/tes"
-PASS PCK-020 expected_errors=1 got=1 first="design/cases/strings-functions.tsv: x-1: java no, but its program says java right in apps/cobaltite-cli/tests/"
-PASS PCK-021 expected_errors=0 got=0
-PASS PCK-022 expected_errors=0 got=0
-PASS PCK-023 expected_errors=0 got=0
-PASS PCK-024 expected_errors=0 got=0
-PASS PCK-025 expected_errors=0 got=0
+PASS PCK-001 no_tests=False expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
+PASS PCK-002 no_tests=False expected_errors=3 got=3 first="design/cases/strings-functions.tsv: X-1: java yes, but its program says java refused in apps/cobaltite-cli/tes"
+PASS PCK-003 no_tests=False expected_errors=0 got=0
+PASS PCK-004 no_tests=False expected_errors=2 got=2 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
+PASS PCK-005 no_tests=False expected_errors=0 got=0
+PASS PCK-006 no_tests=False expected_errors=0 got=0
+PASS PCK-007 no_tests=False expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
+PASS PCK-008 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: java is right, but this design change (no code under crates/ "
+PASS PCK-009 no_tests=False expected_errors=3 got=3 first="apps/cobaltite-cli/tests/data_cases.txt: DAT-001: run is yes, but this design change (no code under crates/ or"
+PASS PCK-010 no_tests=False expected_errors=2 got=2 first="apps/cobaltite-cli/tests/data_cases.txt: DAT-001: run is yes, but this design change (no code under crates/ or"
+PASS PCK-011 no_tests=False expected_errors=0 got=0
+PASS PCK-012 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/tests/source_cases.json: CPR-001: holds, but this design change (no code under crates/ or a"
+PASS PCK-013 no_tests=False expected_errors=0 got=0
+PASS PCK-014 no_tests=False expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is refused, and no `--- not yet <words>` line says why"
+PASS PCK-015 no_tests=False expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is refused, and its `--- not yet` line has one word only;"
+PASS PCK-016 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: a `--- not yet (run)` line is for a way which is not refusing"
+PASS PCK-017 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: java is maybe, not one of right wrong refused ?"
+PASS PCK-018 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/tests/source_cases.json: CPR-001: state ok is not holds or wrong"
+PASS PCK-019 no_tests=False expected_errors=1 got=1 first="design/cases/strings-functions.tsv: X-1: java yes, but its program says java refused in apps/cobaltite-cli/tes"
+PASS PCK-020 no_tests=False expected_errors=1 got=1 first="design/cases/strings-functions.tsv: x-1: java no, but its program says java right in apps/cobaltite-cli/tests/"
+PASS PCK-021 no_tests=True expected_errors=0 got=0
+PASS PCK-022 no_tests=False expected_errors=0 got=0
+PASS PCK-023 no_tests=False expected_errors=0 got=0
+PASS PCK-024 no_tests=False expected_errors=0 got=0
+PASS PCK-025 no_tests=False expected_errors=0 got=0
+PASS PCK-038 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/tests/source_cases.json: CPR-001: holds, but this design change (no code under crates/ or a"
+PASS PCK-039 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/tests/source_cases.json: CPR-001: holds, but this design change (no code under crates/ or a"
+PASS PCK-040 no_tests=True expected_errors=0 got=0
+PASS PCK-042 no_tests=False expected_errors=0 got=0
+PASS PCK-042/--no-tests no_tests=True expected_errors=1 got=1 msg="this change touches executable case files (apps/cobaltite-cli/tests/inline/a.cbl); --no-tests would skip their state check: run the tests step, or the"
 PASS PCK-026 design_change=True
 PASS PCK-027 design_change=True
 PASS PCK-028 design_change=False
 PASS PCK-029 case-state design range errors=3
-PASS PCK-030 case-state errors=0 needs_run=True
+PASS PCK-030 case-state errors=0 needs_run=True (run lines printed from mapped: see 5e0a50f8ee below)
 PASS PCK-031 case-state errors=0 code_in_range=True needs_run=False
 PASS PCK-032 case-state errors=0 changed_case_files=False
-PASS PCK-033 case_file_plan=True (plan lines emitted by the current mapped: see today.log)
-PASS PCK-034 case_file_plan=True (plan lines emitted by the current mapped: see today.log)
-PASS PCK-035 case_file_plan=True (plan lines emitted by the current mapped: see today.log)
-PASS PCK-036 case_file_plan=True (plan lines emitted by the current mapped: see today.log)
-MODEL: 37 passed, 0 failed
+PASS PCK-041 executable_case_file samples_true=22 samples_false=7 wrong=[]
+PASS PCK-042 program_folder_design_change=True product_code=False touches_case=True
+PASS PCK-034 message_and_remedies guard_error=1 guard=this change touches executable case files (apps/cobaltite-cli/tests/strings_case
+PASS PCK-043 range Design+unit-fix commits=2 subjects=['Design T0001: x', 'T0001 unit: fix case programs'] errors=0
+PASS PCK-036 row_only_tools touches_case=False errors_no_tests=0
+MODEL: 43 passed, 0 failed
 
 -- real commits (the rule model against git) --
-45c5711b61 Design T1460 (the incident, main red): files=7 design_change=True model_errors=69 first="apps/cobaltite-cli/tests/strings_cases.txt: STF-441: run is right, but this design change (no code under crates/ or apps/) cannot "
-70c5bf98d0 fix: mark with main's Java state: files=2 design_change=False model_errors=0
-72de561c87 Design T1460 round 2: files=9 design_change=True model_errors=4 first="apps/cobaltite-cli/tests/strings_cases.txt: STF-464: run is right, but this design change (no code under crates/ or apps/) cannot "
-5e0a50f8ee T1351 unit: fix case programs: files=4 design_change=False model_errors=0
+45c5711b61 Design T1460 (the incident, main red): files=7 commits=1 design=[True] touches_case=True code=False errors=69 errors_no_tests=70 run_lines=8 first="apps/cobaltite-cli/tests/strings_cases.txt: STF-441: run is right, but this design change (no code under crates/ or apps/) cannot "
+70c5bf98d0 fix: mark with main's Java state: files=2 commits=1 design=[False] touches_case=True code=False errors=0 errors_no_tests=1 run_lines=8
+72de561c87 Design T1460 round 2: files=9 commits=1 design=[True] touches_case=True code=False errors=4 errors_no_tests=5 run_lines=8 first="apps/cobaltite-cli/tests/strings_cases.txt: STF-464: run is right, but this design change (no code under crates/ or apps/) cannot "
+5e0a50f8ee T1351 unit: fix case programs: files=4 commits=1 design=[False] touches_case=True code=False errors=0 errors_no_tests=1 run_lines=11
+   first run line: run: COBALTITE_CASES=CTL-415,CTL-417,CTL-419 cargo test --locked -p cobaltite-cli --test control_cases -- control_cases
+371dbddf04 code+case (--no-tests look-alike): files=8 commits=1 design=[False] touches_case=True code=True errors=0 errors_no_tests=0 run_lines=4
+480b7ce95 code+case (--no-tests look-alike): files=13 commits=1 design=[False] touches_case=False code=True errors=0 errors_no_tests=0 run_lines=14
+25963ff99b row-only tools change (--no-tests look-alike): files=5 commits=1 design=[False] touches_case=False code=False errors=0 errors_no_tests=0 run_lines=0
+PCK-033 mapped case line (strings_cases): plan_lines=10 hit=True first=('case', '-', 'cobaltite-cli', '-', 'strings_cases', 'the_table_has_the_cases')
+PCK-035 mapped compile line: plan_lines=56 hit=True first=('cargo', '-', 'cobaltite-cli', '--test compile --test graph --test policy_of_file', '-', '-')
+   executable_case_file(compile/a.cbl)=True; sample compile line: ['run: cargo test --locked -p cobaltite-cli --test compile --test graph --test policy_of_file']
+PCK-036 mapped row-only case line (openesql_null): plan_lines=5 hit=True first=('case', '-', 'cobaltite-cli', '-', 'openesql_null', 'rows_and_programs')
