@@ -1,0 +1,42 @@
+# T1470 today probes (raw output, 2027-01-02); read-only, no machine started, nothing changed
+$ tools/pm/pm jobs
+error: unrecognized subcommand 'jobs'
+
+Usage: pm [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+exit=2
+$ curl -s -o /dev/null -w "%{http_code}
+" http://127.0.0.1:8766/api/jobs
+404
+$ grep -rn "api/jobs" tools/pm
+(no output)
+$ grep -n "/api/tests" tools/dev/pool-run.sh
+152:  answer=$(says 2 /api/tests "$(jq -cn --arg request "$request" --arg worktree "$tree" --arg command "$command" --arg wish "$wanted" '{request: $request, worktree: $worktree, command: $command, wish: $wish}' 2>/dev/null)") || return 1
+159:      answer=$(says 2 "/api/tests/$request/turn?full=$machine") || return 1
+163:      answer=$(says 35 "/api/tests/$request/turn?wait=30") || return 1
+$ grep -n "stop_usd" tools/pm/machines.toml tools/pm/core/src/machines/mod.rs
+(no output)
+$ grep -n "40 USD" .claude/skills/ec2-round/SKILL.md | head -n 3
+11:- Stop at 40 USD a day: before every `pool.sh up` the PM reads `pool.sh spend` (JSON `{"day": "YYYY-MM-DD", "usd": N}`, estimate of the Tokyo day). At `usd >= 40` no new machine is started; `pool.sh` itself has no 40 USD check, and its 45 USD spend limit is one of the causes of `up` exiting 3 beside the machine-count cap and a failed `set-desired-capacity` (at 45 USD AWS sets the group limit to 0, `up` exits 3, and running machines are ended mid-run). The 5 USD kept back is for machines already running and a small rerun. Running machines finish and go `down` as soon as idle; with no machine, tasks continue on the development machine with the small targeted checks of `.claude/rules/build-ec2.md` (one crate, `-j 2`, no whole-workspace build), and the report says what waits for the pool. The same read is made when the `MACHINE` proposal of `wake` is answered; below 40 after Tokyo midnight starts are allowed again.
+19:- `up` ends with 3 (limit: the machine-count cap, or at 45 USD the spend limit; a failed `set-desired-capacity` also exits 3; at 40 USD the stop line above has already stopped starts), 4 (no Spot capacity) or 5 (machine started but SSH unreachable after 40 tries, its ID printed): wait or put tasks together; no retry loop.
+$ grep -n "KINDS: \[" tools/pm/core/src/wake.rs; grep -c "POOL" tools/pm/core/src/wake.rs
+213:const KINDS: [&str; 37] = [
+0
+$ grep -n "Jobs\|Command::Tests\|Command::Machines" tools/pm/cli/src/args.rs | head -n 5
+$ tools/pm/pm machines | head -n 6
+1 machines · reported 14:56 · 15.5 USD today
+i-0e365da8ffceb1bb0  32 cores   40 % full  load  18.2  disk  40 GB free  116 min left  
+  t1466                  since 14:46  echo "== tree $(git rev-parse HEAD) date-zone=$(date +%Z)"; echo "== command: env -u TZ (h…
+  merge-20270102         since 14:52  tools/dev/precheck.sh --no-tests main
+… more of what ends with … : pm machines --all
+$ tools/pm/pm wake | head -n 3
+wake 14:56: 60 lines · in work 41 · through, not pushed 8 · reviews waiting: none
+  ! 41 issues in work: finish or drop before beginning
+  ! 8 issues are through and not pushed: no new study or design; open a delivery
+$ python3 tools/dev/pool_run_test.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 21.789s
+
+OK

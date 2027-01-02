@@ -1,0 +1,73 @@
+T1470 rule-against-rows: model selfcheck/T1470-logs/poolq.py, 70 cases; PASS = run in the model, READ = read at the place named
+PQ-001	PASS	size not 8/16/32 refused, nothing queued	refused: size must be 8, 16 or 32 (cores).; remedy size 8 -> J1 queued
+PQ-002	PASS	size 32 for a run job refused; remedy 16 accepted	refused: a 32-core machine is for a full-test (delivery) job only; submit size 8 or 16.; remedy size 16 -> J1 queued
+PQ-003	PASS	delivery job must be 32 cores; remedy 32 accepted	refused: a delivery job runs on 32 cores: size 32.; remedy delivery size 32 -> J1 queued kind delivery
+PQ-004	PASS	unknown kind refused	refused: kind is run, seed or delivery.
+PQ-005	PASS	max_minutes 0 refused; remedy 30 accepted	refused: max_minutes must be 1 to 180 (a machine ends after 180 minutes).; remedy 30 -> J1 max_minutes 30
+PQ-006	PASS	max_minutes 181 refused	refused: max_minutes must be 1 to 180 (a machine ends after 180 minutes).
+PQ-007	PASS	max_minutes defaults: run 30, seed 45, delivery 90	run 30, seed 45, delivery 90
+PQ-008	PASS	empty command refused for run; seed needs no command	refused: the command is empty.; seed without command -> J1 queued
+PQ-009	PASS	name with other characters refused (same words as pool-run.sh)	refused: the name t14 70 has other characters than letters, digits, . _ -; remedy a valid name -> J1 queued
+PQ-010	PASS	log file that cannot be written refused before queueing; remedy logs=<path>	refused: the log file /proc/nope/poolq-1.log cannot be written: Permission denied (os error 13); give another with logs=<path>.; remedy logs= -> J1 logs /home/demo/.cobaltite/logs/poolq/1-t1470.log
+PQ-011	PASS	second open job of one worktree refused; after end or another name accepted	refused: another job of t1470 is under way (J1); one run at a time for each worktree.; other name J2 ok; after J1 ended J3 accepted
+PQ-012	PASS	same request returns the same job; changed payload refused	repeat -> J1 (repeated=true); changed payload -> refused: job 1 was already submitted with this request.
+PQ-013	PASS	request must be letters, digits, . _ - up to 64	refused: request must be letters, digits, . _ - and at most 64 characters.; and 65 chars: request must be letters, digits, . _ - and at most 64 characters.
+PQ-014	PASS	unknown job is 404	GET /api/jobs/999 -> 404 "there is no job 999." (server words, same model lookup)
+PQ-015	READ	pool token missing or wrong: 401 as the other pool endpoints	not modelled (HTTP): server/src/machines.rs:68 is_pool refuses anything but pool.token with 401 NoUser "Only the reporter and the scripts of the pool send this: their token stands in pool.token."; the new /api/jobs routes call the same is_pool
+PQ-016	READ	pool-run.sh prints the refusal and exits 2; nothing runs	not modelled (shell+HTTP): design step 5 of pool-run.sh; today pool-run.sh:149-165 asks /api/tests and prints pool-run: error: ...; the code task's tools/dev/pool_run_test.py drives a 422 answer and checks exit 2, no ssh call, no spool file
+PQ-017	READ	pool-run.sh with the service away goes its own way (direct), exit code kept, spool record	not modelled (shell+HTTP): today's fallback at pool-run.sh:167-194 and from_service:149-165; pool_run_test.py Asking.test_its_own_way_without_a_useful_answer (19 tests pass today, today.log) proves the direct path; the code task keeps it and adds the warning line
+PQ-018	PASS	valid variants accepted with no machine up (queued, not assigned)	J1 run 8c queued; J2 run 16c queued; J3 seed 16c queued; J4 seed 8c queued; J5 delivery 32c queued; starts [(8, 1), (16, 2), (32, 5)] (one per class)
+PQ-019	PASS	owner of a worktree that is no task is unknown and accepted	J1 member unknown role unknown, accepted queued
+PQ-020	PASS	owner resolved from the worktree tNNNN: author of the task at work and its role	J1 member liang-si role internal-designer
+PQ-021	PASS	seed job carries the commit; its command is not run	J1 kind seed commit bbbbbbb command empty
+PQ-022	PASS	default log paths: task worktree -> ledger T####-logs/poolq-<id>.log; other -> ~/.cobaltite/logs/poolq	J1 /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1470-logs/poolq-1.log; J2 /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1470-logs/poolq-2.log; J3 /home/demo/.cobaltite/logs/poolq/3-review-check.log; J4 explicit /tmp/x.log
+PQ-023	PASS	accepted job with spend unknown stays queued; no start, no assignment	J1 queued reason today's spend is not known (no report for 0 minutes)
+PQ-024	PASS	full lifecycle on a ready machine: queued->assigned->running->done, usd, wait	J1 assigned i-16-1 at +65, began +70, done +190 exit 0; usd 0.01500; wait 70 s; log 3 blocks (header/raw/footer)
+PQ-025	PASS	command exit 7 -> failed, exit code 7 passed to the waiter	state failed exit_code 7
+PQ-026	PASS	max_minutes exceeded: remote timeout kills the group, 124, machine keeps serving	J1 state timeout exit 124 (timeout --signal=TERM --kill-after=30 120s); J2 on the same machine done; no down before J2 ended
+PQ-027	PASS	Spot loss mid-run: attempt lost, requeued at head, second attempt runs	J1 lost attempt 1 at +100, requeued head before J2, attempt 2 on i-16-2 done; usd 0.00625; log has 2 attempt blocks
+PQ-028	PASS	three lost attempts -> state lost, exit 75, no fourth attempt	J1 lost after 3 attempts (exit_code 75, attempts 3); no 4th attempt
+PQ-029	PASS	worker process killed on the dev machine: sweep requeues at head	sweep -> job_requeued (worker is gone); J1 queued at head
+PQ-030	PASS	assigned worker dies before began: one attempt lost, requeued	attempts 1, attempt 1 lost before began, queued
+PQ-031	PASS	seed job runs box seed and ends done	J1 kind seed done on 16 cores +300; worker step seed, log captured
+PQ-032	PASS	delivery job at 32 is exclusive: a second delivery waits, no other job on its machine	J1 then J2 one after the other on i-32-1; second refused placement while first ran; down same tick at the end
+PQ-033	PASS	class separation: a 32-core machine never takes an 8-core job	J1 not on i-32; start_machine 8 cores
+PQ-034	PASS	bin-packing in a class: tightest machine; the empty one goes down same tick	a -> i-a; b,c -> i-a; d (4th) -> i-b (fewest free places rule; first full at 3)
+PQ-035	PASS	a machine starts only when a job waits	no jobs -> no action; J1 queued -> start_machine 16
+PQ-036	PASS	no idle machine while a fitting job waits: next job assigned same tick, no down	a ended -> c assigned to the same machine in the same tick; no end_machine
+PQ-037	PASS	scale to zero: last job ends, no same-class waiter -> down same tick; hand-started machine kept	hand-started i-hand kept (no down action); lease i-16-1 down same tick after last job ended
+PQ-038	PASS	a waiter of another class does not keep a machine	8 waits -> no 16 machine kept for it; 16 job starts its own 16
+PQ-039	PASS	fair share by member: lower recent usage goes first	alice usage 90 min, bob 0 -> order J4, J2, J3
+PQ-040	PASS	running elapsed counts in usage	alice running 20 min -> bob's job before alice's next
+PQ-041	PASS	role weight: role usage half-counts against its members	alice score 30 (role r1 60/2), bob 0 -> J3 before J2
+PQ-042	PASS	equal usage: FIFO by queued time, then lower id; one member's jobs stay FIFO	order J2, J1, J3 by queued_at
+PQ-043	PASS	requeued job is at the head before fair share	J1 (requeued) before J2 (lower usage)
+PQ-044	PASS	fair share is per class: usage in 8 cores does not order 16-core jobs	8-core queue J2 before J3; 16-core queue only J4 (independent class queues)
+PQ-045	PASS	stop line: spent 40.00 -> no start; job waits with the reason	no action; J1 reason: today's spend is 40.00 USD, the stop line is 40 USD
+PQ-046	PASS	spent 39.99 -> start allowed	start_machine 16
+PQ-047	PASS	spend unknown (stale report / no spend): no start; start when the report comes	stale -> waiting for a 16-core machine to start; fresh report 10.00 -> start_machine
+PQ-048	PASS	seven machines up: no start; a slot frees when a machine ends	7 starts, 21 places filled; J22 waits (7 machines are up (the most)); promised start +1810 s (its first machine's jobs end by max_minutes, reused same tick)
+PQ-049	PASS	pool.sh up exit 4 (no Spot capacity): backoff 60 s with the reason	exit 4 -> waiting for a 16-core machine to start; retry at +186 s -> start_machine
+PQ-050	PASS	pool.sh up exit 3 (limit): backoff 60 s with the reason	exit 3 -> the last start of 16 cores failed (the pool limit refused it (exit 3)); retry in 55 s
+PQ-051	PASS	exit 5 / never ready in 10 min: machine ended, job waits, next tick starts another	i-bad not ready in 10 min -> end_machine; job stays queued; next tick starts 16 again
+PQ-052	PASS	the stop line stops starts only; running machines finish	spent 40.5 -> no end_machine while J1 runs; J1 done at +200; next job would wait
+PQ-053	PASS	Tokyo midnight: the new day's spend is unknown until the first report, then starts again	at stop line -> waiting for a 16-core machine to start; at midnight -> not known yet today; first report 0.00 -> start_machine
+PQ-054	PASS	the reporter's Report.spent is the only source of today's spend	money row for the Tokyo day from Report.spent; None -> unknown
+PQ-055	PASS	waiting 32 job takes the last slot; the 8 job behind does not start	start 32 for J1; J2 does not start: 7 machines are up (the most) (the last slot is the 32 job's)
+PQ-056	PASS	two slots free: the 32 job and the 8 job both start	starts [(8, 2), (32, 1)] (2 slots free, neither delays the other)
+PQ-057	PASS	a place on an existing machine is taken while a 32 job waits	J2 assigned i-8 (existing place, no slot or money); J1 waits (7 machines are up (the most))
+PQ-058	PASS	backfill in class: a short job uses a near-end machine while the head waits for a new one	J1 starts a new 16; J2 backfills on near-end i-old; A's promised start unchanged
+PQ-059	PASS	backfill refused: starting a small machine now would delay the head whose start waits for its backoff	J2: 7 machines are up (the most); at +71 the 32 starts first, then J2: 7 machines are up (the most)
+PQ-060	PASS	queue wait: began - queued, median and max over the last 24 h	waits 70 s, 50 s -> median 60.0, max 70
+PQ-061	PASS	per-job cost by class price for every attempt, lost attempts included	8c 10 min 0.04333; 16c 10 min 0.07500; two attempts 30+600 s 0.07875
+PQ-062	PASS	machine busy/生存 ratio: life up..down, busy union of attempts, idle	life 1.68 min (up +30 to down +131), busy 1.00 min, idle 0.68 min (41 %)
+PQ-063	PASS	wake: POOL lines for long wait and stop line; none when the queue is empty	QUEUE line at 16 min; STOP line at 40.00 USD; none when empty or under 15 min
+PQ-064	READ	pm jobs: table and --json and --state filter	not modelled (CLI): cli/src/args.rs Command enum (no Jobs today: pm jobs exit 2, today.log); new Command::Jobs reads GET /api/jobs; cli/src/main.rs:524-528 is the pattern; cli/tests/jobs.rs drives the fake service as commands.rs:432 does for /api/tests
+PQ-065	READ	pm machines: queue and metrics added, old lines kept	not modelled (CLI): today cli/src/show.rs:878 machines prints the first line and per-machine lines; the new lines are appended from state.jobs and state.metrics; cli tests compare the unchanged lines and the two new ones
+PQ-066	READ	pm wake stays the same when no job waits or spend < 40	not modelled (wake wiring): core/src/wake.rs:213 KINDS [&str; 37] gains POOL (38); server/src/lib.rs:389-400 own_lines adds job_lines() as ("POOL", words); cli/src/show.rs:537 wake prints them; no POOL line when wake_lines is empty (model PQ-063)
+PQ-067	READ	old /api/tests path unchanged; it counts assigned/running jobs as places	not modelled (HTTP): server/src/machines.rs:380-382 routes /tests and /tests/{request}/turn stay; core/src/machines/choice.rs:68-71 reads runs; one helper places_used(machine) counts open job rows (assigned/running) + open test_run rows, used by choice.rs and jobs.rs
+PQ-068	PASS	direct runs (spool) occupy places; hand-started machines are never ended by the queue	1 direct run + 2 jobs fill the 3 places; J3 waits (waiting for a 16-core machine to start); i-16 not a lease, never downed
+PQ-069	READ	--clean and POOL_THIS direct mode unchanged	not modelled (shell): pool-run.sh:30-44,47-59 --clean and POOL_THIS/POOL_FIRST direct path unchanged; pool_run_test.py Records (today 19 tests OK, today.log) keep them
+PQ-070	READ	today probes (no queue today)	today.log (today probes): pm jobs exit 2 unrecognized subcommand; GET /api/jobs 404; no stop_usd in machines.toml; python3 tools/dev/pool_run_test.py 19 tests OK; grep /api/jobs in tools/pm: none; pool-run.sh has /api/tests only; pm wake 60 lines, no POOL
+
+61 PASS (run in the model), 9 READ (cannot run without EC2/ssh/HTTP/CLI; place given), 0 FAIL, 70 cases
