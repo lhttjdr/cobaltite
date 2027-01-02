@@ -1,9 +1,10 @@
-"""B317 integration cases 585-612 on the merged tree (main + T1198 ac37c057b3 + T1460 f8f9d7be0d + T1461 5b75c7a7c0
-+ T1464 100aa3d1f2 + T1470 1a12835662). Run from the worktree root: python3 -B it317/cases317.py [numbers].
+"""B317 integration cases 585-616 on the merged tree (main + T1198 ac37c057b3 + T1460 f8f9d7be0d + T1461 5b75c7a7c0
++ T1464 100aa3d1f2 + T1470 1a12835662 + T1472 5bfc033bc3). Run from the worktree root: python3 -B it317/cases317.py [numbers].
 File, git, guide and fast python checks run here; tools/pm, tools/dev, ODBC, ArcadeDB, docs, the full test and the frozen
 DB are run by beside317.sh and the devbox steps, whose logs are read from B317_LOGS
 (default /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/B317-logs) as it317-<step>.log and it317-<step>.rc.
-The four integration programs are run in `run` when a built cobaltite exists (target/debug/cobaltite or $COBALTITE_BIN)."""
+The four integration programs of cases 590-593 are run in every way their cases name by run_programs.sh when a built
+cobaltite exists (target/debug/cobaltite or $COBALTITE_BIN); its blocks are read from it317-programs.log or produced here."""
 import os
 import re
 import shutil
@@ -18,13 +19,14 @@ BASE = os.environ.get('B317_BASE', 'main')
 HERE = os.path.dirname(os.path.abspath(__file__))
 fails = []
 
-TIPS = ['ac37c057b3', 'f8f9d7be0d', '5b75c7a7c0', '100aa3d1f2', '1a12835662']
+TIPS = ['ac37c057b3', 'f8f9d7be0d', '5b75c7a7c0', '100aa3d1f2', '1a12835662', '5bfc033bc3']
 COMMITS = [
     ('84439ebcb7', 'T1198 c1'), ('eec69d4597', 'T1198 c2'), ('c3f46e5ecf', 'T1198 c3'), ('ac37c057b3', 'T1198 tip'),
     ('86e90978de', 'T1460 c1'), ('dc29c7d13d', 'T1460 c2'), ('e6c1eef303', 'T1460 c3'), ('f8f9d7be0d', 'T1460 tip'),
     ('dd66659038', 'T1461 c1'), ('5b75c7a7c0', 'T1461 tip'),
     ('1e2b0f5534', 'T1464 c1'), ('0f4457bfec', 'T1464 c2'), ('100aa3d1f2', 'T1464 tip'),
     ('602eb143ac', 'T1470 c1'), ('e1fdc93f28', 'T1470 c2'), ('1a12835662', 'T1470 tip'),
+    ('2f92289cc7', 'T1472 c1'), ('2dfb8ae375', 'T1472 c2'), ('5bfc033bc3', 'T1472 tip'),
 ]
 
 
@@ -136,8 +138,24 @@ def cobaltite_bin():
     return b if os.access(b, os.X_OK) else None
 
 
+PROGRAMS_TEXT = None
+
+
+def programs_text():
+    """The blocks of run_programs.sh: the step log when beside317.sh wrote it, else run the script here if a CLI exists."""
+    global PROGRAMS_TEXT
+    if PROGRAMS_TEXT is None:
+        t = logtext('programs')
+        if not t and cobaltite_bin():
+            script = os.path.join(HERE, 'run_programs.sh')
+            if os.path.isfile(script):
+                rc, t = run(['bash', script], timeout=900)
+        PROGRAMS_TEXT = t or ''
+    return PROGRAMS_TEXT
+
+
 def program_log(name):
-    t = logtext('programs')
+    t = programs_text()
     if not t:
         return None
     for p in re.split(r'(?m)^== ', t)[1:]:
@@ -184,13 +202,15 @@ def c585():
         mb = git('merge-base', BASE, tip)[1].strip()
         if mb:
             allowed.update(l for l in git('diff', '--name-only', mb, tip)[1].splitlines() if l)
-    extra = [p for p in files if p not in allowed and not p.startswith('.claude/')]
-    check(not extra, f'changed paths are the union of the five tasks (extra {extra[:4]})')
+    extra = [p for p in files if p not in allowed and not p.startswith('.claude/ledger/')]
+    check(not extra, f'changed paths are the union of the six tasks (extra {extra[:4]})')
     check(not [p for p in files if p in ('Cargo.toml', 'Cargo.lock')], 'no Cargo.toml/Cargo.lock change')
     for p in ['apps/cobaltite-cli/tests/check_for.rs', 'crates/cobaltite-java/src/Functions.java',
               'crates/cobaltite-java/src/functions.rs', 'design/cases/screens.tsv', 'design/cases/strings-functions.tsv',
               'design/strings-functions.md', 'docs/using/strings-functions.md', 'tools/pm/DESIGN.md',
-              'tools/pm/cli/tests/commands.txt', 'design/interfaces.tsv']:
+              'tools/pm/cli/tests/commands.txt', 'design/interfaces.tsv', 'tools/pm/core/tests/progress.rs',
+              'tools/pm/web/src/test/progress.test.tsx', 'tools/pm/web/e2e/progress.spec.ts',
+              '.claude/skills/task-work/SKILL.md', '.claude/skills/pm-service/SKILL.md']:
         check(p in files, f'{p} is changed by the batch')
     bad = []
     for p in files:
@@ -214,13 +234,23 @@ def c586():
     check(len(set(ids)) == len(ids), 'screens.tsv ids unique')
     check('SCR-445' in ids, 'SCR-445 present')
     check(not [r[0] for r in rows if r[4:7] == ['no', 'no', 'no']], 'no row with no/no/no')
-    yes = sum(1 for r in rows if r[4:7] == ['yes', 'yes', 'no'])
-    rd = sum(1 for r in rows if r[4:7] == ['yes', 'read', 'no'])
-    check(yes == 83 and rd == 50, f'rows 83 yes/yes/no and 50 yes/read/no (got {yes}/{rd})')
-    for i in ['SCR-314', 'SCR-316', 'SCR-330', 'SCR-342', 'SCR-364', 'SCR-380', 'SCR-426', 'SCR-427']:
+    sub = [r for r in rows if 307 <= int(r[0].split('-')[1]) <= 444]
+    yes = sum(1 for r in sub if r[4:7] == ['yes', 'yes', 'no'])
+    rd = sum(1 for r in sub if r[4:7] == ['yes', 'read', 'no'])
+    na = sum(1 for r in sub if r[4:7] == ['n/a', 'n/a', 'n/a'])
+    check(len(sub) == 138 and (yes, rd, na) == (83, 49, 6),
+          f'rows 307-444: 138 rows, 83 yes/yes/no, 49 yes/read/no, 6 n/a (got {len(sub)}: {yes}/{rd}/{na})')
+    check(next((r[4:7] for r in rows if r[0] == 'SCR-445'), None) == ['yes', 'read', 'no'],
+          'SCR-445 is the 50th yes/read/no row')
+    rc2, mtext = git('show', f'{BASE}:design/cases/screens.tsv')
+    main_rows = {p[0]: p for p in (l.split('\t') for l in mtext.replace('\r\n', '\n').splitlines() if l.startswith('SCR-'))}
+    updated = ['SCR-314', 'SCR-316', 'SCR-317', 'SCR-318', 'SCR-319', 'SCR-320', 'SCR-330', 'SCR-331',
+               'SCR-332', 'SCR-342', 'SCR-364', 'SCR-365', 'SCR-367', 'SCR-380', 'SCR-426', 'SCR-427']
+    t_rows = {p[0]: p for p in (l.split('\t') for l in other.replace('\r\n', '\n').splitlines() if l.startswith('SCR-'))}
+    for i in updated:
         row = next((r for r in rows if r[0] == i), None)
-        check(row is not None and ('ACCEPT S' in row[1] or 'Screen Section' in row[1] or i in ('SCR-364', 'SCR-365')),
-              f'{i} has t1198 description ({row[1][:40] if row else None})')
+        check(row is not None and t_rows.get(i, ['', ''])[1] == row[1] and main_rows.get(i, ['', ''])[1] != row[1],
+              f'{i} has t1198 Screen Section description, not main\'s old one')
     sc = read('apps/cobaltite-cli/tests/screen_cases.txt')
     check(len(re.findall(r'(?m)^=== ', sc)) == 142, f'screen_cases.txt 142 blocks ({len(re.findall(r"(?m)^=== ", sc))})')
     src = read('apps/cobaltite-cli/tests/screen_cases.rs')
@@ -327,6 +357,11 @@ def c589():
     check('000001.864' in sf and 'COMBINED-DATETIME(1 86400)' in sf, 'guide T1464 mentions 000001.864')
 
 
+def last_rc(text):
+    rcs = re.findall(r'(?m)^rc=(-?\d+)$', text)
+    return rcs[-1] if rcs else None
+
+
 @case(590)
 def c590():
     p = os.path.join(HERE, 'one_statement.cbl')
@@ -334,17 +369,31 @@ def c590():
     t = open(p, encoding='utf8').read()
     check('FUNCTION FACTORIAL(34) / 10 + FUNCTION COMBINED-DATETIME(3067671 0)' in t,
           'one_statement.cbl combines both functions in one COMPUTE')
-    b = program_log('one_statement')
+    total = '29523279903960414084761860964355067671'
+    for way in ['run', 'compiled', 'java']:
+        b = program_log(f'one_statement {way}')
+        if b is None:
+            print(f'    skipped: one_statement {way} (no programs log and no built cobaltite)')
+            continue
+        ok = total in b and last_rc(b) == '0'
+        if way == 'compiled':
+            ok = ok and 'compile rc=0' in b
+        check(ok, f'one_statement {way} prints the 38-digit sum, rc 0')
+    b = program_log('one_statement check')
     if b is not None:
-        check('29523279903960414084761860964355067671' in b and re.search(r'(?m)^rc=0$', b) is not None,
-              f'one_statement run prints the 38-digit sum ({b.strip()[-120:]!r})')
-    else:
-        o = run_program('one_statement.cbl', [])
-        if o is not None:
-            check(o.returncode == 0 and o.stdout.strip() == '29523279903960414084761860964355067671',
-                  f'one_statement run prints the 38-digit sum ({o.returncode}: {o.stdout!r} {o.stderr!r})')
-        else:
-            print('    skipped: one_statement run (no programs log and no built cobaltite)')
+        check('"command":"check"' in b and '"diagnostics":[]' in b and
+              b.count('"complete":true,"refused":0,"withheld":0') == 3 and last_rc(b) == '0',
+              'one_statement check --for complete in run, compile and java, 0 diagnostics, rc 0')
+    b = program_log('one_statement check-plain')
+    if b is not None:
+        check(not re.search(r'(?m)^error', b) and last_rc(b) == '0', 'one_statement check (k) reports no error, rc 0')
+    b = program_log('one_statement lint')
+    if b is not None:
+        check('not-executable' not in b and last_rc(b) == '0', 'one_statement lint has no not-executable, rc 0')
+    b = program_log('one_statement analyze')
+    if b is not None:
+        check('graph=yes' in b and last_rc(b) == '0' and not re.search(r'(?m)^(error|warning:|diagnostic)', b),
+              'one_statement analyze writes the graph with no diagnostic')
 
 
 @case(591)
@@ -352,19 +401,21 @@ def c591():
     p = os.path.join(HERE, 'rocket.cbl')
     check(os.path.isfile(p) and '$set arithmetic"rocket"' in open(p, encoding='utf8').read().lower(),
           'rocket.cbl sets ARITHMETIC"ROCKET"')
-    b = program_log('rocket')
+    for way in ['run', 'compiled', 'java']:
+        b = program_log(f'rocket {way}')
+        if b is None:
+            print(f'    skipped: rocket {way} (no programs log and no built cobaltite)')
+            continue
+        ok = ('N 29523279903960414084761860964355067671' in b and
+              '86400 is not a valid argument of the function' in b and last_rc(b) not in (None, '0'))
+        if way == 'compiled':
+            ok = ok and 'compile rc=0' in b
+        check(ok, f'rocket {way} prints N then stops on 86400, exit nonzero')
+    b = program_log('rocket check')
     if b is not None:
-        check('N 29523279903960414084761860964355067671' in b and
-              '86400 is not a valid argument of the function' in b and re.search(r'(?m)^rc=[1-9]\d*$', b) is not None,
-              f'rocket run prints N then stops on 86400 ({b.strip()[-160:]!r})')
-    else:
-        o = run_program('rocket.cbl', [])
-        if o is not None:
-            check(('N 29523279903960414084761860964355067671' in o.stdout) and o.returncode != 0 and
-                  '86400 is not a valid argument of the function' in o.stderr,
-                  f'rocket run prints N then stops on 86400 ({o.returncode}: {o.stdout!r} {o.stderr!r})')
-        else:
-            print('    skipped: rocket run (no programs log and no built cobaltite)')
+        check('"command":"check"' in b and
+              b.count('"complete":true,"refused":0,"withheld":0') == 3 and last_rc(b) == '0',
+              'rocket check --for complete in run, compile and java, rc 0')
 
 
 @case(592)
@@ -375,46 +426,47 @@ def c592():
             'SUB 29523279903960414084761860964352000000',
             'AFTER 08683317618811886495518194401280000000',
             'DATE 306767100000']
-    b = program_log('call_pair')
-    if b is not None:
+    for way in ['run', 'compiled', 'java']:
+        b = program_log(f'call_pair {way}')
+        if b is None:
+            print(f'    skipped: call_pair {way} (no programs log and no built cobaltite)')
+            continue
         yout = [l for l in b.splitlines() if l.startswith(('MAIN ', 'SUB ', 'AFTER ', 'DATE '))]
-        check(yout == want and re.search(r'(?m)^rc=0$', b) is not None,
-              f'call_pair run prints the four lines ({yout!r})')
-    else:
-        o = run_program('call_pair.cbl', [])
-        if o is not None:
-            check(o.returncode == 0 and o.stdout.splitlines() == want,
-                  f'call_pair run prints the four lines ({o.returncode}: {o.stdout!r} {o.stderr!r})')
-        else:
-            print('    skipped: call_pair run (no programs log and no built cobaltite)')
+        ok = yout == want and last_rc(b) == '0'
+        if way == 'compiled':
+            ok = ok and 'compile rc=0' in b
+        check(ok, f'call_pair {way} prints the four lines, rc 0')
 
 
 @case(593)
 def c593():
     p = os.path.join(HERE, 'screenmix.cbl')
     check(os.path.isfile(p), 'screenmix.cbl exists')
-    b = program_log('screenmix default')
-    b2 = program_log('screenmix unguaranteed')
-    if b is not None and b2 is not None:
-        check('not supported: ACCEPT with no item within the screen' in b and re.search(r'(?m)^rc=[1-9]\d*$', b) is not None,
-              f'screenmix default stops with USC055 ({b.strip()[-120:]!r})')
-        check('N 29523279903960414084761860964352000000' in b2 and 'D 306767100000' in b2 and
-              'USC055' in b2 and re.search(r'(?m)^rc=0$', b2) is not None,
-              f'screenmix unguaranteed warns USC055 and shows both values ({b2.strip()[-160:]!r})')
-    else:
-        o = run_program('screenmix.cbl', ['--input', 'keys.toml'])
-        if o is not None:
-            check(o.returncode != 0 and 'not supported: ACCEPT with no item within the screen' in o.stderr,
-                  f'screenmix default stops with USC055 ({o.returncode}: {o.stderr!r})')
-        else:
-            print('    skipped: screenmix default run (no programs log and no built cobaltite)')
-        o = run_program('screenmix.cbl', ['--input', 'keys.toml', '--unspecified', 'USC055=unguaranteed'])
-        if o is not None:
-            check(o.returncode == 0 and 'N 29523279903960414084761860964352000000' in o.stdout and
-                  'D 306767100000' in o.stdout and 'USC055' in o.stderr,
-                  f'screenmix unguaranteed warns USC055 and shows both values ({o.returncode}: {o.stdout!r} {o.stderr!r})')
-        else:
-            print('    skipped: screenmix unguaranteed run (no programs log and no built cobaltite)')
+    b = program_log('screenmix default run')
+    if b is not None:
+        check('not supported: ACCEPT with no item within the screen' in b and last_rc(b) not in (None, '0'),
+              'screenmix default run stops with USC055, exit nonzero')
+    b = program_log('screenmix default compiled')
+    if b is not None:
+        check('not supported: ACCEPT with no item within the screen' in b and last_rc(b) not in (None, '0'),
+              'screenmix default compiled stops with USC055, exit nonzero')
+    b = program_log('screenmix unguaranteed run')
+    if b is not None:
+        check('N 29523279903960414084761860964352000000' in b and 'D 306767100000' in b and
+              'USC055' in b and last_rc(b) == '0',
+              'screenmix unguaranteed run warns USC055 and shows both values, rc 0')
+    b = program_log('screenmix unguaranteed compiled')
+    if b is not None:
+        check('N 29523279903960414084761860964352000000' in b and 'D 306767100000' in b and
+              'USC055' in b and 'compile rc=0' in b and last_rc(b) == '0',
+              'screenmix unguaranteed compiled warns USC055 and shows both values, rc 0')
+    b = program_log('screenmix check')
+    if b is not None:
+        check('"command":"check"' in b and '"refused_by":["java"]' in b and 'ACCEPT' in b and
+              re.search(r'"run":\{"complete":true,"refused":0', b) and
+              re.search(r'"compile":\{"complete":true,"refused":0', b) and
+              re.search(r'"java":\{[^}]*"refused":[1-9]', b) and last_rc(b) != '0',
+              'screenmix check --for: run and compile complete, Java refuses the ACCEPT')
 
 
 @case(594)
@@ -516,7 +568,7 @@ def c599():
                     ('crates/cobaltite-rules/tests/unspecified_screens.rs',
                      'fn six_points_of_the_screen_are_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d'),
                     ('crates/cobaltite-interp/tests/screens.rs', 'fn a_group_at_the_end_hrlhlhpdf501'),
-                    ('crates/cobaltite-cli/tests/screen_cases.rs',
+                    ('apps/cobaltite-cli/tests/screen_cases.rs',
                      'fn two_screen_items_are_refused_at_lowering_hrlhlhpdf80d'),
                     ('crates/cobaltite-semantics/tests/uses.rs', 'fn old_contents_of_accept_hrlhlhpdf801_uiadcf')]:
         check(name in read(p), f'{p} has {name}')
@@ -627,7 +679,10 @@ def c604():
     pmwork = next((l for l in lines if l.startswith('| PM: work |')), '')
     check('jobs [--state <state>] [--json]' in reading, 'DESIGN 8.1 Reading row has jobs')
     check('tests`' in reading and 'machines`' in reading, 'DESIGN 8.1 Reading keeps main entries')
-    check('unblock <item> [--why "<text>"]' in pmwork and '--summary' in pmwork, 'DESIGN 8.1 PM work row is main\'s')
+    check('unblock <item> [--why "<text>"]' in pmwork and '--summary' not in pmwork,
+          'DESIGN 8.1 PM work row is main\'s (no --summary)')
+    check(any('stands [- [--percent N]]' in l for l in lines), 'DESIGN 8.1 keeps T1472 stands --percent row')
+    check('also under a counted report' in d, 'DESIGN 9.16 keeps T1472 round-2 tests sentence')
     txt = read('tools/pm/cli/tests/commands.txt')
     check(len(txt.splitlines()) == 1094, f'commands.txt 1094 lines ({len(txt.splitlines())})')
     check(txt.count('queue: empty') == 3, f'commands.txt queue: empty x3 ({txt.count("queue: empty")})')
@@ -668,6 +723,19 @@ def c605():
     check(rc == 0 and 'every source file has its tests' in out, 'tests-for.py --check ok')
 
 
+def bin_results(text, needle):
+    out = []
+    lines = text.splitlines()
+    for i, l in enumerate(lines):
+        if 'Running ' in l and needle in l:
+            for j in range(i + 1, min(i + 4, len(lines))):
+                m = re.search(r'test result: ok\. (\d+) passed; (\d+) failed', lines[j])
+                if m:
+                    out.append((int(m.group(1)), int(m.group(2))))
+                    break
+    return out
+
+
 @case(606)
 def c606():
     t = logtext('pm-rust')
@@ -680,12 +748,15 @@ def c606():
     passed = sum(int(a) for a, *_ in sums)
     failed = sum(int(b) for _, b, *_ in sums)
     ignored = sum(int(c) for _, _, c, *_ in sums)
-    check(len(sums) == 41, f'41 test binaries ({len(sums)})')
-    check(passed == 634 and failed == 0 and ignored == 0,
-          f'{passed} passed, {failed} failed, {ignored} ignored (expect 634/0/0)')
-    check('test result: ok. 21 passed; 0 failed' in t, 'core jobs 21 passed')
-    check('test result: ok. 14 passed; 0 failed' in t, 'server jobs 14 passed')
-    check('test result: ok. 3 passed; 0 failed' in t, 'cli jobs 3 passed')
+    check(len(sums) == 42, f'42 test binaries ({len(sums)})')
+    check(passed == 679 and failed == 0 and ignored == 0,
+          f'{passed} passed, {failed} failed, {ignored} ignored (expect 679/0/0)')
+    check(sorted(x for x, _ in bin_results(t, 'tests/jobs.rs')) == [3, 14, 21],
+          f'tools/pm jobs binaries 21/14/3 ({bin_results(t, "tests/jobs.rs")})')
+    check(bin_results(t, 'tests/progress.rs') == [(39, 0)], f'core progress.rs 39 passed ({bin_results(t, "tests/progress.rs")})')
+    check(bin_results(t, 'tests/commands.rs') == [(15, 0)], f'cli commands.rs 15 passed ({bin_results(t, "tests/commands.rs")})')
+    check(bin_results(t, 'tests/http.rs') == [(35, 0)], f'server http.rs 35 passed ({bin_results(t, "tests/http.rs")})')
+    check(bin_results(t, 'pm_core-') == [(68, 0)], f'pm-core lib 68 passed ({bin_results(t, "pm_core-")})')
     check('test result: ok. 17 passed; 0 failed' in t, 'core machines 17 passed')
     check('test result: ok. 10 passed; 0 failed' in t, 'core reports 10 passed')
     check('FAILED' not in t and 'panicked' not in t, 'no FAILED/panicked in tools/pm log')
@@ -769,6 +840,10 @@ def c608():
     if after:
         m = re.search(r'run results: (\d+) programs, (\d+) of them in the list, (\d+) changed, (\d+) vary by the list', after)
         check(m is not None and m.group(3) == '0', f'after-list results_of_run 0 changed ({m.group(0) if m else None})')
+        p = subprocess.run([sys.executable, '-B', 'tools/dev/precheck.py', 'results', BASE, '--batch'],
+                           cwd=ROOT, input=after, capture_output=True, text=True, timeout=300)
+        check(p.returncode == 0,
+              f'precheck.py results main --batch rc 0 after the list (got {p.returncode}: {(p.stdout or p.stderr)[-200:]})')
     else:
         print('    after-list results log not yet (B317-3 commits the list and reruns)')
     rc2, out = git('log', '-1', '--format=%B', '--', 'apps/cobaltite-cli/tests/three_ways/results.tsv')
@@ -812,7 +887,7 @@ def c610():
     for p in changed_files():
         if p.startswith('docs/'):
             tx = read(p)
-            for tid in re.findall(r'\bT1(?:198|460|461|464|470)\b', tx):
+            for tid in re.findall(r'\bT1(?:198|460|461|464|470|472)\b', tx):
                 hits.append((p, tid))
     check(not hits, f'no task ids in changed docs ({hits[:4]})')
     # en/zh/ja strings-functions and other-results lines have same program ids / rows
@@ -856,6 +931,165 @@ def c612():
         check('form 9' in t or 'form: 9' in t or 'form=9' in t, 'frozen DB stays form 9')
     else:
         print('    frozen DB log not yet (B317-3 runs it315/frozen315.py as frozen317.py on a pool machine)')
+
+
+@case(613)
+def c613():
+    prog = read('tools/pm/core/src/progress.rs')
+    tests = read('tools/pm/core/tests/progress.rs')
+    cli = read('tools/pm/cli/tests/commands.rs')
+    http = read('tools/pm/server/tests/http.rs')
+    api = read('tools/pm/api/src/board.rs')
+    types = read('tools/pm/web/src/api/types.ts')
+    d = read('tools/pm/DESIGN.md')
+    check(len(re.findall(r'#\[test\]', tests)) == 39, f'core/tests/progress.rs 39 tests ({len(re.findall(r"#\[test\]", tests))})')
+    check('fn several_waits_are_joined_and_the_first_present_wins' in prog and len(re.findall(r'#\[test\]', prog)) == 1,
+          'core/src/progress.rs has its 1 unit test')
+    check(len(re.findall(r'#\[test\]', cli)) == 15, f'cli/tests/commands.rs 15 tests ({len(re.findall(r"#\[test\]", cli))})')
+    for n in ['stands_percent_writes_the_progress_line', 'list_a_delivery_with_its_progress',
+              'a_bad_percent_is_refused_before_any_request_or_input', 'skills_tell_the_stand_report']:
+        check(f'fn {n}' in cli, f'cli commands.rs has {n}')
+    check('fn progress_and_next_actor_on_the_screens_and_items' in http and
+          len(re.findall(r'actix_web::test', http)) == 35,
+          f'server/tests/http.rs has the progress test and 35 tests ({len(re.findall(r"actix_web::test", http))})')
+    for w in ['pub(crate) fn parse_percent', 'pub(crate) fn of(', 'pub(crate) fn fill', 'pub(crate) fn wait_line']:
+        check(w in prog, f'progress.rs has {w}')
+    for w in ['ProgressSource', 'StepMark', 'Progress {', 'Steps {', 'progress: Progress', 'next: String',
+              'ProgressSource StepMark Progress Steps']:
+        check(w in api, f'api board.rs has {w}')
+    check('ProgressSource' in types and 'Progress' in types, 'web api types.ts has ProgressSource and Progress')
+    for s in ['/api/board?sprint=all&show=issues&all_tasks=1', '/api/backlog', '/api/issues/T0001',
+              '/api/items?kind=issue', '/api/items?kind=delivery', '/api/issues/B001',
+              'first["progress"]["percent"], 45', 'item["progress"], 45',
+              'delivery(&items)["progress"], 60', 'delivery(&items)["progress"], 70']:
+        check(s in http, f'server progress test asserts {s[:48]}')
+    for s in ['stands --percent 45', 'Progress: 45%', 'list --kind delivery', 'list --kind issue',
+              '--percent must be a whole number from 0 to 100 (got', '--percent -1', '--percent=-1', '045']:
+        check(s in cli, f'cli progress tests have {s[:48]}')
+    for s in ['### 9.16 Progress and the next actor', 'core/src/progress.rs::of(connection, id)',
+              '`pm stands --percent N`', '`Progress: N%`', '`stands - [--percent N]`',
+              '`--percent must be a whole number from 0 to 100 (got "<text>")`', 'pm list --kind delivery']:
+        check(s in d, f'DESIGN has {s[:48]}')
+
+
+@case(614)
+def c614():
+    web = read('tools/pm/web/src/test/progress.test.tsx')
+    e2e = read('tools/pm/web/e2e/progress.spec.ts')
+    ui = read('tools/pm/web/src/ui.tsx')
+    css = read('tools/pm/web/src/styles.css')
+    trial = read('tools/pm/web/dev/trial.py')
+    fixture = read('tools/pm/web/src/test/fixture.ts')
+    check(len(re.findall(r'(?m)^\s*(?:it|test)\(', web)) == 8,
+          f'progress.test.tsx 8 tests ({len(re.findall(r"(?m)^\\s*(?:it|test)\\(", web))})')
+    check(len(re.findall(r'(?m)^\s*test\(', e2e)) == 2,
+          f'e2e/progress.spec.ts 2 tests ({len(re.findall(r"(?m)^\\s*test\\(", e2e))})')
+    check('ProgressBlock' in ui and 'progressbar' in ui, 'ui.tsx has ProgressBlock with role progressbar')
+    check('.row .progress-cell' in css, 'styles.css has the backlog progress-cell grid rule')
+    check('progress' in trial and 'next' in trial and '1798867200' in trial, 'trial.py sample carries progress, next, at')
+    check('progress' in fixture and 'next:' in fixture and '1798867200' in web,
+          'fixture.ts has progress and next; progress.test.tsx uses at 1798867200')
+    t = logtext('vitest')
+    rc = steprc('vitest')
+    if rc == -1:
+        check(False, 'log it317-vitest present')
+    else:
+        check(rc == 0, f'vitest exit 0 (got {rc})')
+        check('Test Files  19 passed (19)' in t and 'Tests  220 passed (220)' in t,
+              'vitest 19 files, 220 tests passed')
+    t = logtext('web-build')
+    rc = steprc('web-build')
+    if rc == -1:
+        check(False, 'log it317-web-build present')
+    else:
+        check(rc == 0 and ('built in' in t or 'vite v' in t), f'web build green (rc {rc})')
+    t = logtext('playwright')
+    rc = steprc('playwright')
+    if rc == -1:
+        check(False, 'log it317-playwright present')
+    else:
+        check(rc == 0 and '2 passed' in t and 'progress.spec.ts' in t and 'FAILED' not in t,
+              f'e2e progress.spec.ts 2 passed (rc {rc})')
+
+
+@case(615)
+def c615():
+    d = read('tools/pm/DESIGN.md')
+    lines = d.splitlines()
+    reading = next((l for l in lines if l.startswith('| Reading |')), '')
+    pmwork = next((l for l in lines if l.startswith('| PM: work |')), '')
+    check('<<<<<<<' not in d and '>>>>>>>' not in d, 'DESIGN.md has no conflict marker')
+    check('jobs [--state <state>] [--json]' in reading and 'tests`' in reading and 'machines`' in reading,
+          'DESIGN 8.1 Reading row has main entries and jobs')
+    check('unblock <item> [--why "<text>"]' in pmwork and '--summary' not in pmwork,
+          'DESIGN 8.1 PM work row is main\'s (no --summary)')
+    check(any('stands [- [--percent N]]' in l for l in lines), 'DESIGN 8.1 keeps T1472 stands --percent row')
+    check('### 6.7' in d or '## 6.7' in d, 'DESIGN has T1470 section 6.7')
+    check('also under a counted report' in d, 'DESIGN 9.16 keeps T1472 round-2 tests sentence')
+    tw = read('.claude/skills/task-work/SKILL.md')
+    check('submits a job to the pool queue' in tw and 'Progress: N%' in tw,
+          'task-work skill has both pool queue and Progress lines')
+    pm = read('.claude/skills/pm-service/SKILL.md')
+    check('stands - [--percent N]' in pm, 'pm-service skill has stands --percent')
+    args = read('tools/pm/cli/src/args.rs')
+    check('Jobs' in args and 'percent' in args, 'cli args.rs has Jobs and percent')
+    main = read('tools/pm/cli/src/main.rs')
+    check('Command::Jobs' in main and 'percent must be a whole number' in main,
+          'cli main.rs has jobs token handling and percent validation')
+    show = read('tools/pm/cli/src/show.rs')
+    check('fn job_line' in show and '"issue" | "delivery"' in show, 'show.rs has job_line and delivery figures')
+    rd = read('tools/pm/core/src/read.rs')
+    check('fn job_owner' in rd and 'progress::of' in rd, 'read.rs has job_owner and progress::of')
+    cmds = read('tools/pm/cli/tests/commands.rs')
+    check('const WITHOUT_TOKEN: [&str; 35]' in cmds and '"jobs",' in cmds and 'COBALTITE_PM_TOKEN' in cmds and
+          'fn list_a_delivery_with_its_progress' in cmds,
+          'commands.rs keeps T1470 jobs token setup and T1472 tests')
+    txt = read('tools/pm/cli/tests/commands.txt')
+    check(len(txt.splitlines()) == 1094 and txt.count('queue: empty') == 3 and txt.count('$ pm jobs') == 1,
+          'commands.txt stays 1094 lines with queue: empty x3 and $ pm jobs x1')
+    files = changed_files()
+    for p in ['.claude/skills/task-work/SKILL.md', 'tools/pm/DESIGN.md', 'tools/pm/cli/src/args.rs',
+              'tools/pm/cli/src/main.rs', 'tools/pm/cli/src/show.rs', 'tools/pm/cli/tests/commands.rs',
+              'tools/pm/core/src/read.rs']:
+        check(p in files, f'{p} is changed by the batch')
+        check('<<<<<<<' not in read(p) and '>>>>>>>' not in read(p), f'{p} has no conflict marker')
+    t = logtext('pm-rust')
+    if t:
+        sums = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed', t)
+        check(len(sums) == 42 and sum(int(a) for a, _ in sums) == 679 and all(b == '0' for _, b in sums),
+              f'combined tools/pm workspace 42 binaries, 679 passed ({len(sums)}/{sum(int(a) for a, _ in sums)})')
+
+
+@case(616)
+def c616():
+    api = read('tools/pm/api/src/board.rs')
+    http = read('tools/pm/server/tests/http.rs')
+    cli = read('tools/pm/cli/tests/commands.rs')
+    d = read('tools/pm/DESIGN.md')
+    ui = read('tools/pm/web/src/ui.tsx')
+    rd = read('tools/pm/core/src/read.rs')
+    for w in ['ProgressSource', 'StepMark', 'Progress {', 'Steps {', 'progress: Progress', 'next: String',
+              'ProgressSource StepMark Progress Steps']:
+        check(w in api, f'api board.rs has {w}')
+    for s in ['/api/board?sprint=all&show=issues&all_tasks=1', '/api/board?sprint=all', '/api/backlog',
+              '/api/issues/T0001', '/api/issues/B001', '/api/items?kind=issue', '/api/items?kind=delivery',
+              '"progress"]["percent"], 45', '"progress"]["source"], "agent"', '"progress"]["by"]',
+              '"progress"], 60', '"progress"], 70']:
+        check(s in http, f'server http test asserts {s[:48]}')
+    check('item.insert("progress"' in rd and 'progress::of' in rd,
+          'read.rs /api/items reads progress::of')
+    for s in ['fn stands_percent_writes_the_progress_line', 'fn list_a_delivery_with_its_progress',
+              'fn a_bad_percent_is_refused_before_any_request_or_input', 'fn skills_tell_the_stand_report',
+              'Progress: 45%', '--percent must be a whole number from 0 to 100 (got', 'list --kind delivery',
+              'list --kind issue', '--percent -1', '--percent=-1', '045']:
+        check(s in cli, f'cli commands tests have {s[:48]}')
+    for s in ["The percent is the assignee's own assessment", '`Progress: N%`', 'pm list --kind delivery',
+              'the depends-open refusal hint', "exported task file's `progress:` line",
+              'ProgressBlock', 'role="progressbar"',
+              '`--percent must be a whole number from 0 to 100 (got "<text>")`']:
+        check(s in d, f'DESIGN 9.16/8.1 has {s[:48]}')
+    check('ProgressBlock' in ui and 'role="progressbar"' in ui and 'aria-valuenow' in ui,
+          'ui.tsx ProgressBlock has progressbar aria')
 
 
 for n in sorted(CASES):

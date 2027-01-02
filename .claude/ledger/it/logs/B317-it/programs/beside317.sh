@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # beside317.sh <machine> [tip]: what pool-merge.sh does not run, on the tip of the merged batch (default
 # merge-20270102-b317): tools/dev python suites, pool_run_test, tools/pm workspace in B315's environment
-# (TZ=Asia/Tokyo and the coordinator session id, incl. the pre-existing main tests; jobs binaries 21/14/3),
-# tools/pm check/build, precheck.sh main, results_of_run, ODBC and ArcadeDB, a CLI build and the four
-# integration programs of cases 590-593, then cases 585-612. Each step's log is it317-<step>.log and its exit
-# code it317-<step>.rc in B317_LOGS (default .claude/ledger/selfcheck/B317-logs). Docs (B317-4), the full
-# summary (it317-full-summary.txt), the results list after-list run (it317-results-after-list.log) and the
-# frozen DB (B317-3/B317-4) are written by them into B317_LOGS.
+# (TZ=Asia/Tokyo and the coordinator session id, incl. the pre-existing main tests; jobs binaries 21/14/3,
+# progress 39, cli commands 15, server http 35, pm-core lib 68 -> 42 binaries / 679 passed with T1472),
+# tools/pm check/build, precheck.sh main, results_of_run, ODBC and ArcadeDB, a CLI build and the integration
+# programs of cases 590-593 in every way those cases name (run_programs.sh), then cases 585-616. Web suites
+# (T1472): npm ci, vitest 19 files/220, web build, Playwright e2e/progress.spec.ts 2 pass on the development
+# machine, in this worktree, as B315/B316 ran them (node and Chrome are there). Each step's log is
+# it317-<step>.log and its exit code it317-<step>.rc in B317_LOGS (default .claude/ledger/selfcheck/B317-logs).
+# Docs (B317-4), the full summary (it317-full-summary.txt), the results list after-list run
+# (it317-results-after-list.log) and the frozen DB (B317-3/B317-4) are written by them into B317_LOGS.
 set -euo pipefail
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then echo "usage: beside317.sh <machine> [tip]"; exit 2; fi
 R=/home/demo/Workspaces/koopa-rs; P=$R/.claude/ledger/it/logs/B317-it/programs; W=$R-b317-it
@@ -40,6 +43,17 @@ C
 code=0
 env -u TMPDIR POOL_THIS=1 "$R/tools/dev/pool-run.sh" "$1" "$W" "$cmd" > "$LOG" 2>&1 || code=$?
 mkdir -p "$LOGDIR"
+# T1472 web suites on the development machine (node and Chrome are here; B315/B316 practice), logs in B317_LOGS.
+run_web() {
+  n=$1; shift
+  rc=0
+  ( cd "$W/tools/pm/web" && "$@" ) > "$LOGDIR/it317-$n.log" 2>&1 || rc=$?
+  echo "$rc" > "$LOGDIR/it317-$n.rc"
+}
+run_web web-install npm ci --no-audit --no-fund
+run_web vitest ./node_modules/.bin/vitest run
+run_web web-build npm run build
+run_web playwright ./node_modules/.bin/playwright test e2e/progress.spec.ts
 python3 -I - "$LOG" "$LOGDIR" <<'PY'
 import os, re, sys
 log, outdir = sys.argv[1], sys.argv[2]
