@@ -255,6 +255,11 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
+/// A valid brief in the six fixed sections (DESIGN.md, 5.1): one content line each.
+fn six_sections() -> String {
+    "### 背景\nwhy\n### 作业内容\nwork\n### 参考资料·输入\nrefs\n### 完成·交付条件\ndone\n### 成果物·输出\nout\n### 边界\nedge\n".into()
+}
+
 /// The token on the line `first line for its agent: ... -t <token> brief`.
 fn token_of(out: &str) -> String {
     let line = out
@@ -299,7 +304,7 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 34] = [
+const WITHOUT_TOKEN: [&str; 35] = [
     "files",
     "file get",
     "named",
@@ -334,6 +339,7 @@ const WITHOUT_TOKEN: [&str; 34] = [
     "chat list",
     "chat show",
     "chat unread",
+    "template brief",
 ];
 
 /// Times, tokens and folders are different each time.
@@ -408,9 +414,18 @@ fn a_session_of_each_command() {
     let mut tokens: BTreeMap<String, String> = BTreeMap::new();
     let (mut seen, mut refused) = (BTreeSet::new(), BTreeSet::new());
     let mut got = String::new();
-    for line in session.lines() {
+    for (number, line) in session.lines().enumerate() {
         if line.starts_with("# ") || line.is_empty() {
-            got.push_str(&format!("{line}\n"));
+            // A blank line is a separator when a comment follows it; a blank line of a command's output (for example
+            // in `pm template brief`) is in that output already and is not written twice.
+            let separator = line.is_empty()
+                && session
+                    .lines()
+                    .nth(number + 1)
+                    .is_some_and(|next| next.starts_with("# "));
+            if !line.is_empty() || separator {
+                got.push_str(&format!("{line}\n"));
+            }
             if let Some((issue, command)) =
                 line.strip_prefix("# run ").and_then(|l| l.split_once(' '))
             {
@@ -504,7 +519,11 @@ fn a_session_of_each_command() {
                 world.last_change(),
                 "{line}: changed without a token"
             );
-            if code == 1 && err.starts_with("No user: ") {
+            // A new brief is checked before any request, so without a token its format refusal is the same.
+            if code == 1
+                && (err.starts_with("No user: ")
+                    || err.starts_with("The brief must have the six sections"))
+            {
                 refused.insert(name.clone());
             } else {
                 // Wrong use is told before anything is sent.
@@ -625,7 +644,7 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
         )
     };
     for issue in ["T0001", "T0002"] {
-        world.done(&format!("-t {pm} new Threads --template tool --brief a"));
+        world.done(&format!("-t {pm} new Threads --template tool --brief \"{}\"", six_sections()));
         world.through(issue);
         world.done(&format!("-t {pm} joined {issue} abc"));
     }
@@ -981,7 +1000,7 @@ fn a_file_there_and_back() {
         let line = format!("-t {} {line}", token.borrow());
         world.pm(&split(&line), "")
     };
-    assert_eq!(pm("new Threads --brief a").0, 0);
+    assert_eq!(pm(&format!("new Threads --brief \"{}\"", six_sections())).0, 0);
     let at = |name: &str| world.folder.path().join(name);
     let bytes = b"\x93\xfa\x96\x7b \r\n".repeat(300_000);
     std::fs::write(at("sjis.log"), &bytes).unwrap();
@@ -1016,4 +1035,534 @@ fn a_file_there_and_back() {
     std::fs::write(at("a.bin"), b"x").unwrap();
     assert_eq!(pm("file add a.bin --at T0001").0, 2);
     assert_eq!(pm("file add none.log --at T0001").0, 2);
+}
+
+const BRIEF_MESSAGE: &str = "The brief must have the six sections, in this order: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界.";
+const BRIEF_REMEDY: &str = "Write it like this: pm template brief";
+const BRIEF_HEADINGS: [&str; 6] = ["背景", "作业内容", "参考资料·输入", "完成·交付条件", "成果物·输出", "边界"];
+
+/// One content line `x` per section, in template order, without one left out.
+fn without_section(name: &str) -> String {
+    BRIEF_HEADINGS
+        .iter()
+        .filter(|n| **n != name)
+        .map(|n| format!("### {n}\nx\n"))
+        .collect()
+}
+
+fn brief_lines_of(parts: &[&str]) -> Vec<String> {
+    parts.iter().map(|p| (*p).to_owned()).collect()
+}
+
+/// The lines of a `pm brief` or `pm show` answer under `## Brief (version N)` up to the first line which is neither
+/// indented nor a `### ` heading (the next part of the answer).
+fn brief_block(out: &str) -> Vec<String> {
+    let lines: Vec<&str> = out.lines().collect();
+    let at = lines
+        .iter()
+        .position(|l| l.starts_with("## Brief (version "))
+        .unwrap_or_else(|| panic!("no Brief block in: {out}"));
+    let end = lines[at + 1..]
+        .iter()
+        .position(|l| !(l.starts_with("  ") || l.starts_with("### ")))
+        .map_or(lines.len(), |i| at + 1 + i);
+    lines[at..end].iter().map(|l| (*l).to_owned()).collect()
+}
+
+fn brief_details(problems: &[&str]) -> Vec<String> {
+    problems
+        .iter()
+        .map(|p| (*p).to_owned())
+        .chain([BRIEF_REMEDY.to_owned()])
+        .collect()
+}
+
+fn refusal_lines(details: &[String]) -> String {
+    let mut out = format!("{BRIEF_MESSAGE}\n");
+    for detail in details {
+        out.push_str(&format!("  {detail}\n"));
+    }
+    out
+}
+
+/// BR-019, BR-020: `pm template brief` prints the template without a token and without the service.
+#[test]
+fn template_brief_prints_the_template_without_token_or_service() {
+    let mut world = World::silent();
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap(); // takes connections and never answers
+    world.address = socket.local_addr().unwrap().to_string();
+    let template = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("brief-template.md"),
+    )
+    .unwrap();
+    assert_eq!(template.lines().count(), 17);
+    let begun = std::time::Instant::now();
+    let (code, out, err) = world.pm(&split("--patience 1 template brief"), "");
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    assert_eq!(out, template, "BR-019");
+    let (code, out, err) = world.pm(&split("--patience 1 template brief --json"), "");
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    let answer: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(answer["sections"], json!(BRIEF_HEADINGS), "BR-020");
+    assert_eq!(answer["template"], template);
+    assert!(begun.elapsed() < Duration::from_secs(10), "it waited on the service");
+}
+
+/// BR-005 to BR-017 and BR-035: a new brief without the six sections is refused before any request, with the details
+/// in the order of DESIGN.md 5.1, as lines and with `--json`; nothing is made.
+#[test]
+fn new_brief_refusals_list_each_problem_in_order() {
+    let world = World::new();
+    let hello = world.done("hello pm");
+    let pm = hello.split_whitespace().last().unwrap().to_owned();
+    let template = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("brief-template.md"),
+    )
+    .unwrap();
+    let valid = six_sections();
+    let swap = format!(
+        "### 作业内容\nwork\n### 背景\nwhy\n{}",
+        BRIEF_HEADINGS[2..]
+            .iter()
+            .map(|n| format!("### {n}\nx\n"))
+            .collect::<String>()
+    );
+    let all_missing = [
+        "missing 背景",
+        "missing 作业内容",
+        "missing 参考资料·输入",
+        "missing 完成·交付条件",
+        "missing 成果物·输出",
+        "missing 边界",
+    ];
+    let mut with_before = vec!["text before 背景: line 1"];
+    with_before.extend(all_missing);
+    let cases: Vec<(&str, String, Vec<&str>)> = vec![
+        (
+            "BR-005",
+            template,
+            vec![
+                "empty 背景",
+                "empty 作业内容",
+                "empty 参考资料·输入",
+                "empty 完成·交付条件",
+                "empty 成果物·输出",
+                "empty 边界",
+            ],
+        ),
+        ("BR-006", "a".into(), with_before.clone()),
+        ("BR-007", String::new(), all_missing.to_vec()),
+        ("BR-008", without_section("边界"), vec!["missing 边界"]),
+        ("BR-009", valid.replace("work\n", "\n"), vec!["empty 作业内容"]),
+        (
+            "BR-010",
+            valid.replace("work\n", "<!-- todo -->\n"),
+            vec!["empty 作业内容"],
+        ),
+        (
+            "BR-011",
+            valid.replace(
+                "### 作业内容\nwork\n",
+                "### 作业内容\nwork\n### 作业内容\nmore\n",
+            ),
+            vec!["twice 作业内容"],
+        ),
+        ("BR-012", swap, vec!["out of order 背景"]),
+        (
+            "BR-013",
+            format!("{valid}### 计划\nx\n"),
+            vec!["unknown heading ### 计划"],
+        ),
+        (
+            "BR-014",
+            valid.replace("work\n", "work\n## 备注\n"),
+            vec!["unknown heading ## 备注"],
+        ),
+        ("BR-015", format!("前言\n{valid}"), vec!["text before 背景: line 1"]),
+        (
+            "BR-017",
+            "note\n### 背景\nwhy\n## x\ny\n".into(),
+            vec![
+                "text before 背景: line 1",
+                "unknown heading ## x",
+                "missing 作业内容",
+                "missing 参考资料·输入",
+                "missing 完成·交付条件",
+                "missing 成果物·输出",
+                "missing 边界",
+            ],
+        ),
+        (
+            "BR-035",
+            valid.replace("work\n", "work\n```\n## 备注\n```\n"),
+            vec!["unknown heading ## 备注"],
+        ),
+    ];
+    for (case, text, problems) in &cases {
+        let before = world.last_change();
+        let (code, out, err) =
+            world.pm(&split(&format!("-t {pm} new {case} --template tool --brief -")), text);
+        let details = brief_details(problems);
+        assert_eq!(code, 1, "{case}: {out}{err}");
+        assert_eq!(out, "", "{case}: {out}");
+        assert_eq!(err, refusal_lines(&details), "{case}");
+        assert_eq!(before, world.last_change(), "{case}: it changed something");
+    }
+    // BR-006 with --json: the refusal JSON on stdout and the same lines on stderr.
+    let (code, out, err) = world.pm(
+        &split(&format!("-t {pm} --json new JsonBad --template tool --brief -")),
+        "a",
+    );
+    let details = brief_details(&with_before);
+    assert_eq!(code, 1, "{out}{err}");
+    let refusal: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(refusal["error"], "bad_request");
+    assert_eq!(refusal["message"], BRIEF_MESSAGE);
+    assert_eq!(refusal["details"], json!(details));
+    assert_eq!(err, refusal_lines(&details));
+}
+
+/// BR-001 to BR-004, BR-016 and BR-036: a brief in the six sections is stored as sent, with no warning line; a new
+/// issue without a brief warns (BR-018); an unknown template keeps the server's refusal and warns nothing (BR-037).
+#[test]
+fn new_brief_in_six_sections_is_stored_and_no_brief_warns() {
+    let world = World::new();
+    let hello = world.done("hello pm");
+    let pm = hello.split_whitespace().last().unwrap().to_owned();
+    let valid = six_sections();
+    let cases = [
+        ("BR-001", valid.clone()),
+        (
+            "BR-002",
+            "### 背景\nwhy\n### 作业内容\nwork\n### 参考资料·输入\n不适用：无 COBOL 页面\n### 完成·交付条件\n不适用：工具任务\n### 成果物·输出\nfiles\n### 边界\n无\n".into(),
+        ),
+        ("BR-003", valid.replace("### 背景\n", "### 背景  \r\n")),
+        ("BR-004", valid.replace("work\n", "work\n#### note\n")),
+        ("BR-016", format!("\n\n{valid}")),
+        ("BR-036", valid.replace("work\n", "work\n  ## indented\n")),
+    ];
+    for (case, text) in &cases {
+        let before = world.last_change();
+        let (code, out, err) = world.pm(
+            &split(&format!("-t {pm} new Title{case} --template tool --brief -")),
+            text,
+        );
+        assert_eq!(code, 0, "{case}: {out}{err}");
+        let lines: Vec<&str> = out.lines().collect();
+        assert_eq!(lines.len(), 1, "{case}: no warning line expected: {out}");
+        let id = lines[0].split_whitespace().next().unwrap().to_owned();
+        assert_eq!(lines[0], format!("{id} Title{case}"), "{case}");
+        assert_eq!(err, "", "{case}");
+        assert!(world.last_change() > before, "{case}");
+        let shown: Value = serde_json::from_str(&world.done(&format!("show {id} --json"))).unwrap();
+        assert_eq!(shown["sections"][0]["name"], "Brief", "{case}");
+        assert_eq!(shown["sections"][0]["text"], text.as_str(), "{case}: stored as sent");
+    }
+    // BR-018: without --brief the issue is made, with the warning line after its line; --json has no warning.
+    let out = world.done(&format!("-t {pm} new NoBrief --template tool"));
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 2, "{out}");
+    let id = lines[0].split_whitespace().next().unwrap();
+    assert_eq!(lines[0], format!("{id} NoBrief"));
+    assert_eq!(
+        lines[1],
+        format!("  ! no brief: pm result --item {id} --section Brief - (pm template brief)"),
+        "BR-018"
+    );
+    let json_out = world.done(&format!("-t {pm} --json new NoBriefJson --template tool"));
+    assert!(!json_out.contains("no brief"), "{json_out}");
+    let answer: Value = serde_json::from_str(&json_out).unwrap();
+    assert!(
+        answer["id"].as_str().is_some_and(|id| id.starts_with('T')),
+        "{json_out}"
+    );
+    // BR-037: an unknown template keeps the server's refusal; no warning line, nothing made.
+    let before = world.last_change();
+    let (code, out, err) = world.pm(&split(&format!("-t {pm} new Nothing --template nothing")), "");
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(
+        err,
+        "There is no template nothing. There are: audit, delivery, docs, ops, software, sprint, tool.\n"
+    );
+    assert_eq!(before, world.last_change());
+}
+
+/// BR-021, BR-022, BR-023 and BR-024: `pm result --section Brief` checks the text at the CLI before anything else;
+/// append of Brief is wrong use; a valid brief by the PM makes version 2, while a member's format refusal comes
+/// before the service's permission refusal with a well-formed text.
+#[test]
+fn result_brief_checks_the_text_and_refuses_append() {
+    let world = World::new();
+    let hello = world.done("hello pm");
+    let pm = hello.split_whitespace().last().unwrap().to_owned();
+    let (code, out, err) = world.pm(
+        &split(&format!("-t {pm} new Threads --template tool --brief -")),
+        &six_sections(),
+    );
+    assert_eq!(code, 0, "{out}{err}");
+    let issue = out.split_whitespace().next().unwrap().to_owned();
+    // BR-024: --append --section Brief is wrong use, nothing read or sent (with and without --item).
+    let before = world.last_change();
+    for line in [
+        format!("-t {pm} result --append --section Brief x"),
+        format!("-t {pm} result --append --section Brief x --item {issue}"),
+    ] {
+        let (code, out, err) = world.pm(&split(&line), "");
+        assert_eq!((code, out.as_str()), (2, ""), "{line}: {err}");
+        assert_eq!(
+            err,
+            "The brief is written whole: pm result --item <issue> --section Brief -\n"
+        );
+    }
+    assert_eq!(before, world.last_change());
+    // BR-022: a malformed brief is refused at the CLI with its details; nothing changed.
+    let details = brief_details(&[
+        "text before 背景: line 1",
+        "missing 背景",
+        "missing 作业内容",
+        "missing 参考资料·输入",
+        "missing 完成·交付条件",
+        "missing 成果物·输出",
+        "missing 边界",
+    ]);
+    let (code, out, err) = world.pm(
+        &split(&format!("-t {pm} result --item {issue} --section Brief a")),
+        "",
+    );
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(err, refusal_lines(&details));
+    assert_eq!(before, world.last_change());
+    let (code, out, err) = world.pm(
+        &split(&format!("-t {pm} --json result --item {issue} --section Brief a")),
+        "",
+    );
+    assert_eq!(code, 1);
+    let refusal: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(refusal["message"], BRIEF_MESSAGE);
+    assert_eq!(refusal["details"], json!(details));
+    assert_eq!(err, refusal_lines(&details));
+    assert_eq!(before, world.last_change());
+    // BR-021: a valid brief by the PM over the first one makes version 2.
+    let second = six_sections().replace("refs\n", "refs 2\n");
+    let (code, out, err) = world.pm(
+        &split(&format!("-t {pm} result --item {issue} --section Brief --version 1 -")),
+        &second,
+    );
+    let want = format!("Brief of {issue}: version 2\n");
+    assert_eq!((code, out.as_str(), err.as_str()), (0, want.as_str(), ""));
+    // BR-023: a member with a well-formed brief is refused by the service; a malformed one by the CLI.
+    world.done(&format!("-t {pm} set {issue} estimate_h=4"));
+    let member = token_of(&world.done(&format!("-t {pm} dispatch {issue}-1 --role internal-designer")));
+    let before = world.last_change();
+    let (code, out, err) = world.pm(
+        &split(&format!("-t {member} result --item {issue} --section Brief -")),
+        &six_sections(),
+    );
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(
+        err,
+        "designer-a (internal-designer) may not create issues or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment \"…\".\n"
+    );
+    assert_eq!(before, world.last_change());
+    let (code, out, err) = world.pm(
+        &split(&format!("-t {member} result --item {issue} --section Brief a")),
+        "",
+    );
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(err, refusal_lines(&details));
+    // A look-alike: --append on the Result section is unchanged.
+    assert_eq!(world.pm(&split(&format!("-t {pm} result --item {issue} first")), "").0, 0);
+    let want = format!("Result of {issue}: version 2\n");
+    let out = world.done(&format!("-t {pm} result --item {issue} more --append"));
+    assert_eq!(out, want);
+}
+
+/// BR-038, BR-039: without --item a malformed brief and an appended brief are refused before GET /api/me: against a
+/// socket which never answers and `--patience 1` they end with 1 and 2, not 3.
+#[test]
+fn result_brief_refusals_happen_before_any_request() {
+    let mut world = World::silent();
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap(); // takes connections and never answers
+    world.address = socket.local_addr().unwrap().to_string();
+    let begun = std::time::Instant::now();
+    let (code, out, err) =
+        world.pm(&split("-t R0001.x --patience 1 result --section Brief a"), "");
+    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    assert_eq!(
+        err,
+        refusal_lines(&brief_details(&[
+            "text before 背景: line 1",
+            "missing 背景",
+            "missing 作业内容",
+            "missing 参考资料·输入",
+            "missing 完成·交付条件",
+            "missing 成果物·输出",
+            "missing 边界",
+        ]))
+    );
+    let (code, out, err) = world.pm(
+        &split("-t R0001.x --patience 1 result --append --section Brief x"),
+        "",
+    );
+    assert_eq!((code, out.as_str()), (2, ""), "{err}");
+    assert_eq!(
+        err,
+        "The brief is written whole: pm result --item <issue> --section Brief -\n"
+    );
+    assert!(begun.elapsed() < Duration::from_secs(10), "it waited on the service");
+}
+
+/// BR-025 to BR-031 and BR-034: a fixed-form brief is shown whole with its headings at column 0 and its content
+/// indented, flagged when incomplete or with an unknown heading, by `pm brief` and `pm show`; an old brief is
+/// unchanged.
+#[test]
+fn fixed_brief_is_rendered_whole_and_flagged() {
+    let world = World::new();
+    let hello = world.done("hello pm");
+    let pm = hello.split_whitespace().last().unwrap().to_owned();
+    // Seven briefs, each at an issue of its own: more designers than the three of the test roster.
+    for (id, name) in [("designer-d", "设计师丁"), ("designer-e", "设计师戊"), ("designer-f", "设计师己"), ("designer-g", "设计师庚"), ("designer-h", "设计师辛")] {
+        world.done(&format!("-t {pm} person add {id} --name {name} --role internal-designer --why \"brief test\""));
+    }
+    let create = |brief: &str| -> String {
+        world.human(
+            "POST",
+            "/api/items",
+            json!({ "title": "T", "template": "tool", "brief": brief }),
+        )["id"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let author = |id: &str| -> String {
+        world.done(&format!("-t {pm} set {id} estimate_h=4"));
+        token_of(&world.done(&format!("-t {pm} dispatch {id}-1 --role internal-designer")))
+    };
+    // BR-025: a valid fixed brief shows its headings at column 0 and its content with two spaces.
+    let short = create(&six_sections());
+    let out = world.done(&format!("-t {} brief", author(&short)));
+    assert_eq!(
+        brief_block(&out),
+        brief_lines_of(&[
+            "## Brief (version 1)",
+            "### 背景",
+            "  why",
+            "### 作业内容",
+            "  work",
+            "### 参考资料·输入",
+            "  refs",
+            "### 完成·交付条件",
+            "  done",
+            "### 成果物·输出",
+            "  out",
+            "### 边界",
+            "  edge",
+        ]),
+        "BR-025"
+    );
+    // BR-026: a fixed brief over 16 lines is whole, also with --all.
+    let long: String = BRIEF_HEADINGS
+        .iter()
+        .map(|n| format!("### {n}\nline one\nline two\nline three\n"))
+        .collect();
+    let long_id = create(&long);
+    let token = author(&long_id);
+    let out = world.done(&format!("-t {token} brief"));
+    let mut want = vec!["## Brief (version 1)".to_owned()];
+    for name in BRIEF_HEADINGS {
+        want.push(format!("### {name}"));
+        want.extend(brief_lines_of(&["  line one", "  line two", "  line three"]));
+    }
+    assert_eq!(brief_block(&out), want, "BR-026");
+    assert!(!out.contains("more lines"), "{out}");
+    let all = world.done(&format!("-t {token} brief --all"));
+    assert_eq!(brief_block(&all), want, "BR-026 --all");
+    // BR-027: an old brief over 16 lines keeps the 16-line cut and its more line; --all is whole; no flag.
+    let old: String = (1..=19).map(|n| format!("line {n}\n")).collect();
+    let old_id = create(old.trim_end());
+    let token = author(&old_id);
+    let out = world.done(&format!("-t {token} brief"));
+    let mut want = vec!["## Brief (version 1)".to_owned()];
+    want.extend((1..=16).map(|n| format!("  line {n}")));
+    want.push("  … 3 more lines".into());
+    assert_eq!(brief_block(&out), want, "BR-027");
+    assert!(!out.contains("! brief:"), "{out}");
+    let all = world.done(&format!("-t {token} brief --all"));
+    let mut whole = vec!["## Brief (version 1)".to_owned()];
+    whole.extend((1..=19).map(|n| format!("  line {n}")));
+    assert_eq!(brief_block(&all), whole, "BR-027 --all");
+    // BR-028: an old brief with a `## Notes` line is indented as before, not a fixed heading.
+    let notes_id = create("x\n## Notes\ny");
+    let out = world.done(&format!("-t {} brief", author(&notes_id)));
+    assert_eq!(
+        brief_block(&out),
+        brief_lines_of(&["## Brief (version 1)", "  x", "  ## Notes", "  y"]),
+        "BR-028"
+    );
+    // BR-029: a fixed brief with an empty section, written by the page, is flagged before its lines.
+    let page_id = create("");
+    let page_brief = six_sections().replace("work\n", "\n");
+    world.human(
+        "PUT",
+        &format!("/api/items/{page_id}/sections/Brief"),
+        json!({ "text": page_brief }),
+    );
+    let token = author(&page_id);
+    let page_out = world.done(&format!("-t {token} brief"));
+    let want = brief_lines_of(&[
+        "## Brief (version 1)",
+        "  ! brief: empty 作业内容",
+        "### 背景",
+        "  why",
+        "### 作业内容",
+        "### 参考资料·输入",
+        "  refs",
+        "### 完成·交付条件",
+        "  done",
+        "### 成果物·输出",
+        "  out",
+        "### 边界",
+        "  edge",
+    ]);
+    assert_eq!(brief_block(&page_out), want, "BR-029");
+    // BR-030: an unknown heading is flagged and shown with the other headings.
+    let unknown_id = create(&six_sections().replace("work\n", "work\n### 计划\nx\n"));
+    let out = world.done(&format!("-t {} brief", author(&unknown_id)));
+    let want = brief_lines_of(&[
+        "## Brief (version 1)",
+        "  ! brief: unknown heading ### 计划",
+        "### 背景",
+        "  why",
+        "### 作业内容",
+        "  work",
+        "### 计划",
+        "  x",
+        "### 参考资料·输入",
+        "  refs",
+        "### 完成·交付条件",
+        "  done",
+        "### 成果物·输出",
+        "  out",
+        "### 边界",
+        "  edge",
+    ]);
+    assert_eq!(brief_block(&out), want, "BR-030");
+    // BR-031: pm show renders the same lines as pm brief.
+    let shown = world.done(&format!("show {page_id}"));
+    assert_eq!(brief_block(&shown), brief_block(&page_out), "BR-031");
+    // BR-034: an internal blank line is `  `; blank lines at the two ends of a section are left out.
+    let blank_id = create("### 背景\n\nwhy\n\nmore\n\n### 作业内容\nwork\n### 参考资料·输入\nrefs\n### 完成·交付条件\ndone\n### 成果物·输出\nout\n### 边界\nedge\n");
+    let out = world.done(&format!("-t {} brief", author(&blank_id)));
+    assert_eq!(
+        brief_block(&out)[..6].to_vec(),
+        brief_lines_of(&[
+            "## Brief (version 1)",
+            "### 背景",
+            "  why",
+            "  ",
+            "  more",
+            "### 作业内容"
+        ]),
+        "BR-034"
+    );
 }

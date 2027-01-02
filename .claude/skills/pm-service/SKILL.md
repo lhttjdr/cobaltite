@@ -43,7 +43,7 @@ The issues live in a service, not in files. An issue is what is to be reached (`
 
 | When | Command |
 | --- | --- |
-| An issue | `new "<title>" --short <中文> --brief -`, then `set T1213 estimate_h=2 size=S priority=high claims="a/**,b.rs" depends=T1200`, `after T1213 T1200` for the same files, `mark T1213 <c> <m> <r> <g> <u> "<ground>"` |
+| An issue | `new "<title>" --short <中文> --brief -` (the brief in its six fixed sections: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界; `pm template brief` prints the template; a brief without them is refused), then `set T1213 estimate_h=2 size=S priority=high claims="a/**,b.rs" depends=T1200`, `after T1213 T1200` for the same files, `mark T1213 <c> <m> <r> <g> <u> "<ground>"` |
 | A task to somebody | `dispatch T1213-3 [--role <role>] [--user <member>]`: it takes a free member of the role, and prints the first line for its agent. **That line goes first into the brief.** It never makes a member: when nobody is free (`nobody_free`) the task waits, or the PM adds one |
 | A member | `person add <id> --name <中文名> --role <role> --why "…"`, `person set`, `retire`, `activate`, `show`; `team` for all. Only the PM or the user, each with its reason; the list is `tools/pm/people.toml` |
 | Its agent ended, or was not told of a return | `resume java-a` names the agent to write to; `--new` gives a token for a new one |

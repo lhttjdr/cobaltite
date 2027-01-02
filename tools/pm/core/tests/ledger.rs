@@ -1154,6 +1154,33 @@ fn headings_and_lists_within_a_text_stay_within_it() {
     );
 }
 
+/// A brief in its six fixed sections gives its `### ` headings back through export and import unchanged (DESIGN.md
+/// 5.1; T1468 BR-032); a `## ` line in a body is escaped to `### ` on export and so changes, which is why the
+/// headings are level 3 (BR-033).
+#[test]
+fn fixed_brief_headings_stay_inside_the_brief_body() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    let fixed = "### 背景\nwhy\n### 作业内容\nwork\n### 参考资料·输入\nrefs\n### 完成·交付条件\ndone\n### 成果物·输出\nout\n### 边界\nedge";
+    let brief = "## 背景\nwhy";
+    let one = test
+        .done("pm", issue(json!({ "title": "Fixed", "brief": fixed })))
+        .id;
+    let two = test
+        .done("pm", issue(json!({ "title": "Escaped", "brief": brief })))
+        .id;
+    test.store.export().unwrap();
+    let fresh = ledger.taken_over();
+    let text = |id: &str| {
+        fresh.item(id, &["sections"])["sections"][0]["text"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert_eq!(text(&one), fixed);
+    assert_eq!(text(&two), "### 背景\nwhy");
+}
+
 /// Columns whose value does not come back, each with its reason. A new column is compared until it stands here.
 const NOT_BACK: [(&str, &str); 12] = [
     ("item.version", "counts the changes of this database"),

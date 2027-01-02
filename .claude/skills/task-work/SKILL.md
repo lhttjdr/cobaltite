@@ -13,6 +13,19 @@ The tasks live in the PM service: skill `pm-service` has the commands, `$PM` bel
 1. `$PM -t <token> brief`, then `start`. The token stands in the first line of your brief. Work on that task only, in its worktree.
 2. No token in the brief: do the work only if it is read-only, and ask the PM for one in your final message.
 
+## The brief
+
+Your brief is the `Brief` section of your issue, in six fixed sections (`pm template brief` prints them): 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界. A brief in these sections is shown whole by `pm brief`.
+
+- 背景: why, from the words of the user or the finding.
+- 作业内容: what to do, in slices.
+- 参考资料·输入: paths, page IDs, evidence already searched, what is ruled out.
+- 完成·交付条件: the checklist that says done (tests with page IDs, design and case rows, docs in en/zh/ja, compatibility tables, no new warnings, precheck, commit trailer); a line that does not apply says why.
+- 成果物·输出: the files and paths, the Result and logs, the selfcheck.
+- 边界: what is not done, follow-ups.
+
+Only the PM writes the brief (`pm new --brief`, `pm result --section Brief`); it refuses a brief without the six sections. When a section is missing, empty or wrong for your task, `comment` the PM naming the section and do not fill it yourself.
+
 ## While working
 
 - `log` each step in one line: evidence, commit, test numbers, problem. If the size is wrong, say your estimate of the hours left at once, with `comment`.

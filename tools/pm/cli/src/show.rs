@@ -1,5 +1,6 @@
 //! Answers of the service as lines for a terminal.
 
+use crate::brief;
 use serde_json::Value;
 use std::cell::Cell;
 use std::io::Write;
@@ -138,6 +139,44 @@ fn inside(text: &str) -> Vec<String> {
         .lines()
         .map(|l| format!("  {l}"))
         .collect()
+}
+
+/// As `inside`, with the blank lines at its two ends left out.
+fn inside_trimmed(lines: &[&str]) -> Vec<String> {
+    let (mut start, mut end) = (0, lines.len());
+    while start < end && lines[start].trim().is_empty() {
+        start += 1;
+    }
+    while end > start && lines[end - 1].trim().is_empty() {
+        end -= 1;
+    }
+    lines[start..end].iter().map(|l| format!("  {l}")).collect()
+}
+
+/// The lines of a fixed-form brief below its heading: each problem flagged `  ! brief: …`, then every column-0 heading
+/// of the text with its content indented (DESIGN.md, 5.1). Call it only when `brief::is_fixed(text)`.
+pub fn brief_lines(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = brief::problems(text)
+        .into_iter()
+        .map(|problem| format!("  ! brief: {problem}"))
+        .collect();
+    let lines: Vec<&str> = text.split('\n').collect();
+    let heading = |line: &str| line.starts_with("## ") || line.starts_with("### ");
+    let mut i = 0;
+    while i < lines.len() {
+        if heading(lines[i]) {
+            out.push(lines[i].trim_end().to_owned());
+            let mut j = i + 1;
+            while j < lines.len() && !heading(lines[j]) {
+                j += 1;
+            }
+            out.extend(inside_trimmed(&lines[i + 1..j]));
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    out
 }
 
 fn state(value: &str) -> String {
@@ -279,7 +318,12 @@ pub fn item(i: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             word(section, "name"),
             section["version"]
         ));
-        lines.extend(inside(word(section, "text")));
+        let text = word(section, "text");
+        if word(section, "name") == "Brief" && brief::is_fixed(text) {
+            lines.extend(brief_lines(text));
+        } else {
+            lines.extend(inside(text));
+        }
     }
     lines.extend(notices_block(i, clock));
     let reviews: Vec<_> = array(i, "reviews")
@@ -1035,8 +1079,7 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
             ));
         }
     }
-    let mut part = |head: String, words: &str, most: usize| {
-        let all = inside(words);
+    let mut part = |head: String, all: Vec<String>, most: usize| {
         let shown = cut.rows(all.len(), most);
         if !all.is_empty() {
             lines.push(head);
@@ -1047,10 +1090,16 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
         }
     };
     let last = &b["last_return"];
+    let brief_text = word(&b["brief"], "text");
+    let (brief_all, brief_most) = if brief::is_fixed(brief_text) {
+        (brief_lines(brief_text), usize::MAX)
+    } else {
+        (inside(brief_text), 16)
+    };
     part(
         format!("## Brief (version {})", b["brief"]["version"]),
-        word(&b["brief"], "text"),
-        16,
+        brief_all,
+        brief_most,
     );
     let (user, others): (Vec<_>, Vec<_>) = array(b, "comments")
         .iter()
@@ -1061,11 +1110,11 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
             clock.day(&comment["at"]),
             comment["number"]
         );
-        part(head, word(comment, "text"), usize::MAX);
+        part(head, inside(word(comment, "text")), usize::MAX);
     }
     part(
         format!("## Where it stands (version {})", b["stands"]["version"]),
-        word(&b["stands"], "text"),
+        inside(word(&b["stands"], "text")),
         10,
     );
     part(
@@ -1074,12 +1123,12 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
             word(last, "user"),
             clock.day(&last["at"])
         ),
-        word(last, "text"),
+        inside(word(last, "text")),
         usize::MAX,
     );
     part(
         "## The common cause of the returns".into(),
-        word(last, "cause"),
+        inside(word(last, "cause")),
         usize::MAX,
     );
     let tree = &b["tree"];

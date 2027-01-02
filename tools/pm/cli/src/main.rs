@@ -3,6 +3,7 @@
 //! Ends with 0 when it was done, 1 when it was refused, 2 when it was used wrongly, 3 when the service does not answer.
 
 mod args;
+mod brief;
 mod client;
 mod show;
 
@@ -103,6 +104,11 @@ fn text(words: String) -> Done<String> {
     Ok(read)
 }
 
+/// A new brief: the six fixed sections, or the refusal, before any request is sent (DESIGN.md, 5.1).
+fn checked_brief(words: &str) -> Done {
+    brief::check(words).map_err(|refusal| End::Failed(Failed::Refused(Box::new(refusal))))
+}
+
 /// Without the fields which were not given.
 fn given(value: Value) -> Option<Value> {
     let Value::Object(mut map) = value else {
@@ -168,6 +174,18 @@ impl Pm {
 
     fn post(&self, path: &str, body: Value, line: impl FnOnce(&Value) -> String) -> Done {
         self.change("POST", path, body, line)
+    }
+
+    /// `pm template brief`: the template of a task brief, without a token and without the service (DESIGN.md, 5.1).
+    fn template_brief(&self) -> Done {
+        if self.json {
+            show::out(
+                &json!({ "sections": brief::names(), "template": brief::TEMPLATE }).to_string(),
+            );
+        } else {
+            brief::TEMPLATE.lines().for_each(show::out);
+        }
+        Ok(())
     }
 
     fn clock(&self) -> Done<Clock> {
@@ -413,9 +431,17 @@ impl Pm {
                 self.post(&format!("/api/tasks/{task}/stop"), json!({}), |_| format!("{task}: the time is ended; pm start goes on"))
             }
             Command::Result { text: words, version, append, section, item } => {
+                if append && section == "Brief" {
+                    return Err(End::Wrong(
+                        "The brief is written whole: pm result --item <issue> --section Brief -".into(),
+                    ));
+                }
+                let words = text(words)?;
+                if !append && section == "Brief" {
+                    checked_brief(&words)?;
+                }
                 let issue = self.my_issue(item)?;
                 let path = format!("/api/items/{}/sections/{}", part(&issue), part(&section));
-                let words = text(words)?;
                 let line = |a: &Value| format!("{section} of {issue}: version {}", a["version"]);
                 if append {
                     self.post(&format!("{path}/append"), json!({ "text": words }), line)
@@ -528,10 +554,22 @@ impl Pm {
             Command::Machines => self.read("/api/machines/state", 40, "machines", show::machines).map(drop),
             Command::Machine(machine) => self.machine(machine),
             Command::Check { delivery, push, confirm } => self.check(&delivery, push, &confirm),
-            Command::New { title, template, short, parent, brief, small } => {
-                let brief = brief.map(text).transpose()?;
+            Command::New { title, template, short, parent, brief: words, small } => {
+                let brief = words.map(text).transpose()?;
+                if let Some(words) = &brief {
+                    checked_brief(words)?;
+                }
                 let body = json!({ "title": title, "template": template, "short": short, "parent": parent, "brief": brief, "small": small });
-                self.post("/api/items", body, |a| format!("{} {title}", word(a, "id")))
+                let warn = brief.is_none();
+                self.post("/api/items", body, |a| {
+                    let id = word(a, "id");
+                    let line = format!("{id} {title}");
+                    if warn {
+                        format!("{line}\n  ! no brief: pm result --item {id} --section Brief - (pm template brief)")
+                    } else {
+                        line
+                    }
+                })
             }
             Command::Set { id, fields, version, why, told, told_from } => self.set(&id, &fields, version, why, told, told_from),
             Command::After { id, on } => self.post(&format!("/api/items/{}/depends", part(&id)), json!({ "on": on, "kind": "order" }), |_| format!("{id} after {on}")),
@@ -628,6 +666,7 @@ impl Pm {
                 Ok(())
             }
             Command::Template(Template::Load) => self.post("/api/templates/load", json!({}), |a| format!("from main: {}", strings(a, "loaded").join(", "))),
+            Command::Template(Template::Brief) => self.template_brief(),
             Command::Chat(chat) => self.chat(chat),
         }
     }
