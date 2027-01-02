@@ -313,17 +313,17 @@ BEFORE
 
 MATCH   IBM A/B computed day is integer 1 and runs -> (0, 'BEFORE\n000000000000000001') 
 -- other dialects: function not there (unchanged) --
---- run --dialect hitachi --free-format s86400.cbl -> rc=3
-No such file or folder: s86400.cbl
+--- run --dialect hitachi --free-format s86400.cbl -> rc=1
+s86400.cbl:8:24: not supported: FUNCTION COMBINED-DATETIME, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions are in "COBOL2002 言語 標準仕様編", which is not publishe
 
---- run --dialect hitachi64 --free-format s86400.cbl -> rc=3
-No such file or folder: s86400.cbl
+--- run --dialect hitachi64 --free-format s86400.cbl -> rc=1
+s86400.cbl:8:24: not supported: FUNCTION COMBINED-DATETIME, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions are in "COBOL2002 言語 標準仕様編", which is not publishe
 
---- run --dialect rm --free-format s86400.cbl -> rc=3
-No such file or folder: s86400.cbl
+--- run --dialect rm --free-format s86400.cbl -> rc=1
+s86400.cbl:8:24: FUNCTION COMBINED-DATETIME, which RM/COBOL does not have
 
---- run --dialect iso:1985 --free-format s86400.cbl -> rc=3
-No such file or folder: s86400.cbl
+--- run --dialect iso:1985 --free-format s86400.cbl -> rc=1
+s86400.cbl:8:24: FUNCTION COMBINED-DATETIME, which ISO COBOL 1985 does not have; by ANSI X3.23a-1989, the intrinsic function module, as FIPS PUB 21-3
 
 
 -- guide blocks (docs/using/strings-functions.md, anchor combined-datetime-86400): today MF --
