@@ -1,0 +1,27 @@
+== begins it315-web-build
+== step it315-web-build exit 0
+== begins it315-vitest
+== step it315-vitest exit 1
+== begins it315-playwright
+== step it315-playwright exit 1
+== begins it315-hooks
+== step it315-hooks exit 0
+== begins it315-install-test
+== step it315-install-test exit 0
+== begins it315-copy-to-s3-test
+== step it315-copy-to-s3-test exit 0
+== begins it315-precheck_test
+== step it315-precheck_test exit 0
+== begins it315-tests_for_test
+== step it315-tests_for_test exit 0
+== begins it315-speed_test
+== step it315-speed_test exit 0
+== begins it315-ways_test
+== step it315-ways_test exit 0
+== begins it315-join_check_test
+== step it315-join_check_test exit 0
+== begins it315-branch_check_test
+== step it315-branch_check_test exit 0
+== begins it315-docs-tests
+== step it315-docs-tests exit 0
+ALL_DONE
