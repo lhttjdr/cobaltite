@@ -1,0 +1,31 @@
+pool-run: took i-0644d0bf61eda303d: emptiest of 1: load 84 of 96, 0 runs
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 10.97s
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c6ded1e8a0410a8e/out/micro_focus-c6ded1e8a0410a8e)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c6ded1e8a0410a8e/out/micro_focus-c6ded1e8a0410a8e)
+
+running 1 test
+test same_area ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 249 filtered out; finished in 0.07s
+
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 2.50s
+  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/5b58f93769d387d4/out/gnucobol-5b58f93769d387d4)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/5b58f93769d387d4/out/gnucobol-5b58f93769d387d4)
+
+running 1 test
+test records_at_the_same_place ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.12s
+
+pool-run: sccache: Compile requests 9 Cache hits 7 Cache misses 0 Non-cacheable calls 2 
+EXIT 0

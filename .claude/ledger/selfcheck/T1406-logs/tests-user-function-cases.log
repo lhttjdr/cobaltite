@@ -1,0 +1,71 @@
+pool-run: took i-0644d0bf61eda303d: asked for, and at most half full: load 0 of 96, 0 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.65s
+  Executable tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9863efae8e9c537e/out/user_function_cases-9863efae8e9c537e)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9863efae8e9c537e/out/user_function_cases-9863efae8e9c537e)
+
+running 43 tests
+test every_statement_is_decided ... ok
+   Compiling serde_core v1.0.230
+   Compiling aho-corasick v1.1.5
+test definition_in_a_copy_file ... ok
+   Compiling regex-automata v0.4.19
+test analyses_of_a_call_in_a_function ... ok
+test analyses_of_a_group ... ok
+test rows_and_tests ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+test check_tells_errors_of_the_source ... ok
+test java_refuses_functions ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test graph_and_lint ... ok
+test unit_test_and_coverage ... ok
+test analyses_of_numbers ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+test dialects_and_releases ... ok
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.37s
+test a_function_calls_a_program_of_another_source ... ok
+test a_packed_parameter_with_a_digit_in_its_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033 ... ok
+test a_program_with_redefined_parameters_beside_a_function ... ok
+test same_area_beside_a_function_as_the_guide_tells_hrlhlhpdf20a ... ok
+test guide_on_functions ... ok
+test unknown_bytes_of_an_argument ... ok
+test a_function_is_no_program ... ok
+test what_a_function_cannot_have_yet ... ok
+test a_function_reached_again ... ok
+test header_and_end ... ok
+test definitions_not_yet ... ok
+test state ... ok
+test parameters_and_results_not_yet ... ok
+test statements_of_a_function ... ok
+test a_function_calls_a_program ... ok
+test beyond_a_parameter ... ok
+test numbers_not_taken ... ok
+test groups_in_statements ... ok
+test definitions_and_names ... ok
+test places_not_yet ... ok
+test registers_beside_a_function ... ok
+test numbers_as_parameters ... ok
+test results ... ok
+test arguments ... ok
+test groups_as_results ... ok
+test return_code_behind_a_function_which_calls ... ok
+test numbers_as_results ... ok
+test what_a_called_program_can_change ... ok
+test beside_each_other ... ok
+test beside_a_link ... ok
+test conditions_and_order ... ok
+test evaluate_without_points ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.33s
+
+pool-run: sccache: Compile requests 16 Cache hits 14 Cache misses 0 Non-cacheable calls 2 
+EXIT 0
