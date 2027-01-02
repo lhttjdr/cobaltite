@@ -1,0 +1,11 @@
+pool-run: the service does not know the machines (no machine answered in the last report)
+pool-run: took i-0709b08e861415e4c (1 other runs there)
+pool-run: merge-20270102-b316 starts from the build of none
+commit   ok        1 s
+text     FAILED    7 s
+  design/interfaces.tsv:55: surface docs.evidence: path reference/README.md matches no file of the tree
+
+precheck of 28aa4e818 against 6ece44d49: FAILED: text (11 s)
+  commit ok, text FAILED
+  without the tests of the changed crates (--no-tests)
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
