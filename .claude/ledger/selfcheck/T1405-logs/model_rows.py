@@ -128,7 +128,7 @@ def model_arith(program, dialect):
     return out("")
 
 # ---------------------------------------------------------------------------
-# Java directives at MF:VC-8.0 (design/mf-directives.md)
+# Java directives at every Micro Focus release before VC-9.0 (design/mf-directives.md)
 # ---------------------------------------------------------------------------
 def java_output(program):
     low = program.lower()
@@ -142,11 +142,11 @@ def java_output(program):
 
 def model_java(program, dialect):
     family, version = dialect_parts(dialect)
-    v8 = version == "VC-8.0"
+    before9 = version != "" and not mf_at_least(version, "VC-9.0")
     m = re.search(r'(?m)^\s*>>([A-Za-z-]+)', program)
     if m:
         name = m.group(1).upper()
-        if v8 and RULES["java_guard"]:
+        if before9 and RULES["java_guard"]:
             return refused(f"the directive {name}, {JAVA_WHY}")
         return java_output(program)
     m = re.search(r'(?im)^\s*\$set\s+([A-Za-z][A-Za-z0-9-]*)(?:"([^"]*)")?', program)
@@ -155,10 +155,10 @@ def model_java(program, dialect):
     name, val = m.group(1).upper(), m.group(2)
     opt = name + (f'"{val}"' if val is not None else "")
     if name.startswith("JAVA"):
-        if v8:
+        if before9:
             if RULES["java_guard"]:
                 return refused(f"the option {opt}, {JAVA_WHY}")
-            if name == "JAVA-CALLABLE":
+            if version == "VC-8.0" and name == "JAVA-CALLABLE":
                 return java_output(program)
             return refused(f"the option {opt}")
         if name == "JAVA-CALLABLE":
