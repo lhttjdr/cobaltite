@@ -15,10 +15,11 @@ WEIGHTS = {
     "software": {"study": 10, "design": 40, "code": 75, "unit": 95},
     "tool": {"design": 40, "code": 75, "test": 95},
     "delivery": {"itdesign": 40, "merge": 60, "it": 95, "docscheck": 98, "push": 100},
+    "docs": {"research": 30, "write": 75, "review": 95},
     "plain": {"do": 50, "verify": 95},
 }
 NAMES = {"human": "用户", "liang-si": "梁思", "qin-yue": "秦岳", "zhou-mu": "周牧",
-         "yuan-man": "袁满", "shen-yan": "沈砚"}
+         "yuan-man": "袁满", "shen-yan": "沈砚", "bai-hua": "白桦"}
 
 
 def parse_percent(text):
@@ -95,24 +96,46 @@ def steps(tasks):
     return {"done": sum(1 for t in live if t["category"] == "done"), "total": len(live), "marks": marks}
 
 
+def duty_of(cur, sc):
+    """The duty of the current step: author when doing, reviewer when review; for todo,
+    reviewer when its template task has no author role (review-only docs review / ops verify),
+    else author; unknown template or missing task definition: author."""
+    if cur["category"] == "doing":
+        return "author"
+    if cur["category"] == "review":
+        return "reviewer"
+    if cur.get("author_empty", sc.get("author_empty_for_cur")):
+        return "reviewer"
+    return "author"
+
+
 def progress_of(sc):
     """The Progress of DESIGN 9.16 from a scenario: template, file, category, tasks, stand, assignment."""
     tasks = sc["tasks"]
     p = floor(sc.get("template", "software"), sc.get("file", "doing"), tasks)
     cur = current(tasks)
     st = steps(tasks)
-    if cur is not None and cur["category"] in ("doing", "review") and cur.get("since") is not None:
+    if cur is not None:
+        asg = sc.get("assignment")
+        duty = duty_of(cur, sc)
+        if cur["category"] in ("doing", "review"):
+            base = cur.get("since")
+        else:  # todo: the open assignment's since is the time base
+            base = asg.get("since") if (asg is not None and asg["task"] == cur["id"] and asg["duty"] == duty) else None
         sec = sc.get("stand")
-        if sec is not None:
+        if base is not None and sec is not None:
             n = parse_percent(sec.get("text"))
-            if n is not None and sec.get("time") is not None and sec["time"] >= cur["since"]:
-                duty = "author" if cur["category"] == "doing" else "reviewer"
-                asg = sc.get("assignment")
+            if n is not None and sec.get("time") is not None and sec["time"] >= base:
                 if (asg is not None and asg["task"] == cur["id"] and asg["duty"] == duty
                         and asg["user"] == sec.get("user") and sec.get("kind") != "system"):
                     by = "您" if sec.get("user") == "human" else sec.get("name", sec.get("user"))
                     return {"percent": n, "source": "agent", "by": by, "at": sec["time"], "steps": st}
     return {"percent": p, "source": "step", "by": None, "at": None, "steps": st}
+
+
+def item_percent(sc):
+    """GET /api/items progress of an issue or delivery: the same percent as Progress.percent (DESIGN 7.6, 9.16)."""
+    return progress_of(sc)["percent"]
 
 
 def wait_words(flag, users):
@@ -135,6 +158,15 @@ def next_of(sc):
     cat = sc.get("category", "open")
     tasks = sc.get("tasks", [])
     od = sc.get("open_delivery")  # {"id": "B315", "stop": "18:23" or None}
+    links = sc.get("contains_links")  # candidate contains links: {"from", "state", "planned", "until"}
+    if links is not None:
+        open_links = sorted([l for l in links if l.get("state") == "open" and l.get("planned", 0) == 0 and l.get("until") is None],
+                            key=lambda l: (len(l["from"]), l["from"]))
+        sc = {**sc, "carrying": bool(open_links)}
+        if open_links and od is None:
+            od = {"id": open_links[0]["from"], "stop": open_links[0].get("stop")}
+        if not open_links:
+            od = None
     users = sc.get("users", NAMES)
     if cat == "out":
         base = "不做"
@@ -166,7 +198,12 @@ def next_of(sc):
                 else:
                     base = "PM 派评审"
             else:  # todo
-                if sc.get("author_empty_for_cur"):
+                duty = "reviewer" if cur.get("author_empty", sc.get("author_empty_for_cur")) else "author"
+                h = cur.get("holder")
+                if h is not None and (h.get("user") or h.get("role_label")):
+                    who = h.get("user") or h["role_label"]
+                    base = ("评审 " if duty == "reviewer" else "作者 ") + who
+                elif duty == "reviewer":
                     base = "PM 派评审"
                 elif sc.get("template") == "delivery" and cur["kind"] == "push":
                     base = "PM 推送"
@@ -179,18 +216,18 @@ def next_of(sc):
 
 # Scenario helpers
 
-def task(id, kind, category, since=100, holder=None, flag=None):
+def task(id, kind, category, since=100, holder=None, flag=None, author_empty=False):
     state = "done" if category == "done" else category
     return {"id": id, "kind": kind, "category": category, "state": state, "since": None if category == "todo" else since,
-            "holder": holder, "flag": flag}
+            "holder": holder, "flag": flag, "author_empty": author_empty}
 
 
 def stand(text, time=200, user="liang-si", name=None, kind="agent"):
     return {"text": text, "time": time, "user": user, "name": name if name is not None else NAMES.get(user, user), "kind": kind}
 
 
-def asg(task_id, duty="author", user="liang-si"):
-    return {"task": task_id, "duty": duty, "user": user}
+def asg(task_id, duty="author", user="liang-si", since=None):
+    return {"task": task_id, "duty": duty, "user": user, "since": since}
 
 
 def h(user=None, role="internal-designer", role_label="设计师"):
@@ -277,9 +314,9 @@ rule("PG-011", "report by reviewer during review -> agent, by reviewer",
             assignment=asg("T0001-2", "reviewer", "qin-yue"))),
      {"percent": 55, "source": "agent", "by": "秦岳", "at": 300,
       "steps": {"done": 1, "total": 4, "marks": ["done", "current", "todo", "todo"]}})
-rule("PG-012", "report while current task is todo (since null) -> step floor",
+rule("PG-012", "report while current task is todo with no open assignment -> step floor",
      P(soft(["todo", "todo", "todo", "todo"], stand=stand("Progress: 45%\nx", time=300),
-            assignment=asg("T0001-1")))["source"], "step")
+            assignment=None))["source"], "step")
 rule("PG-013", "issue done, old report 45 -> step 100, by/at null, next 已推送",
      (P(soft(["done", "done", "done", "done"], file="done", stand=stand("Progress: 45%\nx", time=300),
              assignment=asg("T0001-4")))["percent"], next_of(soft(["done", "done", "done", "done"], category="done",
@@ -440,7 +477,7 @@ rule("PG-069", "pm stands --percent 45 prepends Progress: 45%",
 rule("PG-070", "--percent 0, 100, 045 accepted",
      [check_percent(x) for x in ["0", "100", "045"]], [None, None, None])
 bad = ["101", "-1", "45.5", "abc", "", "+45", "1000"]
-rule("PG-071", "invalid --percent refused with exact message",
+rule("PG-071", "invalid --percent refused with exact message (both --percent -1 and --percent=-1 reach validation)",
      [check_percent(x) for x in bad],
      [f'--percent must be a whole number from 0 to 100 (got "{x}")' for x in bad])
 rule("PG-072", "without --percent text is stored as given",
@@ -450,6 +487,97 @@ rule("PG-073", "--percent prepends before a body that already names a Progress l
      ("Progress: 50%\nProgress: 40%\nDone: x", 50))
 rule("PG-074", "--percent 50 - prepends after reading stdin (same function)",
      stands_text("stdin text", "50"), "Progress: 50%\nstdin text")
+
+# --- round 2: todo + open assignment (author / review-only), waits, carrier, boundaries, items ---
+docs_cur = [task("T0001-1", "research", "done"), task("T0001-2", "write", "done"),
+            task("T0001-3", "review", "todo", author_empty=True)]
+rule("PG-095", "todo review-only task (docs review, author empty) no assignment -> PM 派评审",
+     next_of({"template": "docs", "category": "open", "tasks": docs_cur}), "PM 派评审")
+rule("PG-096", "todo review-only task with open reviewer assignment -> 评审 白桦",
+     next_of({"template": "docs", "category": "open",
+              "tasks": docs_cur[:2] + [task("T0001-3", "review", "todo", author_empty=True,
+                                           holder=h("白桦", "rules-reviewer", "规则审查员"))]}), "评审 白桦")
+rule("PG-097", "todo review-only task with reviewer assignment since 250, report at 300 -> agent 55 by 白桦",
+     P({"template": "docs", "file": "doing", "category": "open", "tasks": docs_cur,
+        "stand": stand("Progress: 55%\nx", time=300, user="bai-hua", name="白桦"),
+        "assignment": asg("T0001-3", "reviewer", "bai-hua", since=250)}),
+     {"percent": 55, "source": "agent", "by": "白桦", "at": 300,
+      "steps": {"done": 2, "total": 3, "marks": ["done", "done", "current"]}})
+rule("PG-098", "todo review-only task with reviewer assignment since 250, report at 200 < 250 -> step",
+     P({"template": "docs", "file": "doing", "category": "open", "tasks": docs_cur,
+        "stand": stand("Progress: 55%\nx", time=200, user="bai-hua", name="白桦"),
+        "assignment": asg("T0001-3", "reviewer", "bai-hua", since=250)})["source"], "step")
+todo_author = task("T0001-1", "study", "todo", holder=h("梁思"))
+rule("PG-099", "todo author task with open author assignment (dispatch before start) -> 作者 梁思",
+     next_of({"template": "software", "category": "open", "tasks": [todo_author]}), "作者 梁思")
+sc_todo_author = lambda stand_time, user="liang-si": {
+    "template": "software", "file": "doing", "category": "open",
+    "tasks": [task("T0001-1", "study", "todo")],
+    "stand": stand("Progress: 45%\nx", time=stand_time, user=user),
+    "assignment": asg("T0001-1", "author", "liang-si", since=250)}
+rule("PG-100", "todo author task with open author assignment since 250, report at 300 -> agent 45",
+     P(sc_todo_author(300)),
+     {"percent": 45, "source": "agent", "by": "梁思", "at": 300,
+      "steps": {"done": 0, "total": 1, "marks": ["current"]}})
+rule("PG-101", "todo author task with open author assignment since 250, report at 200 < 250 -> step",
+     P(sc_todo_author(200))["source"], "step")
+rule("PG-102", "todo author task with open author assignment, report by another user -> step",
+     P(sc_todo_author(300, user="shen-yan"))["source"], "step")
+rule("PG-103", "unknown template, cur todo -> PM 派工",
+     next_of({"template": "nothing", "category": "open", "tasks": [task("T0001-1", "x", "todo")]}), "PM 派工")
+rule("PG-104", "template lacks the task definition (ghost), cur todo -> PM 派工",
+     next_of({"template": "software", "category": "open", "tasks": [task("T0001-1", "ghost", "todo")]}), "PM 派工")
+rule("PG-105", "two flag for entries joined by 、 -> 等 T1125、周牧",
+     next_of({"template": "software", "category": "open",
+              "tasks": [task("T0001-1", "study", "doing", flag={"for": [
+                  {"item": "T1125", "user": None, "words": None, "comment": None},
+                  {"item": None, "user": "zhou-mu", "words": None, "comment": None}]})]}),
+     "等 T1125、周牧")
+rule("PG-106", "one WaitsFor with item and words: item wins -> 等 T1125",
+     next_of({"template": "software", "category": "open",
+              "tasks": [task("T0001-1", "study", "doing", flag=FLAG(item="T1125", words="测试机"))]}),
+     "等 T1125")
+rule("PG-107", "one WaitsFor with words and user: words wins -> 等 测试机",
+     next_of({"template": "software", "category": "open",
+              "tasks": [task("T0001-1", "study", "doing", flag=FLAG(words="测试机", user="zhou-mu"))]}),
+     "等 测试机")
+rule("PG-108", "one WaitsFor with user and comment: user wins -> 等 周牧",
+     next_of({"template": "software", "category": "open",
+              "tasks": [task("T0001-1", "study", "doing", flag=FLAG(user="zhou-mu", comment=5120))]}),
+     "等 周牧")
+rule("PG-109", "done not pushed, contains link to delivery not open (given_up) -> PM 开交付",
+     next_of({"category": "done", "not_pushed": True, "tasks": T4(["done"] * 4),
+              "contains_links": [{"from": "B300", "state": "given_up", "planned": 0, "until": None}]}), "PM 开交付")
+rule("PG-110", "done not pushed, contains link ended (until not null) -> PM 开交付",
+     next_of({"category": "done", "not_pushed": True, "tasks": T4(["done"] * 4),
+              "contains_links": [{"from": "B315", "state": "open", "planned": 0, "until": 400}]}), "PM 开交付")
+rule("PG-111", "report at exactly cur.since -> agent counts (>=)",
+     P(software_doing(stand=stand("Progress: 45%\nx", time=250), assignment=asg("T0001-2")))["source"], "agent")
+rule("PG-112", "human assignee report -> by 您",
+     P(software_doing(stand=stand("Progress: 45%\nx", time=300, user="human", name="用户", kind="human"),
+                      assignment=asg("T0001-2", "author", "human")))["by"], "您")
+rule("PG-113", "invalid first line 'Progress: 1000%' -> step",
+     P(software_doing(stand=stand("Progress: 1000%\nx", time=300), assignment=asg("T0001-2")))["source"], "step")
+rule("PG-114", "trailing spaces after % are trimmed -> Progress: 45% accepted",
+     P(software_doing(stand=stand("Progress: 45%   \nx", time=300), assignment=asg("T0001-2")))["percent"], 45)
+rule("PG-115", "GET /api/items issue progress equals reported percent 45",
+     item_percent(software_doing(stand=stand("Progress: 45%\nx", time=300), assignment=asg("T0001-2"))), 45)
+_delivery_report = {
+    "template": "delivery", "file": "doing", "category": "open",
+    "tasks": [task("B315-1", "itdesign", "done"), task("B315-2", "merge", "done"),
+              task("B315-3", "it", "doing"), task("B315-4", "docscheck", "todo"), task("B315-5", "push", "todo")],
+    "stand": stand("Progress: 70%\nx", time=300, user="yuan-man", name="袁满"),
+    "assignment": asg("B315-3", "author", "yuan-man")}
+rule("PG-116", "GET /api/items delivery progress equals reported percent 70 (floor 60)",
+     [item_percent(_delivery_report), floor("delivery", "doing", _delivery_report["tasks"])], [70, 60])
+read("PG-117", "api/src/board.rs the_types_of_the_screens write! list gains ProgressSource StepMark Progress Steps; types.ts regenerated in the same commit",
+     "read tools/pm/api/src/board.rs:436; cargo test -p pm-api", "api test; web/src/api/types.ts")
+read("PG-118", "delivery Whole.template_version = d.template_version else newest delivery template version",
+     "read core/src/board.rs deliveries()/delivery(); Desk::newest_version(delivery)", "core/tests/progress.rs")
+read("PG-119", "backlog .row .progress-cell grid-column 3/-1 grid-row 2; sub-rows untouched; sample at 1798867200",
+     "design 9.2/9.16; styles.css; when() local time", "web/src/test/progress.test.tsx; e2e/progress.spec.ts")
+read("PG-120", "clap arg percent has allow_hyphen_values = true: --percent -1 and --percent=-1 both reach validation",
+     "design 8.1; cli/src/args.rs; cli/tests/commands.rs runs the binary", "cli/tests/commands.rs")
 
 read("PG-075", "skills name --percent and the Progress line",
      "task-work SKILL.md and pm-service SKILL.md edits named in DESIGN 9.16; test cli/tests/commands.rs::skills_tell_the_stand_report",
@@ -462,12 +590,14 @@ read("PG-078", "GET /api/backlog rows (sprints, backlog, not_pushed) carry progr
      "design 7.6; core/src/screens.rs row_of", "core/tests/progress.rs; server/tests/http.rs")
 read("PG-079", "GET /api/issues/{id} carries progress/next (issue and delivery)",
      "design 7.6; core/src/screens.rs issue", "core/tests/progress.rs; server/tests/http.rs")
-read("PG-080", "pm show/list and /api/items progress stay the step floor",
-     "read core/src/read.rs:190-214, templates.rs:289-301: unchanged", "cli/tests/commands.rs")
+rule("PG-080", "GET /api/items (pm show/list/brief) progress equals Progress.percent: floor without stand, agent report with valid stand",
+     [item_percent(software_doing(assignment=asg("T0001-2"))),
+      item_percent(software_doing(stand=stand("Progress: 45%\nx", time=300), assignment=asg("T0001-2")))],
+     [10, 45])
 read("PG-081", "charts, points and hours left unchanged (templates::progress untouched)",
      "read core/src/points.rs:135,170; core/src/charts.rs:320-342; core/src/work.rs:150-156", "existing tests unchanged")
-read("PG-082", "ProgressBlock DOM: progressbar role 进度, aria 0/100/now, percent text, 自评 · 梁思 01-02 14:20, 按步骤, ticks done/current/todo, 2/4, next",
-     "design 9.16; rendered by ProgressBlock in web/src/ui.tsx", "web/src/test/progress.test.tsx")
+read("PG-082", "ProgressBlock DOM: progressbar role 进度, aria 0/100/now, percent text, 自评 · 梁思 + when(1798867200), 按步骤, ticks done/current/todo, 2/4, next",
+     "design 9.16; rendered by ProgressBlock in web/src/ui.tsx; sample at=1798867200 (JST 01-02 14:20); expected built with when(at)", "web/src/test/progress.test.tsx")
 read("PG-083", "board lane head shows block always (also folded); old 完成 n / N removed from .count",
      "design 9.1/9.16; web/src/board.tsx LaneRow", "web/src/test/progress.test.tsx; e2e/progress.spec.ts")
 read("PG-084", "board task cards keep their fields and add no duplicate bar",
@@ -480,10 +610,10 @@ read("PG-087", "no new fetch: reporter is plain text; pages ask the same GETs as
      "design 9.16; C23 of 9.15; web/src/test/progress.test.tsx", "web/src/test/progress.test.tsx")
 read("PG-088", "reporter shown as plain name, 您 for human, no link and no role badge",
      "design 9.16; ProgressBlock", "web/src/test/progress.test.tsx; roles.test.tsx C6 unchanged")
-read("PG-089", "Playwright layout: bar fill proportional; 720px wraps inside lane/row, no overflow, 移动 button not overlapped",
-     "design 9.16; styles.css", "web/e2e/progress.spec.ts")
-read("PG-090", "trial.py sample carries progress/next; e2e progress.spec.ts passes",
-     "design 9.16; web/dev/trial.py sample()", "web/e2e/progress.spec.ts")
+read("PG-089", "Playwright layout: bar fill proportional; backlog .row .progress-cell { grid-column: 3 / -1; grid-row: 2 }; 720px wraps inside lane/row, no overflow, 移动 button not overlapped",
+     "design 9.16; styles.css; sample at=1798867200", "web/e2e/progress.spec.ts")
+read("PG-090", "trial.py sample carries progress/next (T0001 at=1798867200); e2e progress.spec.ts passes",
+     "design 9.16; web/dev/trial.py sample(); expected local time built from at like when()", "web/e2e/progress.spec.ts")
 read("PG-091", "existing web fixtures/tests updated: fixture.ts row/lane/delivery; types.ts regenerated; C6 badge query unchanged",
      "read fixture.ts row()/lane()/delivery; roles.test.tsx C6", "web/src/test/screens.test.tsx; roles.test.tsx")
 read("PG-092", "live refresh: 5 s poll shows a new report without reload",

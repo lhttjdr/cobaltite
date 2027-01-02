@@ -1,4 +1,4 @@
-# dimensions: source (no stand / old stand text / valid Progress first line / invalid first line / later line / another section / two sections / mirror system change / issue done) | timing (report at or after current task since / before / current task todo / review by reviewer / review by author / not assignee / system user) | steps (done/doing/review/todo/out/skipped, out of order, delivery, none) | next (doing author member / member role-only / no assignment; review reviewer / no reviewer; todo; blocked item/user/words/comment/none; done not pushed queue with/without stop, planned only, no delivery; pushed; completed; delivery open with/without stop, push task; carried open; out; no tasks) | screen (board lane open/folded, board task card, issue page, delivery page, backlog row, task page, home) | way (model, read code, vitest, e2e, CLI, pm-api, today) | answer (PG case id, or none: why)
+# dimensions: source (no stand / old stand text / valid Progress first line / invalid first line / later line / another section / two sections / mirror system change / issue done / trailing spaces after % / 1000% / human by 您) | timing (report at or after base / before base / at == base / current task todo no assignment / todo with open assignment since / review by reviewer / review by author / not assignee / system user) | task & duty (authorful doing/review/todo; review-only verdict task docs review / ops verify with author empty; unknown template; missing task definition in template; todo + open author / reviewer assignment) | steps (done/doing/review/todo/out/skipped, out of order, delivery, none) | next (doing author member / member role-only / no assignment; review reviewer / no reviewer; todo with/without open assignment; todo review-only with/without assignment; blocked multi-target 、 and field precedence item>words>user>comment; done not pushed queue with/without stop, planned only, carrier not open or ended link, no delivery; pushed; completed; delivery open with/without stop, push task; carried open; out; no tasks) | screen (board lane open/folded, board task card, issue page, delivery page, backlog row, task page, home) | way (model, read code, vitest, e2e, CLI space and = forms, pm-api, HTTP, today) | answer (PG case id, or none: why)
 what	input	source	where	way	answer
 no stand section	study done, design doing; no Where it stands	none	board lane, issue page, backlog row, API	model	PG-001
 old stand text (no Progress line)	Where it stands 'Done: design; Next: code'	old text	all three screens, API	model	PG-002
@@ -11,7 +11,7 @@ report before current step began	report at 199, cur.since 250	time	API	model	PG-
 author report before submit; design in review (reviewer assignee)	report 60 at 200, reviewer qin-yue assigned	assignee	API	model	PG-009
 report by non-assignee (PM) during doing	report 45 by shen-yan; author liang-si	assignee	API	model	PG-010
 reviewer report during review	design review since 100; qin-yue assigned reviewer; Progress: 55% at 300	first line + review	API	model	PG-011
-report while current task todo	task todo (since null), Progress: 45%	time	API	model	PG-012
+report while current task todo no assignment	task todo, no open assignment, Progress: 45%	no assignment	API	model	PG-012
 issue done with old report	all tasks done, file done, old Progress: 45%	none (done wins)	issue page, API	model	PG-013
 mirror import (change user server, system)	Progress: 45% in imported stand; user server	system user	API	model	PG-014
 invalid first line	'Progress: 101%'	parse	API	model	PG-015
@@ -32,7 +32,8 @@ two sections named Where it stands	first position 45, second 70	first in positio
 same text written again (no change)	stand time 199 < cur.since 250	time	API	model	PG-030
 unknown template	no template row; task doing	floor 0	API	model	PG-031
 percent with leading zeros	'Progress: 045%'	parse	API	model	PG-032
-human reporter	change user human, '您'	by (read)	all three screens	read	PG-088
+human assignee report	assignment user human, change user human kind human -> by 您	by	API	model	PG-112
+human reporter display	by 您 shown plain, no link/badge	component	all three screens	read	PG-088
 skipped/out task not a step	study out, design done, code doing, unit todo	steps	all three screens	model	PG-033
 delivery steps	B315 5 tasks: 2 done, it doing, 2 todo	steps	delivery page, board lane, API	model	PG-034
 out-of-order tasks	task 1 todo, task 2 doing	current	all three screens	model	PG-035
@@ -69,9 +70,34 @@ out issue	dropped	next	issue page, API	model	PG-065
 open issue, every task out	all tasks out	next	issue page, API	model	PG-066
 blocked + open delivery hard stop	flag T1125, carrier B315 stop 18:23	next + stop	all three screens	model	PG-067
 delivery review without reviewer + stop	B315-1 review, no reviewer, stop 18:23	next + stop	delivery lane, issue page	model	PG-068
+todo review-only task no assignment	docs review todo, author empty -> PM 派评审	duty reviewer	all three screens	model	PG-095
+todo review-only task open reviewer assignment	docs review todo, reviewer 白桦 -> 评审 白桦	duty reviewer + holder	all three screens	model	PG-096
+todo review-only task report counts	reviewer assignment since 250, stand 55% at 300 -> agent 55 by 白桦	time base assignment.since	API, all three screens	model	PG-097
+todo review-only task report before assignment	stand at 200 < assignment.since 250 -> step	time base	API	model	PG-098
+todo author task with open author assignment	dispatch before start, author 梁思 -> 作者 梁思	duty author + holder	all three screens	model	PG-099
+todo author task report counts	author assignment since 250, stand 45% at 300 -> agent 45	time base assignment.since	API, all three screens	model	PG-100
+todo author task report before assignment	stand at 200 < assignment.since 250 -> step	time base	API	model	PG-101
+todo author task report by other user	assignment liang-si, stand by shen-yan -> step	assignee	API	model	PG-102
+unknown template todo	no template row, cur todo -> PM 派工	duty defaults author	all three screens	model	PG-103
+missing task definition todo	template lacks ghost -> PM 派工	duty defaults author	all three screens	model	PG-104
+waits two targets joined	flag for [item T1125, user zhou-mu] -> 等 T1125、周牧	join 、	all three screens	model	PG-105
+waits precedence item over words	one WaitsFor item T1125 + words 测试机 -> 等 T1125	precedence item	all three screens	model	PG-106
+waits precedence words over user	one WaitsFor words 测试机 + user zhou-mu -> 等 测试机	precedence words	all three screens	model	PG-107
+waits precedence user over comment	one WaitsFor user zhou-mu + comment 5120 -> 等 周牧	precedence user	all three screens	model	PG-108
+done not pushed carrier not open	contains link to delivery given_up -> PM 开交付	carrier open only	完成未推送 lane	model	PG-109
+done not pushed ended contains link	contains link until not null -> PM 开交付	carrier open only	完成未推送 lane	model	PG-110
+report at exactly cur.since	cur.since 250, stand at 250 -> agent	boundary >=	API	model	PG-111
+invalid first line 1000%	Progress: 1000% -> step	parse 1-3 digits	API	model	PG-113
+trailing spaces after %	Progress: 45%   -> 45	parse trim	API	model	PG-114
+GET /api/items issue progress agent	issue doing stand 45 -> item progress 45	item progress same as screens	CLI show/list/brief, API	model	PG-115
+GET /api/items delivery progress agent	delivery B315 it doing stand 70 (floor 60) -> item progress 70	item progress same as screens	CLI show/list, API	model	PG-116
+api write! list gains new types	ProgressSource StepMark Progress Steps added; types.ts regenerated	types	pm-api -> web/api/types.ts	read	PG-117
+delivery template_version fallback	d.template_version else newest delivery template version	Whole.template_version	core	read	PG-118
+backlog grid placement	.row .progress-cell { grid-column: 3 / -1; grid-row: 2 }; sub-rows untouched; sample at 1798867200	layout	backlog, e2e	read	PG-119
 pm stands --percent 45 TEXT	text Done: x	prepends Progress: 45%	CLI PUT section	model	PG-069
 --percent 0, 100, 045	accepted	validation	CLI	model	PG-070
---percent 101, -1, 45.5, abc, empty, +45, 1000	refused exit 2, exact message, before any request	validation	CLI	model	PG-071
+--percent 101, -1 (space and = form), 45.5, abc, empty, +45, 1000	refused exit 2, exact message, before any request; allow_hyphen_values	validation	CLI	model	PG-071
+clap arg percent allow_hyphen_values	--percent -1 and --percent=-1 reach the arm	arg	CLI binary	read	PG-120
 pm stands TEXT without --percent	text unchanged (existing commands.txt lines)	CLI	CLI	model	PG-072
 --percent with body that already has a Progress line	prepend 50 before body's 40; parser reads 50	CLI + parse	CLI, API	model	PG-073
 --percent 50 - (stdin)	validate before stdin and GET	CLI	CLI	model	PG-074
@@ -80,9 +106,9 @@ pm-api types	Progress, ProgressSource, Steps, StepMark; Card/IssueRow/Issue fiel
 GET /api/board show=issues and show=tasks	cards carry progress/next of the issue	API	server, core	read	PG-077
 GET /api/backlog	sprints/backlog/not_pushed rows carry progress/next	API	server, core	read	PG-078
 GET /api/issues/{id}	issue and delivery carry progress/next	API	server, core	read	PG-079
-pm show/list and /api/items progress	stays the step floor (unchanged)	read code	CLI	read	PG-080
+GET /api/items progress (pm show/list/brief)	equals Progress.percent: floor 10 without stand, agent 45 with report	item progress	CLI, API	model	PG-080
 charts, points, hours left	templates::progress untouched	read code	charts/points/work	read	PG-081
-ProgressBlock DOM (agent report)	progressbar 进度 aria 0/100/now, 45%, 自评 · 梁思 01-02 14:20, ticks, 2/4, next	component	board, issue page, backlog	read	PG-082
+ProgressBlock DOM (agent report)	progressbar 进度 aria 0/100/now, 45%, 自评 · 梁思 + when(1798867200), ticks, 2/4, next	component	board, issue page, backlog	read	PG-082
 ProgressBlock DOM (step floor)	按步骤 with title 按已通过步骤的模板权重	component	board, issue page, backlog	read	PG-082
 board lane head open and folded	block always visible; 完成 n/N removed from .count	screen	board	read	PG-083
 board task card	fields unchanged; no duplicate bar	screen	board show=tasks	read	PG-084
@@ -90,8 +116,8 @@ issue page 任务 section	block above table; heading without 完成 n/N; deliver
 backlog row	block after title; sub-rows unchanged	screen	backlog	read	PG-086
 no new fetch	same GETs as today; reporter plain text	network	board, issue page, backlog	read	PG-087
 reporter rendering	agent name plain, human 您, no link/badge (C6 badge query unchanged)	component	all three screens	read	PG-088
-Playwright layout 1440 and 720	bar fill proportional; wrap inside lane/row; 移动 not overlapped	layout	e2e	read	PG-089
-trial.py sample + e2e progress.spec.ts	sample carries progress/next	fixture	e2e	read	PG-090
+Playwright layout 1440 and 720	bar fill proportional; .row progress-cell row 2 cols 3/-1; wrap inside lane/row; 移动 not overlapped; sample at 1798867200	layout	e2e	read	PG-089
+trial.py sample + e2e progress.spec.ts	sample carries progress/next, T0001 at=1798867200	fixture	e2e	read	PG-090
 existing fixtures and tests	fixture.ts row/lane/delivery; types.ts; screens/roles tests	tests	vitest	read	PG-091
 live refresh 5 s	new report appears without reload	poll	web	read	PG-092
 task page	unchanged (no block)	screen	task page	read	PG-093

@@ -68,3 +68,50 @@ T1456-3|test|todo|todo
 -- delivery stop_at of open deliveries
 B315|open|1798881839|18:23
 B312|open||
+
+-- round 2 probes 2027-01-02T09:46:59Z
+-- clap hyphen value: tools/pm/pm list --state -1
+error: unexpected argument '-1' found
+
+Usage: pm list [OPTIONS]
+
+rc=${PIPESTATUS[0]}
+-- clap equals form: tools/pm/pm list --state=-1
+nothing found
+-- pm stands --percent -1 x (today, before the arg exists)
+error: unexpected argument '--percent' found
+
+  tip: a similar argument exists: '--patience'
+
+-- live T1451-3 (docs review-only): row state through dispatch, return, pass; workflow_state
+id|state|key|workflow_state
+T1451-1|done|research|
+T1451-2|done|write|
+T1451-3|done|review|
+-- live changes of T1451-3: dispatch 13006, return 13010/13044, pass 13063; item state fields
+12958|1798846347|shen-yan|new_issue|T1451
+13006|1798847064|shen-yan|dispatch|T1451-3
+13008|1798847077|bai-hua|start|T1451-3
+13010|1798847218|bai-hua|return|T1451-3
+13011|1798847234|shen-yan|cause|T1451-2
+13034|1798847473|shen-yan|dispatch|T1451-3
+13043|1798847617|bai-hua|start|T1451-3
+13044|1798847624|bai-hua|return|T1451-3
+13046|1798847638|shen-yan|cause|T1451-2
+13058|1798847849|shen-yan|dispatch|T1451-3
+13060|1798847868|bai-hua|start|T1451-3
+13063|1798847898|bai-hua|pass|T1451-3
+"table":"item"},{"after":{"round":2}
+"table":"item"},{"after":{"round":2}
+"table":"item"},{"after":{"field_versions":"{\"round\":[3,13044],\"state\":[4,13063]}
+"table":"item"},{"after":{"minutes":1,"to":1798847898}
+-- live T1456-2 (doing): state, workflow_state, assignment since
+id|state|key|workflow_state|duty|user|since
+T1456-2|doing|code||author|zhou-mu|1798877724
+T1456-3|todo|test||||
+-- live todo tasks with an open assignment (count)
+0
+-- local time (Asia/Tokyo) of the epochs used in the sketches/tests
+1798729200 -> 01-01 00:00 JST
+1798867200 -> 01-02 14:20 JST
+1798881839 -> 01-02 18:23 JST
