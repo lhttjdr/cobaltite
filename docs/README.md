@@ -10,6 +10,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 
 - [README](../README.md): what Cobaltite does, the dialects, the command line, the crates and the tests.
 - [Architecture](start/architecture.md): the whole system in six layers, and the processing pipeline of a source.
+- [R&D and delivery system](start/delivery.md): who runs on which machine in the AI agent team, the shared development machine, the PM service, the board, the EC2 Spot pool and GitHub, and the comparison with a human team.
 
 ## 2. Using
 

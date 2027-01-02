@@ -10,6 +10,7 @@
 
 - [README](../../README.ja.md#cobaltite)：Cobaltite が何をするか、方言、コマンドライン、クレート、テスト。
 - [アーキテクチャ](start/architecture.md)：システム全体の 6 層構成と、ソースの処理パイプライン。
+- [開発とデリバリーのシステム](start/delivery.md)：AI チームで何がどの機械の上で動くか。共有開発機、PM サービス、ボード、EC2 Spot プール、GitHub と、真人チームとの比較。
 
 ## 2. 使い方
 

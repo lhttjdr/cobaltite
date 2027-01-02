@@ -2,7 +2,7 @@
 
 このページは Cobaltite の構成を示します。システム全体の層と、ソースが通る段階です。
 
-関連：[README](../../../README.ja.md#アーキテクチャ) · [input](../using/input/README.md) · [graph-export](../ai/graph-export/README.md) · [java](../translation/java.md) · [native](../translation/native.md) · [文書の目次](../README.md#文書の目次)
+関連：[README](../../../README.ja.md#アーキテクチャ) · [開発とデリバリーのシステム](delivery.md) · [input](../using/input/README.md) · [graph-export](../ai/graph-export/README.md) · [java](../translation/java.md) · [native](../translation/native.md) · [文書の目次](../README.md#文書の目次)
 
 ## 層
 
@@ -28,3 +28,5 @@
 - [フォーマッタ](../using/formatter.md)。前処理なしでファイルそのものを解析します。
 - `check` と [lint](../using/lint.md)。ツールとエージェント向けの [JSON](../using/json.md) があります。
 - `analyze` の [CFG と DFD のエクスポート](../ai/graph-export/README.md)。単位ごとに増分で更新します。
+
+Cobaltite の開発とデリバリーに使う機械とサービスは[開発とデリバリーのシステム](delivery.md)にあります。
