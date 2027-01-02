@@ -155,6 +155,11 @@ impl World {
     }
 }
 
+/// A valid brief in the six fixed sections (DESIGN.md, 5.1): one content line each.
+fn six_sections() -> String {
+    "### 背景\nwhy\n### 作业内容\nwork\n### 参考资料·输入\nrefs\n### 完成·交付条件\ndone\n### 成果物·输出\nout\n### 边界\nedge\n".into()
+}
+
 fn token_of(output: &str) -> String {
     output
         .split_whitespace()
@@ -165,7 +170,8 @@ fn token_of(output: &str) -> String {
 
 /// Creates a tool issue with a claim; gives its id.
 fn new_issue(world: &World, pm: &str, title: &str, claim: &str) -> String {
-    let out = world.done(&format!("-t {pm} new {title} --template tool --brief Do"));
+    let brief = six_sections();
+    let out = world.done_args(&["-t", pm, "new", title, "--template", "tool", "--brief", &brief], "");
     let id = out.split_whitespace().next().unwrap().to_owned();
     world.done(&format!("-t {pm} set {id} estimate_h=4 claims={claim}"));
     id
@@ -345,8 +351,9 @@ fn show_delivery_block() {
     let world = World::new();
     let pm = token_of(&world.done("hello pm"));
     // A delivery whose only issue makes no notice prints no block (SN-161).
+    let brief = six_sections();
     let quick = world
-        .done(&format!("-t {pm} new Quick --template quick --brief Do"))
+        .done_args(&["-t", &pm, "new", "Quick", "--template", "quick", "--brief", &brief], "")
         .split_whitespace()
         .next()
         .unwrap()
@@ -467,8 +474,9 @@ fn dispatch_lines() {
     let pm = token_of(&world.done("hello pm"));
     // 20 + 2 accepted notices from two quick issues, both matching tools/pm/**.
     for (title, count) in [("Many", 20usize), ("Few", 2)] {
+        let brief = six_sections();
         let issue = world
-            .done(&format!("-t {pm} new {title} --template quick --brief Do"))
+            .done_args(&["-t", &pm, "new", title, "--template", "quick", "--brief", &brief], "")
             .split_whitespace()
             .next()
             .unwrap()
@@ -488,8 +496,9 @@ fn dispatch_lines() {
         world.done_args(&["-t", &a, "result", &text], "");
         world.done(&format!("-t {a} submit \"x\" --commit 1a2b3c4d5e"));
     }
+    let brief = six_sections();
     let target = world
-        .done(&format!("-t {pm} new Target --template tool --brief Do"))
+        .done_args(&["-t", &pm, "new", "Target", "--template", "tool", "--brief", &brief], "")
         .split_whitespace()
         .next()
         .unwrap()

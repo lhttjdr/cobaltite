@@ -263,7 +263,7 @@ pub enum Command {
         short: Option<String>,
         #[arg(long)]
         parent: Option<String>,
-        /// `-` reads it from the standard input
+        /// The brief in its six fixed sections (pm template brief); `-` reads it from the standard input
         #[arg(long)]
         brief: Option<String>,
         #[arg(long)]
@@ -744,4 +744,6 @@ pub enum Delivery {
 pub enum Template {
     /// Takes up roles, words and templates as they are committed on main
     Load,
+    /// Prints the six fixed sections of a task brief (DESIGN.md, 5.1)
+    Brief,
 }

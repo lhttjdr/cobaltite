@@ -32,12 +32,42 @@ $ pm -t {R0001} brief
 You are 项目经理 (chief, pm), run R0001.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0001.…
 You have no task now.
-$ pm -t {R0001} new "Threads of the runtime" --template tool --short 线程 --brief - <<< Do it.\nThen test it.
+$ pm template brief
+### 背景
+<!-- 为什么做：用户的话，或发现的缺陷（页面 ID、现象） -->
+
+### 作业内容
+<!-- 做什么：分片（slice），每片能单独交付 -->
+
+### 参考资料·输入
+<!-- 路径、页面 ID、已查过的证据、已经排除的做法 -->
+
+### 完成·交付条件
+<!-- 完成的清单：每行的测试名写页面 ID；设计页与用例行；docs en/zh/ja；兼容表；无新警告；precheck；commit trailer；不适用的写“不适用：原因” -->
+
+### 成果物·输出
+<!-- 文件与路径、Result 与日志、selfcheck -->
+
+### 边界
+<!-- 不做什么、留作后续的点 -->
+$ pm -t {R0001} new "Threads of the runtime" --template tool --short 线程 --brief - <<< ### 背景\nwhy\n### 作业内容\nwork\n### 参考资料·输入\nrefs\n### 完成·交付条件\ndone\n### 成果物·输出\nout\n### 边界\nedge
 T0001 Threads of the runtime
 $ pm -t {R0001} new "Java parity" --small
 T0002 Java parity
+  ! no brief: pm result --item T0002 --section Brief - (pm template brief)
 $ pm -t {R0001} new "A third" --template nothing
 There is no template nothing. There are: audit, delivery, docs, ops, software, sprint, tool.
+[1]
+$ pm -t {R0001} new "Broken" --template tool --brief a
+The brief must have the six sections, in this order: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界.
+  text before 背景: line 1
+  missing 背景
+  missing 作业内容
+  missing 参考资料·输入
+  missing 完成·交付条件
+  missing 成果物·输出
+  missing 边界
+  Write it like this: pm template brief
 [1]
 $ pm -t {R0001} set T0001 estimate_h=4 "claims=docs/{a,b}.md, tools/pm/**" size=M worktree=koopa-rs-none branch=t1
 T0001: branch, estimate_h, size, worktree set, version 2
@@ -144,8 +174,18 @@ Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R000
 T0001-1 design · author · round 1 · todo · since <day>
 T0001 Threads · doing · 4 h
 ## Brief (version 1)
-  Do it.
-  Then test it.
+### 背景
+  why
+### 作业内容
+  work
+### 参考资料·输入
+  refs
+### 完成·交付条件
+  done
+### 成果物·输出
+  out
+### 边界
+  edge
 ## Worktree {folder}/koopa-rs-none: it is not there
 ## Claims: docs/a.md, docs/c.md, tools/pm/**
 Next: pm start. Keep where it stands current: pm stands -
@@ -167,8 +207,19 @@ $ pm -t {R0002} result "32 rows" --version 1
 Result of T0001: version 2
 $ pm -t {R0002} result --append "and one more"
 Result of T0001: version 3
-$ pm -t {R0002} result "a" --section Brief
+$ pm -t {R0002} result "### 背景\nwhy\n### 作业内容\nwork\n### 参考资料·输入\nrefs\n### 完成·交付条件\ndone\n### 成果物·输出\nout\n### 边界\nedge" --section Brief
 designer-a (internal-designer) may not create issues or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment "…".
+[1]
+$ pm -t {R0002} result "a" --section Brief
+The brief must have the six sections, in this order: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界.
+  text before 背景: line 1
+  missing 背景
+  missing 作业内容
+  missing 参考资料·输入
+  missing 完成·交付条件
+  missing 成果物·输出
+  missing 边界
+  Write it like this: pm template brief
 [1]
 $ pm -t {R0002} comment "is row 5 meant?"
 T0001: comment 2
@@ -265,8 +316,18 @@ Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R000
 T0001-1 design · reviewer · round 1 · review · since <day>
 T0001 Threads · doing · 4 h
 ## Brief (version 1)
-  Do it.
-  Then test it.
+### 背景
+  why
+### 作业内容
+  work
+### 参考资料·输入
+  refs
+### 完成·交付条件
+  done
+### 成果物·输出
+  out
+### 边界
+  edge
 ## Where it stands (version 2)
   All rows are done.
 ## Worktree {folder}/koopa-rs-none: it is not there
@@ -311,8 +372,18 @@ Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R000
 T0001-1 design · author · round 2 · returned · since <day>
 T0001 Threads · doing · 4 h
 ## Brief (version 1)
-  Do it.
-  Then test it.
+### 背景
+  why
+### 作业内容
+  work
+### 参考资料·输入
+  refs
+### 完成·交付条件
+  done
+### 成果物·输出
+  out
+### 边界
+  edge
 ## The user, <day> (comment 6)
   do the rows of COMP-X
   but not the SQL part
@@ -386,8 +457,18 @@ Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R000
 T0001-1 design · author · round 3 · returned · since <day>
 T0001 Threads · doing · 4 h
 ## Brief (version 1)
-  Do it.
-  Then test it.
+### 背景
+  why
+### 作业内容
+  work
+### 参考资料·输入
+  refs
+### 完成·交付条件
+  done
+### 成果物·输出
+  out
+### 边界
+  edge
 ## The user, <day> (comment 6)
   do the rows of COMP-X
   but not the SQL part
@@ -448,8 +529,18 @@ T0001 Threads · doing · version 5
   claims: docs/a.md, docs/c.md, tools/pm/**
   links: 9e041c978, docs/a.md
 ## Brief (version 1)
-  Do it.
-  Then test it.
+### 背景
+  why
+### 作业内容
+  work
+### 参考资料·输入
+  refs
+### 完成·交付条件
+  done
+### 成果物·输出
+  out
+### 边界
+  edge
 ## Where it stands (version 2)
   All rows are done.
 ## Result (version 3)
@@ -469,10 +560,7 @@ T0001 Threads · doing · version 5
   <day> chief: note 4
   <day> chief: note 5
   <day> chief: note 6
-  <day> chief: note 7
-## Log
-  <day> designer-a: read the pages
-… more of what ends with … : pm show T0001 --all
+… 3 more lines: pm show T0001 --all
 $ pm show T0001 --all
 T0001 Threads · doing · version 5
   线程
@@ -483,8 +571,18 @@ T0001 Threads · doing · version 5
   claims: docs/a.md, docs/c.md, tools/pm/**
   links: 9e041c978, docs/a.md
 ## Brief (version 1)
-  Do it.
-  Then test it.
+### 背景
+  why
+### 作业内容
+  work
+### 参考资料·输入
+  refs
+### 完成·交付条件
+  done
+### 成果物·输出
+  out
+### 边界
+  edge
 ## Where it stands (version 2)
   All rows are done.
 ## Result (version 3)
@@ -643,7 +741,7 @@ T0002: small set, version 7
 $ pm -t {R0001} skip T0002.study --why "known"
 T0002-1 study is skipped: only a task in todo is left out; the human may leave out one which was begun.
 [1]
-$ pm -t {R0001} new "Small one" --small --brief a
+$ pm -t {R0001} new "Small one" --small --brief "### 背景\nwhy\n### 作业内容\nwork\n### 参考资料·输入\nrefs\n### 完成·交付条件\ndone\n### 成果物·输出\nout\n### 边界\nedge"
 T0003 Small one
 $ pm -t {R0001} skip T0003.study --why "known"
 T0003-1 study is skipped: only a task in todo is left out; the human may leave out one which was begun.
@@ -685,7 +783,7 @@ $ pm show 2100-01-01
   T0001  start  back        线程 · red: row 6 too
 
 # A delivery
-$ pm -t {R0001} new "Joined" --template tool --brief a
+$ pm -t {R0001} new "Joined" --template tool --brief "### 背景\nwhy\n### 作业内容\nwork\n### 参考资料·输入\nrefs\n### 完成·交付条件\ndone\n### 成果物·输出\nout\n### 边界\nedge"
 T0005 Joined
 $ pm -t {R0001} joined T0005 abc1234
 T0005 is not through: design is todo.
@@ -884,13 +982,13 @@ $ pm history pm
 86 <day> chief set_state T0002: state: todo → doing; started: – → <day>; + chat_channel; + chat_message T0002 → 进行中
 87 <day> chief set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later; + chat_message T0002 → blocked（later）
 88 <day> chief set_fields T0002: small: 0 → 1
-89 <day> chief new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+89 <day> chief new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section ### 背景…
 90 <day> chief set_goal <date>: + item Sprint <date>; + sprint; + chat_channel; + chat_message Sprint 01-01 目标改为：Threads run
 91 <day> chief choose_issue T0001 (both small): + sprint_issue; + chat_message Sprint 01-01 加入 T0001（both small）
 92 <day> chief choose_issue T0003 (both small): + sprint_issue; + chat_message Sprint 01-01 加入 T0003（both small）
 93 <day> chief unchoose_issue T0003 (too much): - sprint_issue; + chat_message Sprint 01-01 移出 T0003（too much）
 94 <day> chief cancel_sprint <date> (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
-95 <day> chief new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+95 <day> chief new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section ### 背景…
 101 <day> chief join T0005: joined_commit: – → abc1234
 102 <day> chief open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
 103 <day> chief take_out_of_delivery B001 (three_ways red): - contains T0005; T0005 delivery: B001 → –; T0005 joined_commit: abc1234 → –; + chat_message T0005 移出交付 B001（three_ways red）; + chat_message T0005 移出交付 B001（thr…
@@ -1088,3 +1186,6 @@ RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 1 new chat messages for you: pm chat read
+$ pm -t {R0001} result --append --section Brief x
+The brief is written whole: pm result --item <issue> --section Brief -
+[2]

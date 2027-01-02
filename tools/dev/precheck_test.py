@@ -1555,7 +1555,7 @@ class CaseState(unittest.TestCase):
                     forms[(m.get("run"), m.get("compiled"), m.get("java"))] += 1
                 errors += p.structure_errors(path, cid, info, uses_ny, fam_right)
         self.assertEqual(errors, [])
-        self.assertEqual(total, 13580)
+        self.assertEqual(total, 13644)
         self.assertEqual(no_facts, 638)
         self.assertEqual(by_file, {"host_variable_cases.txt": 204, "debugging_lines_cases.txt": 117,
                                    "program_headers_cases.txt": 245, "screen_cases.txt": 72})
