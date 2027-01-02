@@ -1922,7 +1922,10 @@ data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"zhou-
     "kind": { "id": "code", "label": "实装" }, "state": "doing", "column": 2, "since": 1798728060,
     "returned": 2, "flag": null, "priority": "high", "points": 60, "estimate_h": 7, "delivery": "B309", "not_pushed": false,
     "holder": { "user": null, "role": "runtime-engineer", "agent": "a5cf6ca23c6607777", "role_label": "运行时工程师", "alive": true, "seen": 1798735570 },
-    "source": "gates" } ] }
+    "source": "gates",
+    "progress": { "percent": 45, "source": "agent", "by": "梁思", "at": 1798729200,
+      "steps": { "done": 2, "total": 4, "marks": ["done", "done", "current", "todo"] } },
+    "next": "作者 林舟" } ] }
 ```
 
 - `show=tasks` (as delivered) has one card for each task, those of a delivery too. `show=issues` has one for each issue with its tasks: the lanes of the board. An issue which is 完成 and not pushed has no card of a task any more after a day; how many there are is said in the head of the board and in the backlog.
@@ -1946,6 +1949,7 @@ data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"zhou-
 - **The sprint of the running day and the next one are always there, also empty**, and so is each one which is planned. `exists: false`: nothing is stored for it yet; the first goal or the first issue makes it. Closed ones come with `closed=10`.
 - `not_pushed`: everything is done, and its type ends with a push which has not come. `delivery`: the issue which contains it and is not dropped; also a planned one.
 - An issue stands in one place: in its sprint, else in the backlog. One which is 完成 is not in the backlog, also when it is not pushed. Work begun stands first there, then the order of 6.1; 100 at a time.
+- **Progress and the next actor (9.16)**: `Card`, `IssueRow` and `Issue` each carry `progress` — `percent` 0 to 100, `source` `"agent"` (the assignee's own report in its last stand) or `"step"` (the template's weight of the steps done), `by` the reporter's name or null, `at` the stand's time (UTC seconds) or null, and `steps` `{done, total, marks}` with one `"done"`, `"current"` or `"todo"` per step not left out — and `next`, the one-line next actor in Chinese, with ` · 截止 HH:MM` where the hard stop applies. On a task card both are those of its issue. The service computes them once per issue when it builds a `Whole` (`core/src/progress.rs` from `core/src/board.rs`), so the board, the backlog and the issue page read the same values. **`progress` of `GET /api/items` (and so `pm show` and `pm list`) stays the template's step floor**; the rules of points, charts and hours left (`templates::progress`) are unchanged.
 
 **`GET /api/issues/T1268`**: the issue with its texts (as `GET /api/items`), `links` by kind and direction (of a delivery what it contains, each with its state), and `tasks`, all of them with state, holder, `returned`, hours estimated and worked, reviews with verdict, reason and time, and **`transitions`: which ones are possible now, for whom, and what each needs**, from the workflow in force. A screen draws its buttons from that and knows no rule itself. In mirror mode they come with `"refused": "mirror"`. Its `notices` are the board warnings (7.6); it also has `surface_notices` (18.5: the public-surface notices of its tasks, every state, newest by number first) and `relevant_notices` (accepted public-surface notices of other issues matching its claims, newest by number, at most 20).
 
@@ -2101,7 +2105,7 @@ $ pm tests
 | For | Command |
 | --- | --- |
 | Every specialist; the token knows user, issue and task | `brief`, `start`, `log <text>`, `block <reason> --for <whom or what>`, `submit <what> --summary "<要点>" [--commit … --confirm … --try]`, `stop`, `ask --for pm/user "<question>"` |
-| | `result - [--version n or --append] [--section <name>]`, `stands -`, `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `propose "<title>"`, `link <file or commit>`, `file add <path>… [--at <id>] [--kind …]`, `file withdraw <D####>` |
+| | `result - [--version n or --append] [--section <name>]`, `stands [- [--percent N]]` (with `--percent`, 0 to 100, the first line of the section becomes `Progress: N%`, 9.16; an invalid value is wrong use, exit 2, before any request: `--percent must be a whole number from 0 to 100 (got "<text>")`), `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `propose "<title>"`, `link <file or commit>`, `file add <path>… [--at <id>] [--kind …]`, `file withdraw <D####>` |
 | Reviewer | `pass <what was read>`, `return <points> [--fault <task>]` |
 | Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by issue,task,sprint,day]`, `load`, `notices [<term>…] [--state …] [--task …] [--issue …] [--after …] [--limit …] [--json]` (without token, 18.5), `template brief` (prints the six sections of a task brief, 5.1; without token and without the service) |
 | PM: work | `new "<title>" --short <中文> --brief -` (the brief in its six sections, 5.1), `set <id> field=value …`, `link <id> <kind> <id>`, `block`, `unblock`, `drop --why`, `move <task> <transition>`, `new --from #n`, `refuse #n --why`, `dispatch [--agent <id>]`, `withdraw <user>`, `resume <user> [--new]`, `cause`, `reopen`, `leave-out`, `waive`, `mark`, `first`, `joined <id> <commit>`; `submit --for <user> --task <task>` for a user whose agent ended |
@@ -2167,22 +2171,25 @@ Purpose: what stands where in the sprint which runs.
  目标：推送交付 308，备齐交付 309
  [所有成员 ▾] [所有大目标 ▾] [所有作业 ▾] [清除]                                    [全部折叠]
  待办 5                 进行中 4                评审中 2                完成 9
- ▾ T1268 流程图：没分析到的位置一律标明未知   AI 开发 COBOL                        完成 2 / 4
+ ▾ T1268 流程图：没分析到的位置一律标明未知   AI 开发 COBOL
+   ▰▰▱▱ 45%  自评 · 梁思 01-02 14:20  ▣▣▢▢ 2/4  作者 林舟
                         ┌───────────────────┐
                         │实装 流程图：没分析 │
                         │T1268-3  7h  林舟　│
                         └───────────────────┘
- ▾ T1184 IBM：READ 后保留地址里的未定义字节   其他方言与通用                       完成 1 / 4
+ ▾ T1184 IBM：READ 后保留地址里的未定义字节   其他方言与通用
+   ▰▱▱▱ 10%  按步骤  ▣▢▢▢ 1/4  等 T1125
                         ┌───────────────────┐
                         │设计 IBM：READ 后…  │
                         │⚑ 受阻 等 T1125     │
                         │T1184-2  3h  ⚠ 无人 │
                         └───────────────────┘
- ▸ T1318 Java：文件名末尾的空格和空字符没去掉   Java            完成 · 未推送      完成 4 / 4
+ ▸ T1318 Java：文件名末尾的空格和空字符没去掉   Java            完成 · 未推送
+   ▰▰▰▰ 95%  按步骤  ▣▣▣▣ 4/4  PM 开交付
 ```
 
 - **The columns are states** (4.1), as many as `workflow.toml` has. 调查, 设计, 实装, 测试 are written on the card: they are the work.
-- **One lane for each issue**, with id, title, 大目标 and how many tasks are done. A lane which is 完成 is folded and says 未推送 as long as it is so. A delivery is a lane like the others, with 集成用例 to 推送.
+- **One lane for each issue**, with id, title, 大目标 and under its head its progress block (9.16): the bar, the percent with its source note, one tick per step with `n/N`, and the next actor; always shown, also while the lane is folded. A lane which is 完成 is folded and says 未推送 as long as it is so. A delivery is a lane like the others, with 集成用例 to 推送 and its tasks done/total (`n/N` of the block).
 - **A card**: kind of work, title of the issue, id, hours, who holds it (the name with its role badge, 9.15). Beside that only what needs attention: ⚑ 受阻 with reason and for whom, also when the flag is at the issue; "退回 3 次"; "安静 40 分钟"; "⚠ 无人" and since when.
 - **Without a sprint**, or when it is empty, the board has the issues which were begun, and says so in its head with the number of the others: "没有进行中的 Sprint：只显示已经开始的事项，另有 251 个没有开始". The number leads to the backlog.
 - **Dragging** a card to another column carries out the transition which leads there, with its dialog: who gets it, reason, summary. When there is none the card goes back, and the line says "工作流不允许：待办 → 完成". The same transitions stand in the menu of the state on the page of the task.
@@ -2196,6 +2203,7 @@ Purpose: what is to be done, in which order and in which sprint.
  待办清单       [过滤            ] [所有大目标 ▾]
  Sprint 01-01   01-01 09:00 到 01-02 09:00   10 个事项   38h                        [打开看板]
  ▾ T1310 MF 面向对象：方法使用 OBJECT 段里的文件时崩溃   Micro Focus  进行中  高  6h  [移动 ▾]
+     ▰▰▱▱ 45%  自评 · 梁思 01-02 14:20  ▣▣▢▢ 2/4  评审 秦岳
      T1310-1 调查   宋远　     完成
      T1310-2 设计   梁思　     评审中
      T1310-3 实装   未分配       待办
@@ -2207,7 +2215,7 @@ Purpose: what is to be done, in which order and in which sprint.
 ```
 
 - **The running sprint and the next one are always there, also empty**, then the planned ones, then the backlog. The goal of the next one is written at its head. **开始 Sprint** at the next one is grey while one runs ("Sprint 01-01 还在进行，先结束它"), and when it has no issue.
-- A row is an issue; opened, it shows its tasks. It is moved by dragging or with "移动".
+- A row is an issue; opened, it shows its tasks. It is moved by dragging or with "移动". Each row carries its progress block (9.16) under its title: the bar, the percent with its source note, one tick per step with `n/N`, and the next actor; it is the same block as on the board lane and the issue page.
 - The order in the backlog: what is begun first, then the points (6.1). Who wants another order changes a mark and gives its ground. "建议约 9 个" says how many the last three sprints finished.
 - A row says what stands in the way of choosing it: larger than one sprint ("一天做不完"), waits for another, no estimate, no 大目标, the same path as another chosen one.
 - Issues which are 完成 and not pushed are not in the list; "未推送 17" at its head shows them.
@@ -2220,8 +2228,9 @@ Purpose: everything about one issue, and about one piece of work at it. Two page
  AI 开发 COBOL › T1268
  流程图：没分析到的位置一律标明未知
  说明  …                                                        ┌ 详情 ────────────────┐
- 任务  完成 2 / 4                                  [新建任务]    │ 状态    进行中 由任务得出│
-   T1268-1 调查  宋远　   完成             0.4h   0.3h          │ 优先级  高 · 60 分     │
+ 任务                                               [新建任务]    │ 状态    进行中 由任务得出│
+  ▰▰▱▱ 45%  自评 · 梁思 01-02 14:20  ▣▣▢▢ 2/4  评审 秦岳         │ 优先级  高 · 60 分     │
+   T1268-1 调查  宋远　   完成             0.4h   0.3h          │ 大目标  AI 开发 COBOL  │
    T1268-2 设计  梁思　   完成  退回 5 次   1.2h   3.4h          │ 大目标  AI 开发 COBOL  │
    T1268-3 实装  林舟　   评审中           3.5h   2.1h          │ Sprint  01-01         │
    T1268-4 测试  未分配     待办             1h     –            │ 包含于  交付 309，未推送│
@@ -2245,6 +2254,7 @@ Purpose: everything about one issue, and about one piece of work at it. Two page
 ```
 
 - **The state of an issue is worked out** and says so; it has no menu. The menu of a task has the transitions which are possible now, from `transitions` (7.6), and "查看工作流".
+- **The 任务 section** of the issue page has its progress block (9.16) above the table: the bar, the percent with its source note, one tick per step with `n/N` (for a delivery its tasks done/total), and the next actor; the heading carries no `完成 n / N` any more.
 - **A delivery is the page of an issue**: under 任务 its five tasks, under 关联 → **包含** the issues it carries, each with state, 大目标 and its newest report with 要点, those taken out with their red. The button of the task 推送 is grey as long as something is open, and says what.
 - **关联** shows the links of both directions by kind (3.3): 包含, 包含于, 等待, 被等待, 发现于, 出自.
 - **评论 and 历史** are two lists: talk, and each change with who, when, before and after. The log of an author and the reports of the hook stand among the comments, in small, and can be left out. A comment of the user is marked and counts as his word (4.7); one which asks has its options as buttons.
@@ -2695,6 +2705,27 @@ Purpose: read code in the board instead of VS Code. Read only: no edit, save, co
 | C21 | A role outside the list | a new role in `roles.toml` (in `data.roles` and on a member) has a badge with its label and a hash tone; the legend includes it (it is in `data.roles`); no web edit needed; a member role absent from `data.roles` is no answer the service gives (load fault, 2.1) | `roles.test.tsx` |
 | C22 | Accessibility and layout | badge text inherits ink, dot `aria-hidden`; link names unchanged (row C4; `people.test.tsx:123`); `.member-name` and `.person` wrap (`flex-wrap: wrap`, `.person` without `white-space: nowrap`) and a card forced narrow in Playwright keeps name and badge inside it, badge wrapped; `.team li` first column `minmax(110px, max-content)`; light and dark tone variables and badge/legend CSS present in `styles.css` (asserted from the file's text); Playwright shows the badge beside a member row and in a 交给谁 option | read of `styles.css` (Vitest text check), `roles.test.tsx`, Playwright `write.spec.ts` |
 | C23 | No new request | opening 成员, a board card, a comment and the legend makes only the GETs those pages make today; no POST or PATCH; the badge and the legend never fetch; `Blocked` with only item/words/comment waits asks nothing; `Waits` with a user wait renders `MemberName` and so asks `GET /api/people` through `useTeam` on a screen that shows no other member name (one GET per page, cached 60 s); board and its filter already ask it; `MoveDialog` reads `role_label` from `/api/users` (no new GET); mention dropdown reads `/api/people` as today | `roles.test.tsx` |
+
+### 9.16 Progress and the next actor
+
+Every issue — and every delivery, which is an issue — shows how far it is on the board's lane head (9.1), at the top of the 任务 section of its page (9.3) and in each row of the backlog (9.2). The service computes the progress and the next actor once for each `Whole` (`core/src/progress.rs`, called from `core/src/board.rs` after `worked_out`), and all three screens read the same values from `GET /api/board`, `/api/backlog` and `/api/issues/<id>` (7.6).
+
+- **The percent is the assignee's own assessment where it is there, else the template's step floor.**
+  - **Floor** (`templates::progress`, unchanged): 100 when the issue is done (file state `done`), else the greatest `progress` of the template's tasks whose state is `done` (software 调查 10, 设计 40, 实装 75, 测试 95; tool 设计 40, 实装 75, 测试 95; delivery 集成用例 40, 合并 60, 集成测试 95, 文档检查 98, 推送 100); 0 when none is done or the template is unknown.
+  - **The report.** The assignee reports its own percentage in its stand: `pm stands --percent N` (8.1) prepends `Progress: N%` and a newline to the text it writes into the issue's `Where it stands` section; what is below the line is the text as given. An agent may also write such a line first itself. Only the **first line** of the first section named `Where it stands` (the lowest position, as `pm stands` reads it) is read: after trimming spaces, tabs and a trailing CR at both ends it must be `Progress:` followed by one or more ASCII spaces, 1 to 3 ASCII digits, and `%`, with nothing else; the value is 0 to 100. Leading zeros are allowed (`Progress: 045%` is 45). Any other first line — no `%`, a decimal, a minus, a value above 100, a space before `%`, no space after the colon, lowercase, another label, trailing words — is no report and the floor is shown. Lines after the first are never read. A section of another name is never read.
+  - **When it counts.** Let `cur` be the current step: the first task in order whose category is `doing` or `review`, else the first in `todo`; none when every task is done or out. A report counts when (1) `cur` is in `doing` or `review` with `since` known; (2) the time of the stand — the `at` of the change row that wrote the section (`section.changed`, 3.4) — is at or after `cur.since`; (3) the user of that change is the open assignee of `cur` for its duty (`author` when `doing`, `reviewer` when `review`: an `assignment` of that task and duty with `until` null) and is not a system user (`user.kind <> 'system'`); (4) `at` is known. Then `source: "agent"`, `percent` the reported value as reported (never replaced or raised to the floor), `by` that user's name (the user table's name; `您` for `human`), `at` that time. Otherwise `source: "step"`, `by: null`, `at: null`, percent the floor. In mirror mode imported changes have the system user `server`, so the floor is shown there. A write of the same text records no change (`put_section`), so a rewritten identical stand keeps its older time and falls to the floor if that time is before `cur.since`.
+- **The steps.** `total` counts the tasks whose category is not `out` (a skipped or left-out task is no step); `done` counts those with category `done`; `marks` has one entry per such task in order: `done`, `current` for `cur` (wherever it is in the order), `todo` for the others. With no tasks: `0/0` and empty `marks`.
+- **The next actor, one line in `next`** (in order of checks):
+  1. Category `out`: `不做`.
+  2. Category `done`: `pushed` known → `已推送`; else `not_pushed` → if an open delivery actually carries the issue (an `issue_link` of kind `contains` with `planned = 0` and `until` null, whose `from` is an item of kind `delivery` in state `open`; for a delivery itself its own row in state `open`), `交付队列 <B###>`, else `PM 开交付`; else `已完成`.
+  3. Open issue (todo or doing): `cur` as above. If `cur` is flagged (its own flag, or the issue's, which `worked_out` copies onto the open tasks) → `等 <targets>` built from the flag's `for` entries in order, with the precedence `item`, then `words`, then `user`, then `comment`: an item's id, the words, `您` for `human` else the member's name (the raw word when no member has that id), `评论 #<number>`; joined by `、`; a flag without `for` says `受阻`. Else by the category of `cur`: `doing` with an open author assignee → `作者 <name>` (member name; while the files rule a role-only holder gives its role label); `doing` without → `PM 派工`; `review` with an open reviewer assignee → `评审 <name>`; `review` without → `PM 派评审`; `todo` → `PM 推送` when the kind of work is `delivery` and `cur` has the key `push`, else `PM 派评审` when the template's task has no author role, else `PM 派工`. With no `cur` (no tasks, or every task done or out while the issue is open) → `PM 处理`.
+  4. **Hard stop**: when the issue is an open delivery, or an open delivery actually carries it (as in 2), and that delivery's `stop_at` is above 0, ` · 截止 HH:MM` is appended to the line (also to `交付队列 …`, `等 …` and `PM 推送`); `HH:MM` is the service's local time as `pm wake` prints it (`strftime('%H:%M', stop_at, 'unixepoch', 'localtime')`). A delivery without `stop_at` (or 0) adds nothing.
+- **One component for the display** (`ProgressBlock`, `tools/pm/web/src/ui.tsx`), used by the board lane head, the issue page and the backlog row: a bar `role="progressbar"` `aria-label="进度"` `aria-valuemin="0"` `aria-valuemax="100"` `aria-valuenow={percent}` with a fill of `percent` % width; the visible text `{percent}%`; the source note `自评 · {by} {when(at)}` when `source` is `agent` (the ` · {by}` part only when `by` is there and the ` {when(at)}` part only when `at` is there) or `按步骤` with title `按已通过步骤的模板权重` when `step`; the ticks, one `i.tick` with class `done`, `current` or `todo` per mark inside `span.ticks` with `aria-hidden="true"`; the count `{done}/{total}`; then `next`. The reporter is plain text (name from the answer): no link, no role badge, no new request (C23 of 9.15 stays true). The board shows the block under the lane head, also while the lane is folded, and its `.count` loses the old `完成 n / N`; the issue page shows it above the 任务 table and the heading loses `完成 n / N`; the backlog shows it in each row under the title (the row's CSS grid grows a wrapping line; at narrow widths the block wraps inside the row and never overlaps 移动). Task cards, the task page and 首页 stay as they are.
+- **Skills** (changed with the code): the `stands` row of `.claude/skills/pm-service/SKILL.md` becomes `` `stands - [--percent N]`: done, not done, next; at most 10 lines, always current; `--percent N` (0–100) says how far your own step is ``; the `Keep stands current` bullet of `.claude/skills/task-work/SKILL.md` adds that the agent's own assessment of the current task goes first as `Progress: N%` (`pm stands --percent N`), the screens show it as its own with its name and time.
+
+**Tests.** `tools/pm/core/tests/progress.rs` (service mode, `Test::with_issue`, dispatch, start, `WriteSection`; one test per rule of this section, the cases PG-001 to PG-074): the floor with no stand and with old text; every valid and invalid first line; the first-line-only, first-section-only rules; the timing and assignee rules (before `since`, review by author, not the assignee, system user, todo, done, mirror); steps with out tasks, delivery, out-of-order, none; every arm of `next` (author member and role-only, no assignment, reviewer, no reviewer, todo, each wait kind, flag of issue, queue with and without stop, planned only, no delivery, pushed, completed, delivery open with stop and push task, carried open, out, no tasks, blocked with stop); the `stop_at` formatting by localtime. `core/tests/progress.rs::the_rule_is_one_place` checks that `templates::progress` and the CLI `item` progress are unchanged (PG-080, PG-081). `tools/pm/cli/tests/commands.rs` adds the `pm stands --percent` cases PG-069 to PG-074 (composition, the exact wrong-use message with exit 2 and no request against a socket that never answers, no `--percent` unchanged, stdin, and `skills_tell_the_stand_report` reading the two skill lines, PG-075); `commands.txt` is regenerated with `PM_WRITE_SESSION=1` if the session's lines change. `tools/pm/api` regenerates `web/src/api/types.ts` (PG-076). `tools/pm/server/tests/http.rs` asserts `progress` and `next` in `/api/board?show=issues`, `/api/board` (task cards), `/api/backlog` and `/api/issues/<id>` for an issue and a delivery (PG-077 to PG-079). Web: `tools/pm/web/src/test/progress.test.tsx` (same harness as `screens.test.tsx`) covers PG-082 to PG-088, PG-091 and PG-092: the DOM and aria of the block for `agent` and `step`, the reporter and its human form, ticks and count, the old `完成 n / N` gone from the lane head and the 任务 heading, the block visible on a folded lane, the block on the backlog row and sub-rows unchanged, the delivery count, no `/api/people` request for the reporter, and the refetch showing a new percent; `fixture.ts` rows, lanes and the delivery gain `progress` and `next`, and the existing `screens.test.tsx`, `roles.test.tsx` (C6 still finds the holder's badge first), `backlog.test.tsx` stay green. Playwright `tools/pm/web/e2e/progress.spec.ts` (on `dev/trial.py`, whose sample gains `progress` and `next` for the three sample issues) covers PG-089 and PG-090: the bar's fill is proportional, a 45 % report reads `自评 · 梁思 01-02 14:20`, a step floor reads `按步骤`, ticks and `2/4` and the next line show on the board lane, the issue page and the backlog row; at 720 px the block wraps inside the lane and the row without horizontal overflow and without covering 移动; `write.spec.ts` and `notices.spec.ts` keep their selectors (`.lane .head`, `.card`, `移动`). Cases PG-001 to PG-094 of `selfcheck/T1472-cases.tsv`; the rule is modelled in `selfcheck/T1472-logs/rule_model.py` (73 PASS, 21 READ, 0 FAIL in `rule-against-rows.log`) and the combinations in `selfcheck/T1472-matrix.tsv` (96 rows).
+
+**Affected.** Nothing runs wrongly today; what changes is what is shown and one new option. Screens: the board lane head and the issue page no longer show the text `完成 n / N` (the progress block shows `n/N` and excludes tasks left out, where the old count included them), and the board, issue page and backlog rows gain the block; a reader of `pm show`/`pm list`/`/api/items` sees `progress` as before (the template's floor). The API adds fields (`progress`, `next`) to `Card`, `IssueRow` and `Issue`; old clients ignore them. `pm stands` without `--percent` behaves as before; with `--percent` it writes the `Progress:` line first. A task left out (skipped 调查 of a small issue) no longer counts in `n/N`.
 
 ## 10. Libraries
 
