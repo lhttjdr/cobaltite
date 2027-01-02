@@ -1,0 +1,19 @@
+pool-run: took i-0024f4935cd1e5666: emptiest of 1: load 8 of 96, 1 runs
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dac3d92bc1d1edcc/out/three_ways-dac3d92bc1d1edcc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test results_of_run has been running for over 60 seconds
+
+run results: 68047 programs, 68047 of them in the list, 0 changed, 1 vary by the list, in 151 s
+run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 2 FUJITSU, 83 GC, 5 HITACHI, 1 HITACHI64, 3954 IBM, 13 ISO:1985, 1210 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 2 MF:VC-9.0, 12 RM
+run results: left out, a dialect which is not known: 1 IBM:6.5, 11 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 8 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0,, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 8 MF:VC-4.0 --rules MF, 8 MF:VC-5.0 --rules MF, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE no platform, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE unix, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE windows, 1 MF:VC-9.0-PU3, 1 MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0
+run results: left out, a dialect without rules: 716 ISO, 876 ISO:2002, 74 ISO:2014, 16 ISO:2023
+run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 4 FUJITSU:13, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 5 IBM:6.3, 771 MF:COBOL-3.2, 14 MF:LEVEL-1, 713 MF:LEVEL-10, 115 MF:LEVEL-11, 339 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 126 MF:LEVEL-15, 167 MF:LEVEL-19, 8 MF:LEVEL-2, 71 MF:LEVEL-20, 64 MF:LEVEL-21, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 659 MF:LEVEL-9, 51 MF:NE-3.0, 97 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 137 MF:NE-5.1, 320 MF:OC-4.1, 239 MF:SX-2.0, 201 MF:SX-2.2, 29 MF:SX-4.0-SP1, 371 MF:SX-4.0-SP2, 211 MF:SX-5.0, 328 MF:VC-3.0, 204 MF:VC-4.0, 207 MF:VC-5.0, 93 MF:VC-6.0, 39 MF:VC-7.0
+run results: the new list is /home/ubuntu/t/tmp/run-results.tsv
+test results_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 153.10s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

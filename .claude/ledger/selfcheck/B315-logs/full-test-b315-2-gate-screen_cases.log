@@ -1,0 +1,20 @@
+
+running 1 test
+test the_table_has_the_cases ... FAILED
+
+failures:
+
+---- the_table_has_the_cases stdout ----
+
+thread 'the_table_has_the_cases' (39317) panicked at apps/cobaltite-cli/tests/screen_cases.rs:195:5:
+assertion `left == right` failed: rows which name apps/cobaltite-cli/tests/screen_cases.rs::screen_cases without a program
+  left: ["SCR-156", "SCR-157", "SCR-184", "SCR-307", "SCR-308", "SCR-309", "SCR-310", "SCR-311", "SCR-312", "SCR-313", "SCR-314", "SCR-315", "SCR-316", "SCR-317", "SCR-318", "SCR-319", "SCR-320", "SCR-321", "SCR-322", "SCR-323", "SCR-324", "SCR-325", "SCR-326", "SCR-327", "SCR-328", "SCR-329", "SCR-330", "SCR-331", "SCR-334", "SCR-335", "SCR-336", "SCR-337", "SCR-338", "SCR-339", "SCR-340", "SCR-341", "SCR-342", "SCR-350", "SCR-351", "SCR-352", "SCR-353", "SCR-354", "SCR-355", "SCR-356", "SCR-357", "SCR-359", "SCR-361", "SCR-362", "SCR-363", "SCR-364", "SCR-365", "SCR-368", "SCR-370", "SCR-371", "SCR-372", "SCR-373", "SCR-374", "SCR-375", "SCR-376", "SCR-388", "SCR-389", "SCR-390", "SCR-391", "SCR-392", "SCR-393", "SCR-397", "SCR-404", "SCR-409", "SCR-410", "SCR-411", "SCR-412", "SCR-417", "SCR-418", "SCR-421", "SCR-422", "SCR-426", "SCR-427", "SCR-428", "SCR-429", "SCR-436", "SCR-437", "SCR-438", "SCR-439", "SCR-440", "SCR-441", "SCR-442"]
+ right: ["SCR-156", "SCR-157", "SCR-184"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_table_has_the_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
