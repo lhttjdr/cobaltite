@@ -4,3 +4,34 @@ tools/pm/web/e2e/sidebar.spec.ts:4:const LABELS = ["首页", "聊天", "待办�
 tools/pm/web/src/test/screens.test.tsx:155:const MENU_LABELS = ["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "工作流", "知识", "代码", "搜索", "成员", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机"];
 tools/pm/web/src/test/more.test.tsx:36:  expect(menu.getAllByRole("link").map((l) => l.textContent)).toEqual(["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "工作流", "知识", "代码", "搜索", "成员", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机"]);
 exit=0
+$ grep -n 'main-menu\|menu-parent\|menu-children\|menu-toggle\|pm\.menu' tools/pm/web/src/styles.css | cut -d: -f1 | tr '
+' ','
+21,22,23,28,29,34,35,36,37,38,39,40,41,42,43,144,145,146,
+$ grep -n 'main-menu\|menu-parent\|menu-children\|menu-toggle\|pm\.menu' tools/pm/web/src/test/screens.test.tsx | cut -d: -f1 | tr '
+' ','
+172,182,190,194,210,214,219,231,257,265,267,280,285,310,321,
+$ grep -rn '"待办清单"' tools/pm/web --exclude-dir=node_modules
+tools/pm/web/e2e/sidebar.spec.ts:4:const LABELS = ["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "工作流", "知识", "代码", "搜索", "成员", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机"];
+tools/pm/web/e2e/sidebar.spec.ts:218:  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+tools/pm/web/e2e/sidebar.spec.ts:223:  await expect(nav(page).getByRole("link", { name: "待办清单", exact: true })).toBeVisible();
+tools/pm/web/e2e/sidebar.spec.ts:249:  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toBeVisible();
+tools/pm/web/e2e/sidebar.spec.ts:333:  await expect(nav(page).getByRole("link", { name: "待办清单", exact: true })).toHaveCSS("padding-left", "36px");
+tools/pm/web/e2e/sidebar.spec.ts:384:  const openChild = (await nav(page).getByRole("link", { name: "待办清单", exact: true }).boundingBox())!;
+tools/pm/web/e2e/sidebar.spec.ts:397:  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+tools/pm/web/e2e/sidebar.spec.ts:428:  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+tools/pm/web/e2e/sidebar.spec.ts:494:  await expect(other.getByRole("link", { name: "待办清单", exact: true })).toBeVisible();
+tools/pm/web/e2e/sidebar.spec.ts:499:  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+tools/pm/web/e2e/sidebar.spec.ts:507:  await expect(third.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+tools/pm/web/e2e/sidebar.spec.ts:515:  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+tools/pm/web/src/test/more.test.tsx:36:  expect(menu.getAllByRole("link").map((l) => l.textContent)).toEqual(["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "工作流", "知识", "代码", "搜索", "成员", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机"]);
+tools/pm/web/src/test/menu.test.tsx:38:  "待办清单", "Sprint 看板", "时间线", "工作流",
+tools/pm/web/src/test/menu.test.tsx:88:  expect(within(document.getElementById("menu-group-work")!).getByRole("link", { name: "待办清单" })).toBeTruthy();
+tools/pm/web/src/test/menu.test.tsx:115:  expect(within(nav).queryByRole("link", { name: "待办清单" })).toBeNull();
+tools/pm/web/src/test/menu.test.tsx:132:  ["/backlog", "工作", "待办清单"],
+tools/pm/web/src/test/menu.test.tsx:291:  expect(within(menuNav()).queryByRole("link", { name: "待办清单" })).toBeNull();
+tools/pm/web/src/test/menu.test.tsx:360:  expect(within(nav).queryByRole("link", { name: "待办清单" })).toBeNull();
+tools/pm/web/src/frame.tsx:23:      { to: "/backlog", label: "待办清单", icon: "M4 6h16M4 12h16M4 18h10" },
+tools/pm/web/src/test/screens.test.tsx:155:const MENU_LABELS = ["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "工作流", "知识", "代码", "搜索", "成员", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机"];
+tools/pm/web/src/test/screens.test.tsx:202:  fireEvent.click(menuLink("待办清单"));
+tools/pm/web/src/test/screens.test.tsx:205:  expect(menuLink("待办清单").className).toContain("on");
+exit=0

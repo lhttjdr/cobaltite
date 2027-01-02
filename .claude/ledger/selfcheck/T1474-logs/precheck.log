@@ -1,6 +1,14 @@
+pool-run: took i-029b28331ff73261e: asked for, and at most half full: load 2 of 48, 1 runs
+pool-run: t1474 starts from the build of none
 commit   ok        1 s
-text     ok       19 s
-precheck: this machine does not compile; for check, clippy, rules and tests: tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh
+text     ok        4 s
+check    ok       29 s
+clippy   ok       28 s
+rules    ok       56 s
+tests    ok        1 s
 
-precheck of 220b9a619 against 3252c3553: FAILED: not run here: check clippy rules tests (25 s)
-  commit ok, text ok
+precheck of 220b9a619 against 3252c3553: ok (120 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+pool-run: sccache: Compile requests 1065 Cache hits 490 Cache misses 0 Non-cacheable calls 560 
+exit=0
