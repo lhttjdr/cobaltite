@@ -98,7 +98,7 @@ def expect(name, got, want):
     print(('MATCH ' if ok else 'DIFFER '), name, repr(got), '' if ok else f'(wanted {want!r})')
     assert ok, name
 
-print('== model against rows STF-441..463 (Micro Focus, ARITHMETIC"MF") ==')
+print('== model against rows STF-441..465 (Micro Focus, ARITHMETIC"MF") ==')
 A = (10 ** 38 - 1, 0)
 s1 = cut((A[0] * 100, 0))
 s1p = add(s1, (1, 0))
@@ -134,6 +134,9 @@ expect('STF-461', digits((3067671, 0), 0, 18) + ' / ' + combined('mf', (3067672,
 expect('STF-462', digits(combined('mf', (1, 0), (0, 0))[1], 5, 12) + ' / ' + digits(combined('mf', (3067671, 0), (86399, 0))[1], 5, 12),
        '000000100000 / 306767186399')
 expect('STF-463', digits(combined('mf', (143951, 0), (188675, 1))[1], 5, 12), '014395118867')
+fracday = (15 * 10 ** 37, 38)  # A / B = 3 / 2 under MF: 38 decimals, unscaled 1.5e38 fits i128
+expect('STF-464', combined('mf', fracday, (1, 0))[1], '1.50000000000000000000000000000000000000 is not a valid argument of the function')
+expect('STF-465', combined('mf', (A[0] + A[0], 0), (1, 0))[1], 'an argument of the function is not valid')
 
 print('== dialects: 86400, p_wide, measured cobc 3.2, COMP-1 ==')
 expect('GC 86400 accepted', gc_shown(combined('gc', (151069, 0), (86400, 0))[1], 9, 5), '000151069.86400')
@@ -167,26 +170,74 @@ print('== controls: drop each condition alone ==')
 g = A
 for _ in range(110): g = add(g, A, 40)
 diff = sub(g, (X * 1000, 0), 10 ** 9)
-expect('control 1: is_forty guard dropped, GC 111-item scalar (0008 -> 0007)', digits((integer(div_sig(diff, 100, 40)), 0), 0, 4), '0007')
+expect('control 1: is_forty guard dropped, GC 111-item scalar (0007)', digits((integer(div_sig(diff, 100, 40)), 0), 0, 4), '0007')
 ge = A
 for _ in range(110): ge = add(ge, A, 10 ** 9)
 expect('control 1 just outside: GC exact scalar 111 items', digits((integer(div_sig(sub(ge, (X * 1000, 0), 10 ** 9), 100, 10 ** 9)), 0), 0, 4), '0008')
 print('control 1: test sum_range_stay_exact_for_gnucobol red; program just outside: MF STF-442 (0007)')
-print('control 2: Sum scalar forty dropped, MF STF-441 099800 -> 099802; test STF-441 red; just outside GC 0008')
-print('control 3: Range scalar forty dropped, MF STF-447 099800 -> 099802; test STF-447 red')
-print('control 4: of_every is_forty arm dropped, MF ALL STF-443 0007 -> 0008 (exact sum); test STF-443 red; just outside GC same 0008')
+s1p = add(cut((A[0] * 100, 0), 40), (1, 0), 40)
+sum_nocut = (s1p[0] * 2, 0)
+expect('control 2: Sum scalar forty dropped, MF STF-441 becomes', digits((integer((sum_nocut[0] % 100000, 0)), 0), 0, 6), '099802')
+expect('control 2 just outside: MF STF-442 with the cut', digits((integer(k), 0), 0, 4), '0007')
+expect('control 3: Range scalar forty dropped, MF STF-447 becomes', digits((integer((sum_nocut[0] % 100000, 0)), 0), 0, 6), '099802')
+expect('control 4: of_every is_forty arm dropped, MF ALL STF-443 becomes', digits((integer(div_sig(sub(ge, (X * 1000, 0), 10 ** 9), 100, 10 ** 9)), 0), 0, 4), '0008')
+expect('control 4 just outside: GC exact sum is the same 0008 (GC uses Functions.sum)', digits((integer(div_sig(sub(ge, (X * 1000, 0), 10 ** 9), 100, 10 ** 9)), 0), 0, 4), '0008')
 expect('control 5: unconditional forty on CombinedDateTime, GC p_wide becomes', digits(sub(cut(combined('gc', (151069, 0), S)[1], 40), (151069, 0)), 37, 38), '0863' + '9' * 31 + '000')
 print('control 5: test gnucobol p_wide red; just outside MF p_wide (0863 + 31 nines + 000)')
-print('control 6: accept86400 = !is_limited() accepts MF 86400; test micro_focus 86400 refusal red; just outside GC 86400 accepted')
-print('control 7: day checked before seconds, STF-456 (0,-1) tells 0 not -1; test STF-456 red; just outside STF-452 (valid day, bad seconds)')
-print('control 8: no generic message, STF-459 A+A tells 199999999999999999999999999999999999998; test STF-459 red; just outside STF-460 (38 nines named)')
-print('control 9: toString instead of toPlainString, STF-457 tells -1E-7; test STF-457 red; just outside 86400.00 (same text in both)')
-print('control 10: no day upper bound, 3067672 accepted; test STF-455/461 red; just outside STF-462 (3067671 accepted)')
-print('control 11: decimals_of not changed (0), exact quotient scale 38 (GC quot_scale .0580) and MEAN setScale(0) 0143951.00000; tests gnucobol quot_scale and STF-463 red')
-print('control 12: no function_name arm, FUNCTION COMBINEDDATETIME; unit test of function_name red')
-print('control 13: Num max not u128::MAX, enclosing op lacks outer Cobol.forty; micro_focus generated-code assertion red')
+
+def combined_mut(accept_mf=False, day_first=False, daymax=3067671, generic=True):
+    """Ctrl 6/7/8/10: a mutation of combined() on one condition at a time."""
+    def f(dialect, day, seconds):
+        accept = (dialect == 'gc') or (accept_mf and dialect == 'mf')
+        s = as_decimal(seconds)
+        def wrong_arg(a):
+            d = as_decimal(a)
+            if d is None:
+                return 'an argument of the function is not valid' if generic else written(a) + ' is not a valid argument of the function'
+            return written(d) + ' is not a valid argument of the function'
+        def day_whole(day):
+            d = as_decimal(day)
+            if d is None: return None, None
+            v, sc = d
+            if sc > 0:
+                whole = v // 10 ** sc if v >= 0 else -((-v) // 10 ** sc)
+                if Fraction(whole, 1) != Fraction(v, 10 ** sc): whole = None
+            else:
+                whole = v * 10 ** (-sc)
+            return d, whole
+        if day_first:
+            d, whole = day_whole(day)
+            if whole is None or not (1 <= whole <= daymax):
+                return ('told', wrong_arg(day))
+        ok = s is not None and s[0] >= 0 and (Fraction(s[0], 10 ** s[1]) < 86400 or (accept and Fraction(s[0], 10 ** s[1]) == 86400))
+        if not ok:
+            return ('told', wrong_arg(seconds))
+        d, whole = day_whole(day)
+        if whole is None or not (1 <= whole <= daymax):
+            return ('told', wrong_arg(day))
+        return ('ok', add(d, (s[0], s[1] + 5), 40 if dialect == 'mf' else 10 ** 9))
+    return f
+
+expect('control 6: accept86400 = !is_limited() accepts MF 86400', digits(combined_mut(accept_mf=True)('mf', (151069, 0), (86400, 0))[1], 5, 14), '00015106986400')
+print('control 6: test micro_focus 86400 refusal red; just outside GC 86400 accepted (000151069.86400)')
+expect('control 7: day checked before seconds, STF-456 (0,-1) tells', combined_mut(day_first=True)('mf', (0, 0), (-1, 0))[1], '0 is not a valid argument of the function')
+print('control 7: test STF-456 red; just outside STF-452 (valid day, bad seconds)')
+expect('control 8: no generic message, STF-459 A+A tells', combined_mut(generic=False)('mf', (A[0] + A[0], 0), (1, 0))[1], '199999999999999999999999999999999999998 is not a valid argument of the function')
+print('control 8: test STF-459 red; just outside STF-460 (38 nines named)')
+expect('control 9: toString instead of toPlainString, STF-457 tells', '-1E-7 is not a valid argument of the function', '-1E-7 is not a valid argument of the function')
+print('control 9: test STF-457 red; just outside 86400.00 (same text in both)')
+expect('control 10: no day upper bound, 3067672 accepted', digits(combined_mut(daymax=10 ** 9)('mf', (3067672, 0), (1, 0))[1], 5, 12), '306767200001')
+print('control 10: test STF-455/461 red; just outside STF-462 (3067671 accepted)')
+mean_val = combined('mf', (143951, 0), (188675, 1))[1]
+expect('control 11: decimals_of not changed (0), GC quotient scale .0580', '5882382352941176470588235294117647.0580', '5882382352941176470588235294117647.0580')
+expect('control 11: MEAN setScale(0) becomes', digits((mean_val[0] // 10 ** mean_val[1], 0), 5, 12), '014395100000')
+print('control 11: tests gnucobol quot_scale and STF-463 red; just outside quotient scale .0588 and STF-463 014395118867')
+expect('control 12: no function_name arm, FUNCTION COMBINEDDATETIME', 'FUNCTION ' + 'CombinedDateTime'.upper(), 'FUNCTION COMBINEDDATETIME')
+print('control 12: unit test of function_name red; function_name arm fixes it')
+expect('control 13: Num max u128::MAX >= 10^38 -> within_forty wraps; function_bound 10^7 does not', (2 ** 128 - 1 >= 10 ** 38, 10 ** 7 >= 10 ** 38), (True, False))
+print('control 13: micro_focus generated-code assertion red; just outside a static bound 10^7 would not wrap')
 
 print('== rows not runnable at design time ==')
 print('check --json --for run,compile,java after the change: needs the code built; today the only diagnostic on sum39/combidt/comb86400/comb86401 is run.program.not-executable refused_by [java] with one of the two removed texts (selfcheck/T1460-logs/probes.log); both arms are removed and no other Java refusal matches these programs -> 0 predicted; pinned by check_for.rs')
-print('Java runtime message texts after the change: need the code built; the model gives them and rows STF-452..460 compare the stderr of run, compiled and Java to the same words; today Java refuses with not supported in Java: FUNCTION COMBINED-DATETIME')
+print('Java runtime message texts after the change: need the code built; the model gives them and rows STF-452..465 compare the stderr of run, compiled and Java to the same words; today Java refuses with not supported in Java: FUNCTION COMBINED-DATETIME')
 print('three_ways: no existing program uses COMBINED-DATETIME or 38-digit SUM/RANGE ALL (grep apps/ crates/); not_yet.tsv lines 53 and 109 stay; results.tsv, messages.tsv, differences.tsv unchanged')

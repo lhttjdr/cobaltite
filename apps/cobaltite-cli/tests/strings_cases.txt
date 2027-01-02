@@ -4710,3 +4710,36 @@ procedure division.
            DISPLAY D
 --- out
 014395118867
+
+=== STF-464 COMBINED-DATETIME with a computed fractional day A / B: refused when the statement is reached (pbd1742952181635 trl1742953050894)
+--- run right compiled right java refused
+--- not yet not supported in Java: FUNCTION COMBINED-DATETIME
+--- edition VC 12.0 en
+       01 A PIC 99 VALUE 3.
+       01 B PIC 99 VALUE 2.
+       01 N PIC 9(18).
+procedure division.
+           DISPLAY "BEFORE"
+           COMPUTE N = FUNCTION COMBINED-DATETIME(A / B 1)
+           DISPLAY N
+--- out
+BEFORE
+--- told
+1.50000000000000000000000000000000000000 is not a valid argument of the function
+--- told java
+1.5 is not a valid argument of the function
+
+=== STF-465 COMBINED-DATETIME with a day A + A of 38 digits: no Decimal, generic message (pbd1742952181635 trl1742953050894)
+--- run right compiled right java refused
+--- not yet not supported in Java: FUNCTION COMBINED-DATETIME
+--- edition VC 12.0 en
+       01 A PIC 9(38) VALUE 99999999999999999999999999999999999999.
+       01 N PIC 9(18).
+procedure division.
+           DISPLAY "BEFORE"
+           COMPUTE N = FUNCTION COMBINED-DATETIME(A + A 1)
+           DISPLAY N
+--- out
+BEFORE
+--- told
+an argument of the function is not valid

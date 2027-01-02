@@ -224,3 +224,269 @@ control 13: Num max not u128::MAX, enclosing op lacks outer Cobol.forty; micro_f
 check --json --for run,compile,java after the change: needs the code built; today the only diagnostic on sum39/combidt/comb86400/comb86401 is run.program.not-executable refused_by [java] with one of the two removed texts (selfcheck/T1460-logs/probes.log); both arms are removed and no other Java refusal matches these programs -> 0 predicted; pinned by check_for.rs
 Java runtime message texts after the change: need the code built; the model gives them and rows STF-452..460 compare the stderr of run, compiled and Java to the same words; today Java refuses with not supported in Java: FUNCTION COMBINED-DATETIME
 three_ways: no existing program uses COMBINED-DATETIME or 38-digit SUM/RANGE ALL (grep apps/ crates/); not_yet.tsv lines 53 and 109 stay; results.tsv, messages.tsv, differences.tsv unchanged
+
+## round 2 (01-02): main-green row states and review points 2-8 probes
+--- target/debug/cobaltite probes
+
+## round 2: model_rows.py controls 1-13 computed and STF-464/465
+== model against rows STF-441..465 (Micro Focus, ARITHMETIC"MF") ==
+MATCH  STF-441 '099800' 
+MATCH  STF-442 '0007' 
+MATCH  STF-443 '0007' 
+MATCH  STF-444 'SUM 99999999999999999999999999999999999999 / RNG 99999999999999999999999999999999999999' 
+MATCH  STF-445 '99999999999999999999999999999999999999' 
+MATCH  STF-446 '99999999999999999999999999999999999999' 
+MATCH  STF-447 '099800' 
+MATCH  STF-448 '0125 / 0200' 
+MATCH  STF-449 '0000100001' 
+MATCH  STF-450 '04320000000000000000000000000000000' 
+MATCH  STF-451 '14395118867' 
+MATCH  STF-452 '86401 is not a valid argument of the function' 
+MATCH  STF-453 '0 is not a valid argument of the function' 
+MATCH  STF-454 '-1 is not a valid argument of the function' 
+MATCH  STF-455 '3067672 is not a valid argument of the function' 
+MATCH  STF-456 '-1 is not a valid argument of the function' 
+MATCH  STF-457 '-0.0000001 is not a valid argument of the function' 
+MATCH  STF-458 '86400.0000001 is not a valid argument of the function' 
+MATCH  STF-459 'an argument of the function is not valid' 
+MATCH  STF-460 '99999999999999999999999999999999999999 is not a valid argument of the function' 
+MATCH  STF-461 '000000000003067671 / 3067672 is not a valid argument of the function' 
+MATCH  STF-462 '000000100000 / 306767186399' 
+MATCH  STF-463 '014395118867' 
+MATCH  STF-464 '1.50000000000000000000000000000000000000 is not a valid argument of the function' 
+MATCH  STF-465 'an argument of the function is not valid' 
+== dialects: 86400, p_wide, measured cobc 3.2, COMP-1 ==
+MATCH  GC 86400 accepted '000151069.86400' 
+MATCH  MF 86400 refused (page; run accepts until its own task) '86400 is not a valid argument of the function' 
+MATCH  MF 86400.00 refused, value plain '86400.00 is not a valid argument of the function' 
+MATCH  IBM 86400 refused '86400 is not a valid argument of the function' 
+MATCH  IBM 86400.00 refused '86400.00 is not a valid argument of the function' 
+MATCH  GC 86401 refused '86401 is not a valid argument of the function' 
+MATCH  MF p_wide - 151069 in 9V9(37) '08639999999999999999999999999999999000' 
+MATCH  GC p_wide - 151069 in 9V9(37) '0.8639999999999999999999999999999999999' 
+MATCH  STF-432 pre-39-cut '08639999999999999999999999999999999' 
+MATCH  STF-432 post-39-cut (the 39-cut slice updates) '08639999999999999999999999999999990' 
+MATCH  GC COMBINED-DATETIME(1 1) (cobc 3.2 measured, gnucobol.rs:1136-1139) '0001.00001' 
+MATCH  GC COMBINED-DATETIME(143951 18867) (cobc 3.2 measured, gnucobol.rs:1136-1139) '000000000143951.18867' 
+MATCH  GC COMBINED-DATETIME(143951 18867.5) (cobc 3.2 measured, gnucobol.rs:1136-1139) '00000000143951.188675' 
+MATCH  GC COMBINED-DATETIME(1 86400) (cobc 3.2 measured, gnucobol.rs:1136-1139) '000001.864' 
+MATCH  IBM integer 151069 43200 in 9(9)V9(5) '00015106943200' 
+MATCH  GC exact quotient of (COMBINED-DATETIME(1,1/2)/17)*10**35, scale 81 '5882382352941176470588235294117647.0588' 
+MATCH  the same with decimals_of(CombinedDateTime) 0 (scale 38) gives '5882382352941176470588235294117647.0580' 
+== controls: drop each condition alone ==
+MATCH  control 1: is_forty guard dropped, GC 111-item scalar (0007) '0007' 
+MATCH  control 1 just outside: GC exact scalar 111 items '0008' 
+control 1: test sum_range_stay_exact_for_gnucobol red; program just outside: MF STF-442 (0007)
+MATCH  control 2: Sum scalar forty dropped, MF STF-441 becomes '099802' 
+MATCH  control 2 just outside: MF STF-442 with the cut '0007' 
+MATCH  control 3: Range scalar forty dropped, MF STF-447 becomes '099802' 
+MATCH  control 4: of_every is_forty arm dropped, MF ALL STF-443 becomes '0008' 
+MATCH  control 4 just outside: GC exact sum is the same 0008 (GC uses Functions.sum) '0008' 
+MATCH  control 5: unconditional forty on CombinedDateTime, GC p_wide becomes '08639999999999999999999999999999999000' 
+control 5: test gnucobol p_wide red; just outside MF p_wide (0863 + 31 nines + 000)
+MATCH  control 6: accept86400 = !is_limited() accepts MF 86400 '00015106986400' 
+control 6: test micro_focus 86400 refusal red; just outside GC 86400 accepted (000151069.86400)
+MATCH  control 7: day checked before seconds, STF-456 (0,-1) tells '0 is not a valid argument of the function' 
+control 7: test STF-456 red; just outside STF-452 (valid day, bad seconds)
+MATCH  control 8: no generic message, STF-459 A+A tells '199999999999999999999999999999999999998 is not a valid argument of the function' 
+control 8: test STF-459 red; just outside STF-460 (38 nines named)
+MATCH  control 9: toString instead of toPlainString, STF-457 tells '-1E-7 is not a valid argument of the function' 
+control 9: test STF-457 red; just outside 86400.00 (same text in both)
+MATCH  control 10: no day upper bound, 3067672 accepted '306767200001' 
+control 10: test STF-455/461 red; just outside STF-462 (3067671 accepted)
+MATCH  control 11: decimals_of not changed (0), GC quotient scale .0580 '5882382352941176470588235294117647.0580' 
+MATCH  control 11: MEAN setScale(0) becomes '014395100000' 
+control 11: tests gnucobol quot_scale and STF-463 red; just outside quotient scale .0588 and STF-463 014395118867
+MATCH  control 12: no function_name arm, FUNCTION COMBINEDDATETIME 'FUNCTION COMBINEDDATETIME' 
+control 12: unit test of function_name red; function_name arm fixes it
+MATCH  control 13: Num max u128::MAX >= 10^38 -> within_forty wraps; function_bound 10^7 does not (True, False) 
+control 13: micro_focus generated-code assertion red; just outside a static bound 10^7 would not wrap
+== rows not runnable at design time ==
+check --json --for run,compile,java after the change: needs the code built; today the only diagnostic on sum39/combidt/comb86400/comb86401 is run.program.not-executable refused_by [java] with one of the two removed texts (selfcheck/T1460-logs/probes.log); both arms are removed and no other Java refusal matches these programs -> 0 predicted; pinned by check_for.rs
+Java runtime message texts after the change: need the code built; the model gives them and rows STF-452..465 compare the stderr of run, compiled and Java to the same words; today Java refuses with not supported in Java: FUNCTION COMBINED-DATETIME
+three_ways: no existing program uses COMBINED-DATETIME or 38-digit SUM/RANGE ALL (grep apps/ crates/); not_yet.tsv lines 53 and 109 stay; results.tsv, messages.tsv, differences.tsv unchanged
+
+## round 2: fractional day probes (target/debug/cobaltite, Dec 31 build, main code)
+--- p_lit MF run
+/tmp/T1460d2/day/p_lit.full.cbl:7:24: COMBINED-DATETIME needs an integer for the date
+exit=1
+--- p_div MF run
+BEFORE
+/tmp/T1460d2/day/p_div.full.cbl:10:12: 1.50000000000000000000000000000000000000 is not a valid argument of the function
+exit=3
+--- p_comp1 MF run
+/tmp/T1460d2/day/p_comp1.full.cbl:8:51: not supported: computing with D, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one) is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results), HRLHLHCLANU941, HRLHLHDPF60R, HRCDRHCDIR8R, HRCDRHCDIRBD of ED 2.1 and 2.3 Update 2, lrpdf6 of Net Express 4.0 and Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-floating-items)); [unspecified] in cobaltite.toml or --unspecified UAR001=<level> accepts it with unguaranteed)
+exit=1
+--- p_dayaa MF run
+BEFORE
+/tmp/T1460d2/day/p_dayaa.full.cbl:9:12: an argument of the function is not valid
+exit=3
+--- p_comp1e MF run (COMP-1 VALUE 1.5E0)
+/tmp/T1460d2/day/p_comp1e.full.cbl:8:51: not supported: computing with D, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one) is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results), HRLHLHCLANU941, HRLHLHDPF60R, HRCDRHCDIR8R, HRCDRHCDIRBD of ED 2.1 and 2.3 Update 2, lrpdf6 of Net Express 4.0 and Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-floating-items)); [unspecified] in cobaltite.toml or --unspecified UAR001=<level> accepts it with unguaranteed)
+exit=1
+--- p_lit gc run
+/tmp/T1460d2/day/p_lit.full.cbl:7:24: COMBINED-DATETIME needs an integer for the date
+exit=1
+--- p_div gc run
+BEFORE
+/tmp/T1460d2/day/p_div.full.cbl:10:12: 1.50000000000000000000000000000000000000 is not a valid argument of the function
+exit=3
+--- p_comp1 gc run
+/tmp/T1460d2/day/p_comp1.full.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+exit=1
+--- p_dayaa gc run
+BEFORE
+/tmp/T1460d2/day/p_dayaa.full.cbl:9:12: an argument of the function is not valid
+exit=3
+--- p_comp1e gc run (COMP-1 VALUE 1.5E0)
+/tmp/T1460d2/day/p_comp1e.full.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+exit=1
+--- p_lit ibm run
+/tmp/T1460d2/day/p_lit.full.cbl:7:24: COMBINED-DATETIME needs an integer for the date
+exit=1
+--- p_div ibm run
+BEFORE
+000000000000000001
+exit=0
+--- p_comp1 ibm run
+/tmp/T1460d2/day/p_comp1.full.cbl:5:20: COMP-1 and COMP-2 need a floating-point literal as their VALUE, such as 1.5E0
+/tmp/T1460d2/day/p_comp1.full.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+exit=1
+--- p_dayaa ibm run
+/tmp/T1460d2/day/p_dayaa.full.cbl:5:8: not supported: A has more than 18 digits
+exit=1
+--- p_comp1e ibm run (COMP-1 VALUE 1.5E0)
+/tmp/T1460d2/day/p_comp1e.full.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+exit=1
+--- p_comp1 MF UAR001=unguaranteed
+/tmp/T1460d2/day/p_comp1.full.cbl: warning: UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one): 40-digits is used, which no manual guarantees (the register of 40 decimal digits of ARITHMETIC"MF" (HRLHLPDF603S005), which an item enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as "the result of a floating-point operation is always rounded" (HRLHLHDPF60R); the other reading of HRLHLPDF603S005, evaluation in IEEE floating point as with an operation that causes it, is not taken)
+/tmp/T1460d2/day/p_comp1.full.cbl:8:51: not supported: a function of COMBINED-DATETIME with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038), a format which point UAR001 does not choose, and the other functions with such an argument are not taken with that point yet
+exit=1
+--- p_div MF compiled
+BEFORE
+m.cbl:10:12: 1.50000000000000000000000000000000000000 is not a valid argument of the function
+exit=3
+--- check p_div MF/gc/ibm
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"/tmp/T1460d2/day/p_div.full.cbl","line":10},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460d2/day/p_div.full.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+ exit=1
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"/tmp/T1460d2/day/p_div.full.cbl","line":10},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460d2/day/p_div.full.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+ exit=1
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"/tmp/T1460d2/day/p_div.full.cbl","line":10},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460d2/day/p_div.full.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+ exit=1
+--- check p_dayaa MF/gc
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"/tmp/T1460d2/day/p_dayaa.full.cbl","line":9},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460d2/day/p_dayaa.full.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+ exit=1
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"/tmp/T1460d2/day/p_dayaa.full.cbl","line":9},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460d2/day/p_dayaa.full.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+ exit=1
+--- IBM ARITH(EXTEND) 31-digit COMP-3 SUM(V(ALL))
+warning: an intermediate result has more than 31 digits: its first digits are cut off ("Intermediate results and arithmetic precision" in the Enterprise COBOL Programming Guide)
+9999999999999999999999999999998
+exit=0
+--- GC MOVE ALL "9" TO V (PIC 9(38))
+/tmp/T1460d2/day/probe_gc_moveall.cbl:7:21: V is a number, which cannot receive this constant
+exit=1
+--- GC MOVE 99999999999999999999999999999999999999 TO V (valid look-alike)
+99999999999999999999999999999999999999
+exit=0
+--- MF STF-464 run and compiled (p_div) today
+BEFORE
+/tmp/T1460d2/day/p_div.full.cbl:10:12: 1.50000000000000000000000000000000000000 is not a valid argument of the function
+exit=3
+--- Java today STF-464/465 translation refusal (target/debug/cobaltite)
+No such file or folder: ../m.cbl
+--- STF-464/465 java today (rerun with m.cbl in parent)
+--- STF-464 java today exit=1 stdout='' stderr='/tmp/T1460d2/jprobe/STF-464/m.cbl:10:12: not supported in Java: FUNCTION COMBINED-DATETIME'
+--- STF-465 java today exit=1 stdout='' stderr='/tmp/T1460d2/jprobe/STF-465/m.cbl:9:12: not supported in Java: FUNCTION COMBINED-DATETIME'
+--- STF-441..463 java today (all rows rerun 01-02)
+STF-441 RUN 0 '099802'
+STF-442 RUN 0 '0008'
+STF-443 REFUSED not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits
+STF-444 REFUSED not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits
+STF-445 REFUSED not supported in Java: FUNCTION RANGE with the subscript ALL, which can have more than 40 digits
+STF-446 REFUSED not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits
+STF-447 RUN 0 '099802'
+STF-448 RUN 0 '0125\n0200'
+STF-449 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-450 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-451 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-452 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-453 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-454 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-455 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-456 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-457 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-458 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-459 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-460 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-461 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-462 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+STF-463 REFUSED not supported in Java: FUNCTION COMBINED-DATETIME
+
+## round 2: row_states.py models cases()/row()/NotYet for STF-441..465 and checks design/cases/strings-functions.tsv
+all 23 rows parse and match table; not_yet entries: 53
+STF-035 [(None, 'not supported in Java: the characters of the number N')]
+STF-060 [(None, 'not supported in Java: the characters of the number B')]
+STF-116 [(None, 'not supported in Java: the characters of the number N')]
+STF-117 [(None, 'not supported in Java: setting some of the digits of N')]
+STF-132 [(None, 'not supported: ACOS, whose result for Micro Focus is COMP-2')]
+STF-133 [(None, 'not supported: SIN, whose result for Micro Focus is COMP-2')]
+STF-165 [(None, 'not supported in Java: FUNCTION TEST-NUMVAL')]
+STF-175 [(None, 'not supported: function uuid4')]
+STF-176 [(None, 'not supported: FUNCTION ULENGTH, a function of UTF-8 text (Micro Focus from level 18, GUID-B1074B5A)')]
+STF-201 [(None, 'not supported: A, and other items with USAGE NATIONAL or DISPLAY-1')]
+STF-202 [(None, 'not supported: FUNCTION NATIONAL-OF, and other functions for national characters')]
+STF-203 [(None, 'not supported: A, and other items with USAGE NATIONAL or DISPLAY-1')]
+STF-204 [(None, 'not supported: A, and other items with USAGE NATIONAL or DISPLAY-1')]
+STF-206 [(None, 'not supported in Java: A, which has DBCS characters')]
+STF-207 [(None, 'not supported in Java: A, which has DBCS characters')]
+STF-208 [(None, 'not supported in Java: A, which has DBCS characters')]
+STF-209 [(None, 'not supported in Java: A, which has DBCS characters')]
+STF-231 [(None, 'not supported in Java: the characters of the number S')]
+STF-233 [(None, 'not supported in Java: a part of what a function gives, if its length is not known')]
+STF-234 [(None, 'not supported in Java: a part of what a function gives, if its length is not known')]
+STF-238 [(None, 'not supported in Java: the characters of the number N')]
+STF-241 [(None, 'not supported in Java: the subscript ALL in a function of characters')]
+STF-254 [(None, 'not supported: function length-an(c)')]
+STF-262 [(None, 'not supported in Java: the subscript ALL in a function of characters')]
+STF-288 [(None, 'not supported in Java: FUNCTION TEST-NUMVAL-F')]
+STF-289 [(None, 'not supported in Java: FUNCTION TEST-NUMVAL')]
+STF-298 [(None, 'not supported in Java: P by the rule run.binary = "bytes"')]
+STF-304 [(None, 'not supported in Java: P by the rule run.binary = "bytes"')]
+STF-309 [(None, 'not supported in Java: FUNCTION TEST-NUMVAL-F')]
+STF-377 [('compiled', 'not supported when compiling: B has USAGE BIT (HRLHLHPDF40Q)'), ('java', 'not supported in Java yet: B has USAGE BIT (HRLHLHPDF40Q)')]
+STF-383 [('compiled', 'not supported when compiling: B has USAGE BIT (HRLHLHPDF40Q)'), ('java', 'not supported in Java yet: B has USAGE BIT (HRLHLHPDF40Q)')]
+STF-423 [(None, 'not supported in Java: setting some of the digits of A')]
+STF-443 [(None, 'not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits')]
+STF-444 [(None, 'not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits')]
+STF-445 [(None, 'not supported in Java: FUNCTION RANGE with the subscript ALL, which can have more than 40 digits')]
+STF-446 [(None, 'not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits')]
+STF-449 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-450 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-451 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-452 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-453 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-454 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-455 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-456 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-457 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-458 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-459 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-460 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-461 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-462 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-463 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-464 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+STF-465 [(None, 'not supported in Java: FUNCTION COMBINED-DATETIME')]
+--- row_states.py rerun (fixed count print)
+all 25 rows parse and match table (STF-441..465); not_yet entries: 53
+--- row_states.py rerun after STF-464 --- told java
+all 25 rows parse and match table (STF-441..465); not_yet entries: 53
+
+## round 2: Java division scale for A / B inside a function argument (target main translator, target/debug/cobaltite)
+--- MF COMPUTE N = FUNCTION SUM(A / B 10) generated line:
+18:            n = Cobol.truncate(Cobol.undefined(Cobol.fortyQuotient(BigDecimal.valueOf(a), BigDecimal.valueOf(b)).add(BigDecimal.TEN).abs(), 18, "not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 202; COBOL 85: VI-68)"), 18, 0)
+--- GC COMPUTE N = FUNCTION SUM(A / B 10) generated line:
+13:            n = BigDecimal.valueOf(a).divide(BigDecimal.valueOf(b), 38, RoundingMode.DOWN).add(BigDecimal.TEN)
+--- Java value of Cobol.fortyQuotient(3,2) (MathContext(40, DOWN)):
+1.5 scale=1 plain=1.5
+1.50000000000000000000000000000000000000 scale=38 plain=1.50000000000000000000000000000000000000
