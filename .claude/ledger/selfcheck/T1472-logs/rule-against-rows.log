@@ -1,5 +1,5 @@
 # T1472-1 rule against rows (tools/pm/DESIGN.md 9.16, 7.6, 8.1)
-# matrix rows: 122  cases: 121  model cases: 120
+# matrix rows: 125  cases: 124  model cases: 123
 # today probes: selfcheck/T1472-logs/today.log
 
 ## cases (rule_model.py)
@@ -83,7 +83,7 @@ READ PG-077 GET /api/board show=issues and show=tasks carry progress/next [desig
 READ PG-078 GET /api/backlog rows (sprints, backlog, not_pushed) carry progress/next [design 7.6; core/src/screens.rs row_of; core/tests/progress.rs; server/tests/http.rs]
 READ PG-079 GET /api/issues/{id} carries progress/next (issue and delivery) [design 7.6; core/src/screens.rs issue; core/tests/progress.rs; server/tests/http.rs]
 PASS PG-080 GET /api/items (pm show/list/brief) progress equals Progress.percent: floor without stand, agent report with valid stand: [10, 45]
-READ PG-081 charts, points and hours left unchanged (templates::progress untouched) [read core/src/points.rs:135,170; core/src/charts.rs:320-342; core/src/work.rs:150-156; existing tests unchanged]
+READ PG-081 charts and points (and the hours left from points) unchanged; Place::progress removed; templates::progress kept for the floor and points [read core/src/points.rs:135,170; core/src/charts.rs:319-342; work.rs:150-156 and export.rs:629-630 now call progress::of; existing points/charts tests unchanged; core/tests/progress.rs::the_rule_is_one_place]
 READ PG-082 ProgressBlock DOM: progressbar role 进度, aria 0/100/now, percent text, 自评 · 梁思 + when(1798867200), 按步骤, ticks done/current/todo, 2/4, next [design 9.16; rendered by ProgressBlock in web/src/ui.tsx; sample at=1798867200 (JST 01-02 14:20); expected built with when(at); web/src/test/progress.test.tsx]
 READ PG-083 board lane head shows block always (also folded); old 完成 n / N removed from .count [design 9.1/9.16; web/src/board.tsx LaneRow; web/src/test/progress.test.tsx; e2e/progress.spec.ts]
 READ PG-084 board task cards keep their fields and add no duplicate bar [design 9.1/9.16; web/src/board.tsx TaskCard unchanged; web/src/test/progress.test.tsx; screens.test.tsx]
@@ -120,10 +120,13 @@ PASS PG-114 trailing spaces after % are trimmed -> Progress: 45% accepted: 45
 PASS PG-115 GET /api/items issue progress equals reported percent 45: 45
 PASS PG-116 GET /api/items delivery progress equals reported percent 70 (floor 60): [70, 60]
 READ PG-117 api/src/board.rs the_types_of_the_screens write! list gains ProgressSource StepMark Progress Steps; types.ts regenerated in the same commit [read tools/pm/api/src/board.rs:436; cargo test -p pm-api; api test; web/src/api/types.ts]
-READ PG-118 delivery Whole.template_version = d.template_version else newest delivery template version [read core/src/board.rs deliveries()/delivery(); Desk::newest_version(delivery); core/tests/progress.rs]
+READ PG-118 delivery Whole.template_version = d.template_version else newest delivery template version; delivery() reads it for the pinned template (task labels and holders), same version as progress::of floor and duty [read core/src/board.rs deliveries()/delivery() (replace self.newest(delivery) with self.templates.get(&("delivery", whole.template_version))); Desk::newest_version(delivery); core/tests/progress.rs]
 READ PG-119 backlog .row .progress-cell grid-column 3/-1 grid-row 2; sub-rows untouched; sample at 1798867200 [design 9.2/9.16; styles.css; when() local time; web/src/test/progress.test.tsx; e2e/progress.spec.ts]
 READ PG-120 clap arg percent has allow_hyphen_values = true: --percent -1 and --percent=-1 both reach validation [design 8.1; cli/src/args.rs; cli/tests/commands.rs runs the binary; cli/tests/commands.rs]
-cases summary: 96 PASS, 24 READ, 0 FAIL
+PASS PG-121 delivery pinned template_version 1 while v2 exists: floor 40 (v1) not 20 (v2), merge duty reviewer from v1 -> PM 派评审: ({'percent': 40, 'source': 'step', 'by': None, 'at': None, 'steps': {'done': 1, 'total': 5, 'marks': ['done', 'current', 'todo', 'todo', 'todo']}}, 'PM 派评审')
+PASS PG-122 depends-open refusal hint uses progress::of percent: floor 10/0 without stand, 45 with a counted report: ['T0001 waits for T0002 (doing, 10 %).', 'T0001 waits for T0002 (todo, 0 %).', 'T0001 waits for T0002 (doing, 45 %).']
+PASS PG-123 exported task file progress: line uses progress::of percent: floor 40 after design pass, 45 with counted report, 100 done: ['progress: 40', 'progress: 45', 'progress: 100']
+cases summary: 99 PASS, 24 READ, 0 FAIL
 
 ## matrix rows -> cases
 MODEL row 'no stand section' -> PG-001
@@ -218,7 +221,10 @@ MODEL row 'trailing spaces after %' -> PG-114
 MODEL row 'GET /api/items issue progress agent' -> PG-115
 MODEL row 'GET /api/items delivery progress agent' -> PG-116
 READ row 'api write! list gains new types' -> PG-117 [read tools/pm/api/src/board.rs:436; cargo test -p pm-api; api test; web/src/api/types.ts]
-READ row 'delivery template_version fallback' -> PG-118 [read core/src/board.rs deliveries()/delivery(); Desk::newest_version(delivery); core/tests/progress.rs]
+READ row 'delivery template_version pin' -> PG-118 [read core/src/board.rs deliveries()/delivery() (replace self.newest(delivery) with self.templates.get(&("delivery", whole.template_version))); Desk::newest_version(delivery); core/tests/progress.rs]
+MODEL row 'delivery pinned v1 while v2 exists (pin)' -> PG-121
+MODEL row 'depends-open refusal hint' -> PG-122
+MODEL row 'exported task file progress: line' -> PG-123
 READ row 'backlog grid placement' -> PG-119 [design 9.2/9.16; styles.css; when() local time; web/src/test/progress.test.tsx; e2e/progress.spec.ts]
 MODEL row 'pm stands --percent 45 TEXT' -> PG-069
 MODEL row '--percent 0, 100, 045' -> PG-070
@@ -233,7 +239,7 @@ READ row 'GET /api/board show=issues and show=tasks' -> PG-077 [design 7.6; core
 READ row 'GET /api/backlog' -> PG-078 [design 7.6; core/src/screens.rs row_of; core/tests/progress.rs; server/tests/http.rs]
 READ row 'GET /api/issues/{id}' -> PG-079 [design 7.6; core/src/screens.rs issue; core/tests/progress.rs; server/tests/http.rs]
 MODEL row 'GET /api/items progress (pm show/list/brief)' -> PG-080
-READ row 'charts, points, hours left' -> PG-081 [read core/src/points.rs:135,170; core/src/charts.rs:320-342; core/src/work.rs:150-156; existing tests unchanged]
+READ row 'charts and points (and hours left from points)' -> PG-081 [read core/src/points.rs:135,170; core/src/charts.rs:319-342; work.rs:150-156 and export.rs:629-630 now call progress::of; existing points/charts tests unchanged; core/tests/progress.rs::the_rule_is_one_place]
 READ row 'ProgressBlock DOM (agent report)' -> PG-082 [design 9.16; rendered by ProgressBlock in web/src/ui.tsx; sample at=1798867200 (JST 01-02 14:20); expected built with when(at); web/src/test/progress.test.tsx]
 READ row 'ProgressBlock DOM (step floor)' -> PG-082 [design 9.16; rendered by ProgressBlock in web/src/ui.tsx; sample at=1798867200 (JST 01-02 14:20); expected built with when(at); web/src/test/progress.test.tsx]
 READ row 'board lane head open and folded' -> PG-083 [design 9.1/9.16; web/src/board.tsx LaneRow; web/src/test/progress.test.tsx; e2e/progress.spec.ts]
@@ -249,4 +255,4 @@ READ row 'live refresh 5 s' -> PG-092 [read web/src/api/client.ts live(); design
 READ row 'task page' -> PG-093 [design 9.16: progress is issue-level shown on lane head, issue page, backlog row; none: out of scope by design]
 READ row 'home' -> PG-094 [read web/src/home.tsx Delivery; not in scope of 9.16; none: out of scope by design]
 
-matrix summary: 122 rows, 0 missing answers, 0 FAIL
+matrix summary: 125 rows, 0 missing answers, 0 FAIL

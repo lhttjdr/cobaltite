@@ -18,6 +18,11 @@ WEIGHTS = {
     "docs": {"research": 30, "write": 75, "review": 95},
     "plain": {"do": 50, "verify": 95},
 }
+# Versions used by PG-121: a delivery pinned to version 1 while version 2 exists must read version 1 only.
+WEIGHTS_V = {
+    ("delivery", 1): {"itdesign": 40, "merge": 60, "it": 95, "docscheck": 98, "push": 100},
+    ("delivery", 2): {"itdesign": 20, "merge": 30, "it": 80, "docscheck": 90, "push": 100},
+}
 NAMES = {"human": "用户", "liang-si": "梁思", "qin-yue": "秦岳", "zhou-mu": "周牧",
          "yuan-man": "袁满", "shen-yan": "沈砚", "bai-hua": "白桦"}
 
@@ -62,11 +67,11 @@ def stands_text(text, percent_raw):
     return f"Progress: {int(percent_raw)}%\n{text}"
 
 
-def floor(template, file_state, tasks):
+def floor(template, file_state, tasks, version=1):
     """The step floor: 100 when the issue is done, else the greatest weight of its done tasks (templates::progress)."""
     if file_state == "done":
         return 100
-    weights = WEIGHTS.get(template, {})
+    weights = WEIGHTS_V.get((template, version), WEIGHTS.get(template, {}))
     done = [weights[t["kind"]] for t in tasks if t["category"] == "done" and t["kind"] in weights]
     return max(done) if done else 0
 
@@ -96,15 +101,16 @@ def steps(tasks):
     return {"done": sum(1 for t in live if t["category"] == "done"), "total": len(live), "marks": marks}
 
 
-def duty_of(cur, sc):
+def duty_of(cur):
     """The duty of the current step: author when doing, reviewer when review; for todo,
     reviewer when its template task has no author role (review-only docs review / ops verify),
-    else author; unknown template or missing task definition: author."""
+    else author; unknown template or missing task definition: author. The task's own ``author_empty``
+    stands for the template task's author role being empty (no scenario-level fallback)."""
     if cur["category"] == "doing":
         return "author"
     if cur["category"] == "review":
         return "reviewer"
-    if cur.get("author_empty", sc.get("author_empty_for_cur")):
+    if cur["author_empty"]:
         return "reviewer"
     return "author"
 
@@ -112,12 +118,12 @@ def duty_of(cur, sc):
 def progress_of(sc):
     """The Progress of DESIGN 9.16 from a scenario: template, file, category, tasks, stand, assignment."""
     tasks = sc["tasks"]
-    p = floor(sc.get("template", "software"), sc.get("file", "doing"), tasks)
+    p = floor(sc.get("template", "software"), sc.get("file", "doing"), tasks, sc.get("template_version", 1))
     cur = current(tasks)
     st = steps(tasks)
     if cur is not None:
         asg = sc.get("assignment")
-        duty = duty_of(cur, sc)
+        duty = duty_of(cur)
         if cur["category"] in ("doing", "review"):
             base = cur.get("since")
         else:  # todo: the open assignment's since is the time base
@@ -198,7 +204,7 @@ def next_of(sc):
                 else:
                     base = "PM 派评审"
             else:  # todo
-                duty = "reviewer" if cur.get("author_empty", sc.get("author_empty_for_cur")) else "author"
+                duty = "reviewer" if cur["author_empty"] else "author"
                 h = cur.get("holder")
                 if h is not None and (h.get("user") or h.get("role_label")):
                     who = h.get("user") or h["role_label"]
@@ -572,8 +578,8 @@ rule("PG-116", "GET /api/items delivery progress equals reported percent 70 (flo
      [item_percent(_delivery_report), floor("delivery", "doing", _delivery_report["tasks"])], [70, 60])
 read("PG-117", "api/src/board.rs the_types_of_the_screens write! list gains ProgressSource StepMark Progress Steps; types.ts regenerated in the same commit",
      "read tools/pm/api/src/board.rs:436; cargo test -p pm-api", "api test; web/src/api/types.ts")
-read("PG-118", "delivery Whole.template_version = d.template_version else newest delivery template version",
-     "read core/src/board.rs deliveries()/delivery(); Desk::newest_version(delivery)", "core/tests/progress.rs")
+read("PG-118", "delivery Whole.template_version = d.template_version else newest delivery template version; delivery() reads it for the pinned template (task labels and holders), same version as progress::of floor and duty",
+     "read core/src/board.rs deliveries()/delivery() (replace self.newest(delivery) with self.templates.get(&(\"delivery\", whole.template_version))); Desk::newest_version(delivery)", "core/tests/progress.rs")
 read("PG-119", "backlog .row .progress-cell grid-column 3/-1 grid-row 2; sub-rows untouched; sample at 1798867200",
      "design 9.2/9.16; styles.css; when() local time", "web/src/test/progress.test.tsx; e2e/progress.spec.ts")
 read("PG-120", "clap arg percent has allow_hyphen_values = true: --percent -1 and --percent=-1 both reach validation",
@@ -594,8 +600,8 @@ rule("PG-080", "GET /api/items (pm show/list/brief) progress equals Progress.per
      [item_percent(software_doing(assignment=asg("T0001-2"))),
       item_percent(software_doing(stand=stand("Progress: 45%\nx", time=300), assignment=asg("T0001-2")))],
      [10, 45])
-read("PG-081", "charts, points and hours left unchanged (templates::progress untouched)",
-     "read core/src/points.rs:135,170; core/src/charts.rs:320-342; core/src/work.rs:150-156", "existing tests unchanged")
+read("PG-081", "charts and points (and the hours left from points) unchanged; Place::progress removed; templates::progress kept for the floor and points",
+     "read core/src/points.rs:135,170; core/src/charts.rs:319-342; work.rs:150-156 and export.rs:629-630 now call progress::of", "existing points/charts tests unchanged; core/tests/progress.rs::the_rule_is_one_place")
 read("PG-082", "ProgressBlock DOM: progressbar role 进度, aria 0/100/now, percent text, 自评 · 梁思 + when(1798867200), 按步骤, ticks done/current/todo, 2/4, next",
      "design 9.16; rendered by ProgressBlock in web/src/ui.tsx; sample at=1798867200 (JST 01-02 14:20); expected built with when(at)", "web/src/test/progress.test.tsx")
 read("PG-083", "board lane head shows block always (also folded); old 完成 n / N removed from .count",
@@ -622,6 +628,43 @@ read("PG-093", "task page unchanged (no progress block)",
      "design 9.16: progress is issue-level shown on lane head, issue page, backlog row", "none: out of scope by design")
 read("PG-094", "home unchanged (deliveries already show 完成 n / N)",
      "read web/src/home.tsx Delivery; not in scope of 9.16", "none: out of scope by design")
+
+# --- round 3: pin of the delivery template, refusal hint and export follow the same rule ---
+_pin_tasks = [task("B315-1", "itdesign", "done"),
+              task("B315-2", "merge", "todo", author_empty=True),
+              task("B315-3", "it", "todo"), task("B315-4", "docscheck", "todo"),
+              task("B315-5", "push", "todo")]
+_pin = {"template": "delivery", "template_version": 1, "file": "doing", "category": "open",
+        "tasks": _pin_tasks, "stand": None, "assignment": None}
+rule("PG-121", "delivery pinned template_version 1 while v2 exists: floor 40 (v1) not 20 (v2), merge duty reviewer from v1 -> PM 派评审",
+     (P(_pin), next_of(_pin)),
+     ({"percent": 40, "source": "step", "by": None, "at": None,
+       "steps": {"done": 1, "total": 5, "marks": ["done", "current", "todo", "todo", "todo"]}}, "PM 派评审"))
+# the same delivery read with v2's weights would be 20: the pin selects v1 for floor and duty
+
+
+def wait_hint(id, on, state, sc):
+    """The depends-open refusal hint of work.rs::may_begin: the same percent as progress::of."""
+    return f"{id} waits for {on} ({state}, {progress_of(sc)['percent']} %)."
+
+
+def export_progress(sc):
+    """The exported task file's `progress:` line (ledger/export.rs): the same percent as progress::of."""
+    return f"progress: {progress_of(sc)['percent']}"
+
+
+rule("PG-122", "depends-open refusal hint uses progress::of percent: floor 10/0 without stand, 45 with a counted report",
+     [wait_hint("T0001", "T0002", "doing", software_doing(assignment=asg("T0001-2"))),
+      wait_hint("T0001", "T0002", "todo", soft(["todo", "todo", "todo", "todo"], assignment=None)),
+      wait_hint("T0001", "T0002", "doing", software_doing(stand=stand("Progress: 45%\nx", time=300),
+                                                          assignment=asg("T0001-2")))],
+     ["T0001 waits for T0002 (doing, 10 %).", "T0001 waits for T0002 (todo, 0 %).",
+      "T0001 waits for T0002 (doing, 45 %)."])
+rule("PG-123", "exported task file progress: line uses progress::of percent: floor 40 after design pass, 45 with counted report, 100 done",
+     [export_progress(soft(["done", "done", "todo", "todo"], assignment=None)),
+      export_progress(software_doing(stand=stand("Progress: 45%\nx", time=300), assignment=asg("T0001-2"))),
+      export_progress(soft(["done", "done", "done", "done"], file="done", stand=None))],
+     ["progress: 40", "progress: 45", "progress: 100"])
 
 
 def run_cases(wanted=None):

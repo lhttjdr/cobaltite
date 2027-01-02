@@ -19,10 +19,14 @@ DIMENSIONS = (
     "task & duty (authorful doing/review/todo; review-only verdict task docs review / ops verify with author empty; "
     "unknown template; missing task definition in template; todo + open author / reviewer assignment) | "
     "steps (done/doing/review/todo/out/skipped, out of order, delivery, none) | "
+    "template pin (delivery template_version 1 while v2 exists: floor, duty, labels and holders from v1; fallback "
+    "newest delivery template; unknown template) | "
     "next (doing author member / member role-only / no assignment; review reviewer / no reviewer; todo with/without "
     "open assignment; todo review-only with/without assignment; blocked multi-target 、 and field precedence "
     "item>words>user>comment; done not pushed queue with/without stop, planned only, carrier not open or ended link, "
     "no delivery; pushed; completed; delivery open with/without stop, push task; carried open; out; no tasks) | "
+    "other readers (depends-open refusal hint with floor or counted report; exported task file progress: line with "
+    "floor, counted report or done) | "
     "screen (board lane open/folded, board task card, issue page, delivery page, backlog row, task page, home) | "
     "way (model, read code, vitest, e2e, CLI space and = forms, pm-api, HTTP, today) | "
     "answer (PG case id, or none: why)"
@@ -130,7 +134,10 @@ row("trailing spaces after %", "Progress: 45%   -> 45", "parse trim", "API", "mo
 row("GET /api/items issue progress agent", "issue doing stand 45 -> item progress 45", "item progress same as screens", "CLI show/list/brief, API", "model", "PG-115")
 row("GET /api/items delivery progress agent", "delivery B315 it doing stand 70 (floor 60) -> item progress 70", "item progress same as screens", "CLI show/list, API", "model", "PG-116")
 row("api write! list gains new types", "ProgressSource StepMark Progress Steps added; types.ts regenerated", "types", "pm-api -> web/api/types.ts", "read", "PG-117")
-row("delivery template_version fallback", "d.template_version else newest delivery template version", "Whole.template_version", "core", "read", "PG-118")
+row("delivery template_version pin", "d.template_version else newest delivery template version; delivery() picks the pinned template for labels and holders, same version as progress::of", "Whole.template_version", "core", "read", "PG-118")
+row("delivery pinned v1 while v2 exists (pin)", "template_version 1, v2 weights differ (itdesign 40 vs 20), merge todo author_empty -> floor 40 (v1), duty reviewer from v1, PM 派评审", "pin template", "delivery page, API, all three screens", "model", "PG-121")
+row("depends-open refusal hint", "floor 10/0 without stand, 45 with a counted report -> same percent as progress::of", "same rule", "core work.rs refusal", "model", "PG-122")
+row("exported task file progress: line", "floor 40 after design pass, 45 with counted report, 100 done -> same percent as progress::of", "same rule", "ledger export", "model", "PG-123")
 row("backlog grid placement", ".row .progress-cell { grid-column: 3 / -1; grid-row: 2 }; sub-rows untouched; sample at 1798867200", "layout", "backlog, e2e", "read", "PG-119")
 
 # --- CLI pm stands --percent ---
@@ -149,7 +156,7 @@ row("GET /api/board show=issues and show=tasks", "cards carry progress/next of t
 row("GET /api/backlog", "sprints/backlog/not_pushed rows carry progress/next", "API", "server, core", "read", "PG-078")
 row("GET /api/issues/{id}", "issue and delivery carry progress/next", "API", "server, core", "read", "PG-079")
 row("GET /api/items progress (pm show/list/brief)", "equals Progress.percent: floor 10 without stand, agent 45 with report", "item progress", "CLI, API", "model", "PG-080")
-row("charts, points, hours left", "templates::progress untouched", "read code", "charts/points/work", "read", "PG-081")
+row("charts and points (and hours left from points)", "unchanged; templates::progress kept for floor and points; Place::progress removed", "read code", "charts/points", "read", "PG-081")
 row("ProgressBlock DOM (agent report)", "progressbar 进度 aria 0/100/now, 45%, 自评 · 梁思 + when(1798867200), ticks, 2/4, next", "component", "board, issue page, backlog", "read", "PG-082")
 row("ProgressBlock DOM (step floor)", "按步骤 with title 按已通过步骤的模板权重", "component", "board, issue page, backlog", "read", "PG-082")
 row("board lane head open and folded", "block always visible; 完成 n/N removed from .count", "screen", "board", "read", "PG-083")
