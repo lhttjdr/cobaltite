@@ -6,6 +6,9 @@ use std::net::TcpListener;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+#[path = "../../core/tests/support/zone.rs"]
+mod zone;
+
 struct World {
     folder: tempfile::TempDir,
     address: String,
@@ -32,6 +35,7 @@ fn git(at: &Path, words: &[&str]) {
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
         .args(words)
         .env("GIT_COMMITTER_DATE", "2026-12-30T12:00:00Z")
+        .env("GIT_AUTHOR_DATE", "2026-12-30T12:00:00Z")
         .output()
         .unwrap();
     assert!(done.status.success(), "{words:?}: {done:?}");
@@ -62,6 +66,7 @@ fn copy_agents(own: &Path, repository: &Path) {
 
 impl World {
     fn new() -> World {
+        zone::pin_zone();
         let folder = tempfile::tempdir().unwrap();
         let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let repository = folder.path().join("repository");
@@ -109,6 +114,7 @@ impl World {
             .args(words)
             .current_dir(self.folder.path())
             .env("HOME", self.folder.path());
+        zone::fix_env(&mut command);
         command
     }
 

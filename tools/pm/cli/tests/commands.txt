@@ -898,7 +898,7 @@ $ pm history pm
 105 <day> chief add_to_delivery B001: + contains T0005; T0005 delivery: – → B001; + chat_message T0005 加入交付 B001; + chat_message T0005 加入交付 B001
 106 <day> chief give_up_delivery B001 (a new round): - contains T0005; T0005 delivery: B001 → –; state: open → given_up; reason: – → a new round; + chat_message 交付 B001 放弃：a new round
 107 <day> chief new_run : + run
-115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run; R0009 agent_id: – → 215b6b09-ba77-41d6-92c1-1048233c…
+115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run; R0009 agent_id: – → commands-test-session
 … more of what ends with … : pm history pm --all
 $ pm -t {R0001} log a
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
@@ -913,8 +913,8 @@ $ pm chat list
 直接消息
   direct:chief:human  项目经理 项目经理  --:--  unread 0 @0  
 Sprint
-  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
-  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
+  sprint:<date>  Sprint <today>  --:--  unread 0 @0  
+  sprint:<date>  Sprint <tomorrow>  --:--  unread 0 @0  
   sprint:<date>  Sprint 01-01 · 目标：Threads run  <time>  unread 0 @0  服务: Sprint 01-01 取消（holiday）
 交付
   delivery:B001  B001 交付：Delivery 1  <time>  unread 0 @0  服务: 交付 B001 放弃：a new round
@@ -937,8 +937,8 @@ Sprint
     task:T0005-3  T0005-3 测试：测试  unread 0 @0
 $ pm chat list --q T0001
 Sprint
-  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
-  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
+  sprint:<date>  Sprint <today>  --:--  unread 0 @0  
+  sprint:<date>  Sprint <tomorrow>  --:--  unread 0 @0  
   sprint:<date>  Sprint 01-01 · 目标：Threads run  <time>  unread 0 @0  服务: Sprint 01-01 取消（holiday）
 交付
   delivery:B001  B001 交付：Delivery 1  <time>  unread 0 @0  服务: 交付 B001 放弃：a new round
@@ -1012,8 +1012,8 @@ $ pm -t {R0009} chat list --all
 直接消息
   direct:chief:java-b  Java 工程师乙 Java 工程师  <time>  unread 0 @0  项目经理: direct hello
 Sprint
-  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
-  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
+  sprint:<date>  Sprint <today>  --:--  unread 0 @0  
+  sprint:<date>  Sprint <tomorrow>  --:--  unread 0 @0  
   sprint:<date>  Sprint 01-01 · 目标：Threads run  <time>  unread 0 @0  服务: Sprint 01-01 取消（holiday）
 交付
   delivery:B001  B001 交付：Delivery 1  <time>  unread 0 @0  服务: 交付 B001 放弃：a new round

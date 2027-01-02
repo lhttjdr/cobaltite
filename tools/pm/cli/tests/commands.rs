@@ -10,7 +10,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+#[path = "../../core/tests/support/zone.rs"]
+mod zone;
 
 /// A service on a free port, with a repository whose `main` has the files of this folder.
 struct World {
@@ -26,6 +29,7 @@ fn git(at: &Path, words: &[&str]) {
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
         .args(words)
         .env("GIT_COMMITTER_DATE", "2026-12-30T12:00:00Z")
+        .env("GIT_AUTHOR_DATE", "2026-12-30T12:00:00Z")
         .output()
         .unwrap();
     assert!(done.status.success(), "{words:?}: {done:?}");
@@ -58,6 +62,7 @@ fn serve(socket: TcpListener, service: Service) {
 impl World {
     /// Nothing answers yet.
     fn silent() -> World {
+        zone::pin_zone();
         let folder = tempfile::tempdir().unwrap();
         let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let repository = folder.path().join("repository");
@@ -108,14 +113,19 @@ impl World {
         world
     }
 
-    fn command(&self, words: &[String]) -> Command {
+    fn base_command(&self, address: &str, words: &[String]) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_pm"));
         command
-            .args(["--server", &self.address])
+            .args(["--server", address])
             .args(words)
             .current_dir(self.folder.path())
             .env("HOME", self.folder.path());
+        zone::fix_env(&mut command);
         command
+    }
+
+    fn command(&self, words: &[String]) -> Command {
+        self.base_command(&self.address, words)
     }
 
     /// Exit code, output, messages.
@@ -336,8 +346,60 @@ const WITHOUT_TOKEN: [&str; 34] = [
     "chat unread",
 ];
 
+/// A civil date: year, month (1 to 12), day (1 to 31).
+type Day = (i32, u32, u32);
+
+/// Howard Hinnant's civil-date functions, without a dependency: days since 1970-01-01 and back.
+fn civil_from_days(days: i64) -> Day {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    (y as i32, m as u32, d as u32)
+}
+
+fn days_from_civil((y, m, d): Day) -> i64 {
+    let y = if m <= 2 { y as i64 - 1 } else { y as i64 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = if m > 2 { m as i64 - 3 } else { m as i64 + 9 };
+    let doy = (153 * mp + 2) / 5 + d as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// The UTC date at a moment. Under `TZ=Asia/Tokyo`, `sprint::day_of` is that date (DESIGN.md, 12.1).
+fn today_utc(now: SystemTime) -> Day {
+    let secs = now
+        .duration_since(UNIX_EPOCH)
+        .map(|since| since.as_secs() as i64)
+        .unwrap_or_default();
+    civil_from_days(secs.div_euclid(86_400))
+}
+
+/// The two sprint channels of the run day and the next: `sprint:2027-01-02  Sprint 01-02` becomes
+/// `sprint:<date>  Sprint <today>`, the next day's pair `Sprint <tomorrow>`. Only the pair with the
+/// run day's ISO date is replaced, so a stored sprint (`2100-01-01`, `Sprint 01-01`) keeps its title.
+fn replace_sprint_days(text: &str, today: Day) -> String {
+    let mut out = text.to_owned();
+    for (offset, name) in [(0, "<today>"), (1, "<tomorrow>")] {
+        let day = civil_from_days(days_from_civil(today) + offset);
+        let from = format!(
+            "sprint:{:04}-{:02}-{:02}  Sprint {:02}-{:02}",
+            day.0, day.1, day.2, day.1, day.2
+        );
+        out = out.replace(&from, &format!("sprint:<date>  Sprint {name}"));
+    }
+    out
+}
+
 /// Times, tokens and folders are different each time.
-fn same_each_time(text: &str, folder: &Path) -> String {
+fn same_each_time(text: &str, folder: &Path, today: Day) -> String {
     let commit = Command::new("git")
         .arg("-C")
         .arg(folder.join("repository"))
@@ -362,6 +424,7 @@ fn same_each_time(text: &str, folder: &Path) -> String {
         None => line.to_owned(),
     };
     let text: String = text.split('\n').map(left).collect::<Vec<_>>().join("\n");
+    let text = replace_sprint_days(&text, today);
     let chars: Vec<char> = text.chars().collect();
     let form = |at: usize, form: &str| {
         let fits = |(n, f): (usize, char)| {
@@ -408,6 +471,7 @@ fn a_session_of_each_command() {
     let mut tokens: BTreeMap<String, String> = BTreeMap::new();
     let (mut seen, mut refused) = (BTreeSet::new(), BTreeSet::new());
     let mut got = String::new();
+    let today = today_utc(SystemTime::now());
     for line in session.lines() {
         if line.starts_with("# ") || line.is_empty() {
             got.push_str(&format!("{line}\n"));
@@ -522,7 +586,7 @@ fn a_session_of_each_command() {
         {
             tokens.insert(format!("{{{}}}", &word[..5]), word.to_owned());
         }
-        got.push_str(&same_each_time(&format!("{out}{err}"), world.folder.path()));
+        got.push_str(&same_each_time(&format!("{out}{err}"), world.folder.path(), today));
         if code != 0 {
             got.push_str(&format!("[{code}]\n"));
         }
@@ -545,6 +609,43 @@ fn a_session_of_each_command() {
         assert_eq!(is, was, "line {}", n + 1);
     }
     assert_eq!(got.lines().count(), session.lines().count());
+}
+
+#[test]
+fn sprint_days_are_placeholders() {
+    for (today, today_pair, tomorrow_pair) in [
+        (
+            (2027, 1, 1),
+            "sprint:2027-01-01  Sprint 01-01",
+            "sprint:2027-01-02  Sprint 01-02",
+        ),
+        (
+            (2027, 12, 31),
+            "sprint:2027-12-31  Sprint 12-31",
+            "sprint:2028-01-01  Sprint 01-01",
+        ),
+        (
+            (2028, 1, 1),
+            "sprint:2028-01-01  Sprint 01-01",
+            "sprint:2028-01-02  Sprint 01-02",
+        ),
+    ] {
+        let text = format!("{today_pair}\n{tomorrow_pair}");
+        assert_eq!(
+            replace_sprint_days(&text, today),
+            "sprint:<date>  Sprint <today>\nsprint:<date>  Sprint <tomorrow>",
+            "{today:?}"
+        );
+    }
+    // A stored sprint of another day keeps its title, also on a day of the same month and day.
+    let stored = "sprint:2100-01-01  Sprint 01-01 · 目标：Threads run";
+    for today in [(2027, 1, 1), (2027, 1, 2), (2028, 1, 1)] {
+        let out = replace_sprint_days(stored, today);
+        assert!(
+            out.contains("sprint:2100-01-01  Sprint 01-01"),
+            "{today:?}: {out}"
+        );
+    }
 }
 
 #[test]
@@ -786,8 +887,7 @@ fn losing(world: &World, answers: usize) -> (String, Arc<AtomicUsize>) {
 fn a_lost_answer_is_told_and_nothing_is_done_twice() {
     let world = World::new();
     let at = |address: String, line: &str| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_pm"));
-        command.args(["--server", &address]).args(split(line));
+        let command = world.base_command(&address, &split(line));
         world.run(command, "")
     };
     // The program asks again by itself; the token was in the answer which was lost.
