@@ -1,0 +1,16 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/build/pm-api/fec9c59ac2a66cdd/out/pm_api-fec9c59ac2a66cdd)
+
+running 3 tests
+test reports::tests::the_types_of_the_reports ... ok
+test board::tests::the_types_of_the_screens ... ok
+test charts::tests::the_types_of_the_charts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pm_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

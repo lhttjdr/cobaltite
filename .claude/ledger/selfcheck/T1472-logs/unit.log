@@ -117,3 +117,49 @@ test the_rule_is_one_place ... ok
 
 test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.85s
 
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running tests/progress.rs (target/debug/build/pm-core/1ac855407665dab9/out/progress-1ac855407665dab9)
+
+running 39 tests
+test a_closed_issue_without_a_push_is_finished ... ok
+test a_blocked_issue_in_a_delivery_shows_the_stop ... ok
+test a_delivery_in_review_without_a_reviewer_says_pm_dispatches_the_review ... ok
+test a_delivery_says_who_acts_next_and_when_it_stops ... ok
+test a_delivery_in_work_names_its_author_and_the_push_finishes_it ... ok
+test a_doing_task_without_an_open_author_assignment_asks_the_pm ... ok
+test a_delivery_uses_its_pinned_template_version_for_floor_duty_and_labels ... ok
+test a_done_issue_not_pushed_without_a_delivery_asks_the_pm ... ok
+test a_done_issue_not_pushed_is_in_the_delivery_queue ... ok
+test a_done_issue_not_pushed_with_a_closed_delivery_or_ended_link_asks_the_pm ... ok
+test a_done_issue_shows_its_floor_and_is_pushed ... ok
+test a_given_up_delivery_is_out_at_its_floor ... ok
+test a_human_assignee_reports_as_you ... ok
+test a_flag_says_what_it_waits_for ... ok
+test a_report_below_the_floor_stays_the_report ... ok
+test a_report_without_an_open_assignment_does_not_count ... ok
+test a_review_only_report_before_its_assignment_does_not_count ... ok
+test a_reviewer_reports_during_review ... ok
+test a_review_only_task_is_todo_while_its_reviewer_reports ... ok
+test a_system_change_does_not_count ... ok
+test a_task_left_out_is_not_a_step ... ok
+test a_task_missing_from_the_template_is_pm_dispatched ... ok
+test a_todo_task_with_an_open_author_assignment_names_the_author ... ok
+test a_todo_author_reports_from_its_assignment_since ... ok
+test an_issue_with_every_task_left_out_says_pm_handles_it ... ok
+test an_issue_without_tasks_says_pm_handles_it ... ok
+test an_unknown_template_is_floor_0_and_pm_dispatches ... ok
+test an_issue_left_out_is_not_done ... ok
+test in_mirror_mode_a_role_only_holder_gives_its_role_label ... ok
+test floor_without_a_report_and_the_first_report ... ok
+test an_open_issue_carried_by_a_delivery_shows_the_stop_only_with_a_live_link ... ok
+test the_current_step_is_wherever_it_is_in_the_order ... ok
+test only_the_first_section_named_where_it_stands_is_read ... ok
+test only_the_first_line_counts_and_it_is_a_report_exactly ... ok
+test the_depends_open_hint_shows_the_same_percent_as_the_screens ... ok
+test the_next_actor_of_an_open_issue_names_author_or_reviewer ... ok
+test the_items_answer_has_the_same_percent_as_the_screens ... ok
+test when_a_report_counts ... ok
+test the_rule_is_one_place ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.08s
+
