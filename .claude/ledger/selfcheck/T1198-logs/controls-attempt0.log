@@ -1,0 +1,40 @@
+pool-run: took i-04aabb0e9894c799c: it ran there last, and it is at most half full: load 4 of 96, 1 runs
+=== MUT=1 env
+=== MUT=2 env
+=== MUT=3 env
+=== MUT=4 env
+=== MUT=6 env
+=== MUT=7 env
+=== MUT=11 env
+=== MUT=12 env
+=== MUT=13 env
+=== MUT=14 env
+=== MUT=15 env
+=== MUT=16 env
+=== MUT=17 env
+=== MUT=18 env
+=== MUT=19 env
+=== MUT=20 env
+=== MUT=21 env
+=== MUT=22 env
+=== MUT=5 SCR-336
+screen_cases --- FAILED
+2 faults in 1 cases:
+SCR-336, Z{Enter}, run: A has Some("Zaa"), and has to have "aaa"
+SCR-336, Z{Enter}, compiled: A has Some("Zaa"), and has to have "aaa"
+=== MUT=8 SCR-361
+screen_cases --- FAILED
+2 faults in 1 cases:
+SCR-361, {Enter}, run: V has Some("abc"), and has to have "xyz"
+SCR-361, {Enter}, compiled: V has Some("abc"), and has to have "xyz"
+=== MUT=9 SCR-370
+screen_cases --- FAILED
+2 faults in 1 cases:
+SCR-370, , run: V has Some("x y"), and has to have "x-y"
+/home/ubuntu/t/tmp/screen-cases-all-377714/0/SCR-370.toml: not used: 1 of the 1 values of keys
+=== MUT=10 SCR-374
+screen_cases --- FAILED
+2 faults in 1 cases:
+SCR-374, q9z{Enter}, run: G has Some("q-z"), and has to have "q9z"
+SCR-374, q9z{Enter}, compiled: G has Some("q-z"), and has to have "q9z"
+pool-run: sccache: Compile requests 38 Cache hits 0 Cache misses 33 Non-cacheable calls 5 

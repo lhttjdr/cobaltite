@@ -1,0 +1,11 @@
+pool-run: took i-0e365da8ffceb1bb0: it ran there last, and it is at most half full: load 1 of 96, 1 runs
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/screen_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5c110d1f320b1d84/out/screen_cases-5c110d1f320b1d84)
+
+running 1 test
+test the_table_has_the_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+exit=0
