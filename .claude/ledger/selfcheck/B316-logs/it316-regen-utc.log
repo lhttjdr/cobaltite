@@ -1,0 +1,30 @@
+   Compiling slab v0.4.12
+   Compiling syn v2.0.119
+   Compiling cc v1.16.0
+   Compiling time v0.3.55
+   Compiling futures-util v0.3.34
+   Compiling libsqlite3-sys v0.41.0
+   Compiling derive_more-impl v2.1.1
+   Compiling tokio-util v0.7.20
+   Compiling actix-server v2.11.0
+   Compiling actix-codec v0.5.7
+   Compiling rusqlite v0.44.0
+   Compiling pm-core v0.1.0 (/home/ubuntu/src/tools/pm/core)
+   Compiling derive_more v2.1.1
+   Compiling actix-http v3.25.1
+   Compiling actix-web v4.25.2
+   Compiling actix-ws v0.5.0
+   Compiling pm-server v0.1.0 (/home/ubuntu/src/tools/pm/server)
+   Compiling pm-cli v0.1.0 (/home/ubuntu/src/tools/pm/cli)
+    Finished `test` profile [unoptimized] target(s) in 7.74s
+  Executable tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+    Finished `test` profile [unoptimized] target(s) in 0.10s
+     Running tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+
+running 1 test
+test a_session_of_each_command ... pm-server: tidy i-2: No such file or directory (os error 2)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 32.63s
+
+REGEN_ZONE=UTC REGEN_SAME=yes SHA=fdeb5c0be1cf48da69de67e19e143910ee949d12d59e5476d426a76d0c50ab0e

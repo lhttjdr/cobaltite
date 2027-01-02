@@ -1,0 +1,9 @@
+commit   FAILED    1 s
+  not committed:
+  ?? it316/
+text     FAILED   16 s
+  design/interfaces.tsv:55: surface docs.evidence: path reference/README.md matches no file of the tree
+
+precheck of 86afeacef against 6ece44d49: FAILED: commit text (24 s)
+  commit FAILED, text FAILED
+  without the tests of the changed crates (--no-tests)

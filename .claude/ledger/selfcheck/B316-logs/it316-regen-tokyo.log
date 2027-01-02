@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized] target(s) in 0.14s
+     Running tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+
+running 1 test
+test a_session_of_each_command ... pm-server: tidy i-2: No such file or directory (os error 2)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 37.01s
+
+REGEN_ZONE=Asia/Tokyo REGEN_SAME=yes SHA=fdeb5c0be1cf48da69de67e19e143910ee949d12d59e5476d426a76d0c50ab0e

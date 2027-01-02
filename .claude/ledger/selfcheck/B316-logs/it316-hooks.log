@@ -1,0 +1,17 @@
+✔ a SendMessage writes one atomic 0600 file in a 0700 folder (43.290153ms)
+✔ text above 64 KB is cut with a line that says so (45.407862ms)
+✔ broken input writes nothing, prints nothing, exits 0 (37.254231ms)
+✔ the two events (109.93317ms)
+✔ only this account reads it (29.330298ms)
+✔ nothing is written of others (381.757746ms)
+✔ a text above 1 MB is cut, and says so (221.271178ms)
+✔ a folder which cannot be written, and a full disk (78.797251ms)
+✔ several at once (141.50046ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1032.658298

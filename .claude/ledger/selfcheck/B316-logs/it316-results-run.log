@@ -1,0 +1,131 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling hashbrown v0.17.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling memchr v2.8.4
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling num-traits v0.2.19
+   Compiling libm v0.2.16
+   Compiling indexmap v2.14.2
+   Compiling signal-hook v0.3.18
+   Compiling aho-corasick v1.1.5
+   Compiling parking_lot_core v0.9.12
+   Compiling version_check v0.9.5
+   Compiling unicode-segmentation v1.14.0
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling generic-array v0.14.7
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling convert_case v0.10.0
+   Compiling litrs v1.1.0
+   Compiling typenum v1.20.1
+   Compiling bstr v1.14.0
+   Compiling crc32fast v1.5.6
+   Compiling regex-automata v0.4.19
+   Compiling document-features v0.2.12
+   Compiling cpufeatures v0.2.17
+   Compiling same-file v1.0.6
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling encoding_rs v0.8.44
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling num-bigint v0.4.8
+   Compiling flate2 v1.1.11
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling derive_more-impl v2.1.1
+   Compiling digest v0.10.7
+   Compiling signal-hook-mio v0.2.5
+   Compiling sha2 v0.10.9
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 29s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dac3d92bc1d1edcc/out/three_ways-dac3d92bc1d1edcc)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dac3d92bc1d1edcc/out/three_ways-dac3d92bc1d1edcc)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling aho-corasick v1.1.5
+   Compiling regex-automata v0.4.19
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+test results_of_run has been running for over 60 seconds
+    Finished `dev` profile [optimized] target(s) in 57.98s
+
+run results: 68047 programs, 68047 of them in the list, 0 changed, 1 vary by the list, in 345 s
+run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 2 FUJITSU, 83 GC, 5 HITACHI, 1 HITACHI64, 3954 IBM, 13 ISO:1985, 1210 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 2 MF:VC-9.0, 12 RM
+run results: left out, a dialect which is not known: 1 IBM:6.5, 11 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 8 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0,, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 8 MF:VC-4.0 --rules MF, 8 MF:VC-5.0 --rules MF, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE no platform, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE unix, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE windows, 1 MF:VC-9.0-PU3, 1 MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0
+run results: left out, a dialect without rules: 716 ISO, 876 ISO:2002, 74 ISO:2014, 16 ISO:2023
+run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 4 FUJITSU:13, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 5 IBM:6.3, 771 MF:COBOL-3.2, 14 MF:LEVEL-1, 713 MF:LEVEL-10, 115 MF:LEVEL-11, 339 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 126 MF:LEVEL-15, 167 MF:LEVEL-19, 8 MF:LEVEL-2, 71 MF:LEVEL-20, 64 MF:LEVEL-21, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 659 MF:LEVEL-9, 51 MF:NE-3.0, 97 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 137 MF:NE-5.1, 320 MF:OC-4.1, 239 MF:SX-2.0, 201 MF:SX-2.2, 29 MF:SX-4.0-SP1, 371 MF:SX-4.0-SP2, 211 MF:SX-5.0, 328 MF:VC-3.0, 204 MF:VC-4.0, 207 MF:VC-5.0, 93 MF:VC-6.0, 39 MF:VC-7.0
+run results: the new list is /home/ubuntu/t/tmp/run-results.tsv
+test results_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 348.16s
+

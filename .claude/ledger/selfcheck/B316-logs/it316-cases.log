@@ -1,0 +1,302 @@
+CASE 570
+  ok   T1466 d89219c748 is an ancestor of the merged tip
+  ok   T1467 commit 1 d54c9621f2 is an ancestor of the merged tip
+  ok   T1467 commit 2 1c32b3f0af is an ancestor of the merged tip
+  ok   T1468 ca7f82a6c6 is an ancestor of the merged tip
+  ok   merged tree changes no product/doc/compat path ([])
+  ok   changed paths only .claude/, tools/, design/precheck.md, design/cases/precheck.tsv, design/tests-for.md
+  ok   no conflict marker in tools/pm/cli/tests/commands.rs
+  ok   no conflict marker in tools/pm/cli/tests/commands.txt
+  ok   no conflict marker in tools/pm/cli/tests/notices.rs
+  ok   no conflict marker in .claude/skills/task-work/SKILL.md
+  ok   T1466 six test files (6)
+  ok   T1467 thirteen files (13)
+  ok   T1468 thirteen files (13)
+CASE 571
+  ok   commands.rs keeps both the today line and the enumerate loop
+  ok   commands.rs lost-answer spawn uses base_command
+  ok   commands.rs sprint placeholder helpers
+  ok   commands.rs accepts the brief refusal as before any request
+  ok   commands.txt 1191 lines (1191)
+  ok   commands.txt 'Sprint <today>' count 3 == 3
+  ok   commands.txt 'Sprint <tomorrow>' count 3 == 3
+  ok   commands.txt 'Sprint 01-02' count 0 == 0
+  ok   commands.txt 'Sprint 01-03' count 0 == 0
+  ok   commands.txt 'commands-test-session' count 1 == 1
+  ok   commands.txt '215b6b09' count 0 == 0
+  ok   commands.txt 'pm template brief' count 4 == 4
+  ok   commands.txt '! no brief:' count 1 == 1
+  ok   commands.txt 'The brief must have the six sections' count 2 == 2
+  ok   commands.txt 'Sprint 01-01' count 13 == 13
+  ok   t1468 commands.txt same length
+  ok   commands.txt differs from t1468 in exactly the 7 T1466 lines ([999, 1014, 1015, 1038, 1039, 1113, 1114])
+  ok   T1466 lines at [999, 1014, 1015, 1038, 1039, 1113, 1114]
+  ok   merged notices.rs has zone and six_sections
+  ok   a_session_of_each_command ok in utc
+  ok   a_session_of_each_command ok in tokyo
+  ok   PM_WRITE_SESSION=1 identical commands.txt under utc
+  ok   PM_WRITE_SESSION=1 identical commands.txt under tokyo
+CASE 572
+  ok   precheck_test.py expects 13644 blocks
+  ok   old 13580 expectation removed
+  ok   real-case-table test passes (rc 0)
+  ok   step precheck_test exit 0 (got 0)
+  ok   step precheck_test no FAILED line
+  ok   precheck_test runs 81 tests
+  ok   precheck_test 81/81 OK
+CASE 573
+  ok   tools/pm workspace utc: log present, exit 0
+  ok   utc: 607 passed, 0 failed, 0 ignored, 40 result lines, 18 filtered
+  ok   utc: 40 result lines (39 binaries + child)
+  ok   utc: test a_session_of_each_command ... ok
+  ok   utc: test sprint_days_are_placeholders ... ok
+  FAIL utc: test the_machine_zone_is_not_used ... ok
+  ok   utc: test template_brief_prints_the_template_without_token_or_service ... ok
+  ok   utc: test new_brief_refusals_list_each_problem_in_order ... ok
+  ok   utc: test new_brief_in_six_sections_is_stored_and_no_brief_warns ... ok
+  ok   utc: test result_brief_checks_the_text_and_refuses_append ... ok
+  ok   utc: test result_brief_refusals_happen_before_any_request ... ok
+  ok   utc: test fixed_brief_is_rendered_whole_and_flagged ... ok
+  ok   utc: test skills_point_at_the_brief_template ... ok
+  ok   utc: test fixed_brief_headings_stay_inside_the_brief_body ... ok
+  ok   tools/pm workspace tokyo: log present, exit 0
+  ok   tokyo: 607 passed, 0 failed, 0 ignored, 40 result lines, 18 filtered
+  ok   tokyo: 40 result lines (39 binaries + child)
+  ok   tokyo: test a_session_of_each_command ... ok
+  ok   tokyo: test sprint_days_are_placeholders ... ok
+  FAIL tokyo: test the_machine_zone_is_not_used ... ok
+  ok   tokyo: test template_brief_prints_the_template_without_token_or_service ... ok
+  ok   tokyo: test new_brief_refusals_list_each_problem_in_order ... ok
+  ok   tokyo: test new_brief_in_six_sections_is_stored_and_no_brief_warns ... ok
+  ok   tokyo: test result_brief_checks_the_text_and_refuses_append ... ok
+  ok   tokyo: test result_brief_refusals_happen_before_any_request ... ok
+  ok   tokyo: test fixed_brief_is_rendered_whole_and_flagged ... ok
+  ok   tokyo: test skills_point_at_the_brief_template ... ok
+  ok   tokyo: test fixed_brief_headings_stay_inside_the_brief_body ... ok
+  ok   tools/pm workspace unset: log present, exit 0
+  ok   unset: 607 passed, 0 failed, 0 ignored, 40 result lines, 18 filtered
+  ok   unset: 40 result lines (39 binaries + child)
+  ok   unset: test a_session_of_each_command ... ok
+  ok   unset: test sprint_days_are_placeholders ... ok
+  FAIL unset: test the_machine_zone_is_not_used ... ok
+  ok   unset: test template_brief_prints_the_template_without_token_or_service ... ok
+  ok   unset: test new_brief_refusals_list_each_problem_in_order ... ok
+  ok   unset: test new_brief_in_six_sections_is_stored_and_no_brief_warns ... ok
+  ok   unset: test result_brief_checks_the_text_and_refuses_append ... ok
+  ok   unset: test result_brief_refusals_happen_before_any_request ... ok
+  ok   unset: test fixed_brief_is_rendered_whole_and_flagged ... ok
+  ok   unset: test skills_point_at_the_brief_template ... ok
+  ok   unset: test fixed_brief_headings_stay_inside_the_brief_body ... ok
+  ok   tools/pm workspace la: log present, exit 0
+  ok   la: 607 passed, 0 failed, 0 ignored, 40 result lines, 18 filtered
+  ok   la: 40 result lines (39 binaries + child)
+  ok   la: test a_session_of_each_command ... ok
+  ok   la: test sprint_days_are_placeholders ... ok
+  FAIL la: test the_machine_zone_is_not_used ... ok
+  ok   la: test template_brief_prints_the_template_without_token_or_service ... ok
+  ok   la: test new_brief_refusals_list_each_problem_in_order ... ok
+  ok   la: test new_brief_in_six_sections_is_stored_and_no_brief_warns ... ok
+  ok   la: test result_brief_checks_the_text_and_refuses_append ... ok
+  ok   la: test result_brief_refusals_happen_before_any_request ... ok
+  ok   la: test fixed_brief_is_rendered_whole_and_flagged ... ok
+  ok   la: test skills_point_at_the_brief_template ... ok
+  ok   la: test fixed_brief_headings_stay_inside_the_brief_body ... ok
+CASE 574
+  ok   show::brief_lines trims heading lines and starts at the first heading (T1468-3 G1/G2)
+  ok   brief-template.md 17 lines (17)
+  ok   template headings in order ['背景', '作业内容', '参考资料·输入', '完成·交付条件', '成果物·输出', '边界']
+  ok   DESIGN 5.1 four markdown blocks (4)
+  ok   .claude/skills/task-work/SKILL.md block 1 verbatim in DESIGN 5.1
+  ok   block 1 names pm template brief
+  ok   .claude/skills/pm-service/SKILL.md block 2 verbatim in DESIGN 5.1
+  ok   block 2 names pm template brief
+  ok   .claude/skills/task-flow/SKILL.md block 3 verbatim in DESIGN 5.1
+  ok   block 3 names pm template brief
+  ok   .claude/skills/task-flow/SKILL.md block 4 verbatim in DESIGN 5.1
+  ok   block 4 names pm template brief
+  ok   merged task-work has T1468 ## The brief and T1467-1 *.md sentence
+  ok   brief.rs exact refusal message
+  ok   brief.rs remedy line
+  ok   pm log: test template_brief_prints_the_template_without_token_or_service ... ok
+  ok   pm log: test new_brief_refusals_list_each_problem_in_order ... ok
+  ok   pm log: test new_brief_in_six_sections_is_stored_and_no_brief_warns ... ok
+  ok   pm log: test result_brief_checks_the_text_and_refuses_append ... ok
+  ok   pm log: test result_brief_refusals_happen_before_any_request ... ok
+  ok   pm log: test fixed_brief_is_rendered_whole_and_flagged ... ok
+  ok   pm log: test skills_point_at_the_brief_template ... ok
+CASE 575
+  ok   precheck.py text main exit 0 (got 0: )
+  ok   precheck.py text main --no-tests exit 0 (got 0: )
+  ok   case-state ok no executable case file: case-state: ok (no executable case file changed)
+  ok   case-state --needs-run exit 0 (0)
+  ok   mapped plan has the python tests-for --check line
+  ok   tables consistent (the three-way and reads tables are consistent)
+  ok   step precheck exit 0 (got 0)
+  ok   step precheck no FAILED line
+  ok   precheck.sh steps check ok
+  ok   precheck.sh rules ok
+    push smoke not yet (B316-5 writes it316-push-smoke.log)
+CASE 576
+  ok   step precheck_test exit 0 (got 0)
+  ok   step precheck_test no FAILED line
+  ok   precheck_test Ran 81 tests
+  ok   precheck_test OK
+  ok   step tests_for_test exit 0 (got 0)
+  ok   step tests_for_test no FAILED line
+  ok   tests_for_test Ran 36 tests
+  ok   tests_for_test OK
+  ok   step ways_test exit 0 (got 0)
+  ok   step ways_test no FAILED line
+  ok   ways_test Ran 11 tests
+  ok   ways_test OK
+  ok   step join_check_test exit 0 (got 0)
+  ok   step join_check_test no FAILED line
+  ok   join_check_test Ran 13 tests
+  ok   join_check_test OK
+  ok   step branch_check_test exit 0 (got 0)
+  ok   step branch_check_test no FAILED line
+  ok   branch_check_test Ran 4 tests
+  ok   branch_check_test OK
+  ok   step speed_test exit 0 (got 0)
+  ok   step speed_test no FAILED line
+  ok   speed_test Ran 26 tests
+  ok   speed_test OK
+  ok   step hooks exit 0 (got 0)
+  ok   step hooks no FAILED line
+  ok   hooks 9/9
+  ok   step install_test exit 0 (got 0)
+  ok   step install_test no FAILED line
+  ok   install_test 31/31
+  ok   step copy_to_s3_test exit 0 (got 0)
+  ok   step copy_to_s3_test no FAILED line
+  ok   copy_to_s3_test 5/5
+  ok   tests-for.py --check ok
+CASE 577
+  ok   step pm-check exit 0 (got 0)
+  ok   step pm-check no FAILED line
+  ok   tools/pm cargo check 0 warnings/errors
+  ok   step pm-build exit 0 (got 0)
+  ok   step pm-build no FAILED line
+  ok   tools/pm pm-server/pm-cli build ok
+  ok   step precheck exit 0 (got 0)
+  ok   step precheck no FAILED line
+  ok   precheck check/clippy ok
+CASE 578
+  ok   step web-build exit 0 (got 0)
+  ok   step web-build no FAILED line
+  ok   web build ok
+  ok   step vitest exit 0 (got 0)
+  ok   step vitest no FAILED line
+  ok   Vitest 18 files, 212 passed
+  ok   step playwright exit 0 (got 0)
+  ok   step playwright no FAILED line
+  ok   Playwright 48 passed
+  ok   no tools/pm/web file changed by the batch
+CASE 579
+  ok   full-test summary it316-full-summary.txt present
+  FAIL pm_green=yes
+  ok   full summary: gate check 0 warnings (check_exit=0 check_warnings=0)
+  ok   full summary: oldest Rust crate ok (oldest_rust_exit=0)
+  ok   full summary: join_check ok (join_check=ok)
+  ok   full summary: gate tests 741 passed in 154 binaries (tests: ok, 741 passed in 154 binaries)
+  ok   full summary: debug 430 binaries 8388 passed 0 failed (debug in all: binaries 430 passed 8388 failed 0)
+  ok   full summary: three_ways 34 passed 0 failed 1 ignored (test result: ok. 34 passed; 0 failed; 1 ignored)
+  ok   full summary: golden koopa 1/1 0 differ (koopa.tsv: 1 of 1 files checked, 0 differ)
+  ok   full summary: golden koopa_free 1/1 0 differ (koopa_free.tsv: 1 of 1 files checked, 0 differ)
+  ok   full summary: golden cobol85 510 of 510 0 differ (cobol85.tsv: 510 of 510 files checked, 0 differ)
+  ok   full summary: golden cobol85_pp 459 of 459 0 differ (cobol85_pp.tsv: 459 of 459 files checked, 0 differ)
+  ok   full summary: NIST Java GC 403/387/16 refused (GC in Java: 403 programs, 387 translated, 387 the same, 16 refused, 0 different)
+  ok   full summary: NIST Java ISO 403/386/17 refused (ISO1985 in Java: 403 programs, 386 translated, 386 the same, 17 refused, 0 different)
+  ok   full summary: NIST Java IBM 392/384/8 refused (IBM in Java: 392 programs, 384 translated, 384 the same, 8 refused, 0 different)
+  ok   full summary: NIST compiled GC 403 (GC: 403 programs compiled)
+  ok   full summary: NIST compiled IBM 392 (IBM: 392 programs compiled)
+  ok   full summary: NIST compiled ISO1985 403 (ISO1985: 403 programs compiled)
+  ok   full summary: Oracle lane 64 passed (test result: ok. 64 passed; 0 failed; 0 ignored)
+  ok   full summary: Oracle statements 146 passed (test result: ok. 146 passed; 0 failed; 0 ignored)
+  ok   full summary: Oracle 23 passed (test result: ok. 23 passed; 0 failed; 0 ignored)
+  ok   full summary: Oracle 0 passed binary (test result: ok. 0 passed; 0 failed; 0 ignored)
+  ok   full summary: Oracle 9 passed (test result: ok. 9 passed; 0 failed; 0 ignored)
+  ok   full summary: Oracle 32 passed (test result: ok. 32 passed; 0 failed; 0 ignored)
+  ok   full summary: MQ 27 passed (test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out)
+  ok   full summary: MQ 8 passed (test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out)
+  ok   full summary: coverage_java 1 passed (test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out)
+  ok   full summary has no FAILED
+  ok   full summary has no panicked
+  ok   full summary has no has overflowed
+  ok   full summary has no signal:
+  ok   step results-run exit 0 (got 0)
+  ok   step results-run no FAILED line
+  ok   results_of_run 68047/68047, 0 changed, 1 vary (('68047', '68047', '0', '1'))
+  ok   precheck.py results main rc 0 (got 0: )
+  ok   results.tsv unchanged
+CASE 580
+  ok   step odbc exit 0 (got 0)
+  ok   step odbc no FAILED line
+  ok   ODBC description 37 + interp sql 99 passed
+  ok   ODBC no Skipped
+  ok   step arcadedb exit 0 (got 0)
+  ok   step arcadedb no FAILED line
+  ok   ArcadeDB 140 passed
+  ok   no product/SQL/database file changed
+CASE 581
+  ok   DESIGN 12.1 ref :284 -> 284 points to 'pub fn empty()' (pub fn empty() -> Test {)
+  ok   DESIGN 12.1 ref :64 -> 64 points to 'fn silent()' (fn silent() -> World {)
+  ok   DESIGN 12.1 ref :68 -> 68 points to 'fn new()' (fn new() -> World {)
+  ok   DESIGN 12.1 ref :909 -> 909 points to 'base_command(&address, &split(line))' (let command = world.base_command(&address, &split()
+  ok   DESIGN 12.1 ref :110 -> 110 points to 'fn command(&self' (fn command(&self, words: &[String]) -> Command {)
+  ok   DESIGN 12.1 ref :25 -> 25 points to 'fn git' (fn git(at: &Path, words: &[&str]) {)
+  ok   DESIGN 12.1 ref :31 -> 31 points to 'fn git' (fn git(at: &Path, words: &[&str]) {)
+  ok   DESIGN 12.1 ref :408 -> 408 points to 'fn same_each_time' (fn same_each_time(text: &str, folder: &Path, today)
+  ok   DESIGN 12.1 ref :986 -> 986 points to 'Sprint 01-01 目标改为' (90 <day> chief set_goal <date>: + item Sprint <dat)
+  ok   DESIGN 12.1 commands.txt agent_id line 999 -> 999
+  ok   DESIGN 12.1 Sprint <today> lines [1014, 1038, 1113] -> [1014, 1038, 1113]
+  ok   DESIGN 12.1 Sprint <tomorrow> lines [1015, 1039, 1114] -> [1015, 1039, 1114]
+  ok   DESIGN 12.1 other lines 1184 -> 1184
+  ok   DESIGN 12.1 no stale ref 'support/mod.rs:281'
+  ok   DESIGN 12.1 no stale ref 'World::silent` (:60)'
+  ok   DESIGN 12.1 no stale ref 'World::new` (:64)'
+  ok   DESIGN 12.1 no stale ref 'commands.rs:789'
+  ok   DESIGN 12.1 no stale ref 'World::command` (:105)'
+  ok   DESIGN 12.1 no stale ref 'commands.rs` (:22)'
+  ok   DESIGN 12.1 no stale ref 'notices.rs` (:28)'
+  ok   DESIGN 12.1 no stale ref '(:340)'
+  ok   DESIGN 12.1 no stale ref '(:888)'
+  ok   DESIGN 12.1 no stale ref '7 lines: 901'
+  ok   DESIGN 12.1 no stale ref '916/940/1015'
+  ok   DESIGN 12.1 no stale ref '917/941/1016'
+  ok   DESIGN 12.1 no stale ref 'the other 1083 lines'
+  ok   DESIGN 5.1 still has four markdown blocks
+CASE 582
+  ok   step docs-tests exit 0 (got 0)
+  ok   step docs-tests no FAILED line
+  ok   docs tests design_cases 5/5, docs_contents 3/3, manual_pages 3/3
+  ok   no docs/README/AGENTS path changed
+  ok   .claude/rules/git-and-merging.md names case-state after push
+  ok   .claude/agents/merge-tester.md names case-state after push
+  ok   .claude/skills/ec2-round/SKILL.md names case-state after push
+  ok   task-work names six sections and template
+  ok   pm-service names six sections and template
+  ok   task-flow names six sections and template
+  ok   precheck.md executable case file excludes *.md
+  ok   merged task-work keeps both tasks
+  ok   task-work executable case file excludes *.md
+  ok   no old brief or precheck wording in docs/skills ([])
+  FAIL DESIGN 5.1 Rendering no longer says headings "as written"
+  FAIL DESIGN 5.1 Rendering states trim_end and preamble flagged only, not printed (T1468-3 G1/G2)
+  ok   precheck.py text main exit 0
+CASE 583
+  ok   no product/docs/compat path changed ([])
+  ok   only .claude/, tools/, design/precheck.md, design/cases/precheck.tsv, design/tests-for.md changed
+  ok   compatibility tables unchanged
+  ok   results.tsv identical
+CASE 584
+    push smoke belongs to B316-5 (log it316-push-smoke.log not yet written)
+  ok   case-state ok on the merged tree
+CASES: 7 failed checks
+FAILED: utc: test the_machine_zone_is_not_used ... ok
+FAILED: tokyo: test the_machine_zone_is_not_used ... ok
+FAILED: unset: test the_machine_zone_is_not_used ... ok
+FAILED: la: test the_machine_zone_is_not_used ... ok
+FAILED: pm_green=yes
+FAILED: DESIGN 5.1 Rendering no longer says headings "as written"
+FAILED: DESIGN 5.1 Rendering states trim_end and preamble flagged only, not printed (T1468-3 G1/G2)

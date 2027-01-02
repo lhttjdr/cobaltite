@@ -1,0 +1,76 @@
+
+Running 48 tests using 1 worker
+
+  ✓   1 e2e/chat.spec.ts:5:1 › one way through the chat: channels, comment, post, thread, ask, refusals, issue link, new direct (1.4s)
+  ✓   2 e2e/chat.spec.ts:51:1 › another client sends into a channel: the first tab shows it and the menu mark changes (743ms)
+  ✓   3 e2e/code.spec.ts:17:1 › code_opens_with_tree: menu and route, place main, tree root, no editor chunk yet (521ms)
+  ✓   4 e2e/code.spec.ts:29:1 › bundle_is_lazy: the Monaco chunk is separate and loaded only on the first file (1.1s)
+  ✓   5 e2e/code.spec.ts:65:1 › open_cobol: address, where, read-only editor, theme follows the colour scheme (1.6s)
+  ✓   6 e2e/code.spec.ts:81:1 › line_highlight: the given line is marked (1.1s)
+  ✓   7 e2e/code.spec.ts:87:1 › masked_and_big: the notes and no socket (1.5s)
+  ✓   8 e2e/code.spec.ts:95:1 › switch_place: a worktree and its issue (1.5s)
+  ✓   9 e2e/code.spec.ts:106:1 › diff: equal commits, list, Monaco diff, unified fallback (1.7s)
+  ✓  10 e2e/code.spec.ts:123:1 › graph: no language service in the trial, and the banner (1.6s)
+  ✓  11 e2e/code.spec.ts:130:1 › comment: a line comment on the issue page (1.4s)
+  ✓  12 e2e/notices.spec.ts:4:1 › the issue page shows the notices of its tasks and the related ones, and opens a notice (369ms)
+  ✓  13 e2e/notices.spec.ts:18:1 › an issue without notices hides both blocks (310ms)
+  ✓  14 e2e/notices.spec.ts:24:1 › the task page lists its own notice and the related ones, and another client's pass accepts the pending one (5.8s)
+  ✓  15 e2e/sidebar.spec.ts:49:1 › the menu folds to a 56 px column: every icon visible, every label clipped 1x1 with its link still named, focus on the toggle (688ms)
+  ✓  16 e2e/sidebar.spec.ts:78:1 › unfolding returns to 190 px with visible labels and hidden child icons, focus on the toggle (534ms)
+  ✓  17 e2e/sidebar.spec.ts:94:1 › the stored choice survives a reload and a new tab, and open is stored too (1.0s)
+  ✓  18 e2e/sidebar.spec.ts:143:1 › Tab, Enter and Space reach and flip the toggle; focus style, chevron d, and folded links keep their names over clipped labels (477ms)
+  ✓  19 e2e/sidebar.spec.ts:172:1 › a parent folds and unfolds by pointer, Enter and Space: focus style, caret, focus kept, children out of the role tree (589ms)
+  ✓  20 e2e/sidebar.spec.ts:221:1 › icons mode: parents remain toggle buttons, child icons come and go with their parent (441ms)
+  ✓  21 e2e/sidebar.spec.ts:254:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow (862ms)
+  ✓  22 e2e/sidebar.spec.ts:357:1 › a tab opened before the fold keeps its state until it loads again (854ms)
+  ✓  23 e2e/sidebar.spec.ts:373:1 › the 报表 parent shows its label open and only its icon and caret folded; a click hides its report links (515ms)
+  ✓  24 e2e/sidebar.spec.ts:412:1 › the closed groups survive reload, a new tab and stay while an open tab waits; apart from the sidebar fold (3.2s)
+  ✓  25 e2e/sidebar.spec.ts:445:1 › a closed parent with an active child stays closed and marked with the accent background (492ms)
+  ✓  26 e2e/sidebar.spec.ts:464:1 › the brand link and header row stand open, folded and open again, and the brand goes home in both states (793ms)
+  ✓  27 e2e/sidebar.spec.ts:521:1 › other views keep their own aside and tree nav unchanged when the frame menu folds (917ms)
+  ✓  28 e2e/write.spec.ts:11:1 › a card is dragged where a transition leads, with its dialog (607ms)
+  ✓  29 e2e/write.spec.ts:19:1 › where no transition leads the card stays, and the words say why (640ms)
+  ✓  30 e2e/write.spec.ts:27:1 › a card cannot be dropped in the lane of another issue (571ms)
+  ✓  31 e2e/write.spec.ts:34:1 › who begins a task names a free user (887ms)
+  ✓  32 e2e/write.spec.ts:46:1 › a member carries the role badge on a card and on a member row, and a narrow card wraps it inside (792ms)
+  ✓  33 e2e/write.spec.ts:66:1 › the menu of a task has the same transitions; one which a rule stops is grey and says why (581ms)
+  ✓  34 e2e/write.spec.ts:74:1 › a reason is asked for, and stands in the history (777ms)
+  ✓  35 e2e/write.spec.ts:86:1 › 受阻 from the menu of a card: with a reason and for what it waits; taken away on the page of the task (1.0s)
+  ✓  36 e2e/write.spec.ts:103:1 › 受阻 of an issue stands at its open tasks, and is taken away at the issue (813ms)
+  ✓  37 e2e/write.spec.ts:119:1 › a task which was changed meanwhile is not moved: what is there now is said, and the same can be done again (4.7s)
+  ✓  38 e2e/write.spec.ts:139:1 › the goal of a sprint which somebody else wrote meanwhile is shown before mine goes over it (4.6s)
+  ✓  39 e2e/write.spec.ts:157:1 › what has to be confirmed is ticked first, and goes with the change (838ms)
+  ✓  40 e2e/write.spec.ts:176:1 › a comment stands at once in the list, as the user's (424ms)
+  ✓  41 e2e/write.spec.ts:185:1 › @ opens the list of the members; the arrows and Enter choose, and the comment has the name (637ms)
+  ✓  42 e2e/write.spec.ts:212:1 › a member is added with an id from the name, changed, sent away and brought back, each with a reason (1.1s)
+  ✓  43 e2e/write.spec.ts:249:1 › an id which is taken is refused in the dialog (642ms)
+  ✓  44 e2e/write.spec.ts:261:1 › an issue is dragged into the running sprint, whose goal stands: with a reason (512ms)
+[WebServer] ----------------------------------------
+[WebServer] Exception occurred during processing of request from ('127.0.0.1', 52454)
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+[WebServer]     self.finish_request(request, client_address)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+[WebServer]     self.RequestHandlerClass(request, client_address, self)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+[WebServer]     self.handle()
+[WebServer]     ~~~~~~~~~~~^^
+[WebServer]   File "/usr/lib/python3.14/http/server.py", line 502, in handle
+[WebServer]     self.handle_one_request()
+[WebServer]     ~~~~~~~~~~~~~~~~~~~~~~~^^
+[WebServer]   File "/usr/lib/python3.14/http/server.py", line 468, in handle_one_request
+[WebServer]     self.raw_requestline = self.rfile.readline(65537)
+[WebServer]                            ~~~~~~~~~~~~~~~~~~~^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socket.py", line 729, in readinto
+[WebServer]     return self._sock.recv_into(b)
+[WebServer]            ~~~~~~~~~~~~~~~~~~~~^^^
+[WebServer] ConnectionResetError: [Errno 104] Connection reset by peer
+[WebServer] ----------------------------------------
+  ✓  45 e2e/write.spec.ts:270:1 › the next sprint: goal, an issue by the menu, no start while one runs (693ms)
+  ✓  46 e2e/write.spec.ts:285:1 › a sprint is ended with its result, then the next one begins (950ms)
+  ✓  47 e2e/write.spec.ts:299:1 › a card which was dragged stands in its new column at once, while the lists are still being read (611ms)
+  ✓  48 e2e/write.spec.ts:319:1 › what the server refuses stands in the dialog, which stays open (835ms)
+
+  48 passed (56.7s)
