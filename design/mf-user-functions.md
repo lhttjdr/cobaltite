@@ -905,7 +905,7 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
 - **A subject is not copied.** Ruled out: a hidden item for each value subject. Its decimals had to be those of every object, which a quotient does not tell (`X / 2` was held as 2 for 2.5), and items of variable length, functions of characters and long numbers had to be refused. As a function which can change what a subject reads is refused beside it, reading again gives the same value.
 - **A left out subject is activated again,** also where its function only computes: one rule, and no path to check.
 - **`computes_only` is the static test for that.** It asks only what the source proves: statements and write targets, volatile names, and the functions it refers to. A function which writes only its `RETURNING` item (through `MOVE`, the arithmetic statements, `INITIALIZE`, or `PERFORM` of pure code) and uses nothing volatile cannot give another result or do anything seen, so both readings agree and it runs. The test is narrower than "does nothing seen": a function which writes any other item (a `WORKING-STORAGE` temporary set before read on each activation, a restored parameter, a `PERFORM VARYING` control item) counts as doing something and stops at the run where the pages differ ([Known limits](#known-limits)).
-- **`content-of(x)` as an argument passes a copy by the existing `Way::Content`** (GUID-75E60AA5, GUID-1E7E2425; slice 1 of T1405, below). The general format `FUNCTION CONTENT-OF(x)` is accepted as the intrinsic function ([strings-functions.md](strings-functions.md#content-of-guid-75e60aa5-guid-1e7e2425)); the bare form of the two 9.0 examples is accepted only as an argument of a function of the user, and nowhere else (a name in `DISPLAY` stays `CONTENT-OF is not defined`).
+- **`content-of(x)` as an argument passes a copy by the existing `Way::Content`** (GUID-75E60AA5, GUID-1E7E2425; slice 1 of this work, below). The general format `FUNCTION CONTENT-OF(x)` is accepted as the intrinsic function ([strings-functions.md](strings-functions.md#content-of-guid-75e60aa5-guid-1e7e2425)); the bare form of the two 9.0 examples is accepted only as an argument of a function of the user, and nowhere else (a name in `DISPLAY` stays `CONTENT-OF is not defined`).
 
 ## CONTENT-OF as an argument (GUID-75E60AA5, GUID-1E7E2425)
 
@@ -970,7 +970,7 @@ The two examples of Visual COBOL and Enterprise Developer 9.0 call a function of
 - **An error inside a function beside another one:** no page tells which of two comes first, so which message ends the run, and whether a line which the other function shows is there before, is ours: the order of the source (MUF-657).
 - **An error inside a function which only computes** is not looked for: where it is left out or used once, its error is not met either.
 - **An intrinsic function with a new value each time (`RANDOM`, `CURRENT-DATE`) as the subject of `EVALUATE`** is read as in a statement without a function of the user.
-- **Not planned:** reading and writing the external repository, `ANY LENGTH`, object references and pointers, parameters in `WORKING-STORAGE`, EXEC SQL and EXEC CICS in a function. (`CONTENT-OF` as an argument of a function of the user is taken since T1405 slice 1, above.)
+- **Not planned:** reading and writing the external repository, `ANY LENGTH`, object references and pointers, parameters in `WORKING-STORAGE`, EXEC SQL and EXEC CICS in a function. (`CONTENT-OF` as an argument of a function of the user is taken since slice 1 of this work, above.)
 
 ### What later parts build on
 
