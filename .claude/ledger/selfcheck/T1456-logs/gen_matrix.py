@@ -12,12 +12,15 @@ sys.path.insert(0, HERE)
 import rule_model  # noqa: E402
 
 DIMENSIONS = (
-    "case WF-001..WF-078 | rule (a review | b returned | c doing lost/stale | d blocked | e merge/delivery | "
-    "f todo high | order | helper/design/skills/cli) | item (issue | task | delivery | flag | design) | "
-    "condition (per rule) | age (below | at | above | unknown | n/a) | way (rule model | today probe | read code | "
-    "none) | answer (WF-id or none: why). COBOL dimensions (dialect, level, redefined, LINKAGE, table, group, "
-    "elementary, run, compiled, Java, check, graph, lint) are not applicable: this is the Rust PM service and CLI, "
-    "no COBOL program is read or run (rows at the end)."
+    "case WF-001..WF-105 | rule (a review | b returned | c doing lost/stale | d blocked | e merge/delivery | "
+    "f todo high | g owner/assignee | order | helper/design/skills/cli) | item (issue | task | delivery | flag | "
+    "design | owner) | condition (per rule) | age (below | at | above | unknown | n/a) | way (rule model | "
+    "today probe | read code | none) | answer (WF-id or none: why). Every age rule has its below, at and above "
+    "cell (a: 299/300/301, b: 599/600/601, c lost: 600/601, d task: 59 min/3600/3601, d flag pm/member/words: "
+    "59 min/3600/3601, e joined: 59 min/3600/3601, BOX: 61 min/60 min/passed, f: 23 h 59 min/24 h/24 h 1 s). "
+    "COBOL dimensions (dialect, level, redefined, LINKAGE, table, group, elementary, run, compiled, Java, check, "
+    "graph, lint) are not applicable: this is the Rust PM service and CLI, no COBOL program is read or run (rows at "
+    "the end)."
 )
 
 # id, rule, item, condition, age
@@ -96,10 +99,37 @@ META = [
     ("WF-072", "helper", "design", "how_long formatting", "n/a"),
     ("WF-073", "helper", "design", "WATCH table read back from DESIGN 6.1a", "n/a"),
     ("WF-074", "helper", "design", "KINDS list read back from DESIGN 6.1a", "n/a"),
-    ("WF-075", "skills", "design", "three skill blocks and old lines today", "n/a"),
+    ("WF-075", "skills", "design", "six skill blocks and old lines today", "n/a"),
     ("WF-076", "cli", "design", "show::wake kind column 13 (today 9)", "n/a"),
     ("WF-077", "b returned", "task", "returned task under a blocked issue (T1168-2)", "above 27 h"),
     ("WF-078", "a review", "task", "review task under a blocked issue", "above 301s"),
+    ("WF-079", "a review", "task", "reviewer-only next task its turn, no reviewer", "below 300s"),
+    ("WF-080", "a review", "task", "reviewer-only next task its turn, no reviewer (REVIEW only, not NOBODY)", "above 301s"),
+    ("WF-081", "a review", "task", "reviewer-only task with reviewer assigned", "above 301s"),
+    ("WF-082", "c nobody", "task", "author-role next task doing, no author (NOBODY only)", "above 301s"),
+    ("WF-083", "b returned", "task", "returned, author assigned", "at 600s"),
+    ("WF-084", "d blocked", "task", "task blocked, author", "at 3600s"),
+    ("WF-085", "d blocked", "task", "task blocked, author", "above 3601s"),
+    ("WF-086", "d blocked", "task", "task blocked, no author", "at 3600s"),
+    ("WF-087", "d blocked", "flag", "flag user=pm on doing issue", "at 3600s"),
+    ("WF-088", "d blocked", "flag", "flag user=pm on doing issue", "above 3601s"),
+    ("WF-089", "d blocked", "flag", "flag user=member on doing issue", "below 59 min"),
+    ("WF-090", "d blocked", "flag", "flag user=member on doing issue", "at 3600s"),
+    ("WF-091", "d blocked", "flag", "flag user=member on doing issue", "above 3601s"),
+    ("WF-092", "d blocked", "flag", "flag words on task, author", "at 3600s"),
+    ("WF-093", "d blocked", "flag", "flag words on task, author", "above 3601s"),
+    ("WF-094", "e merge", "issue", "merge-queue joined", "at 3600s"),
+    ("WF-095", "e merge", "issue", "merge-queue joined, no open delivery", "above 3601s"),
+    ("WF-096", "g owner", "issue", "blocked waits_for done, owner default PM", "n/a"),
+    ("WF-097", "g owner", "issue", "blocked waits_for done, owner wen-ru", "n/a"),
+    ("WF-098", "g owner", "task", "returned, author alice, owner PM", "n/a"),
+    ("WF-099", "g owner", "task", "task blocked no author, reviewer bob, owner PM", "n/a"),
+    ("WF-100", "f todo", "issue", "high todo, owner wen-ru, no assignee", "above 25 h"),
+    ("WF-101", "f todo", "issue", "high todo, next task has author assignee", "above 25 h"),
+    ("WF-102", "g owner", "design", "owner set pm/member and refusals", "n/a"),
+    ("WF-103", "helper", "design", "example of 8 readback", "n/a"),
+    ("WF-104", "helper", "design", "order sentence readback", "n/a"),
+    ("WF-105", "helper", "design", "two roles readback in DESIGN", "n/a"),
 ]
 
 # answer none: why (today probe / read code / no dimension)
@@ -107,11 +137,14 @@ EXTRA = [
     ("today probe", "wake", "all", "pm wake --all --json on the live service: no STALE-BLOCK, PUSH-WAIT, TODO-HIGH kind exists; T0918 BLOCKED with waits_for T0889 done; T1139 RESUME; T1406 merge-queue joined with no line; T1454-1 RETURNED immediate; 31 high todo with no open wait and no TODO-HIGH line", "none: today probe in rule-against-rows.log section 1; the change is the rule of 6.1a (answer rows WF-023, WF-046, WF-049, WF-011, WF-059)"),
     ("today probe", "wake", "incident", "pm show T1373 / T1454-1 / T1405-1 / T1338-3 / T1406 and sqlite read-only queries of the live DB", "none: today probe in rule-against-rows.log section 1; grounding only, no new behaviour today"),
     ("read code", "server", "route", "/api/wake passes Reader::wake through (server/src/lib.rs:1385-1398); no server product change", "none: no server change; server tests that assert wake order/lines updated with the code (DESIGN 6.1a Tests)"),
-    ("read code", "core", "wake.rs", "one place for the thresholds (WATCH), blocked_lines replaces flag_lines + blocked branches of owner_lines/task_lines; no second place answers the same question", "none: code task changes core/src/wake.rs only in core (claims); existing tests updated (DESIGN 6.1a Tests)"),
-    ("read code", "schema", "tables", "no table or column change: reads existing item/task/flag/issue_link/assignment/delivery/change", "none: no migration (migrations stay 0003..0009; 37 tables)"),
+    ("read code", "core", "wake.rs", "one place for the thresholds (WATCH); Lines::roles fills owner/assignee on every line after the sort; blocked_lines replaces flag_lines + blocked branches of owner_lines/task_lines; NOBODY gated by waits_for_reviewer/assignee (REVIEW owns a task waiting for a reviewer); rule (f) carries owner: {owner} — dispatch {task} and skips a task with an assignee", "WF-079..WF-082, WF-096..WF-101; DESIGN 6.1a; code task changes core/src/wake.rs, requests.rs (Form::Member), read.rs/show issue owner, a migration at the next free number"),
+    ("read code", "schema", "tables", "a migration at the next free number (0010 after main's 0009) adds issue.owner (TEXT, null = the member of role pm); 37 tables stay; reads existing item/task/flag/issue_link/assignment/delivery/change; wake line JSON gains owner/assignee fields", "WF-096..WF-099, WF-105, WF-102; DESIGN 3.3, 6.1a two roles"),
+    ("read code", "refusal", "owner set", "wake adds no refusal; `pm set <issue> owner=` refuses an unknown member (not_found 'There is no member {id}.') and a retired one (user_retired '{id} is retired.'), checked in set_fields before any row changes; task/non-issue keep today's answer", "WF-102; DESIGN 6.1a two roles and No refusal; code members.rs:661, work.rs:862, requests.rs set_fields"),
     ("read code", "SURFACE", "notices", "SURFACE derivation matches kinds RETURNED/REVIEW/NOBODY unchanged; SURFACE stays right after NOBODY", "none: unchanged; core/tests/notices.rs sn_097 advances the clock 301 s for REVIEW and SURFACE (DESIGN 6.1a Tests)"),
-    ("read code", "refusal", "none", "Reader::wake only reads (no insert/update/set_item); the watchdog adds no refusal and no state change; hints name existing commands", "none: no refusal; nothing runs before a refusal because there is none (DESIGN 6.1a No refusal)"),
+    ("read code", "refusal", "wake", "Reader::wake only reads (no insert/update/set_item); the watchdog adds no refusal and no state change; hints name existing commands", "none: wake has no refusal; the only new refusal is set owner (row above, WF-102)"),
     ("read code", "cut", "wake --all", "default cut stays 40 lines; header counts all; tail names pm wake --all; skills say read --all in the same round", "none: DESIGN 6.1a Order and the cut; but the skill lines are WF-075"),
+    ("read code", "cli", "show::wake", "kind 13, what 18, owner 10, assignee 10, since 11; - for empty; example of 8 aligned to this format", "WF-076, WF-103; today show.rs:567 has {:<9}; commands.txt regenerated in the code task"),
+    ("read code", "skills", "three skills", "six quoted blocks: pm-service wake + new owner bullet, task-flow item 1 + item 4 + new item 5, daily-scrum new bullet; old lines exist today", "WF-075; DESIGN 6.1a The skills; daily-scrum SKILL.md 约束"),
     ("none: COBOL", "run", "program", "no COBOL program is executed by tools/pm wake", "none: tool task (Rust PM service and CLI); COBOL dimensions do not apply (DESIGN 6.1a)"),
     ("none: COBOL", "compiled", "program", "no native compilation", "none: tool task; not applicable"),
     ("none: COBOL", "Java", "program", "no Java runtime or translation", "none: tool task; not applicable"),

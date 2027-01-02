@@ -132,7 +132,7 @@ def main():
     wake_lines, _ = today_wake()
     out.extend(wake_lines)
     out.extend(today_db())
-    out.append("# 2. rule model against every case (WF-001..WF-076)")
+    out.append(f"# 2. rule model against every case (WF-001..WF-{len(rule_model.CASES):03d})")
     bad = 0
     for cid, desc, fn, exp in rule_model.CASES:
         got = fn()

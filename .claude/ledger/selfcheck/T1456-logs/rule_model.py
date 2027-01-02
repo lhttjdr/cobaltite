@@ -58,12 +58,12 @@ def world(now=T0):
 
 
 def add_issue(w, iid, state="blocked", priority=None, state_since=None, joined_commit=None,
-              joined_at=0, links=None, children=None, next_task=None, next_key=""):
+              joined_at=0, links=None, children=None, next_task=None, next_key="", owner=None):
     w["issues"][iid] = {
         "state": state, "priority": priority, "state_since": T0 if state_since is None else state_since,
         "joined_commit": joined_commit, "joined_at": joined_at,
         "links": links or [], "children": children or [],
-        "next_task": next_task, "next_key": next_key,
+        "next_task": next_task, "next_key": next_key, "owner": owner,
     }
     return iid
 
@@ -87,9 +87,35 @@ def add_flag(w, item, reason, since=None, on_item=None, user=None, comment=None,
     })
 
 
-def add_delivery(w, did, state="open", stop_at=0, contains=None):
-    w["deliveries"][did] = {"state": state, "stop_at": stop_at, "contains": contains or []}
+def add_delivery(w, did, state="open", stop_at=0, contains=None, owner=None):
+    w["deliveries"][did] = {"state": state, "stop_at": stop_at, "contains": contains or [], "owner": owner}
     return did
+
+
+def issue_of(w, item):
+    if item in w["issues"] or item in w["deliveries"]:
+        return item
+    return item.rsplit("-", 1)[0] if "-" in item else item
+
+
+def owner_word(w, item):
+    """The owner word of DESIGN 6.1a: PM for the pm member (None), else the member id; '' if no item."""
+    iid = issue_of(w, item)
+    if iid in w["issues"]:
+        own = w["issues"][iid].get("owner")
+    elif iid in w["deliveries"]:
+        own = w["deliveries"][iid].get("owner")
+    else:
+        return ""
+    return "PM" if own is None else own
+
+
+def assignee_of(w, item):
+    """Open author, else open reviewer, else '' (DESIGN 6.1a)."""
+    if item in w["tasks"]:
+        t = w["tasks"][item]
+        return t.get("author") or t.get("reviewer") or ""
+    return ""
 
 
 def over_target(w, tid):
@@ -217,26 +243,30 @@ def wake(w):
                 text = f"waits for a reviewer for {how_long(now - since)}; {freew}; pm dispatch {tid}"
                 lines.append(("REVIEW", tid, t["key"], since, text))
             continue
-        if st == "doing":
+        if st in ("todo", "doing"):
             author = t.get("author")
-            if author is None:
+            assignee = author or t.get("reviewer")
+            if author is None and not assignee and not t.get("no_author"):
                 lines.append(("NOBODY", tid, t["key"], t["since"],
                               "in work, and its next task has no author"))
                 continue
-            if t.get("agent_finished"):
-                lines.append(("LOST", tid, t["key"], t.get("last_activity", 0),
-                              f"{author}: its agent ended without a hand-over: pm resume {author}"))
-                continue
-            if not t.get("agent_linked"):
-                since = t["since"]
-                if since > 0 and now - since > WATCH["lost"]:
-                    lines.append(("LOST", tid, t["key"], since,
-                                  f"{author}: no agent has taken it up since {hhmm(since)}: start it, or pm resume {author} --new"))
-                continue
-            quiet = t.get("quiet_min", 0)
-            if quiet > 120 and not t.get("test_run", False):
-                lines.append(("STALE", tid, t["key"], t.get("last_activity", 0),
-                              f"{author}, no activity for {quiet} minutes: pm resume {author}"))
+            if st == "doing":
+                if author is None:
+                    continue
+                if t.get("agent_finished"):
+                    lines.append(("LOST", tid, t["key"], t.get("last_activity", 0),
+                                  f"{author}: its agent ended without a hand-over: pm resume {author}"))
+                    continue
+                if not t.get("agent_linked"):
+                    since = t["since"]
+                    if since > 0 and now - since > WATCH["lost"]:
+                        lines.append(("LOST", tid, t["key"], since,
+                                      f"{author}: no agent has taken it up since {hhmm(since)}: start it, or pm resume {author} --new"))
+                    continue
+                quiet = t.get("quiet_min", 0)
+                if quiet > 120 and not t.get("test_run", False):
+                    lines.append(("STALE", tid, t["key"], t.get("last_activity", 0),
+                                  f"{author}, no activity for {quiet} minutes: pm resume {author}"))
     for iid, iss in w["issues"].items():
         if iss["state"] == "merge-queue" and iss.get("joined_commit"):
             at = iss.get("joined_at", 0)
@@ -281,7 +311,12 @@ def wake(w):
         age = how_long(now - since)
         task = iss.get("next_task")
         if task:
-            text = f"high priority, todo for {age}, not dispatched: pm dispatch {task}"
+            t = w["tasks"].get(task)
+            assignee = (t.get("author") or t.get("reviewer")) if t else None
+            if t is not None and assignee:
+                continue  # dispatched: LOST or the task's state line owns it
+            owner = owner_word(w, iid)
+            text = f"high priority, todo for {age}, not dispatched; owner: {owner} — dispatch {task}"
         else:
             text = f'high priority, todo for {age}, not dispatched: pm state {iid} doing --why "…"'
         lines.append(("TODO-HIGH", iid, iss.get("next_key", ""), since, text))
@@ -291,6 +326,15 @@ def wake(w):
 
 def shown(w):
     return [f"{kind} {item}: {text}" for kind, item, _key, _since, text in wake(w)]
+
+
+def shown_cols(w):
+    out = []
+    for kind, item, _key, _since, text in wake(w):
+        o = owner_word(w, item) or "-"
+        a = assignee_of(w, item) or "-"
+        out.append(f"{kind} {item} owner={o} assignee={a}: {text}")
+    return out
 
 
 # ---- the cases -------------------------------------------------------------
@@ -826,6 +870,225 @@ def c078():
     return shown(w)
 
 
+def c079():
+    w = world()
+    add_task(w, "T0002-1", state="todo", since=T0 - 86400, author=None, key="review",
+             no_author=True, turn_since=T0)
+    w["now"] = T0 + 299
+    return shown(w)
+
+
+def c080():
+    w = world()
+    add_task(w, "T0002-1", state="todo", since=T0 - 86400, author=None, key="review",
+             no_author=True, turn_since=T0)
+    w["now"] = T0 + 301
+    return shown(w)
+
+
+def c081():
+    w = world()
+    add_task(w, "T0002-1", state="todo", since=T0 - 86400, author=None, key="review",
+             no_author=True, reviewer="bob", reviewer_assigned=True, turn_since=T0)
+    w["now"] = T0 + 301
+    return shown(w)
+
+
+def c082():
+    w = world()
+    add_task(w, "T0001-1", state="doing", since=T0, author=None, key="study")
+    w["now"] = T0 + 301
+    return shown(w)
+
+
+def c083():
+    w = world()
+    add_task(w, "T0001-1", state="returned", since=T0, author="alice", returns=1)
+    w["now"] = T0 + 600
+    return shown(w)
+
+
+def c084():
+    w = world()
+    add_task(w, "T0001-1", state="blocked", since=T0, author="alice")
+    w["reasons"]["T0001-1"] = "no manual"
+    w["now"] = T0 + 3600
+    return shown(w)
+
+
+def c085():
+    w = world()
+    add_task(w, "T0001-1", state="blocked", since=T0, author="alice")
+    w["reasons"]["T0001-1"] = "no manual"
+    w["now"] = T0 + 3601
+    return shown(w)
+
+
+def c086():
+    w = world()
+    add_task(w, "T0001-1", state="blocked", since=T0, author=None)
+    w["reasons"]["T0001-1"] = "no manual"
+    w["now"] = T0 + 3600
+    return shown(w)
+
+
+def c087():
+    w = flag_doing(user="pm")
+    w["now"] = T0 + 3600
+    return shown(w)
+
+
+def c088():
+    w = flag_doing(user="pm")
+    w["now"] = T0 + 3601
+    return shown(w)
+
+
+def c089():
+    w = flag_doing(user="wen-ru")
+    w["now"] = T0 + 59 * 60
+    return shown(w)
+
+
+def c090():
+    w = flag_doing(user="wen-ru")
+    w["now"] = T0 + 3600
+    return shown(w)
+
+
+def c091():
+    w = flag_doing(user="wen-ru")
+    w["now"] = T0 + 3601
+    return shown(w)
+
+
+def c092():
+    w = world()
+    add_task(w, "T0001-1", state="todo", since=T0, author="alice")
+    add_flag(w, "T0001-1", "waits for a machine", since=T0, words="a pool machine")
+    w["now"] = T0 + 3600
+    return shown(w)
+
+
+def c093():
+    w = world()
+    add_task(w, "T0001-1", state="todo", since=T0, author="alice")
+    add_flag(w, "T0001-1", "waits for a machine", since=T0, words="a pool machine")
+    w["now"] = T0 + 3601
+    return shown(w)
+
+
+def c094():
+    w = merged()
+    w["now"] = T0 + 3600
+    return shown(w)
+
+
+def c095():
+    w = merged()
+    w["now"] = T0 + 3601
+    return shown(w)
+
+
+def c096():
+    w = blocked_issue([("T0001", None)])
+    add_issue(w, "T0001", state="done")
+    return shown_cols(w)
+
+
+def c097():
+    w = blocked_issue([("T0001", None)])
+    add_issue(w, "T0001", state="done")
+    w["issues"]["T0002"]["owner"] = "wen-ru"
+    return shown_cols(w)
+
+
+def c098():
+    w = world()
+    add_issue(w, "T0001", state="doing")
+    add_task(w, "T0001-1", state="returned", since=T0, author="alice", returns=1)
+    w["now"] = T0 + 601
+    return shown_cols(w)
+
+
+def c099():
+    w = world()
+    add_issue(w, "T0001", state="doing")
+    add_task(w, "T0001-1", state="blocked", since=T0, author=None, reviewer="bob")
+    w["reasons"]["T0001-1"] = "no manual"
+    w["now"] = T0 + 61 * 60
+    return shown_cols(w)
+
+
+def c100():
+    w = todo_world(T0, next_task="T0002-1", next_key="study", owner="wen-ru")
+    w["now"] = T0 + 25 * 3600
+    return shown_cols(w)
+
+
+def c101():
+    w = todo_world(T0, next_task="T0002-1", next_key="study")
+    add_task(w, "T0002-1", state="todo", since=T0, author="alice", key="study")
+    w["now"] = T0 + 25 * 3600
+    return shown(w)
+
+
+def c102():
+    def set_owner(member, retired=False):
+        if member == "pm":
+            return None
+        if retired:
+            return f"{member} is retired."
+        if member not in ("wen-ru", "alice"):
+            return f"There is no member {member}."
+        return member
+    return [set_owner("pm"), set_owner("wen-ru"), set_owner("ghost"), set_owner("ghost", retired=True)]
+
+
+def c103():
+    text = design_text()
+    end = text.index("$ pm team")
+    start = text.rindex("$ pm wake\nwake 15:10: 10 lines", 0, end)
+    lines = text[start:end].strip().splitlines()
+    header = lines[1]
+    data = [l for l in lines[2:] if l.strip()]
+    count = int(re.search(r": (\d+) lines", header).group(1))
+    order = ["MACHINE", "STALE-BLOCK", "REVIEW", "RETURNED", "LOST", "STALE", "PUSH-WAIT",
+             "NOBODY", "BLOCKED", "TODO-HIGH"]
+    kinds = [next((k for k in order if l.startswith(k)), "?") for l in data]
+    nobody = next((l for l in data if l.startswith("NOBODY")), "")
+    return {
+        "no_day": "<day>" not in "\n".join(lines),
+        "count_matches": count == len(data),
+        "nobody_parts": "design passed 14:58; not yet: T1286 claims no path" in nobody,
+        "nobody_cols": "PM         -" in nobody,
+        "order": kinds == order,
+    }
+
+
+def c104():
+    sec = section_61a(design_text())
+    return {
+        "machine_sentence": "stand right after `MACHINE` and before `NOBODY`" in sec,
+        "todo_sentence": "`TODO-HIGH` stands after `CHAT` and `CHAT-UNPLACED` and before `DEAD-RUN`" in sec,
+        "old_sentence_gone": "the watchdog kinds right after the service's own lines" not in sec,
+    }
+
+
+def c105():
+    text = design_text()
+    sec = section_61a(text)
+    issue_row = next((l for l in text.splitlines() if l.startswith("| `issue` | item, epic")), "")
+    return {
+        "issue_owner_field": "owner (member id; null: the PM; 6.1a)" in issue_row
+                             and "adds `owner`" in issue_row and "next free number" in issue_row,
+        "two_roles": "**The two roles: owner and assignee.**" in sec,
+        "set_term": "`Form::Member`" in sec and "There is no member {id}." in sec and "{id} is retired." in sec,
+        "todo_owner_words": "owner: {owner} — dispatch {task}" in sec,
+        "lines_roles": "`Lines::roles`" in sec and '"owner"` and `"assignee"' in sec,
+    }
+
+
 # ---- design and helper checks ---------------------------------------------
 
 def design_text():
@@ -886,20 +1149,30 @@ def c074():
 def c075():
     sec = section_61a(design_text())
     blocks = re.findall(r"```\n(.*?)\n```", sec, re.S)
+    # the example of 8 is also fenced; the six skill blocks are the rest
+    skills = [b for b in blocks if not b.startswith("$ pm wake")]
     pm_skill = open(os.path.join(REPO, ".claude/skills/pm-service/SKILL.md"), encoding="utf8").read()
     tf_skill = open(os.path.join(REPO, ".claude/skills/task-flow/SKILL.md"), encoding="utf8").read()
+    ds_skill = open(os.path.join(REPO, ".claude/skills/daily-scrum/SKILL.md"), encoding="utf8").read()
     old_pm = "- `wake` at every dispatch round and progress report: each line is dealt with in the same round."
     old_tf1 = "1. `$PM wake` says what waits for you, `$PM next [<delivery>]` for each task what comes next."
     old_tf4 = "4. Dispatch the next task of the issue at once. A review waiting without a reviewer is the PM's delay."
+    old_ds = "对每位手上有任务的成员发一条短消息"
     return {
-        "blocks": len(blocks),
-        "pm_ok": len(blocks) > 0 and "every line is handled in the same round" in blocks[0]
-                 and "pm wake --all" in blocks[0],
-        "tf1_ok": len(blocks) > 1 and "`$PM wake --all`" in blocks[1] and "same round" in blocks[1],
-        "tf4_ok": len(blocks) > 2 and "5 minutes" in blocks[2] and "REVIEW" in blocks[2],
+        "skill_blocks": len(skills),
+        "pm_ok": len(skills) > 0 and "every line is handled in the same round" in skills[0] and "pm wake --all" in skills[0],
+        "pm_owner_ok": len(skills) > 1 and "no issue without an owner" in skills[1].lower()
+                       and "no open task without an assignee" in skills[1].lower() and "three lines" in skills[1],
+        "tf1_ok": len(skills) > 2 and "`$PM wake --all`" in skills[2] and "same round" in skills[2],
+        "tf4_ok": len(skills) > 3 and "5 minutes" in skills[3] and "REVIEW" in skills[3],
+        "tf5_ok": len(skills) > 4 and "no issue without an owner" in skills[4].lower()
+                  and "owner: PM — dispatch" in skills[4] and "three lines" in skills[4],
+        "ds_ok": len(skills) > 5 and "所有者" in skills[5] and "担当者" in skills[5]
+                 and "三行" in skills[5] and "owner: PM — dispatch" in skills[5],
         "old_pm_in_file": old_pm in pm_skill,
         "old_tf1_in_file": old_tf1 in tf_skill,
         "old_tf4_in_file": old_tf4 in tf_skill,
+        "old_ds_in_file": old_ds in ds_skill,
     }
 
 
@@ -907,8 +1180,9 @@ def c076():
     sec = section_61a(design_text())
     show = open(os.path.join(REPO, "tools/pm/cli/src/show.rs"), encoding="utf8").read()
     return {
+        "design_cols": "{:<13} {:<18} {:<10} {:<10} {since:<11}" in sec,
         "design_13": "{:<13}" in sec,
-        "today_show_9": "{:<9}" in show,
+        "today_show_9": "{:<9} {:<18} {since:<11}" in show,
     }
 
 
@@ -971,31 +1245,69 @@ CASES = [
     ("WF-056", "no stop_at", c056, []),
     ("WF-057", "todo high 23h59m", c057, []),
     ("WF-058", "todo high exact 24h", c058, []),
-    ("WF-059", "todo high 24h1s", c059, ["TODO-HIGH T0002: high priority, todo for 24 h, not dispatched: pm dispatch T0002-1"]),
-    ("WF-060", "todo high 24h1m", c060, ["TODO-HIGH T0002: high priority, todo for 24 h 1 min, not dispatched: pm dispatch T0002-1"]),
+    ("WF-059", "todo high 24h1s", c059, ["TODO-HIGH T0002: high priority, todo for 24 h, not dispatched; owner: PM — dispatch T0002-1"]),
+    ("WF-060", "todo high 24h1m", c060, ["TODO-HIGH T0002: high priority, todo for 24 h 1 min, not dispatched; owner: PM — dispatch T0002-1"]),
     ("WF-061", "todo high waits_for open", c061, []),
-    ("WF-062", "todo high waits_for done", c062, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched: pm dispatch T0002-1"]),
-    ("WF-063", "todo high after open", c063, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched: pm dispatch T0002-1"]),
+    ("WF-062", "todo high waits_for done", c062, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched; owner: PM — dispatch T0002-1"]),
+    ("WF-063", "todo high after open", c063, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched; owner: PM — dispatch T0002-1"]),
     ("WF-064", "todo medium 25h", c064, []),
     ("WF-065", "high doing 25h", c065, []),
-    ("WF-066", "todo high missing claims", c066, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched: pm dispatch T0002-1"]),
-    ("WF-067", "todo high imported age", c067, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched: pm dispatch T0002-1"]),
+    ("WF-066", "todo high missing claims", c066, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched; owner: PM — dispatch T0002-1"]),
+    ("WF-067", "todo high imported age", c067, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched; owner: PM — dispatch T0002-1"]),
     ("WF-068", "todo high no next task", c068, [f"TODO-HIGH T0002: high priority, todo for 25 h, not dispatched: pm state T0002 doing --why \"…\""]),
-    ("WF-069", "todo high open child", c069, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched: pm dispatch T0002-1"]),
+    ("WF-069", "todo high open child", c069, ["TODO-HIGH T0002: high priority, todo for 25 h, not dispatched; owner: PM — dispatch T0002-1"]),
     ("WF-070", "todo high unknown age", c070, []),
     ("WF-071", "KINDS order", c071, {"all": True, "failed": []}),
     ("WF-072", "how_long values", c072, ["60 min", "2 h", "24 h", "24 h 1 min", "5 min", "61 min"]),
     ("WF-073", "WATCH table in DESIGN", c073, WATCH),
     ("WF-074", "KINDS list in DESIGN", c074, KINDS),
     ("WF-075", "skills blocks and old lines", c075, {
-        "blocks": 3, "pm_ok": True, "tf1_ok": True, "tf4_ok": True,
-        "old_pm_in_file": True, "old_tf1_in_file": True, "old_tf4_in_file": True,
+        "skill_blocks": 6, "pm_ok": True, "pm_owner_ok": True, "tf1_ok": True, "tf4_ok": True,
+        "tf5_ok": True, "ds_ok": True,
+        "old_pm_in_file": True, "old_tf1_in_file": True, "old_tf4_in_file": True, "old_ds_in_file": True,
     }),
-    ("WF-076", "CLI kind column 13", c076, {"design_13": True, "today_show_9": True}),
+    ("WF-076", "CLI kind and owner/assignee columns", c076, {
+        "design_cols": True, "design_13": True, "today_show_9": True,
+    }),
     ("WF-077", "returned task under blocked issue", c077, [
         "RETURNED T1168-2: returned 27 h ago, 1 returns, nobody at it; was bob: pm dispatch T1168-2",
         "BLOCKED T1168: 暂停：先做更急的"]),
     ("WF-078", "review task under blocked issue", c078, [
         "REVIEW T0010-1: waits for a reviewer for 5 min; free: bob; pm dispatch T0010-1",
         "BLOCKED T0010: 暂停"]),
+    ("WF-079", "reviewer-only next task 299s", c079, []),
+    ("WF-080", "reviewer-only next task 301s REVIEW only", c080, ["REVIEW T0002-1: waits for a reviewer for 5 min; nobody is free; pm dispatch T0002-1"]),
+    ("WF-081", "reviewer-only task reviewer assigned no NOBODY", c081, []),
+    ("WF-082", "author-role doing no author at 301s NOBODY only", c082, ["NOBODY T0001-1: in work, and its next task has no author"]),
+    ("WF-083", "returned exactly 600s", c083, []),
+    ("WF-084", "task blocked exactly 3600s author", c084, ["BLOCKED T0001-1: alice: no manual"]),
+    ("WF-085", "task blocked 3601s author", c085, ["STALE-BLOCK T0001-1: blocked for 60 min: alice: no manual; pm resume alice"]),
+    ("WF-086", "task blocked exactly 3600s no author", c086, ["BLOCKED T0001-1: nobody: no manual"]),
+    ("WF-087", "flag pm exactly 3600s", c087, ["BLOCKED T0002: same file; waits for pm"]),
+    ("WF-088", "flag pm 3601s", c088, ['STALE-BLOCK T0002: blocked for 60 min: same file; waits for pm; pm state T0002 doing --why "…"']),
+    ("WF-089", "flag member 59 min", c089, ["BLOCKED T0002: same file; waits for wen-ru"]),
+    ("WF-090", "flag member exactly 3600s", c090, ["BLOCKED T0002: same file; waits for wen-ru"]),
+    ("WF-091", "flag member 3601s", c091, ['STALE-BLOCK T0002: blocked for 60 min: same file; waits for wen-ru; pm state T0002 doing --why "…"']),
+    ("WF-092", "flag words exactly 3600s task", c092, ["BLOCKED T0001-1: waits for a machine; waits for a pool machine"]),
+    ("WF-093", "flag words 3601s task", c093, ["STALE-BLOCK T0001-1: blocked for 60 min: waits for a machine; waits for a pool machine; pm resume alice"]),
+    ("WF-094", "joined exactly 3600s", c094, []),
+    ("WF-095", "joined 3601s", c095, ["PUSH-WAIT T1406: joined 19ead82d3d 60 min ago, not pushed: pm delivery open"]),
+    ("WF-096", "owner default PM issue line", c096, ['STALE-BLOCK T0002 owner=PM assignee=-: waits for T0001 (done): the block is stale; pm state T0002 doing --why "…"']),
+    ("WF-097", "owner set to member issue line", c097, ['STALE-BLOCK T0002 owner=wen-ru assignee=-: waits for T0001 (done): the block is stale; pm state T0002 doing --why "…"']),
+    ("WF-098", "task line owner PM assignee author alice", c098, ["RETURNED T0001-1 owner=PM assignee=alice: returned 10 min ago, 1 returns, alice has not begun: pm resume alice"]),
+    ("WF-099", "task line owner PM assignee reviewer bob", c099, ["STALE-BLOCK T0001-1 owner=PM assignee=bob: blocked for 61 min: nobody: no manual; pm dispatch T0001-1"]),
+    ("WF-100", "todo high owner wen-ru", c100, ["TODO-HIGH T0002 owner=wen-ru assignee=-: high priority, todo for 25 h, not dispatched; owner: wen-ru — dispatch T0002-1"]),
+    ("WF-101", "todo high next task has assignee", c101, []),
+    ("WF-102", "owner set pm, member and refusals", c102, [None, "wen-ru", "There is no member ghost.", "ghost is retired."]),
+    ("WF-103", "example of 8 readback", c103, {
+        "no_day": True, "count_matches": True,
+        "nobody_parts": True, "nobody_cols": True, "order": True,
+    }),
+    ("WF-104", "order sentence readback", c104, {
+        "machine_sentence": True, "todo_sentence": True, "old_sentence_gone": True,
+    }),
+    ("WF-105", "two roles readback in DESIGN", c105, {
+        "issue_owner_field": True, "two_roles": True, "set_term": True,
+        "todo_owner_words": True, "lines_roles": True,
+    }),
 ]
