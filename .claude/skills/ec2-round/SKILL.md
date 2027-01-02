@@ -16,7 +16,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 - Another one when the load stays above 32 or a machine runs out of memory. Fewer when the load is below about 8 for 15 minutes.
 - Keep about 1 USD of the day for the full test of the batch.
 - After `up` nothing is to be built first: as soon as the tools and databases of the machine are there (at most 10 minutes), runs with `any` are sent to it.
-- `up` ends with 3 (limit: the machine-count cap, or at 45 USD the spend limit; a failed `set-desired-capacity` also exits 3; at 40 USD the stop line above has already stopped starts), 4 (no Spot capacity) or 5 (machine started but SSH unreachable in 2 minutes, its ID printed): wait or put tasks together; no retry loop.
+- `up` ends with 3 (limit: the machine-count cap, or at 45 USD the spend limit; a failed `set-desired-capacity` also exits 3; at 40 USD the stop line above has already stopped starts), 4 (no Spot capacity) or 5 (machine started but SSH unreachable after 40 tries, its ID printed): wait or put tasks together; no retry loop.
 - `down` as soon as nobody uses a machine; first the last log line of its tasks, since an agent between two commands shows no process. Not the machines this session did not start.
 
 ## 2. Batch
