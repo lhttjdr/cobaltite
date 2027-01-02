@@ -1,0 +1,12 @@
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs-t1472/tools/pm/web
+
+
+ Test Files  19 passed (19)
+      Tests  220 passed (220)
+   Start at  19:33:12
+   Duration  20.19s (tests 56%, environment 19%, import 18%, transform 3%, setup 3%)
+
+    Isolate  19 workers spawned · ~670ms startup each (spawn + environment, per file)
+             at least ~3.57s faster with isolate: false — reuses workers across files instead of one per file
+

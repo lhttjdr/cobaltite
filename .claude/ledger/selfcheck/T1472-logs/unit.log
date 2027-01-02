@@ -1,0 +1,119 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/build/pm-core/ace9abaf3b8c513c/out/pm_core-ace9abaf3b8c513c)
+
+running 68 tests
+test agents::tests::each_line_of_the_table_of_ended_agents ... ok
+test backup::tests::numbers_are_found_in_names ... ok
+test agents::tests::times ... ok
+test agents::tests::each_kind_of_line_of_a_transcript ... ok
+test claims::tests::claims_with_a_path_in_common ... ok
+test agents::tests::agents_are_found_by_a_token_in_a_message_to_them ... ok
+test facts::tests::hours_which_name_their_kind ... ok
+test facts::tests::the_lines_of_the_pm_about_a_delivery ... ok
+test facts::tests::why_a_file_waits ... ok
+test facts::tests::the_number_of_a_delivery ... ok
+test files::tests::parts_of_a_text ... ok
+test files::tests::what_the_comment_takes_from_a_report ... ok
+test leads::tests::words_and_their_lines ... ok
+test leads::tree::tests::a_word_finds_its_files ... ok
+test leads::tree::tests::secrets_have_names ... ok
+test hidden::tests::a_word_over_the_lines_of_a_difference ... ok
+test ledger::parse::tests::an_issue_file_with_everything_that_is_unusual ... ok
+test ledger::parse::tests::what_is_just_being_written_is_no_issue ... ok
+test hidden::tests::words_and_keys_are_hidden_and_lines_stay ... ok
+test machines::tests::names ... ok
+test names::tests::ids_of_tasks ... ok
+test ledger::side::tests::each_table_of_an_item_is_written ... ok
+test points::tests::floors_and_factors ... ok
+test machines::tests::limits_of_the_file ... ok
+test reports::tests::a_file_which_is_not_whole_gives_nothing ... ok
+test reports::tests::what_a_run_does ... ok
+test reports::tests::whose_run_it_is ... ok
+test progress::tests::several_waits_are_joined_and_the_first_present_wins ... ok
+test backup::tests::of_old_ones_the_last_of_each_day_stays ... ok
+test rows::tests::a_question_cannot_write_and_versions_cannot_be_passed_by ... ok
+test rows::tests::a_row_written_past_the_history_is_not_kept ... ok
+test rows::tests::bytes_and_fractions_come_back_as_they_were ... ok
+test rows::tests::the_history_itself_cannot_be_changed ... ok
+test schema::tests::the_files_come_to_a_database_in_use ... ok
+test search::names::tests::each_kind_of_name ... ok
+test search::names::tests::fenced_code_names_nothing ... ok
+test search::names::tests::links_lead_from_the_place_of_the_text ... ok
+test search::sources::tests::the_state_of_an_issue_is_that_of_its_tasks ... ok
+test search::sources::tests::what_a_path_says ... ok
+test search::texts::tests::a_text_is_divided ... ok
+test search::texts::tests::pieces_do_not_disturb_each_other ... ok
+test search::texts::tests::titles_have_no_marks ... ok
+test search::tree::tests::patterns ... ok
+test search::tree::tests::the_files_of_this_folder_can_be_read ... ok
+test search::words::tests::nothing_in_a_question_is_an_operator ... ok
+test search::words::tests::texts_and_questions_have_one_form ... ok
+test search::words::tests::the_line_with_the_words_is_shown ... ok
+test secrets::tests::a_key_without_an_end_takes_the_rest_and_several_are_counted ... ok
+test secrets::tests::a_phrase_on_two_lines_is_one ... ok
+test secrets::tests::a_text_of_two_bytes_a_letter ... ok
+test rows::tests::rows_of_the_old_files_have_a_place ... ok
+test secrets::tests::each_kind_is_found_with_its_line_and_masked ... ok
+test secrets::tests::each_form_is_found ... ok
+test secrets::tests::what_only_looks_like_one_stays ... ok
+test surface::tests::a_block_reads_none_or_items_and_the_last_counts ... ok
+test surface::tests::a_catalog_reads_its_columns_and_names_the_bad_line ... ok
+test secrets::tests::nothing_in_between_hides_one ... ok
+test workflow::tests::a_kind_of_work_has_one_workflow ... ok
+test workflow::tests::a_state_in_use_needs_a_successor ... ok
+test workflow::tests::a_transition_is_refused_with_what_is_missing ... ok
+test workflow::tests::each_kind_of_a_workflow_is_one_of_a_type ... ok
+test workflow::tests::the_columns_stand_in_the_order_of_the_states ... ok
+test workflow::tests::the_other_workflows ... ok
+test workflow::tests::each_fault_is_told_with_its_line ... ok
+test workflow::tests::who_may_do_what ... ok
+test workflow::tests::what_a_state_and_a_transition_may_have ... ok
+test schema::tests::a_new_form_is_taken_after_a_copy ... ok
+test programs::tests::a_program_has_its_time ... ok
+
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/progress.rs (target/debug/build/pm-core/1ac855407665dab9/out/progress-1ac855407665dab9)
+
+running 38 tests
+test a_closed_issue_without_a_push_is_finished ... ok
+test a_delivery_in_review_without_a_reviewer_says_pm_dispatches_the_review ... ok
+test a_blocked_issue_in_a_delivery_shows_the_stop ... ok
+test a_delivery_in_work_names_its_author_and_the_push_finishes_it ... ok
+test a_delivery_says_who_acts_next_and_when_it_stops ... ok
+test a_doing_task_without_an_open_author_assignment_asks_the_pm ... ok
+test a_delivery_uses_its_pinned_template_version_for_floor_duty_and_labels ... ok
+test a_done_issue_not_pushed_is_in_the_delivery_queue ... ok
+test a_done_issue_not_pushed_with_a_closed_delivery_or_ended_link_asks_the_pm ... ok
+test a_done_issue_not_pushed_without_a_delivery_asks_the_pm ... ok
+test a_done_issue_shows_its_floor_and_is_pushed ... ok
+test a_report_below_the_floor_stays_the_report ... ok
+test a_given_up_delivery_is_out_at_its_floor ... ok
+test a_report_without_an_open_assignment_does_not_count ... ok
+test a_flag_says_what_it_waits_for ... ok
+test a_review_only_report_before_its_assignment_does_not_count ... ok
+test a_review_only_task_is_todo_while_its_reviewer_reports ... ok
+test a_reviewer_reports_during_review ... ok
+test a_system_change_does_not_count ... ok
+test a_task_left_out_is_not_a_step ... ok
+test a_task_missing_from_the_template_is_pm_dispatched ... ok
+test a_todo_task_with_an_open_author_assignment_names_the_author ... ok
+test a_todo_author_reports_from_its_assignment_since ... ok
+test an_issue_with_every_task_left_out_says_pm_handles_it ... ok
+test an_issue_without_tasks_says_pm_handles_it ... ok
+test an_unknown_template_is_floor_0_and_pm_dispatches ... ok
+test an_issue_left_out_is_not_done ... ok
+test floor_without_a_report_and_the_first_report ... ok
+test an_open_issue_carried_by_a_delivery_shows_the_stop_only_with_a_live_link ... ok
+test in_mirror_mode_a_role_only_holder_gives_its_role_label ... ok
+test the_current_step_is_wherever_it_is_in_the_order ... ok
+test only_the_first_section_named_where_it_stands_is_read ... ok
+test the_depends_open_hint_shows_the_same_percent_as_the_screens ... ok
+test only_the_first_line_counts_and_it_is_a_report_exactly ... ok
+test the_next_actor_of_an_open_issue_names_author_or_reviewer ... ok
+test the_items_answer_has_the_same_percent_as_the_screens ... ok
+test when_a_report_counts ... ok
+test the_rule_is_one_place ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.85s
+

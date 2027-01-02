@@ -1,0 +1,22 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/commands.rs (target/debug/build/pm-cli/4094254ccb1454ee/out/commands-4094254ccb1454ee)
+
+running 15 tests
+test a_bad_percent_is_refused_before_any_request_or_input ... ok
+test a_check_refuses_what_a_push_would_and_only_that ... ok
+test a_lost_answer_is_told_and_nothing_is_done_twice ... ok
+test chat_inbox_read_marked_and_brief_json ... ok
+test a_service_which_says_nothing_is_away ... ok
+test list_a_delivery_with_its_progress ... ok
+test a_file_there_and_back ... ok
+test skills_tell_the_stand_report ... ok
+test few_lines_of_many_hits ... ok
+test person_show_prints_the_agent_type ... ok
+test stands_percent_writes_the_progress_line ... ok
+test wrong_use_ends_with_2 ... ok
+test template_load_prints_a_roles_drift_and_succeeds_after ... ok
+test without_an_answer_it_ends_with_3 ... ok
+test a_session_of_each_command ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.01s
+
