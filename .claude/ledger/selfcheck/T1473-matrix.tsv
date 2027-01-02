@@ -1,0 +1,168 @@
+# dimensions: kind (public / sprint running / sprint other / delivery open / delivery pushed|given_up archive / direct human-PM / direct agent-agent / issue thread virtual / issue thread materialized / issue thread closed / task entry in issue thread / message thread in real channel) | form (GET channels / q / all / GET channel / GET messages / GET thread / GET threads / POST channel / POST thread / read / settings / move / notice / entry / delivery / migration) | reader (human / pm / member-assigned / member-other / direct-pair) | state (open / closed / muted / mention / legacy / unread / no row) | way (model / read / today / server / CLI / vitest / e2e) | answer (PT id or none: why)
+what	kind	form	reader	state	way	answer
+public channel pinned first, computed	public	GET channels	human	no row	model	PT-002
+running sprint beside public	sprint:2027-01-02	GET channels	human	active	model	PT-001
+closed sprint day folded to archive	sprint:2027-01-01	GET channels	human	closed	model	PT-003
+planned tomorrow sprint folded to archive	sprint:2027-01-03	GET channels	human	planned	model	PT-003
+open delivery in delivery group	delivery:B312	GET channels	human	open	model	PT-001
+pushed delivery folded to archive	delivery:B315	GET channels	human	pushed	model	PT-003
+given_up delivery folded to archive	delivery:B311	GET channels	human	given_up	model	PT-003
+issue channel not listed as a channel	issue:T1473	GET channels	human	doing	model	PT-001
+task channel not listed as a channel	task:T1473-1	GET channels	human	doing	model	PT-001
+direct kept in API direct group	direct:human:shen-yan	GET channels	human	row	model	PT-004
+directs UI group collapsed and last	direct:human:lin-zhou	GET channels	human	row	read	PT-045
+q search returns issue threads in threads field	issue:T1473	GET channels?q	human	q=T1473	model	PT-027
+q by assignee role label	issue:T1473	GET channels?q	human	q=设计师	model	PT-027
+all=1 returns open issue threads	issue:T1198	GET channels?all=1	human	open	model	PT-027
+closed issue not in all=1 threads	issue:T1000	GET channels?all=1	human	done	model	PT-027
+host public when no open delivery	issue	GET thread	human	no carrier	model	PT-008
+host delivery:B315 when carried open	issue	GET thread	human	carrier B315	model	PT-008
+host oldest when two open	issue	GET thread	human	carriers B316,B315	model	PT-008
+virtual root key iT1473	issue	GET thread	human	no root row	model	PT-006
+materialized root key m9	issue	GET thread	human	root row	model	PT-006
+announcement text	issue	GET thread	human	title chat	model	PT-006
+announcement author server	issue	GET thread	human	any	model	PT-006
+root is top-level notice in host channel	issue	GET messages	human	materialized	model	PT-007
+GET never writes root or chat_issue	issue	GET thread	human	no rows	model	PT-007
+first comment materializes root	issue	entry comment	human	no root	model	PT-007
+AddToDelivery rehomes root to delivery	issue	AddToDelivery	pm	root in public	model	PT-009
+TakeOutOfDelivery rehomes root to public	issue	TakeOutOfDelivery	pm	root in delivery:B315	model	PT-009
+PushDelivery leaves root in delivery archive	issue	PushDelivery	pm	root in delivery:B315	model	PT-009
+AddToDelivery before root: no root created	issue	AddToDelivery	pm	no root	model	PT-030
+first comment after AddToDelivery materializes in delivery	issue	entry comment	pm	carried open B315	model	PT-030
+issue entry is a reply in the thread	issue	GET thread	human	comment	model	PT-010
+task entry is a reply in the issue thread	task	GET thread	human	comment	model	PT-010
+task notice is in the issue thread	task	GET thread	human	notice	model	PT-010
+task entry carries item T1473-1	task	GET thread	human	comment	model	PT-011
+issue entry carries item T1473	issue	GET thread	human	comment	model	PT-011
+entries before chat at same time	issue	GET thread	human	same at	model	PT-010
+root replies count entries + chat	issue	GET thread	human	2e+1m	model	PT-013
+thread cursor chat max incl root, entry max	issue	GET thread	human	root m9 e5 m12	model	PT-041
+messages/iT1473 returns virtual thread	issue	GET thread i	human	no root	model	PT-041
+messages/iT9999 unknown 404	issue:iT9999	GET thread i	human	no item	model	PT-041
+messages/e<n> of issue entry returns issue thread	issue	GET thread e	human	entry	model	PT-041
+group entry keeps not-in-channel refusal	group	GET thread e	human	group item	model	PT-041
+thread view of a reply key shows its root thread	issue	GET thread reply	human	reply	model	PT-041
+post top-level to open issue accepted	issue:open	POST channel issue	member	open	model	PT-015
+post top-level to open task accepted	task:open	POST channel task	member	open	model	PT-015
+post top-level to closed issue refused 409	issue:closed	POST channel issue	member	done	model	PT-016
+post top-level to closed issue refused code	issue:closed	POST channel issue	member	dropped	model	PT-016
+post top-level to closed task refused asked id	task:closed	POST channel task	member	issue done	model	PT-016
+reply to closed issue thread accepted	issue:closed	POST thread i	member	done	model	PT-016
+reply to issue root m<n> accepted	issue:closed	POST thread m	human	done	model	PT-014
+reply to task entry accepted	task:closed	POST thread e	member	done	model	PT-014
+reply to withdrawn root refused 409	issue	POST thread root	member	withdrawn	model	PT-014
+reply stored in issue channel for root reply	issue	POST thread i	member	open	model	PT-014
+reply stored in task channel for task entry	task	POST thread e	member	open	model	PT-014
+post response channel host, thread root	issue	POST thread i	member	open	model	PT-042
+CLI prints thread on post answer	issue	POST thread i	member	open	read	PT-042
+posting rate kind issue 20/min	issue	POST channel issue	member	21st	model	PT-038
+public rate 20/min slow 0	public	POST channel public	member	limits	model	PT-038
+closed issue default thread_only true	issue:closed	settings effective	human	done	model	PT-016
+open issue default thread_only false	issue:open	settings effective	human	doing	model	PT-016
+explicit thread_only false on closed issue	issue:closed	settings issue	human	explicit false	model	PT-017
+explicit thread_only true on open issue	issue:open	settings issue	human	explicit true	model	PT-017
+null thread_only returns to default	issue:closed	settings issue	human	null	model	PT-017
+settings on issue with slow_seconds refused	issue:open	settings issue	human	slow 3	model	PT-017
+settings on issue without slow_seconds works	issue:open	settings issue	human	thread_only true	model	PT-017
+settings on task id resolves issue thread	task:open	settings task	human	thread_only true	model	PT-017
+member cannot set thread settings 403	issue:open	settings issue	member	stub	model	PT-039
+issue thread unread sums issue + task channels	issue	GET unread	member-assigned	2 unread	model	PT-018
+muted thread unread 0, mentions kept	issue	GET unread	member-assigned	muted	model	PT-018
+total adds mentions only of muted thread	issue	GET unread total	member-assigned	muted+mention	model	PT-018
+human counts unread issue thread	issue	GET unread	human	1 unread	model	PT-018
+unassigned member counts no issue thread	issue	GET unread	member-other	1 unread	model	PT-024
+assigned member watches task and issue thread	task	GET unread	member-assigned	open assignment	model	PT-024
+log not unread, report counted, withdrawn ignored	issue	GET unread	member-assigned	entries	model	PT-034
+own entry not unread	issue	GET unread	member-assigned	own entry	model	PT-018
+mention in thread reply creates row and delivery	issue	POST thread i	member	@lin-zhou	model	PT-005
+unread_answer lists threads separately	issue	GET unread	human	thread unread	model	PT-023
+inbox includes watched thread entries	issue	GET inbox	member-assigned	1 comment	model	PT-024
+read thread iT1473 clears all issue+task channels	issue	read thread	member-assigned	2 unread	model	PT-019
+read thread stores cursor latest	issue	read thread	member-assigned	iT1473	model	PT-019
+read thread creates no root row	issue	read thread	human	virtual	model	PT-019
+read thread muted sets muted on iT1473	issue	read thread muted	member-assigned	muted true	model	PT-020
+read thread following toggles	issue	read thread following	member-assigned	following true	model	PT-020
+read thread with up_to_chat refused	issue	read thread	human	up_to_chat 3	model	PT-020
+read thread with up_to_entry refused	issue	read thread	human	up_to_entry 3	model	PT-020
+react {} with muted alone refused	any	read all	human	muted true	model	PT-020
+read {} with following alone refused	any	read all	human	following true	model	PT-020
+read channel issue:T1473 behaves as thread read	issue	read channel	member-assigned	unread 2	model	PT-022
+read channel issue with following refused	issue	read channel	member-assigned	following true	model	PT-022
+read channel issue with muted sets thread mute	issue	read channel	member-assigned	muted true	model	PT-022
+read keys: reply m of issue thread sets thread cursor	issue	read keys	member-assigned	m11	model	PT-021
+read keys: entry e of task sets last_entry	issue	read keys	member-assigned	e5	model	PT-021
+read keys: top-level m of public sets channel cursor	public	read keys	human	m7	model	PT-021
+read keys: e of delivery keeps old entry rule	delivery	read keys	human	e9	model	PT-021
+read keys: unplaced message 400 with move remedy	issue	read keys	pm	unplaced m78	model	PT-021
+read keys: missing key 404	issue	read keys	human	m99	model	PT-021
+read keys with another field 400	issue	read keys	human	keys+channel	model	PT-021
+threads of mine: follows iT1473	issue	GET threads	member-other	following	model	PT-025
+threads of mine: named in reply	issue	GET threads	member-other	mention	model	PT-025
+threads of mine: wrote comment	issue	GET threads	member-other	wrote entry	model	PT-025
+threads of mine excludes direct threads	direct	GET threads	human	direct reply	model	PT-025
+threads of mine includes message-root thread	public	GET threads	member-other	follows m9	model	PT-025
+threads of mine order mentions then unread then last	issue	GET threads	human	3 threads	model	PT-025
+threads of mine cap 50 more	issue	GET threads	human	55 candidates	model	PT-025
+threads all=1 lists candidates cap 50	issue	GET threads	member-other	all=1 55	model	PT-026
+move mirror to issue thread refused	issue	move	pm	target issue:T1473	model	PT-028
+move mirror to task thread refused	task	move	pm	target task:T1473-1	model	PT-028
+move mirror to public succeeds	public	move	pm	target public	model	PT-028
+move mirror to delivery succeeds	delivery	move	pm	target delivery:B315	model	PT-028
+notice on task materializes root first	task	notice	server	Dispatch	model	PT-029
+notice row stays in task channel and shows in thread	task	notice	server	Move	model	PT-029
+notice is not unread	issue	notice	human	SetState	model	PT-029
+AddToDelivery two notices + rehome	issue	AddToDelivery	pm	root exists	model	PT-029
+notice of issue does not create reply delivery	issue	notice	member-assigned	SetState	model	PT-029
+human message in thread no mention delivers PM user	issue	deliveries	human-to-pm	no mention	model	PT-044
+member plain reply in thread delivers none	issue	deliveries	member	plain	model	PT-044
+mention in thread delivers mention	issue	deliveries	member	@other	model	PT-044
+reply to server root makes no reply row	issue	deliveries	human	reply root server	model	PT-044
+human reply to member reply delivers member reply	issue	deliveries	human	reply to member	model	PT-044
+edit reply re-parses mentions and drops removed	issue	edit	member	mention removed	model	PT-043
+withdraw reply keeps row struck	issue	withdraw	member	own reply	model	PT-043
+migration 0010 keeps chat_channel rows	chat_channel	migration	system	form 9 rows	model	PT-031
+migration accepts kind public	chat_channel	migration	system	insert public	model	PT-031
+migration creates chat_issue empty	chat_issue	migration	system	form 9	model	PT-031
+migration adds muted default 0	chat_thread_read	migration	system	column	model	PT-031
+migration keeps no table dropped	chat_channel	migration	system	foreign key check	model	PT-031
+old issue rows shown in virtual thread	issue	GET thread	human	legacy rows	model	PT-032
+old unread equals sum of legacy channels	issue	GET unread	member-assigned	95 cursors	model	PT-033
+direct pair order and computed empty unchanged	direct	GET channel	human	pair	model	PT-036
+member to user direct still refused	direct	POST to user	member	to user	model	PT-036
+SendMessage mirror direct unchanged	direct	hook mirror	member	to member	model	PT-036
+mention @item no chat_mention row	public	POST channel	human	@T1473	model	PT-037
+mention unknown refused strict	public	POST channel	human	@nobody	model	PT-037
+real channel settings unchanged absent/null/value	sprint	settings	human	thread_only null	model	PT-038
+permissions member cannot set thread settings	issue	settings	member	admin	model	PT-039
+permission system cannot post comment	public	POST channel	system	no Comment	model	PT-039
+conductor cannot post	public	POST channel	conductor	no Comment	model	PT-039
+real channel thread reply rule unchanged	public	unread	member-other	reply followed	model	PT-035
+mirror mode chat change 423 unchanged	public	POST channel	human	mirror mode	model	PT-038
+group entry root not in a channel	group	GET thread e	human	e1	model	PT-041
+channel_answer issue/task fields	issue	GET channel issue	human	thread	model	PT-040
+channel_answer task resolves issue thread	task	GET channel task	human	thread	model	PT-040
+channel_answer public pinned	public	GET channel	human	channel	model	PT-040
+task link opens issue thread	task	web route	human	c=task:T1473-1	read	PT-012
+issue link opens issue thread	issue	web route	human	c=issue:T1473	read	PT-012
+web issue thread shows task tag and item link	task	vitest	human	reply	read	PT-046
+web thread composer posts thread root	issue	vitest	human	reply	read	PT-046
+web threads of mine view	issue	vitest	human	view	read	PT-047
+web public pinned at top	public	vitest	human	list	read	PT-045
+web direct group collapsed	direct	vitest	human	list	read	PT-045
+web archive folded with count	delivery	vitest	human	archive	read	PT-045
+e2e way through chat	public	e2e	human	trial.py	read	PT-048
+trial.py serves new shape	public	e2e	human	sample	read	PT-048
+CLI list groups	public	CLI	human	list	read	PT-049
+CLI threads command	issue	CLI	human	threads	read	PT-049
+CLI show T1473 thread	issue	CLI	human	show	read	PT-049
+CLI send T1473 thread reply	issue	CLI	member	send	read	PT-049
+CLI send 全员 -> public	public	CLI	member	send	read	PT-049
+CLI settings T1473 --thread-only	issue	CLI	pm	settings	read	PT-049
+CLI unread lists channels and threads	issue	CLI	human	unread	read	PT-049
+live today: 31 delivery rows listed + 8 issue + 30 task	delivery	today	human	live	today	PT-001
+live today: 3 direct rows and 3 sprint rows	direct	today	human	live	today	PT-004
+live today: 95 chat_read, 0 chat_thread_read, 0 chat_mention	chat_read	today	member	live	today	PT-033
+live today: form 9, 233 chat rows by channel kind	chat_message	today	human	live	today	PT-031
+skill line updated for threads/mentions/directs	skill	read	member	SKILL.md	read	PT-050
+design 16.16 cites all PT rows	design	read	reviewer	DESIGN	read	PT-050

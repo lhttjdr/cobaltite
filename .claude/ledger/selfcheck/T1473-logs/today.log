@@ -1,0 +1,59 @@
+# T1473-1 today probes (2027-01-02), measured on the live service database and CLI
+## pm chat list (live) group counts: direct / sprint / delivery / issues / task rows
+delivery 31
+direct 4
+issues 38
+sprint 3
+## raw grep counts
+delivery rows: 31
+issue rows: 8
+task rows: 30
+direct rows: 4
+sprint rows: 3
+## sqlite chat_channel by kind
+delivery|1
+direct|3
+issue|13
+sprint|1
+task|35
+## sqlite chat_message by channel kind
+delivery|notice|2
+direct|message|3
+issue|notice|3
+sprint|message|2
+task|notice|228
+## entries by item kind
+delivery|59|4
+issue|9568|1277
+task|1728|724
+## delivery items by state
+given_up|1
+open|1
+pushed|121
+## sprint items by state
+active|1
+closed|1
+## issue items by state
+blocked|17
+doing|26
+done|1070
+dropped|63
+merge-queue|5
+todo|264
+## task items by state
+2476
+## chat_read rows, chat_thread_read, chat_mention, chat_delivery, open assignments
+chat_read|95
+chat_thread_read|0
+chat_mention|0
+chat_delivery|3
+open_assignments|12
+## user_version
+9
+## web channel list groups today (chat.tsx lines 382-408): 直接消息, Sprint, 交付, 事项; no public/archive/threads
+382:          <p className="chat-group">直接消息</p>
+397:          {channels.data && channels.data.sprint.length > 0 && <p className="chat-group">Sprint</p>}
+399:          {channels.data && channels.data.delivery.length > 0 && <p className="chat-group">交付</p>}
+401:          {channels.data && channels.data.issues.length > 0 && <p className="chat-group">事项</p>}
+## code has no public channel kind, no i<issue> thread key, no threads endpoint
+## end

@@ -1,0 +1,225 @@
+# T1473-1 rule against rows (tools/pm/DESIGN.md 16.16, 16.1-16.15)
+# matrix rows: 166  cases: 50  model rows: 141
+# today probes: selfcheck/T1473-logs/today.log
+
+## matrix
+PASS PT-002 public channel pinned first, computed: {'public': ['public', 'sprint:2027-01-02'], 'delivery': [], 'archive': [], 'direct': []}
+PASS PT-001 running sprint beside public: {'public': ['public', 'sprint:2027-01-02'], 'delivery': [], 'archive': [], 'direct': []}
+PASS PT-003 closed sprint day folded to archive: {'public': ['public', 'sprint:2027-01-02'], 'delivery': [], 'archive': ['sprint:2027-01-01'], 'direct': []}
+PASS PT-003 planned tomorrow sprint folded to archive: {'public': ['public', 'sprint:2027-01-02'], 'delivery': [], 'archive': ['sprint:2027-01-03'], 'direct': []}
+PASS PT-001 open delivery in delivery group: {'public': ['public', 'sprint:2027-01-02'], 'delivery': ['delivery:B312'], 'archive': [], 'direct': []}
+PASS PT-003 pushed delivery folded to archive: {'public': ['public', 'sprint:2027-01-02'], 'delivery': [], 'archive': ['delivery:B315'], 'direct': []}
+PASS PT-003 given_up delivery folded to archive: {'public': ['public', 'sprint:2027-01-02'], 'delivery': [], 'archive': ['delivery:B311'], 'direct': []}
+PASS PT-001 issue channel not listed as a channel: False
+PASS PT-001 task channel not listed as a channel: False
+PASS PT-004 direct kept in API direct group: direct
+READ PT-045 directs UI group collapsed and last -> GET channels [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+PASS PT-027 q search returns issue threads in threads field: ['issue:T1473']
+PASS PT-027 q by assignee role label: ['issue:T1473']
+PASS PT-027 all=1 returns open issue threads: issue:T1198
+PASS PT-027 closed issue not in all=1 threads: False
+PASS PT-008 host public when no open delivery: public
+PASS PT-008 host delivery:B315 when carried open: delivery:B315
+PASS PT-008 host oldest when two open: delivery:B315
+PASS PT-006 virtual root key iT1473: iT1473
+PASS PT-006 materialized root key m9: m9
+PASS PT-006 announcement text: T1473 聊天 thread 模型
+PASS PT-006 announcement author server: 服务
+PASS PT-007 root is top-level notice in host channel: True
+PASS PT-007 GET never writes root or chat_issue: False
+PASS PT-007 first comment materializes root: True
+PASS PT-009 AddToDelivery rehomes root to delivery: delivery:B315
+PASS PT-009 TakeOutOfDelivery rehomes root to public: public
+PASS PT-009 PushDelivery leaves root in delivery archive: delivery:B315
+PASS PT-030 AddToDelivery before root: no root created: True
+PASS PT-030 first comment after AddToDelivery materializes in delivery: delivery:B315
+PASS PT-010 issue entry is a reply in the thread: entry
+PASS PT-010 task entry is a reply in the issue thread: entry
+PASS PT-010 task notice is in the issue thread: chat
+PASS PT-011 task entry carries item T1473-1: T1473-1
+PASS PT-011 issue entry carries item T1473: T1473
+PASS PT-010 entries before chat at same time: ['e1', 'm2']
+PASS PT-013 root replies count entries + chat: 3
+PASS PT-041 thread cursor chat max incl root, entry max: {'chat': 12, 'entry': 5}
+PASS PT-041 messages/iT1473 returns virtual thread: 200
+PASS PT-041 messages/iT9999 unknown 404: There is no message iT9999.
+PASS PT-041 messages/e<n> of issue entry returns issue thread: iT1473
+PASS PT-041 group entry keeps not-in-channel refusal: e1 is not in a channel.
+PASS PT-041 thread view of a reply key shows its root thread: iT1473
+PASS PT-015 post top-level to open issue accepted: ok
+PASS PT-015 post top-level to open task accepted: ok
+PASS PT-016 post top-level to closed issue refused 409: 409 thread_only: #issue:T1473 takes replies in threads only: give the thread of a message you answer.
+PASS PT-016 post top-level to closed issue refused code: thread_only
+PASS PT-016 post top-level to closed task refused asked id: 409 thread_only: #task:T1473-1 takes replies in threads only: give the thread of a message you answer.
+PASS PT-016 reply to closed issue thread accepted: ok
+PASS PT-014 reply to issue root m<n> accepted: ok
+PASS PT-014 reply to task entry accepted: ok
+PASS PT-014 reply to withdrawn root refused 409: There is no message m9.
+PASS PT-014 reply stored in issue channel for root reply: issue:T1473
+PASS PT-014 reply stored in task channel for task entry: task:T1473-1
+PASS PT-042 post response channel host, thread root: {'channel': 'public', 'thread': 'm9'}
+READ PT-042 CLI prints thread on post answer -> POST thread i [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+PASS PT-038 posting rate kind issue 20/min: 20
+PASS PT-038 public rate 20/min slow 0: (20, 0)
+PASS PT-016 closed issue default thread_only true: True
+PASS PT-016 open issue default thread_only false: False
+PASS PT-017 explicit thread_only false on closed issue: False
+PASS PT-017 explicit thread_only true on open issue: True
+PASS PT-017 null thread_only returns to default: True
+PASS PT-017 settings on issue with slow_seconds refused: slow_seconds is of a channel.
+PASS PT-017 settings on issue without slow_seconds works: True
+PASS PT-017 settings on task id resolves issue thread: T1473
+PASS PT-039 member cannot set thread settings 403: 403
+PASS PT-018 issue thread unread sums issue + task channels: {'unread': 2, 'mentions': 1, 'muted': False}
+PASS PT-018 muted thread unread 0, mentions kept: {'unread': 0, 'mentions': 1, 'muted': True}
+PASS PT-018 total adds mentions only of muted thread: 1
+PASS PT-018 human counts unread issue thread: {'unread': 1, 'mentions': 0, 'muted': False}
+PASS PT-024 unassigned member counts no issue thread: False
+PASS PT-024 assigned member watches task and issue thread: True
+PASS PT-034 log not unread, report counted, withdrawn ignored: {'comment': 1, 'report': 1, 'log': 0, 'withdrawn': 0}
+PASS PT-018 own entry not unread: True
+PASS PT-005 mention in thread reply creates row and delivery: mention
+PASS PT-023 unread_answer lists threads separately: {'channels_real_only': True, 'threads_have': 'iT1473'}
+PASS PT-024 inbox includes watched thread entries: True
+PASS PT-019 read thread iT1473 clears all issue+task channels: {'unread_after': 0, 'channels_marked': ['issue:T1473', 'task:T1473-1']}
+PASS PT-019 read thread stores cursor latest: {'last_chat': 12, 'last_entry': 5}
+PASS PT-019 read thread creates no root row: False
+PASS PT-020 read thread muted sets muted on iT1473: True
+PASS PT-020 read thread following toggles: True
+PASS PT-020 read thread with up_to_chat refused: A thread read knows only following and muted.
+PASS PT-020 read thread with up_to_entry refused: A thread read knows only following and muted.
+PASS PT-020 react {} with muted alone refused: Muting needs a channel or a thread.
+PASS PT-020 read {} with following alone refused: Following is of a thread.
+PASS PT-022 read channel issue:T1473 behaves as thread read: {'unread_after': 0, 'channels_marked': ['issue:T1473', 'task:T1473-1']}
+PASS PT-022 read channel issue with following refused: Following is of a thread.
+PASS PT-022 read channel issue with muted sets thread mute: True
+PASS PT-021 read keys: reply m of issue thread sets thread cursor: {'last_chat': 11, 'last_entry': 0}
+PASS PT-021 read keys: entry e of task sets last_entry: {'last_chat': 0, 'last_entry': 5}
+PASS PT-021 read keys: top-level m of public sets channel cursor: {'last_chat': 7, 'last_entry': 0}
+PASS PT-021 read keys: e of delivery keeps old entry rule: {'last_chat': 0, 'last_entry': 9}
+PASS PT-021 read keys: unplaced message 400 with move remedy: m78 is not in a channel: pm chat move m78 <channel> first.
+PASS PT-021 read keys: missing key 404: There is no message m99.
+PASS PT-021 read keys with another field 400: Give keys, or a channel or a thread, not both.
+PASS PT-025 threads of mine: follows iT1473: iT1473
+PASS PT-025 threads of mine: named in reply: iT1473
+PASS PT-025 threads of mine: wrote comment: iT1473
+PASS PT-025 threads of mine excludes direct threads: True
+PASS PT-025 threads of mine includes message-root thread: m9
+PASS PT-025 threads of mine order mentions then unread then last: ['iT1473', 'iT1474', 'iT1475']
+PASS PT-025 threads of mine cap 50 more: {'len': 50, 'more': True}
+PASS PT-026 threads all=1 lists candidates cap 50: {'len': 50, 'more': True}
+PASS PT-028 move mirror to issue thread refused: issue:T1473 is a thread: move a mirror to a channel.
+PASS PT-028 move mirror to task thread refused: task:T1473-1 is a thread: move a mirror to a channel.
+PASS PT-028 move mirror to public succeeds: ok
+PASS PT-028 move mirror to delivery succeeds: ok
+PASS PT-029 notice on task materializes root first: True
+PASS PT-029 notice row stays in task channel and shows in thread: task:T1473-1
+PASS PT-029 notice is not unread: False
+PASS PT-029 AddToDelivery two notices + rehome: {'notices': ['delivery:B315', 'issue:T1473'], 'root_channel': 'delivery:B315'}
+PASS PT-029 notice of issue does not create reply delivery: none
+PASS PT-044 human message in thread no mention delivers PM user: user
+PASS PT-044 member plain reply in thread delivers none: none
+PASS PT-044 mention in thread delivers mention: mention
+PASS PT-044 reply to server root makes no reply row: none-reply
+PASS PT-044 human reply to member reply delivers member reply: reply
+PASS PT-043 edit reply re-parses mentions and drops removed: dropped
+PASS PT-043 withdraw reply keeps row struck: True
+PASS PT-031 migration 0010 keeps chat_channel rows: 53
+PASS PT-031 migration accepts kind public: True
+PASS PT-031 migration creates chat_issue empty: True
+PASS PT-031 migration adds muted default 0: 0
+PASS PT-031 migration keeps no table dropped: 0
+PASS PT-032 old issue rows shown in virtual thread: True
+PASS PT-033 old unread equals sum of legacy channels: True
+PASS PT-036 direct pair order and computed empty unchanged: direct:human:shen-yan
+PASS PT-036 member to user direct still refused: Only the PM writes to the user directly: ask the PM to pass it on.
+PASS PT-036 SendMessage mirror direct unchanged: direct:lin-zhou:ye-qing
+PASS PT-037 mention @item no chat_mention row: 0
+PASS PT-037 mention unknown refused strict: Nobody is called @nobody. Named are members, roles, issues and tasks, @pm and @user; what is code stands between backticks.
+PASS PT-038 real channel settings unchanged absent/null/value: {'thread_only': False, 'slow_seconds': 5}
+PASS PT-039 permissions member cannot set thread settings: 403
+PASS PT-039 permission system cannot post comment: system may not comment: ask the PM.
+PASS PT-039 conductor cannot post: conductor may not comment: ask the PM.
+PASS PT-035 real channel thread reply rule unchanged: 1
+PASS PT-038 mirror mode chat change 423 unchanged: mirror
+PASS PT-041 group entry root not in a channel: e1 is not in a channel.
+PASS PT-040 channel_answer issue/task fields: {'pinned': False, 'root': 'iT1473', 'host': 'public', 'thread_item': 'T1473'}
+PASS PT-040 channel_answer task resolves issue thread: {'pinned': False, 'root': 'iT1473', 'host': 'public', 'thread_item': 'T1473'}
+PASS PT-040 channel_answer public pinned: {'pinned': True, 'root': None, 'host': None, 'thread_item': None}
+READ PT-012 task link opens issue thread -> web route [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-012 issue link opens issue thread -> web route [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-046 web issue thread shows task tag and item link -> vitest [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-046 web thread composer posts thread root -> vitest [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-047 web threads of mine view -> vitest [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-045 web public pinned at top -> vitest [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-045 web direct group collapsed -> vitest [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-045 web archive folded with count -> vitest [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-048 e2e way through chat -> e2e [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-048 trial.py serves new shape -> e2e [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-049 CLI list groups -> CLI [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-049 CLI threads command -> CLI [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-049 CLI show T1473 thread -> CLI [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-049 CLI send T1473 thread reply -> CLI [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-049 CLI send 全员 -> public -> CLI [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-049 CLI settings T1473 --thread-only -> CLI [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-049 CLI unread lists channels and threads -> CLI [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-001 live today: 31 delivery rows listed + 8 issue + 30 task -> today [today: selfcheck/T1473-logs/today.log (live db and pm chat list, 2027-01-02)]
+READ PT-004 live today: 3 direct rows and 3 sprint rows -> today [today: selfcheck/T1473-logs/today.log (live db and pm chat list, 2027-01-02)]
+READ PT-033 live today: 95 chat_read, 0 chat_thread_read, 0 chat_mention -> today [today: selfcheck/T1473-logs/today.log (live db and pm chat list, 2027-01-02)]
+READ PT-031 live today: form 9, 233 chat rows by channel kind -> today [today: selfcheck/T1473-logs/today.log (live db and pm chat list, 2027-01-02)]
+READ PT-050 skill line updated for threads/mentions/directs -> read [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-050 design 16.16 cites all PT rows -> read [read: read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+
+## cases (rule_model.py over PT-001..PT-050)
+PASS PT-001 running sprint beside public (5 rows)
+PASS PT-002 public channel pinned first, computed (1 rows)
+PASS PT-003 closed sprint day folded to archive (4 rows)
+PASS PT-004 direct kept in API direct group (2 rows)
+PASS PT-005 mention in thread reply creates row and delivery (1 rows)
+PASS PT-006 virtual root key iT1473 (4 rows)
+PASS PT-007 root is top-level notice in host channel (3 rows)
+PASS PT-008 host public when no open delivery (3 rows)
+PASS PT-009 AddToDelivery rehomes root to delivery (3 rows)
+PASS PT-010 issue entry is a reply in the thread (4 rows)
+PASS PT-011 task entry carries item T1473-1 (2 rows)
+READ PT-012 task link opens issue thread [read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+PASS PT-013 root replies count entries + chat (1 rows)
+PASS PT-014 reply to issue root m<n> accepted (5 rows)
+PASS PT-015 post top-level to open issue accepted (2 rows)
+PASS PT-016 post top-level to closed issue refused 409 (6 rows)
+PASS PT-017 explicit thread_only false on closed issue (6 rows)
+PASS PT-018 issue thread unread sums issue + task channels (5 rows)
+PASS PT-019 read thread iT1473 clears all issue+task channels (3 rows)
+PASS PT-020 read thread muted sets muted on iT1473 (6 rows)
+PASS PT-021 read keys: reply m of issue thread sets thread cursor (7 rows)
+PASS PT-022 read channel issue:T1473 behaves as thread read (3 rows)
+PASS PT-023 unread_answer lists threads separately (1 rows)
+PASS PT-024 unassigned member counts no issue thread (3 rows)
+PASS PT-025 threads of mine: follows iT1473 (7 rows)
+PASS PT-026 threads all=1 lists candidates cap 50 (1 rows)
+PASS PT-027 q search returns issue threads in threads field (4 rows)
+PASS PT-028 move mirror to issue thread refused (4 rows)
+PASS PT-029 notice on task materializes root first (5 rows)
+PASS PT-030 AddToDelivery before root: no root created (2 rows)
+PASS PT-031 migration 0010 keeps chat_channel rows (6 rows)
+PASS PT-032 old issue rows shown in virtual thread (1 rows)
+PASS PT-033 old unread equals sum of legacy channels (2 rows)
+PASS PT-034 log not unread, report counted, withdrawn ignored (1 rows)
+PASS PT-035 real channel thread reply rule unchanged (1 rows)
+PASS PT-036 direct pair order and computed empty unchanged (3 rows)
+PASS PT-037 mention @item no chat_mention row (2 rows)
+PASS PT-038 posting rate kind issue 20/min (4 rows)
+PASS PT-039 member cannot set thread settings 403 (4 rows)
+PASS PT-040 channel_answer issue/task fields (3 rows)
+PASS PT-041 thread cursor chat max incl root, entry max (7 rows)
+PASS PT-042 post response channel host, thread root (2 rows)
+PASS PT-043 edit reply re-parses mentions and drops removed (2 rows)
+PASS PT-044 human message in thread no mention delivers PM user (5 rows)
+READ PT-045 directs UI group collapsed and last [read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-046 web issue thread shows task tag and item link [read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-047 web threads of mine view [read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-048 e2e way through chat [read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-049 CLI list groups [read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+READ PT-050 skill line updated for threads/mentions/directs [read tools/pm/core/src/chat/read.rs:817-1016 (channel_list), write.rs:240-420 (prepare), DESIGN 16.16; UI/code task holds it]
+
+matrix summary: 166 rows, 141 PASS, 32 READ, 0 FAIL
