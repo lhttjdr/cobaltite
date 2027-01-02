@@ -137,14 +137,40 @@ def assignee_of(w, item):
 
 
 def over_target(w, tid):
-    """DESIGN 6.1a Over: issue merge-queue or state in OVER; delivery pushed or given_up;
-    task state in OVER (OVER = work::OVER, eight states)."""
+    """DESIGN 6.1a Over (rules 1, 2 and (f)): issue merge-queue or state in OVER; delivery pushed or
+    given_up; task state in OVER (OVER = work::OVER, eight states)."""
     if tid in w["issues"]:
         return w["issues"][tid]["state"] == "merge-queue" or w["issues"][tid]["state"] in OVER
     if tid in w["deliveries"]:
         return w["deliveries"][tid]["state"] in ("pushed", "given_up")
     if tid in w["tasks"]:
         return w["tasks"][tid]["state"] in OVER
+    return False
+
+
+def issue_through(w, iid):
+    """sprint::is_through (sprint.rs:394-407): every task of the issue is over (done, skipped,
+    unrecorded) with at least one done, and done_before_push is true (workflow.toml:67, default) or the
+    template finish is Direct."""
+    tasks = [t for tid, t in w["tasks"].items() if tid.rsplit("-", 1)[0] == iid]
+    if not tasks:
+        return False
+    done = sum(t["state"] == "done" for t in tasks)
+    over = sum(t["state"] in ("done", "skipped", "unrecorded") for t in tasks)
+    if done == 0 or over < len(tasks):
+        return False
+    return w.get("done_before_push", True) or w.get("finish_direct", False)
+
+
+def rule3_over(w, on):
+    """DESIGN 6.1a rule 3 target-over as the code today (wake.rs:480-481): work::OVER.contains(state)
+    || (kind == 'issue' && sprint::is_through)."""
+    if on in w["issues"]:
+        return w["issues"][on]["state"] in OVER or issue_through(w, on)
+    if on in w["deliveries"]:
+        return w["deliveries"][on]["state"] in OVER
+    if on in w["tasks"]:
+        return w["tasks"][on]["state"] in OVER
     return False
 
 
@@ -214,7 +240,7 @@ def blocked_lines(w, item):
         age = now - since if since > 0 else None
         if flag.get("on_item"):
             on = flag["on_item"]
-            if over_target(w, on):
+            if rule3_over(w, on):
                 return [("RESUME", item, key, since,
                          f"{on} is done: 受阻 can be taken away ({why}); pm unblock {item}")]
             return [("PAUSED", item, key, since, f"{why}; waits for {on}")]
@@ -1246,6 +1272,8 @@ def c105():
     text = design_text()
     sec = section_61a(text)
     issue_row = next((l for l in text.splitlines() if l.startswith("| `issue` | item, epic")), "")
+    stale_row = next((l for l in text.splitlines() if l.startswith("| `STALE-BLOCK` |")), "")
+    block_41 = next((l for l in text.splitlines() if l.startswith("- A flagged task keeps its state.")), "")
     return {
         "issue_owner_field": "owner (member id; null: the PM; 6.1a)" in issue_row
                              and "adds `owner`" in issue_row and "next free number" in issue_row,
@@ -1283,6 +1311,22 @@ def c105():
                         and "`MACHINE` with a machine id" in sec and "`GOAL` with a sprint id" in sec,
         "since_lost_stale": "`since` = the dispatch time (the assignment's `since`) for `LOST` with no agent linked" in sec
                             and "the member's last activity" in sec and "134 minutes at 15:10 is since 12:56" in sec,
+        "rule3_through": "**Rule 3's target-over is as the code today**" in sec
+                         and "`sprint::is_through`" in sec and "WF-127" in sec and "WF-128" in sec
+                         and "`core/tests/change.rs` `a_flag_which_waited_for_an_issue_is_told_and_stays`" in sec,
+        "rule6_refusal": "`{issue} is blocked: ask the PM.`" in sec
+                         and "rules 1, 2, 3, 4, 5 or 7" in sec,
+        "last_fields": "max(heard, run_started, agent.last_write)" in sec
+                       and "read.rs:476-478" in sec and "wake.rs:1090-1091" in sec,
+        "owners_owner_role": "`owners()`'s SELECT (`wake.rs:203-207`) takes `i.*` from `item` only" in sec
+                             and "into the `Owner` record" in sec
+                             and "`Reader::wake` keeps the vector it gets at `wake.rs:490`" in sec,
+        "rule1_summaries": ("no open `waits_for` link to a target not over and no open cut issue" in block_41
+                            and "at or after the block" in block_41 and "WF-031, WF-126" in block_41
+                            and "at or after the block" in stale_row
+                            and "no open link to a target not over and no open cut issue" in stale_row
+                            and "delivered" not in stale_row
+                            and "skipped" in stale_row and "cancelled" in stale_row),
     }
 
 
@@ -1510,6 +1554,26 @@ def c126():
     return shown(w)
 
 
+def c127():
+    # Rule 3: a flag waiting on a doing issue whose tasks have all passed (CLOSE state) is RESUME:
+    # sprint::is_through is true (every task done/skipped/unrecorded with at least one done).
+    w = flag_doing(on_item="T0001")
+    add_issue(w, "T0001", state="doing")
+    add_task(w, "T0001-1", state="done")
+    add_task(w, "T0001-2", state="skipped", author="alice")
+    return shown(w)
+
+
+def c128():
+    # Rule 3: a flag waiting on a merge-queue issue whose tasks are not all over is PAUSED:
+    # sprint::is_through is false, and merge-queue is not in OVER.
+    w = flag_doing(on_item="T0001")
+    add_issue(w, "T0001", state="merge-queue")
+    add_task(w, "T0001-1", state="done")
+    add_task(w, "T0001-2", state="doing")
+    return shown(w)
+
+
 # ---- design and helper checks ---------------------------------------------
 
 def design_text():
@@ -1663,7 +1727,7 @@ CASES = [
     ("WF-035", "task blocked 61 min author", c035, ["STALE-BLOCK T0001-1 study: blocked for 61 min: alice: no manual; pm resume alice"]),
     ("WF-036", "task blocked 61 min no author", c036, ["STALE-BLOCK T0001-1 study: blocked for 61 min: nobody: no manual; pm dispatch T0001-1"]),
     ("WF-037", "flag on_item open 61 min", c037, ["PAUSED T0002: same file; waits for T0001"]),
-    ("WF-038", "flag on_item done", c038, ["RESUME T0002: T0001 is done: 受阻 can be taken away (same file); pm unblock T0002"]),
+    ("WF-038", "flag on_item done (state in OVER, no tasks)", c038, ["RESUME T0002: T0001 is done: 受阻 can be taken away (same file); pm unblock T0002"]),
     ("WF-039", "flag comment 61 min", c039, ["BLOCKED T0002: same file; waits for #5120"]),
     ("WF-040", "flag user human 61 min", c040, ["BLOCKED T0002: same file; waits for human"]),
     ("WF-041", "flag user pm 59 min", c041, ["BLOCKED T0002: same file; waits for pm"]),
@@ -1766,6 +1830,8 @@ CASES = [
         "todo_key": True, "line_key": True, "report_columns": True,
         "over_rule": True, "cut_part_rule": True, "rule6_excluded": True,
         "roles_source": True, "since_lost_stale": True,
+        "rule3_through": True, "rule6_refusal": True, "last_fields": True,
+        "owners_owner_role": True, "rule1_summaries": True,
     }),
     ("WF-106", "review both author and reviewer open assignee reviewer", c106, [
         f"LOST T0001-1 code owner=PM assignee=bob: bob: no agent has taken it up since {hhmm(T0)}: start it, or pm resume bob --new"]),
@@ -1802,4 +1868,8 @@ CASES = [
         "- / -", "- / -", "wen-ru / -", "- / -"]),
     ("WF-126", "cut part done before the block does not count", c126, [
         "BLOCKED T0002: cut"]),
+    ("WF-127", "flag on doing issue with all tasks passed (through) RESUME", c127, [
+        "RESUME T0002: T0001 is done: 受阻 can be taken away (same file); pm unblock T0002"]),
+    ("WF-128", "flag on merge-queue issue with an open task PAUSED", c128, [
+        "PAUSED T0002: same file; waits for T0001"]),
 ]
