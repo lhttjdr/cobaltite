@@ -1,0 +1,136 @@
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs-t1450/tools/pm/web
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+SyntaxError: Unexpected token 'x', "x" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at readClosed (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/src/frame.tsx:88:32)
+    at mountStateImpl (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:8650:24)
+    at mountState (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:8671:22)
+    at Object.useState (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:28913:18)
+    at process.env.NODE_ENV.exports.useState (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react/cjs/react.development.js:1309:34)
+    at Frame (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/src/frame.tsx:100:31)
+    at Object.react_stack_bottom_frame (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20)
+    at renderWithHooks (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22)
+    at updateFunctionComponent (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19) {
+  [stack]: [Getter/Setter],
+  [message]: `Unexpected token 'x', "x" is not valid JSON`
+}
+
+The above error occurred in the <Frame> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+
+Warning: The following error wasn't caught by any route! At the very least, consider setting an 'errorComponent' in your RootRoute!
+Warning: SyntaxError: Unexpected token 'x', "x" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at readClosed (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/src/frame.tsx:88:32)
+    at mountStateImpl (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:8650:24)
+    at mountState (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:8671:22)
+    at Object.useState (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:28913:18)
+    at process.env.NODE_ENV.exports.useState (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react/cjs/react.development.js:1309:34)
+    at Frame (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/src/frame.tsx:100:31)
+    at Object.react_stack_bottom_frame (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20)
+    at renderWithHooks (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22)
+    at updateFunctionComponent (/home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19)
+
+ ❯ src/test/menu.test.tsx (10 tests | 1 failed | 9 skipped) 5135ms
+   × bad or unavailable storage opens every parent; a failed write still flips in the tab 5134ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+TestingLibraryElementError: Unable to find role="navigation" and name "主菜单"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mstyle[39m=[32m"padding: 0.5rem; max-width: 100%;"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mstyle[39m=[32m"display: flex; align-items: center; gap: 0.5rem;"[39m
+      [36m>[39m
+        [36m<strong[39m
+          [33mstyle[39m=[32m"font-size: 1rem;"[39m
+        [36m>[39m
+          [0mSomething went wrong![0m
+        [36m</strong>[39m
+        [36m<button[39m
+          [33mstyle[39m=[32m"appearance: none; font-size: 0.6em; border: 1px solid; padding: 0.1rem 0.2rem; font-weight: bold; border-radius: 0.25rem;"[39m
+        [36m>[39m
+          [0mHide Error[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mstyle[39m=[32m"height: 0.25rem;"[39m
+      [36m/>[39m
+      [36m<div>[39m
+        [36m<pre[39m
+          [33mstyle[39m=[32m"font-size: 0.7em; border: 1px solid red; border-radius: 0.25rem; padding: 0.3rem; color: red; overflow: auto;"[39m
+        [36m>[39m
+          [36m<code>[39m
+            [0mUnexpected token 'x', "x" is not valid JSON[0m
+          [36m</code>[39m
+        [36m</pre>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mstyle[39m=[32m"padding: 0.5rem; max-width: 100%;"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mstyle[39m=[32m"display: flex; align-items: center; gap: 0.5rem;"[39m
+      [36m>[39m
+        [36m<strong[39m
+          [33mstyle[39m=[32m"font-size: 1rem;"[39m
+        [36m>[39m
+          [0mSomething went wrong![0m
+        [36m</strong>[39m
+        [36m<button[39m
+          [33mstyle[39m=[32m"appearance: none; font-size: 0.6em; border: 1px solid; padding: 0.1rem 0.2rem; font-weight: bold; border-radius: 0.25rem;"[39m
+        [36m>[39m
+          [0mHide Error[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mstyle[39m=[32m"height: 0.25rem;"[39m
+      [36m/>[39m
+      [36m<div>[39m
+        [36m<pre[39m
+          [33mstyle[39m=[32m"font-size: 0.7em; border: 1px solid red; border-radius: 0.25rem; padding: 0.3rem; color: red; overflow: auto;"[39m
+        [36m>[39m
+          [36m<code>[39m
+            [0mUnexpected token 'x', "x" is not valid JSON[0m
+          [36m</code>[39m
+        [36m</pre>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/test/menu.test.tsx:239:18
+    237|     if (value !== null) localStorage.setItem("pm.menu.groups", value);
+    238|     open("/board");
+    239|     await screen.findByRole("navigation", { name: "主菜单" });
+       |                  ^
+    240|     for (const label of PARENTS) expect(parent(label).getAttribute("ar…
+    241|     cleanup();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 skipped (10)
+   Start at  08:54:36
+   Duration  6.06s (tests 86%, import 6%, environment 5%, transform 1%, setup 1%)
+

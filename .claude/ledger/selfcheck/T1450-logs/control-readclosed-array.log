@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs-t1450/tools/pm/web
+
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  08:54:24
+   Duration  2.45s (tests 64%, import 16%, environment 13%, transform 4%, setup 2%)
+

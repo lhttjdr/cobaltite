@@ -1,0 +1,35 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 e2e/sidebar.spec.ts:172:1 › a parent folds and unfolds by pointer, Enter and Space: focus style, caret, focus kept, children out of the role tree (5.5s)
+
+
+  1) e2e/sidebar.spec.ts:172:1 › a parent folds and unfolds by pointer, Enter and Space: focus style, caret, focus kept, children out of the role tree 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('link', { name: '待办清单', exact: true })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('link', { name: '待办清单', exact: true }) with timeout 5000ms
+      - waiting for getByRole('link', { name: '待办清单', exact: true })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      183 |   await expect(work).toHaveAttribute("aria-expanded", "false");
+      184 |   await expect(work.locator("svg.caret path")).toHaveAttribute("d", "M9 6l6 6-6 6");
+    > 185 |   await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+          |                                                                       ^
+      186 |   for (const label of ["首页", "知识", "搜索", "成员", "燃尽图", "测试机"]) await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();
+      187 |   await work.click();
+      188 |   await expect(work).toHaveAttribute("aria-expanded", "true");
+        at /home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/e2e/sidebar.spec.ts:185:71
+
+    Error Context: node_modules/.e2e/sidebar-a-parent-folds-and-f3ce4-ildren-out-of-the-role-tree/error-context.md
+
+  1 failed
+    e2e/sidebar.spec.ts:172:1 › a parent folds and unfolds by pointer, Enter and Space: focus style, caret, focus kept, children out of the role tree 

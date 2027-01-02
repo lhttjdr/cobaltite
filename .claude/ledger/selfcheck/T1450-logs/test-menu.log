@@ -1,0 +1,172 @@
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs-t1450/tools/pm/web
+
+stderr | src/test/menu.test.tsx > the menu groups: four parents, their children, all open with no stored value
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > a parent folds and unfolds: aria-expanded, hidden children, caret, focus
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > the menu groups: four parents, their children, all open with no stored value 289ms
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > a parent folds and unfolds: aria-expanded, hidden children, caret, focus 113ms
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > parents fold independently and closed ids are stored in menu order
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > parents fold independently and closed ids are stored in menu order
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current 440ms
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > parents fold independently and closed ids are stored in menu order 130ms
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu 114ms
+stderr | src/test/menu.test.tsx > a closed parent with an active child stays closed and marked
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > a closed parent with an active child stays closed and marked
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > folded sidebar: parents and links keep their names and titles; icons and carets stay
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab 106ms
+ ✓ src/test/menu.test.tsx > a closed parent with an active child stays closed and marked 85ms
+stderr | src/test/menu.test.tsx > the 报表 parent folds its twelve report links
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > folded sidebar: parents and links keep their names and titles; icons and carets stay 111ms
+stderr | src/test/menu.test.tsx > folding and unfolding a parent asks the server nothing
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > the 报表 parent folds its twelve report links 105ms
+ ✓ src/test/menu.test.tsx > folding and unfolding a parent asks the server nothing 100ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  09:01:50
+   Duration  2.56s (tests 65%, import 16%, environment 14%, transform 3%, setup 2%)
+

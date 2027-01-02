@@ -1,0 +1,26 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 e2e/sidebar.spec.ts:253:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow (647ms)
+
+
+  1) e2e/sidebar.spec.ts:253:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 295.6666666666667
+    Received:   887
+
+      313 |   for (const box of boxes) {
+      314 |     expect(Math.abs(box.y - boxes[0]!.y)).toBeLessThanOrEqual(1);
+    > 315 |     expect(box.width).toBeLessThan(navBox.width / 3);
+          |                       ^
+      316 |   }
+      317 |   const caretBox = await navParent(page, "工作").locator("svg.caret").boundingBox();
+      318 |   expect(caretBox!.width).toBe(9);
+        at /home/demo/Workspaces/koopa-rs-t1450/tools/pm/web/e2e/sidebar.spec.ts:315:23
+
+    Error Context: node_modules/.e2e/sidebar-at-900-px-the-fold-e7bb7-with-no-horizontal-overflow/error-context.md
+
+  1 failed
+    e2e/sidebar.spec.ts:253:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow 

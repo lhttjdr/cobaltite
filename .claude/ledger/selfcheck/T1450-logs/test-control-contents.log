@@ -1,0 +1,26 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 e2e/sidebar.spec.ts:253:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow (656ms)
+
+
+  1) e2e/sidebar.spec.ts:253:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 2
+    Received:    341
+
+      317 |   // The folded bar is one compact line: the nav is no taller than a parent button, and an open
+      318 |   // group's child icons flow in that line right after their parent (display: contents).
+    > 319 |   expect(Math.abs(navBox.height - boxes[0]!.height)).toBeLessThanOrEqual(2);
+          |                                                      ^
+      320 |   const openChild = (await nav(page).getByRole("link", { name: "待办清单", exact: true }).boundingBox())!;
+      321 |   expect(Math.abs(openChild.y - boxes[0]!.y)).toBeLessThanOrEqual(2);
+      322 |   expect(openChild.x).toBeGreaterThanOrEqual(boxes[0]!.x + boxes[0]!.width);
+        at /tmp/t1450-3-mut/web/e2e/sidebar.spec.ts:319:54
+
+    Error Context: node_modules/.e2e/sidebar-at-900-px-the-fold-e7bb7-with-no-horizontal-overflow/error-context.md
+
+  1 failed
+    e2e/sidebar.spec.ts:253:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow 
