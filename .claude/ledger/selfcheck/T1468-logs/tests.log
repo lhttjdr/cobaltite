@@ -1,0 +1,93 @@
+pool-run: took i-0e365da8ffceb1bb0: it ran there last, and it is at most half full: load 9 of 96, 2 runs
+TZ=Asia/Tokyo CLAUDE_CODE_SESSION_ID=215b6b09-ba77-41d6-92c1-1048233c0000 (pinned as on main; T1466 branch pins them in the tests)
+    Finished `test` profile [unoptimized] target(s) in 0.11s
+     Running unittests src/main.rs (/home/ubuntu/t/debug/build/pm-cli/f92794023103087a/out/pm-f92794023103087a)
+
+running 6 tests
+test client::tests::parts_and_answers ... ok
+test show::tests::long_texts_are_cut_with_a_sign ... ok
+test show::chat_tests::history_prints_the_words_of_the_user_from_chat ... ok
+test show::tests::times_of_the_machine ... ok
+test show::tests::what_can_be_begun_is_not_pushed_out_by_what_is_in_work ... ok
+test show::tests::no_text_is_cut_without_the_way_to_the_rest ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+
+running 17 tests
+test a_lost_answer_is_told_and_nothing_is_done_twice ... ok
+test a_check_refuses_what_a_push_would_and_only_that ... ok
+test a_service_which_says_nothing_is_away ... ok
+test chat_inbox_read_marked_and_brief_json ... ok
+test fixed_brief_is_rendered_whole_and_flagged ... ok
+test few_lines_of_many_hits ... ok
+test a_file_there_and_back ... ok
+test new_brief_in_six_sections_is_stored_and_no_brief_warns ... ok
+test new_brief_refusals_list_each_problem_in_order ... ok
+test person_show_prints_the_agent_type ... ok
+test result_brief_refusals_happen_before_any_request ... ok
+test result_brief_checks_the_text_and_refuses_append ... ok
+test template_brief_prints_the_template_without_token_or_service ... ok
+test wrong_use_ends_with_2 ... ok
+test template_load_prints_a_roles_drift_and_succeeds_after ... ok
+test without_an_answer_it_ends_with_3 ... ok
+test a_session_of_each_command ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.98s
+
+     Running tests/notices.rs (/home/ubuntu/t/debug/build/pm-cli/52baafff865bc2e1/out/notices-52baafff865bc2e1)
+
+running 7 tests
+test brief_no_task ... ok
+test empty_messages_of_notices ... ok
+test empty_messages_and_fields ... ok
+test dispatch_lines ... ok
+test notices_paging_keeps_after_in_place ... ok
+test notices_lines_show_brief_dispatch_and_paging ... ok
+test show_delivery_block ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
+     Running tests/skills.rs (/home/ubuntu/t/debug/build/pm-cli/fa524bcd0c4d6e0c/out/skills-fa524bcd0c4d6e0c)
+
+running 1 test
+test skills_point_at_the_brief_template ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+=== PM-CLI EXIT 0 ===
+    Finished `test` profile [unoptimized] target(s) in 0.05s
+     Running tests/ledger.rs (/home/ubuntu/t/debug/build/pm-core/c4e727326bb4199f/out/ledger-c4e727326bb4199f)
+
+running 25 tests
+test a_backup_of_another_form ... ok
+test a_damaged_copy_is_no_backup ... ok
+test a_file_which_is_just_being_written_is_left_for_the_next_pass ... ok
+test a_ledger_is_taken_over_only_into_an_empty_database ... ok
+test a_file_which_somebody_else_changed_is_not_written_over ... ok
+test a_move_on_the_board_stands_in_the_files ... ok
+test a_number_which_is_taken_is_given_anew ... ok
+test a_restore_finds_ids_of_deleted_task_files_in_git_history ... ok
+test a_pass_writes_only_what_differs ... ok
+test an_export_into_the_ledger_itself_is_refused ... ok
+test everything_is_taken_over ... ok
+test a_backup_and_the_way_back_to_it ... ok
+test files_which_change_all_the_time ... ok
+test files_which_were_changed_after_the_way_back_rule ... ok
+test fixed_brief_headings_stay_inside_the_brief_body ... ok
+test headings_and_lists_within_a_text_stay_within_it ... ok
+test the_export_is_committed_on_main_and_not_during_a_delivery ... ok
+test the_progress_follows_each_pass ... ok
+test every_column_comes_back_from_the_files ... ok
+test what_was_not_changed_is_written_back_byte_for_byte ... ok
+test the_versions_of_the_templates_come_back ... ok
+test what_was_done_here_stands_in_the_files ... ok
+test who_stands_in_the_old_files ... ok
+test while_the_files_rule_only_the_team_and_the_goals_are_changed_here ... ok
+test what_would_break_the_form_of_a_file_is_refused ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.61s
+
+=== PM-CORE EXIT 0 ===
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
