@@ -25,4 +25,5 @@ After the last merge of a batch and before its push, the README files and all do
 ## Pushing
 
 - A batch whose full suite passed: fast-forward main and push to GitHub without asking.
+- After the push, run on main `python3 tools/dev/precheck.py case-state <the commit pushed before>`: a design commit pushed without its code fails here, and the `run:` lines it prints are run once.
 - Look at what is pushed first: no secrets, no stray large files. `reference/SHA256SUMS` (about 13 MB) is the known exception to the 2 MB check.

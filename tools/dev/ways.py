@@ -40,20 +40,66 @@ SHARED_FILES = {"apps/cobaltite-cli/tests/user_rules.rs": "a rule file is read b
 # What a program of a *_cases.txt says of a way which its test does not go.
 NOT_GONE = {"no", "n/a", "read"}
 FACT = re.compile(r"\b(run|compiled|java|check|graph) (\S+)")
+NOT_YET = "--- not yet "
 
 
-def ways_of_case(program):
-    """Way -> what the program says of it, in the first lines behind its title."""
-    for line in program.split("\n")[1:]:
+def case_parts(block):
+    """(facts line, marks, not_yet, seen, body) of a block of a *_cases.txt (design/precheck.md, "The gate").
+
+    `facts`: the first of the leading `--- ` lines (those directly behind the title `=== <id> ...`, before the first
+    line which does not start with `--- `) which matches FACT and is not a `--- not yet ...` line and not a
+    `--- ways ...` line, or None. It reads `--- status ...`, `--- run ...` and `--- dialect ...` (all 203 blocks of
+    `plain_write_cases.txt`); it reads nothing from `--- not yet (run) ...` nor from `--- ways run compile`.
+    `marks`: {way: mark} of the facts line, `run` `yes` where the line does not name it, and `compiled no` as
+    `refused` where `java refused` (as the files of the library routines call it); {} without a facts line.
+    `not_yet`: [(way or None, words)] of each `--- not yet <words>` or `--- not yet (<way>[ 255]) <words>` line.
+    `seen`: the lines under `--- seen`. `body`: the other lines, without the title, the facts line, every not-yet line
+    and the `--- seen` and `--- today` sections, stripped."""
+    lines = block.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    facts_line, facts_at, marks, not_yet, seen, body = None, None, {}, [], [], []
+    for n, line in enumerate(lines[1:], 1):
         if not line.startswith("--- "):
             break
+        if line.startswith((NOT_YET, "--- ways ")):
+            continue
         if found := dict(FACT.findall(line)):
             # What is refused in every way is refused by `compile` too, which the files of the library routines call `no`.
             if found.get("java") == "refused" and found.get("compiled") == "no":
                 found["compiled"] = "refused"
             # Where the programs of a file do not name `run`, all of them go it.
-            return {"run": "yes", **found}
-    return {}
+            facts_line, facts_at, marks = line, n, {"run": "yes", **found}
+            break
+    part = None
+    for n, line in enumerate(lines[1:], 1):
+        if n == facts_at:
+            continue
+        if line.startswith(NOT_YET):
+            rest = line[len(NOT_YET):]
+            if rest.startswith("(") and ") " in rest:
+                way, words = rest[1:].split(") ", 1)
+                way = way.replace(" 255", "")
+            else:
+                way, words = None, rest
+            not_yet.append((way, words))
+            continue
+        if line.startswith("--- "):
+            name = line[4:].split(" ", 1)[0]
+            if name in ("seen", "today"):
+                part = name
+                continue
+            part = "other"
+            body.append(line)
+            continue
+        if part == "seen":
+            seen.append(line)
+        elif part != "today":
+            body.append(line)
+    return {"facts": facts_line, "marks": marks, "not_yet": not_yet, "seen": "\n".join(seen).strip(), "body": "\n".join(body).strip()}
+
+
+def ways_of_case(program):
+    """Way -> what the program says of it, in the first lines behind its title."""
+    return case_parts(program)["marks"]
 
 
 class Ways:

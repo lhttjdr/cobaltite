@@ -2,9 +2,13 @@
 and of what the selected cases printed: python3 tools/dev/precheck.py selected; to look at again is on the standard error
 python3 tools/dev/precheck.py tables   the three-way tables (not_yet, messages, differences) and reads/not-lowered.tsv
 python3 tools/dev/precheck.py mapped <base>   the six-field plan of the tests step: kind, env, crate, a, b, c (design/tests-for.md)
+python3 tools/dev/precheck.py case-state <base> [--needs-run]   the case-state gate over the committed range: R1 structure, R2 row/program
+                       agreement, R3 tree today for a commit which is a design change; prints the `run:` lines which run the changed cases
 
 --batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown. --base-results: what
-results_of_run wrote on the base, for programs which only an earlier commit tells, by their dialect alone.
+results_of_run wrote on the base, for programs which only an earlier commit tells, by their dialect alone. --no-tests (with `text` only): the tests
+step will not run, so a change which touches executable case files and has no product code is refused by the case-state gate (design/precheck.md,
+"The gate").
 
 Everything is told of the difference between HEAD and its merge base with <base>, so what
 was there before is never reported. With `text`, what is not committed yet counts too. The tests are in precheck_test.py.
@@ -700,10 +704,263 @@ def table_checks(tree, read=None):
     return out
 
 
+# ---- the case-state gate (design/precheck.md, "The gate") ----
+
+NOT_YET_MSG = "--- not yet "
+REFUSING = {"refused", "no", "stops"}
+NO_TESTS_MSG = ("this change touches executable case files ({files}); --no-tests would skip their state check: "
+                "run the tests step, or the commands of precheck.py case-state <base>")
+
+
+def executable_case_file(path):
+    """Every file under (crates|apps)/<pkg>/tests/ except the test code *.rs and the Markdown pages *.md (tests-for.py)."""
+    return ways.tests_for.executable_case_file(path)
+
+
+def product_code(path):
+    return (path.startswith(("crates/", "apps/", "vendor/")) or path in ("Cargo.toml", "Cargo.lock")) \
+        and not executable_case_file(path) and not path.endswith(".md")
+
+
+def solid(mark):
+    """A way mark which claims that the tree does what the case says: right, yes, holds."""
+    return mark in ("right", "yes", "holds")
+
+
+def commits_of(change):
+    """Each commit of the range against its first parent, in order (D1: a design change is a commit, not a range)."""
+    return [Change(sha + "^", sha) for sha in git("rev-list", "--reverse", f"{change.base}..{change.head}").split()]
+
+
+def subject_of(commit):
+    return git("log", "-1", "--format=%s", commit.head).strip()
+
+
+def design_change(change, subject):
+    """No product code in the commit, and either a path under .claude/ledger/selfcheck/ or a subject starting with Design."""
+    return not any(product_code(p) for p in change.files) \
+        and (any(p.startswith(".claude/ledger/selfcheck/") for p in change.files) or subject.startswith("Design"))
+
+
+def touches_case(change):
+    """Whether the change touches an executable case file (design/cases rows do not count)."""
+    return any(executable_case_file(p) for p in change.files)
+
+
+def no_tests_guard(change, no_tests):
+    """Refused when --no-tests is given, the range touches executable case files and it has no product code anywhere."""
+    if not no_tests or not touches_case(change) or any(product_code(p) for p in change.files):
+        return []
+    files = ", ".join(sorted(p for p in change.files if executable_case_file(p)))
+    return [NO_TESTS_MSG.format(files=files)]
+
+
+def blocks_of(path, text):
+    """Blocks of a *_cases.txt / *_cases.json as (id, block) pairs in file order; repeated ids keep every block."""
+    if path.endswith(".json"):
+        try:
+            rows = json.loads(text or "[]")
+        except ValueError:
+            return []
+        return [(r.get("id"), r) for r in rows if isinstance(r, dict) and r.get("id")]
+    out, parts = [], re.split(r"^=== ", text.replace("\r", ""), flags=re.M)
+    for p in parts[1:]:
+        cid = p.split(None, 1)[0]
+        if cid:
+            out.append((cid, p.rstrip()))
+    return out
+
+
+def occurrences(blocks):
+    """{id: [block in file order]}: parent and commit blocks are paired by id and occurrence index in file order."""
+    out = {}
+    for cid, b in blocks:
+        out.setdefault(cid, []).append(b)
+    return out
+
+
+def paired(old_occ, cid, k):
+    """The k-th block of id `cid` in the parent, or None (a new block, or an extra occurrence)."""
+    olds = old_occ.get(cid, [])
+    return olds[k] if k < len(olds) else None
+
+
+def json_parts(row):
+    """State and body of a row of a *_cases.json: the body is the row without `state`."""
+    return {"state": row.get("state"),
+            "body": json.dumps({k: v for k, v in row.items() if k != "state"}, sort_keys=True, ensure_ascii=False)}
+
+
+def rows_of(text):
+    """Rows of a design/cases table by id: {id: cells}."""
+    lines = [l for l in (text or "").replace("\r", "").split("\n") if l]
+    if not lines:
+        return {}
+    head = lines[0].split("\t")
+    out = {}
+    for l in lines[1:]:
+        c = l.split("\t")
+        if len(c) == len(head):
+            out[c[0]] = dict(zip(head, c))
+    return out
+
+
+def agreement_errors(rowpath, row, cid, path, marks):
+    """R2: a changed row and a program of the same id which disagree."""
+    out = []
+    for w in ("run", "compiled", "java", "check", "graph"):
+        if w in row and w in marks:
+            rc, m = row[w], marks[w]
+            if rc == "yes" and m in ("refused", "no", "?", "not looked at", "n/a", "read"):
+                out.append(f"{rowpath}: {cid}: {w} yes, but its program says {w} {m} in {path}")
+            if rc == "no" and row.get("state") == "ok" and m in ("right", "yes"):
+                out.append(f"{rowpath}: {cid}: {w} no, but its program says {w} {m} in {path}")
+    return out
+
+
+def structure_errors(path, cid, info, uses_ny, fam_right):
+    """R1: the vocabulary of the marks, and the `--- not yet` lines of a block with a facts line; [] when clean."""
+    out, marks = [], info["marks"]
+    known = ("right", "wrong", "refused", "?") if fam_right else ("yes", "no", "wrong", "refused", "stops", "open", "n/a", "read", "not looked at", "unknown")
+    for w, m in marks.items():
+        if m not in known:
+            out.append(f"{path}: {cid}: {w} is {m}, not one of {' '.join(known)}")
+    if uses_ny or fam_right:
+        for w, m in marks.items():
+            if w in ("check", "graph"):
+                continue
+            if m in REFUSING:
+                ms = [x for x in info["not_yet"] if x[0] is None or x[0] == w]
+                if not ms:
+                    out.append(f"{path}: {cid}: {w} is {m}, and no `--- not yet <words>` line says why")
+                elif not any(len(words.split()) > 1 for _, words in ms):
+                    out.append(f"{path}: {cid}: {w} is {m}, and its `--- not yet` line has one word only; give two words or more")
+        for way, _ in info["not_yet"]:
+            if way in ("check", "graph"):
+                continue
+            if way is None:
+                if not any(v in REFUSING for w2, v in marks.items() if w2 in ("run", "compiled", "java")):
+                    out.append(f"{path}: {cid}: a `--- not yet` line is for no way which refuses")
+            elif marks.get(way) not in REFUSING:
+                out.append(f"{path}: {cid}: a `--- not yet ({way})` line is for a way which is not refusing ({marks.get(way)})")
+    return out
+
+
+def commit_case_checks(change, strict):
+    """R1 structure, R2 row/program agreement, and R3 tree today (when the commit is a design change, `strict`) on the
+    changed blocks and rows of one commit; the error lines in file and block order."""
+    out = []
+    case_files = sorted(p for p in change.files if executable_case_file(p))
+    tables = sorted(p for p in change.files if p.startswith(CASES) and p.endswith(".tsv"))
+    changed_rows = {}
+    for p in tables:
+        old, new = rows_of(change.old(p)), rows_of(change.new(p))
+        for rid, row in new.items():
+            if old.get(rid) != row:
+                changed_rows[rid.lower()] = (p, row)
+    for p in case_files:
+        if not re.search(r"_cases\.(txt|json)$", p):
+            continue
+        old_text, new_text = change.old(p), change.new(p)
+        old_occ = occurrences(blocks_of(p, old_text))
+        uses_ny = NOT_YET_MSG in new_text or NOT_YET_MSG in old_text
+        fam_right = bool(re.search(r"(?:strings|arithmetic)_cases\.txt$", p))
+        seen = {}
+        for cid, block in blocks_of(p, new_text):
+            k = seen.get(cid, 0)
+            seen[cid] = k + 1
+            old_block = paired(old_occ, cid, k)
+            if old_block == block:
+                continue
+            if p.endswith(".json"):
+                info = json_parts(block)
+                if info["state"] not in ("holds", "wrong"):
+                    out.append(f"{p}: {cid}: state {info['state']} is not holds or wrong")
+                elif strict and solid(info["state"]):
+                    base = json_parts(old_block) if old_block is not None else None
+                    if not base or not solid(base["state"]) or base["body"] != info["body"]:
+                        why = "the case is new" if not base else (
+                            "its program or expectation changed" if base["body"] != info["body"] else f"the base tree has it {base['state']}")
+                        out.append(f"{p}: {cid}: {info['state']}, but this design change (no code under crates/ or apps/) cannot make the tree satisfy it: {why}. Mark it wrong with what it shows, or land this case with the code task")
+                continue
+            info = ways.case_parts(block)
+            marks = info["marks"]
+            if not marks:
+                continue
+            out += structure_errors(p, cid, info, uses_ny, fam_right)
+            if cid.lower() in changed_rows:
+                rp, row = changed_rows[cid.lower()]
+                out += agreement_errors(rp, row, cid, p, marks)
+            if strict:
+                base = ways.case_parts(old_block) if old_block is not None else None
+                for w, m in marks.items():
+                    if solid(m):
+                        base_mark = base["marks"].get(w) if base else None
+                        if not base or not solid(base_mark) or base["body"] != info["body"]:
+                            why = "the case is new" if not base else (
+                                "its program or expectation changed" if base["body"] != info["body"] else f"the base tree has it {base_mark}")
+                            out.append(f"{p}: {cid}: {w} is {m}, but this design change (no code under crates/ or apps/) cannot make the tree satisfy it: {why}. "
+                                       f"Mark it with what the tree gives today (not yet: `{w} refused` + `--- not yet <words>`, or `{w} wrong` + `--- seen <shown>`), or land this case with the code task")
+    # A changed row whose program block itself did not change still has to agree with it.
+    for rid, (rp, row) in changed_rows.items():
+        for p in case_files:
+            if not re.search(r"_cases\.txt$", p):
+                continue
+            old_occ = occurrences(blocks_of(p, change.old(p)))
+            seen = {}
+            for cid, block in blocks_of(p, change.new(p)):
+                k = seen.get(cid, 0)
+                seen[cid] = k + 1
+                if cid.lower() != rid or old_occ.get(cid, [])[k:k + 1] != [block]:
+                    continue
+                out += agreement_errors(rp, row, cid, p, ways.case_parts(block)["marks"])
+    return out
+
+
+def case_state_checks(change, no_tests=False):
+    """The case-state gate over a range: R1, R2 and R3 (for a design commit) on each commit of the range in order,
+    then the --no-tests guard over the whole range; the error lines."""
+    out = []
+    for commit in commits_of(change):
+        out += commit_case_checks(commit, design_change(commit, subject_of(commit)))
+    out += no_tests_guard(change, no_tests)
+    return out
+
+
+def case_state(change, needs_run=False):
+    """(lines, exit status) of `precheck.py case-state <base> [--needs-run]` on the committed range base..HEAD."""
+    if needs_run:
+        return (["touches case files"], 1) if touches_case(change) else ([], 0)
+    if not touches_case(change):
+        return ["case-state: ok (no executable case file changed)"], 0
+    found = case_state_checks(change)
+    if found:
+        return found + [f"case-state: FAILED ({len(found)} faults)"], 1
+    files = sorted(p for p in change.files if executable_case_file(p))
+    if any(product_code(p) for p in change.files):
+        return [f"case-state: ok ({len(files)} executable case files changed; code in the range: the tests step and the full test cover them)"], 0
+    out, ids, has_case_line = [], set(), False
+    for kind, env, crate, a, b, c in mapped(change):
+        if kind == "case":
+            has_case_line = True
+            if a != "-":
+                ids.update(a.split(","))
+            prefix = f"COBALTITE_CASES={a} " if a != "-" else ""
+            out.append(f"run: {prefix}cargo test --locked -p {crate} --test {b} -- {c}")
+        elif kind in ("cargo", "cargo-env") and a.startswith("--test ") and "three_ways" not in a:
+            prefix = f"{env} " if env and env != "-" else ""
+            out.append(f"run: {prefix}cargo test --locked -p {crate} {a}")
+    if has_case_line:
+        out.append(f"case-state: ok ({len(ids)} case ids changed; run the lines above on the built tree)")
+    else:
+        out.append(f"case-state: ok ({len(files)} executable case files changed; run the lines above on the built tree)")
+    return out, 0
+
+
 # ---- all of the text ----
 
 
-def text_checks(change, is_batch=False):
+def text_checks(change, is_batch=False, no_tests=False):
     out = languages(change)
     out += names_for_windows(git("ls-tree", "-r", "--name-only", "-z", change.head).split("\0"))
     out += form_checks(change)
@@ -716,7 +973,7 @@ def text_checks(change, is_batch=False):
     for page in pages if {INVENTORY, *pages} & change.files.keys() else ():
         out += totals(rows, page, change.new(page))
     out += sites(inventory_rows(change.old(INVENTORY)), rows, change.new)
-    return out + refusals(change) + way_checks(change)[0] + mapping_faults(change)
+    return out + refusals(change) + way_checks(change)[0] + mapping_faults(change) + case_state_checks(change, no_tests)
 
 
 # ---- clippy ----
@@ -1181,12 +1438,19 @@ def main():
         del options[at:at + 2]
         if not any(re.match(r"run results: \d+ programs, (?!.*not a whole run)", line) for line in of_base):
             sys.exit("the run of the base did not come to its end, or ran a part: its results say nothing")
-    if set(options) - {"--batch", "--old-branches"}:
+    if what == "case-state":
+        if set(options) - {"--needs-run"}:
+            sys.exit(__doc__)
+        lines, code = case_state(Change(base, "HEAD"), "--needs-run" in options)
+        if lines:
+            print("\n".join(lines))
+        sys.exit(code)
+    if set(options) - ({"--batch", "--old-branches"} | ({"--no-tests"} if what == "text" else set())):
         sys.exit(__doc__)
     is_batch = "--batch" in options
     change = Change(base, with_uncommitted() if what == "text" else "HEAD")
     if what == "text":
-        found = text_checks(change, is_batch)
+        found = text_checks(change, is_batch, "--no-tests" in options)
     elif what == "notes":
         print(*notes(change), *list_checks(change, is_batch)[1], sep="\n")
         return

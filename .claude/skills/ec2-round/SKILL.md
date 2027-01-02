@@ -29,7 +29,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 - Full test, on a clean committed tree: `POOL_KEEP=3 setsid nohup ~/.cobaltite/ec2/pool-merge.sh <worktree> > /dev/null 2>&1 < /dev/null &`, 20 minutes on 4 machines, 31 on 3 (measured with batch 296); the result is the last line of `~/.cobaltite/logs/pm-latest/summary.txt`. It takes 3 of the 4 places: move the tasks to one machine first, where the next batch goes on meanwhile.
 - Beside the full test, not after it: every row of `it/B###.md`, "Suites", which the script does not run (speed against the delivery before on a machine of its own, two_runs alone, ODBC). The PM ticks them off against the plan when the full test starts; delivery 308 lost two hours because the speed row was remembered at the last review (run 6.1 % slower).
 - A small fix afterwards: a reduced rerun of what it touches, and compare the trees.
-- Main is fast-forwarded and pushed when `$PM check <delivery> --push` ends with 0 (skill `pm-service`), `pm_green=yes`, the output was read, the tested tree is the pushed one apart from the ledger, and every review passed.
+- Main is fast-forwarded and pushed when `$PM check <delivery> --push` ends with 0 (skill `pm-service`), `pm_green=yes`, the output was read, the tested tree is the pushed one apart from the ledger, and every review passed. After the push, on main, `python3 tools/dev/precheck.py case-state <the commit which was origin/main before it>` must pass, and each `run:` line it prints is run once before the machines are ended (skill `task-work`, "Case files and the design").
 - Scripts that touch the whole repository run alone, right after a batch and before new worktrees.
 
 ## 3. Close

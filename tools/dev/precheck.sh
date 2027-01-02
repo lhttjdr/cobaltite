@@ -14,6 +14,9 @@
 #            which says `yes` for a way that none of its tests goes (ways.py; what it cannot tell is at the end, to look at again);
 #            what tests-for.py --check tells: a source file or a table of cases for which it knows no test, and the faults
 #            of design/interfaces.tsv, its md table ids and the Interfaces touched blocks;
+#            the case-state gate (design/precheck.md, "The gate"): a design commit may not mark a case right/yes/holds
+#            which its parent tree does not have with the same body, and a changed row and program of an id must agree;
+#            with --no-tests a change touching executable case files and having no product code is refused;
 #            a fault here stops the run: check, clippy, rules, results and tests do not run
 #   check    cargo check of the workspace without warnings
 #   clippy   correctness and suspicious; `_` in a match which goes through Operation, End or Condition of the IR
@@ -208,7 +211,7 @@ results() {
 step commit committed
 # A text fault stops the run: a bad table row or table costs no build time.
 gate=ok
-step text python3 "$here/precheck.py" text "$base" "${batch[@]}" || gate=FAILED
+step text python3 "$here/precheck.py" text "$base" "${batch[@]}" $([ $tests = 0 ] && echo --no-tests) || gate=FAILED
 if [ "$gate" = ok ]; then
   # The machine from which the pool is used does not compile: only the steps without cargo run there.
   if [ -e "$HOME/.cobaltite/ec2/pool.sh" ]; then

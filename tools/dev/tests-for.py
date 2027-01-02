@@ -213,6 +213,14 @@ class Tree:
 
 # ---- cases ----
 
+# An executable case file (design/precheck.md, "The gate"): every file under a crate's or app's tests/ which a test
+# runs as a case, program, fixture or expectation, except the test code (*.rs) and the Markdown pages (*.md).
+TEST_FOLDER = re.compile(r"(?:crates|apps)/[^/]+/tests/")
+
+
+def executable_case_file(path):
+    return bool(TEST_FOLDER.match(path)) and not path.endswith((".rs", ".md"))
+
 
 def blocks(text):
     """The programs of a *_cases.txt by their ids: each begins with `=== <id> `. What is before the first is under ''."""
