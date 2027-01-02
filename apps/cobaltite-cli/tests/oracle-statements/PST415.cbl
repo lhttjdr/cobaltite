@@ -37,8 +37,8 @@
        01 WS-ALIAS REDEFINES BNDDSC PIC X(52).
        01 ROWBUF PIC X(52).
        PROCEDURE DIVISION.
-      * CBL_PS415: PST415 and PST416 use table T, which neither shares
-      * with another program.
+      * CBL_PS415: PST415 uses table T and PST416 table T2, so that
+      * no two programs share a table.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE 'DROP TABLE T';
            EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC.

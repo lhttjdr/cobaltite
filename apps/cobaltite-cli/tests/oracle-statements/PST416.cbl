@@ -1,7 +1,7 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST416.
       * PST416: PST415 with MAX-VNAMEL 10: the bind name fits,
-      * no cut and no point, the labeled block runs and updates table T.
+      * no cut and no point: the labeled block updates table T2.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.
@@ -35,13 +35,13 @@
        01 WS-ALIAS REDEFINES BNDDSC PIC X(52).
        01 ROWBUF PIC X(52).
        PROCEDURE DIVISION.
-      * CBL_PS415: PST415 and PST416 use table T, which neither shares
-      * with another program.
+      * CBL_PS415: PST415 uses table T and PST416 table T2, so that
+      * no two programs share a table.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
-           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE 'DROP TABLE T';
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE 'DROP TABLE T2';
            EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC.
-           EXEC SQL CREATE TABLE T (K NUMBER, N VARCHAR2(52)) END-EXEC.
-           EXEC SQL INSERT INTO T VALUES (1, NULL) END-EXEC.
+           EXEC SQL CREATE TABLE T2 (K NUMBER, N VARCHAR2(52)) END-EXEC.
+           EXEC SQL INSERT INTO T2 VALUES (1, NULL) END-EXEC.
            MOVE 1 TO SQLDNUM IN BNDDSC.
            MOVE SPACES TO BND-DV BND-DH-VNAME BND-DI-VNAME.
            MOVE 10 TO BNDDH-MAX-VNAMEL(1).
@@ -55,15 +55,15 @@
            MOVE SQLDFND IN BNDDSC TO E1.
            DISPLAY "dfnd" E1.
            DISPLAY "name [" BND-DH-VNAME "]".
-           EXEC SQL EXECUTE <<LBL>> BEGIN UPDATE T SET N = :WS-ALIAS;
+           EXEC SQL EXECUTE <<LBL>> BEGIN UPDATE T2 SET N = :WS-ALIAS;
            END; END-EXEC.
            MOVE SQLCODE TO E1.
            DISPLAY "block" E1.
-           EXEC SQL SELECT COUNT(*) INTO :N FROM T WHERE N IS NOT NULL
+           EXEC SQL SELECT COUNT(*) INTO :N FROM T2 WHERE N IS NOT NULL
            END-EXEC.
            MOVE N TO E1.
            DISPLAY "rows" E1.
            EXEC SQL ROLLBACK END-EXEC.
-           EXEC SQL DROP TABLE T END-EXEC.
+           EXEC SQL DROP TABLE T2 END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            STOP RUN.
