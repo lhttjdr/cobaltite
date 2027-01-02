@@ -1268,12 +1268,210 @@ def c104():
     }
 
 
+def _tok(s):
+    """Tokens for the mechanical readback: no backticks, no punctuation, `waits_for` dropped (the
+    summaries write `waits_for link` where a rule writes `link`)."""
+    s = s.replace("`", " ").replace("waits_for", " ")
+    return re.findall(r"[a-z0-9#]+|[\u4e00-\u9fff]+", s.lower())
+
+
+def _has(hay, needle):
+    """Every token of needle stands in hay in order, without a gap."""
+    h, n = _tok(hay), _tok(needle)
+    if not n:
+        return True
+    return any(h[i:i + len(n)] == n for i in range(len(h) - len(n) + 1))
+
+
+def _readback_all():
+    """Mechanical readback of every 6.1 wake row and of the 4.1 blocked summary against 6.1a: not one
+    phrase at a time but each rule's own text.
+    - thresholds: every WATCH row with a kind (and STALE 120 min from the sign paragraph) is read from
+      6.1a; the kind's 6.1 row must state its duration with the strict operator (more than/over/older
+      than), or within for the near hard stop; every row that mentions a threshold's kind must too;
+    - commands: the command words of each (a)-(f) Words/Moves column must appear in its kind's 6.1 row;
+    - age source: each set_at(...) in a rule's When column must appear in its kind's row;
+    - qualifiers: the waits_for/clause phrases of (a)-(f) and the counting-wait and open-wait clauses of
+      rules 1 and 2 must appear in their kind's 6.1 row, and the 4.1 summary for rules 1 and 2;
+    - rule word templates (1-7): each literal segment and significant word of the template a rule gives
+      its kind must appear in that kind's 6.1 row, and for rules 1, 3, 4, 5, 6, 7 in the 4.1 blocked
+      summary; a 受阻 flag stays until `pm unblock {id}` (never taken away by itself); a flag waiting for
+      the user stays BLOCKED at any age after the answer too; a blocked issue stays BLOCKED per rule 7.
+    Returns (all_61_ok, summary_41_ok, rows_count)."""
+    text = design_text()
+    sec = section_61a(text)
+    # the 6.1 wake-kind table only (the skills block of 6.1a has a table of the same shape)
+    w61 = text[text.index("**Wake list**"):text.index("### 6.1a The wake watchdog")]
+    rows = {}
+    for line in w61.splitlines():
+        m = re.match(r"\| ((?:`[A-Z-]+`(?:, )?)+) \| (.+) \|$", line)
+        if m:
+            for k in re.findall(r"`([A-Z-]+)`", m.group(1)):
+                rows[k] = m.group(2)
+    kinds_a = set(KINDS)
+    # the WATCH threshold table of 6.1a: field -> (seconds, kinds its Rule column names)
+    th = {}
+    for line in sec.splitlines():
+        m = re.match(r"\| `([a-z_]+)` \| (\d+) \| (.+) \|$", line)
+        if m:
+            kk = [k for k in re.findall(r"`([A-Z-]+)`", m.group(3)) if k in kinds_a]
+            th[m.group(1)] = (int(m.group(2)), kk)
+    m = re.search(r"`STALE` (\d+) min", sec)
+    stop_min = int(m.group(1)) if m else 0
+    strict_re = re.compile(r"(?:more than|older than|(?<![-\w])over)\b", re.I)
+    within_re = re.compile(r"\bwithin\b", re.I)
+
+    def dur_forms(seconds):
+        mins = seconds // 60
+        out = {f"{mins} min", f"{mins} minutes"}
+        if mins % 60 == 0:
+            out.add(f"{mins // 60} h")
+        return out
+
+    bad = []
+    # every kind a threshold names in 6.1a has a 6.1 row
+    named = {k for _, kk in th.values() for k in kk} | {"STALE"}
+    for k in sorted(named):
+        if k not in rows:
+            bad.append(("row missing", k))
+    # threshold + strict operator: the kind's own row and every row that mentions that kind
+    checks = [(field, kk, secs) for field, (secs, kk) in th.items() if field != "review_role"]
+    if stop_min:
+        checks.append(("STALE", ["STALE"], stop_min * 60))
+    for field, kk, secs in checks:
+        forms = dur_forms(secs)
+        cand = [k for k, row in rows.items()
+                if k in kk or any(f"`{x}`" in row for x in kk)]
+        for k in cand:
+            own = k in kk
+            row = rows[k]
+            if field == "hard_stop" and re.search(r"within\s+`?hard_stop`?\s*\(\s*1 h\s*\)|within 1 h", row):
+                continue
+            hit = False
+            for f in forms:
+                for mm in re.finditer(re.escape(f) + r"\b", row):
+                    pre = row[max(0, mm.start() - 28):mm.start()]
+                    if strict_re.search(pre):
+                        hit = True
+                    elif within_re.search(pre) and field == "hard_stop":
+                        hit = True
+                    else:
+                        bad.append(("bare age", field, k, f))
+            if own and not hit and field != "hard_stop":
+                bad.append(("age missing", field, k))
+
+    # rules (a)-(f) table rows: kind, When, Words, Moves it on
+    rules = {}
+    for line in sec.splitlines():
+        m = re.match(r"\| \(([a-f])\) \| (.+) \| (.+) \| (.+) \| (.+) \|$", line)
+        if m:
+            rules.setdefault(m.group(1), []).append(m.groups()[1:])
+    for letter, rlist in rules.items():
+        if letter == "d":  # "see below": its lines are rules 1-7
+            continue
+        for kindcol, when, words, moves in rlist:
+            ks = [k for k in re.findall(r"`([A-Z-]+)`", kindcol) if k in kinds_a]
+            cmds = set(re.findall(r"\b(state|dispatch|resume|unblock|check|delivery open)\b", words + " " + moves))
+            for k in ks:
+                row = rows.get(k, "")
+                for c in sorted(cmds):
+                    if not re.search(r"\b" + c + r"\b", row):
+                        bad.append(("command", letter, k, c))
+                for call in re.findall(r"set_at\([a-z_]+\)", when):
+                    if call not in row:
+                        bad.append(("age source", letter, k, call))
+                for ph in re.findall(r"no open `[^`]+` link to a target not over|open `waits_for` links to targets not over|with an open `waits_for` link to a target not over", when):
+                    if not _has(row, ph):
+                        bad.append(("qualifier", letter, k, ph))
+
+    # rules 1-7: the word templates each rule gives its kind
+    rules17, tpls = {}, {}
+    for i in range(1, 8):
+        m = re.search(rf"^{i}\. \*\*(.+?)\*\*(.*)$", sec, re.M)
+        if m:
+            rules17[i] = m.group(1) + " " + m.group(2)
+    for i, body in rules17.items():
+        pairs = []
+        for mm in re.finditer(r"`(STALE-BLOCK|PAUSED|RESUME|BLOCKED)`((?:\s*`[^`]+`\s*/?)+)", body):
+            for tpl in re.findall(r"`([^`]+)`", mm.group(2)):
+                pairs.append((mm.group(1), tpl))
+        if i == 1:
+            m = re.search(r"`(waits for [^`]+)`", body)
+            if m:
+                pairs = [("STALE-BLOCK", m.group(1))] + pairs
+        tpls[i] = pairs
+
+    def template_problems(tpl, where, i, kind):
+        out = []
+        if i != 1:  # rule 1 shows a full example line (T1265 ...); its words are checked below
+            for seg in re.split(r"\{[^}]*\}", tpl):
+                if len(re.sub(r"\W", "", seg)) >= 3 and not _has(where, seg):
+                    out.append(("template segment", i, kind, seg.strip()))
+        words = re.sub(r"\{[^}]*\}", " ", tpl).lower()
+        words += " " + " ".join(p for p in re.findall(r"\{([^}]*)\}", tpl) if " " in p).lower()
+        for w in re.findall(r"[a-z]{3,}|[\u4e00-\u9fff]+", words):
+            if w in {"the", "for", "and", "is", "why", "age", "with", "its", "has", "not"}:
+                continue
+            if i == 1 and w in {"done", "waived"}:  # example state words
+                continue
+            if not re.search(r"\b" + re.escape(w) + r"\b", where):
+                out.append(("template word", i, kind, w))
+        return out
+
+    for i, pairs in tpls.items():
+        for kind, tpl in pairs:
+            bad.extend(template_problems(tpl, rows.get(kind, ""), i, kind))
+    # rule 1 and 2 clauses repeated by the summaries
+    r1, r2 = rules17.get(1, ""), rules17.get(2, "")
+    for ph in ["a `waits_for` link that is open", "ended or waived at or after the block",
+               "an issue cut from it that is over at or after the block",
+               "no open link to a target not over and no open issue cut from it"]:
+        if ph not in r1:
+            bad.append(("rule 1 text", ph))
+    if "open `waits_for` links to targets not over, and open issues cut from it" not in r2:
+        bad.append(("rule 2 text",))
+    block_41 = next((l for l in text.splitlines() if l.startswith("- A flagged task keeps its state.")), "")
+    sbad = []
+    for where_name, txt in (("STALE-BLOCK row", rows.get("STALE-BLOCK", "")), ("4.1 summary", block_41)):
+        for ph in ["a `waits_for` link that is open", "ended or waived at or after the block",
+                   "no open link to a target not over and no open issue cut from it"]:
+            if not _has(txt, ph):
+                sbad.append(("rule 1 qualifier", where_name, ph))
+        if not (_has(txt, "an issue cut from it that is over at or after the block")
+                or _has(txt, "cut issue over at or after the block")):
+            sbad.append(("rule 1 cut issue", where_name))
+    if not _has(rows.get("PAUSED", ""), "open `waits_for` links to targets not over, and open issues cut from it"):
+        sbad.append(("rule 2 qualifier", "PAUSED row"))
+    # rules 1, 3, 4, 5, 6, 7 templates in the 4.1 blocked summary and their kind's row
+    self_check = ("RESUME row", rows.get("RESUME", "")), ("4.1 summary", block_41), ("BLOCKED row", rows.get("BLOCKED", ""))
+    for i in (1, 3, 4, 5, 6, 7):
+        for kind, tpl in tpls.get(i, []):
+            sbad.extend(template_problems(tpl, block_41, i, "4.1:" + kind))
+    for where_name, txt in self_check:
+        if not re.search(r"stays until `pm unblock \{id\}`", txt):
+            sbad.append(("never removed by itself", where_name, "stays until pm unblock {id}"))
+        if "never taken away by itself" not in txt:
+            sbad.append(("never removed by itself", where_name))
+        if "at any age" not in txt:
+            sbad.append(("rule 4 age", where_name))
+    if "waits for #" not in rows.get("RESUME", ""):
+        sbad.append(("rule 4 words", "RESUME row"))
+    if not re.search(r"stays `BLOCKED`", block_41) or "before the block" not in block_41:
+        sbad.append(("rule 7", "4.1 summary"))
+    if not ("older than 60 min" in block_41 and "pm resume" in block_41 and "pm dispatch" in block_41):
+        sbad.append(("rule 6 hint", "4.1 summary"))
+    all_61_ok = not bad
+    summary_41_ok = not sbad
+    return all_61_ok, summary_41_ok, len(rows)
+
+
 def c105():
     text = design_text()
     sec = section_61a(text)
     issue_row = next((l for l in text.splitlines() if l.startswith("| `issue` | item, epic")), "")
     stale_row = next((l for l in text.splitlines() if l.startswith("| `STALE-BLOCK` |")), "")
     block_41 = next((l for l in text.splitlines() if l.startswith("- A flagged task keeps its state.")), "")
+    rb61, rb41, rb_rows = _readback_all()
     todo_row = next((l for l in text.splitlines() if l.startswith("| `TODO-HIGH` |")), "")
     todo_prose = next((l for l in text.splitlines() if l.startswith("A task in `todo` of a high issue")), "")
     resume_row = next((l for l in text.splitlines() if l.startswith("| `RESUME` |")), "")
@@ -1346,6 +1544,8 @@ def c105():
                        and "An issue blocked with `waits_for` links over is `STALE-BLOCK`" not in resume_row),
         "no_dropped_qualifier": ("waits_for` target" not in text and "waits_for target" not in text
                                  and "waits_for` links over" not in text),
+        "all_61_rows_vs_rules": rb61 and rb_rows == 47,
+        "summary_41_vs_rules": rb41,
     }
 
 
@@ -1853,6 +2053,7 @@ CASES = [
         "owners_owner_role": True, "rule1_summaries": True,
         "rulef_summaries": True, "stale_row_wording": True,
         "resume_row": True, "no_dropped_qualifier": True,
+        "all_61_rows_vs_rules": True, "summary_41_vs_rules": True,
     }),
     ("WF-106", "review both author and reviewer open assignee reviewer", c106, [
         f"LOST T0001-1 code owner=PM assignee=bob: bob: no agent has taken it up since {hhmm(T0)}: start it, or pm resume bob --new"]),

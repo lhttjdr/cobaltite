@@ -1,0 +1,6 @@
+# T1456-1 round 10 control: mechanical readback of 6.1 rows and the 4.1 summary against 6.1a
+# command: python3 - (git show b765af8019:tools/pm/DESIGN.md vs tools/pm/DESIGN.md on main), calling rule_model._readback_all and c105
+round 9 (b765af8019): _readback_all -> (False, False, 47)
+round 9 (b765af8019): c105 failing keys -> ['all_61_rows_vs_rules', 'summary_41_vs_rules']
+round 10 (this DESIGN): _readback_all -> (True, True, 47)
+round 10 (this DESIGN): c105 failing keys -> []
