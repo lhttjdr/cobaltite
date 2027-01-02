@@ -1,0 +1,181 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 11 of 96, 1 runs
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling log v0.4.35
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling unicode-segmentation v1.14.0
+   Compiling aho-corasick v1.1.5
+   Compiling parking_lot_core v0.9.12
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling typenum v1.20.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling bstr v1.14.0
+   Compiling crc32fast v1.5.6
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling adler2 v2.0.1
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling unicode-ident v1.0.27
+   Compiling errno v0.3.15
+   Compiling cpufeatures v0.2.17
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-query v1.1.6
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling generic-array v0.14.7
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling mio v1.2.6
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling same-file v1.0.6
+   Compiling convert_case v0.10.0
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling signal-hook-registry v1.4.9
+   Compiling miniz_oxide v0.9.1
+   Compiling anstyle-parse v1.0.1
+   Compiling document-features v0.2.12
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling anstream v1.0.1
+   Compiling regex-automata v0.4.19
+   Compiling signal-hook-mio v0.2.5
+   Compiling flate2 v1.1.11
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_json v1.0.157
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling digest v0.10.7
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling sha2 v0.10.9
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 15.46s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/836835de7561667c/out/compile-836835de7561667c)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/836835de7561667c/out/compile-836835de7561667c)
+
+running 72 tests
+   Compiling serde_core v1.0.230
+test external_file_with_and_without_advancing_is_not_translated_to_java ... ok
+test guide_on_compiled_programs_has_the_tested_programs ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+test circular_tables_are_refused_in_each_way_hrlhlhpdf40f ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 2.87s
+test addresses_kept_of_passed_records_are_not_supported ... ok
+test binary_with_fewer_bytes_than_its_picture_is_refused_udt046_hrlhlhpdf40q ... ok
+test bit_items_are_refused_when_compiling_hrlhlhpdf40q ... ok
+test host_variables_cut_by_identifierlen_guid_e0de015b ... ok
+test examples_of_openesql_run_and_compiled_guid_0beaa445_dbdtyp_dbdyna_rkz1742952528124 ... ok
+test comp_and_iso_switches_are_not_supported ... ok
+test a_mismatch_with_a_prototype_is_not_compiled_uca030_hrlhlhdpf602 ... ok
+test comp_unpacked_bytes_not_valid_are_refused_where_read_udi016_zms1742952256573 ... ok
+test a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157 ... ok
+test a_block_which_gives_back_null_without_an_indicator_and_more ... ok
+test omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m ... ok
+test a_subscript_in_sql_is_refused_iwu1742952492283 ... ok
+test parameter_count_check_off_is_not_supported ... ok
+test an_unknown_word_before_another_parameter_of_execsp_is_refused_dbesql ... ok
+test filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003 ... ok
+test library_routine_with_bytes_not_known_in_a_compiled_program_hrclrhcall3i_usq118 ... ok
+test oraca_text_not_known_stops_a_compiled_program_8_22 ... ok
+test a_message_without_a_place_names_the_source_as_given ... ok
+test parameters_set_by_sql_come_back_in_compiled_programs_hrlhlhpdf804 ... ok
+test a_message_not_known_in_a_compiled_program_8_9_usq017 ... ok
+test examples_of_the_guide_on_values_given_back_hrlhlhpdf804 ... ok
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+test a_table_of_tables_is_no_host_table ... ok
+test spzero_is_not_supported ... ok
+test omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001 ... ok
+test a_commarea_of_link_and_xctl_enterprise_cobol_6_4_p_327 ... ok
+test locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409 ... ok
+test orasfnmc_in_the_encoding_of_the_source_compiled_8_23 ... ok
+test host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002 ... ok
+test switches_of_each_program_are_not_supported ... ok
+test returning_of_routines_of_the_run_time_system_uca040_hrlhlhpdf804_sc18_9698_01_a_2 ... ok
+test connections_of_open_esql_which_ended_stop_a_compiled_program_iij1742952484981 ... ok
+test call_convention_1024_refused_when_compiling_hhmxchmixl19_uca018_to_uca021 ... ok
+test storage_which_a_link_level_still_uses_is_not_supported ... ok
+test set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l ... ok
+test sort_using_a_file_with_unchecked_keys_is_not_supported ... ok
+test what_is_not_supported_is_reported ... ok
+test method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06 ... ok
+test mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir6s ... ok
+test compiled_programs_wait_for_a_two_way_pipe_bkfhfhnames015 ... ok
+test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test warning_uca040_before_a_run_time_error_hrlhlhpdf804_a_2 ... ok
+test flags_of_sqlwarn_not_known_stop_a_compiled_program_at_the_look_8_9_usq115 ... ok
+test characters_given_back_to_return_code_need_a_number_hrlhlhpdf804 ... ok
+test static_items_are_refused_when_compiling_as_run_does_guid_cf8f85bd ... ok
+test fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20 ... ok
+test status_of_the_run_refused_before_it_starts_uca041_hrlhlhpdfc06_hrlhlhpdf908 ... ok
+test a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2 ... ok
+test relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03 ... ok
+test traces_and_signs_of_a_rule_file_compiled_as_run_hrcdrhcdir4z_hrcdrhcdir71_guid_d16c5a95 ... ok
+test call_convention_1024_decided_when_executed_hhmxchmixl19_uca018_uca019_uca021_clentr08 ... ok
+test numbers_in_the_code_are_what_run_has ... ok
+test ref_of_a_descriptor_keeps_an_address_in_compiled_programs_10_6 ... ok
+test null_with_unsafe_null_in_a_compiled_program_5_4_14_30 ... ok
+test the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237 ... ok
+test return_code_after_giving_in_each_size_guid_82574520_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test storage_given_by_do_call_in_a_compiled_program_hrlhlhdpf60ru031 ... ok
+test record_areas_while_open_in_compiled_programs_hrcdrhcdir8s ... ok
+test characters_not_known_move_on_in_a_compiled_program_8_9_usq118 ... ok
+test parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076 ... ok
+test for_of_zero_stops_a_compiled_program_at_the_look_10_12_usq138 ... ok
+test trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71 ... ok
+test trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71 ... ok
+test arithmetic_with_a_number_not_known_in_a_compiled_program_8_3_3_4_usq076 ... ok
+test compiled_programs_do_what_run_does ... ok
+test the_libraries_are_those_which_the_runtime_needs ... ok
+test rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119 ... ok
+
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.82s
+
+pool-run: sccache: Compile requests 124 Cache hits 100 Cache misses 0 Non-cacheable calls 20 

@@ -1,0 +1,62 @@
+pool-run: took i-0024f4935cd1e5666: emptiest of 1: load 6 of 96, 1 runs
+pool-run: t1198 starts from the build of none
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling memchr v2.8.4
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling zmij v1.0.23
+   Compiling simdutf8 v0.1.5
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling scopeguard v1.2.0
+   Compiling cfg-if v1.0.5
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling serde_json v1.0.157
+   Compiling libc v0.2.191
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling itoa v1.0.19
+   Compiling libm v0.2.16
+   Compiling tinyvec v1.13.3
+   Compiling pxfm v0.1.30
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling num-traits v0.2.19
+   Compiling aho-corasick v1.1.5
+   Compiling unicode-normalization v0.1.26
+   Compiling indexmap v2.14.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling syn v3.0.10
+   Compiling num-bigint v0.4.8
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 17.81s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/3111215a23cfb81f/out/cobaltite_description-3111215a23cfb81f)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/3111215a23cfb81f/out/cobaltite_description-3111215a23cfb81f)
+
+running 2 tests
+test screens::tests::insert_and_control_t_bkciciadiss042_uiadis ... ok
+test screens::tests::keys ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.00s
+
+pool-run: sccache: Compile requests 71 Cache hits 46 Cache misses 0 Non-cacheable calls 21 

@@ -1,0 +1,63 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 16 of 96, 1 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.67s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e85ef29072991f6/out/java_names-4e85ef29072991f6)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 25 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test selection::selection_for_several_tables ... ok
+test the_guide_on_move_measured ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test notes_of_a_set_are_those_of_what_it_sends_hrlhlhpdfc03 ... ok
+test level_66_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test short_record_cases ... ok
+test mixed_dialects_cases ... ok
+test the_guide_on_return_code_of_another_dialect ... ok
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test chain_values_cases has been running for over 60 seconds
+test contained_cases has been running for over 60 seconds
+test exit_status_cases has been running for over 60 seconds
+test file_name_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test own_part_cases has been running for over 60 seconds
+test program_prototype_cases has been running for over 60 seconds
+test program_prototypes_in_check_lint_and_graph has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test string_turn_cases has been running for over 60 seconds
+test contained_cases ... ok
+test exit_status_cases ... ok
+test chain_values_cases ... ok
+test own_part_cases ... ok
+test program_prototype_cases ... ok
+test name_letters_cases ... ok
+test linkage_part_cases ... ok
+test string_turn_cases ... ok
+test program_prototypes_in_check_lint_and_graph ... ok
+test file_name_cases ... ok
+test address_cases ... ok
+test shared_storage_cases ... ok
+test call_cases ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 198.75s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e85ef29072991f6/out/java_names-4e85ef29072991f6)
+
+running 2 tests
+test the_guide_on_names_of_classes ... ok
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.04s
+
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

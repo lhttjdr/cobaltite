@@ -1,0 +1,36 @@
+pool-run: took i-0024f4935cd1e5666: emptiest of 1: load 37 of 96, 3 runs
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1.92s
+  Executable tests/screens_time_out.rs (/home/ubuntu/t/debug/build/cobaltite-interp/7f839611c0198d15/out/screens_time_out-7f839611c0198d15)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/screens_time_out.rs (/home/ubuntu/t/debug/build/cobaltite-interp/7f839611c0198d15/out/screens_time_out-7f839611c0198d15)
+
+running 24 tests
+test cursor_hrlhlhpdf205 ... ok
+test a_line_of_the_console_has_no_insert_mode_uiadis ... ok
+test subscript_out_of_range_hrlhlhpdf801 ... ok
+test value_at_the_start_hrlhlhpdf801 ... ok
+test doubtful_place_at_the_end_of_the_time_hrlhlhpdf50n ... ok
+test before_time_zero_bkuiuiwnsys003f001 ... ok
+test no_more_keys_and_no_screen ... ok
+test example_of_the_page_hrlhlhpdf801 ... ok
+test each_accept_has_its_time_hrlhlhpdf801 ... ok
+test negative_hrlhlhpdf801 ... ok
+test full_and_required_hrlhlhpdf801 ... ok
+test other_calls_refused_uiadis ... ok
+test keys_passed_over_give_no_time_bkciciadiss042_uiadis ... ok
+test status_of_a_key_in_time_hrlhlhpdf205 ... ok
+test longest_time_hrlhlhpdf801_uiadis ... ok
+test setting_stays_for_the_run_uiadis ... ok
+test guide_on_time_out_hrlhlhpdf801_uiadis ... ok
+test refused_when_lowered_hrlhlhpdf801 ... ok
+test zero_hrlhlhpdf801 ... ok
+test keys_of_a_description_hrlhlhpdf801 ... ok
+test phrases_hrlhlhpdf801 ... ok
+test what_the_items_have_hrlhlhpdf801 ... ok
+test values_and_places_hrlhlhpdf801 ... ok
+test unit_and_new_start_uiadis ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
