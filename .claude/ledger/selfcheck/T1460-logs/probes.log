@@ -1,0 +1,165 @@
+# probes of T1460 study round 2 (binary /home/demo/Workspaces/koopa-rs/target/debug/cobaltite)
+### run --dialect mf --free-format /tmp/T1460-1/comb86400.cbl
+000000015106986400
+### run --dialect mf --free-format /tmp/T1460-1/combidt.cbl
+CD 08639999999999999999999999999999999
+### run --dialect mf --free-format /tmp/T1460-1/sum39.cbl
+99999999999999999999999999999999999999
+### run --dialect mf --free-format /tmp/T1460-1/cperr.cbl
+/tmp/T1460-1/cperr.cbl:7:12: -1 is not a valid argument of the function
+### run --dialect gc --free-format /tmp/T1460-1/comb86400.cbl
+000000015106986400
+### run --dialect gc --free-format /tmp/T1460-1/combidt.cbl
+CD 0.8639999999999999999999999999999999
+### run --dialect gc --free-format /tmp/T1460-1/sum39.cbl
+/tmp/T1460-1/sum39.cbl:11:32: V is a number, which cannot receive this constant
+### run --dialect gc --free-format /tmp/T1460-1/cperr.cbl
+/tmp/T1460-1/cperr.cbl:7:12: -1 is not a valid argument of the function
+### run --dialect ibm --free-format /tmp/T1460-1/comb86400.cbl
+/tmp/T1460-1/comb86400.cbl:7:12: 86400 is not a valid argument of the function
+### run --dialect ibm --free-format /tmp/T1460-1/combidt.cbl
+/tmp/T1460-1/combidt.cbl:8:10: a number can have 18 digits at most
+/tmp/T1460-1/combidt.cbl:5:1: not supported: S has more than 18 digits
+/tmp/T1460-1/combidt.cbl:6:1: not supported: D has more than 18 digits
+### run --dialect ibm --free-format /tmp/T1460-1/sum39.cbl
+/tmp/T1460-1/sum39.cbl:6:11: not supported: V has more than 18 digits
+/tmp/T1460-1/sum39.cbl:7:8: not supported: N has more than 18 digits
+### run --dialect ibm --free-format /tmp/T1460-1/cperr.cbl
+/tmp/T1460-1/cperr.cbl:7:12: -1 is not a valid argument of the function
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_wide.cbl
+W 08639999999999999999999999999999999000
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_bigsec.cbl
+/tmp/T1460-1-rev/p_bigsec.cbl:8:12: an argument of the function is not valid
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_bigday.cbl
+/tmp/T1460-1-rev/p_bigday.cbl:9:12: 99999999999999999999999999999999999999 is not a valid argument of the function
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_bigday2.cbl
+No such file or folder: /tmp/T1460-1-rev/p_bigday2.cbl
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_bound.cbl
+000000000003067671
+/tmp/T1460-1-rev/p_bound.cbl:9:12: 3067672 is not a valid argument of the function
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_86400dot00.cbl
+000000000000151069
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_negdec.cbl
+/tmp/T1460-1-rev/p_negdec.cbl:8:12: -0.0000001 is not a valid argument of the function
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_zero.cbl
+/tmp/T1460-1-rev/p_zero.cbl:7:12: 0 is not a valid argument of the function
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_negzero.cbl
+000000000000151069
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_gt86400.cbl
+/tmp/T1460-1-rev/p_gt86400.cbl:7:12: 86400.0000001 is not a valid argument of the function
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_small.cbl
+000000000000151069
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_negday.cbl
+No such file or folder: /tmp/T1460-1-rev/p_negday.cbl
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_bothbad.cbl
+No such file or folder: /tmp/T1460-1-rev/p_bothbad.cbl
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_pow.cbl
+/tmp/T1460-1-rev/p_pow.cbl:7:59: not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_gcbig.cbl
+GC 08639999999999999999999999999999999
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_ibm.cbl
+I 0863999999999999999999999999999
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_ibm2.cbl
+I 0863999999999999999
+### run --dialect mf --free-format /tmp/T1460-1-rev/p_disp.cbl
+/tmp/T1460-1-rev/p_disp.cbl:7:20: not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_wide.cbl
+W 0.8639999999999999999999999999999999999
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_bigsec.cbl
+/tmp/T1460-1-rev/p_bigsec.cbl:8:12: an argument of the function is not valid
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_bigday.cbl
+/tmp/T1460-1-rev/p_bigday.cbl:8:28: D is a number, which cannot receive this constant
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_bigday2.cbl
+No such file or folder: /tmp/T1460-1-rev/p_bigday2.cbl
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_bound.cbl
+000000000003067671
+/tmp/T1460-1-rev/p_bound.cbl:9:12: 3067672 is not a valid argument of the function
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_86400dot00.cbl
+000000000000151069
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_negdec.cbl
+/tmp/T1460-1-rev/p_negdec.cbl:8:12: -0.0000001 is not a valid argument of the function
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_zero.cbl
+/tmp/T1460-1-rev/p_zero.cbl:7:12: 0 is not a valid argument of the function
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_negzero.cbl
+000000000000151069
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_gt86400.cbl
+/tmp/T1460-1-rev/p_gt86400.cbl:7:12: 86400.0000001 is not a valid argument of the function
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_small.cbl
+000000000000151069
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_negday.cbl
+No such file or folder: /tmp/T1460-1-rev/p_negday.cbl
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_bothbad.cbl
+No such file or folder: /tmp/T1460-1-rev/p_bothbad.cbl
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_pow.cbl
+/tmp/T1460-1-rev/p_pow.cbl:7:12: an argument of the function is not valid
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_gcbig.cbl
+GC 0.8639999999999999999999999999999999
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_ibm.cbl
+I 0.863999999999999999999999999999
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_ibm2.cbl
+I 0.863999999999999999
+### run --dialect gc --free-format /tmp/T1460-1-rev/p_disp.cbl
+151069.432
+000000000003067671
+/tmp/T1460-1-rev/p_disp.cbl:10:12: 3067672 is not a valid argument of the function
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_wide.cbl
+/tmp/T1460-1-rev/p_wide.cbl:8:17: a number can have 18 digits at most
+/tmp/T1460-1-rev/p_wide.cbl:5:8: not supported: S has more than 18 digits
+/tmp/T1460-1-rev/p_wide.cbl:6:8: not supported: D has more than 18 digits
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_bigsec.cbl
+/tmp/T1460-1-rev/p_bigsec.cbl:5:8: not supported: A has more than 18 digits
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_bigday.cbl
+/tmp/T1460-1-rev/p_bigday.cbl:5:8: not supported: D has more than 18 digits
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_bigday2.cbl
+No such file or folder: /tmp/T1460-1-rev/p_bigday2.cbl
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_bound.cbl
+000000000003067671
+/tmp/T1460-1-rev/p_bound.cbl:9:12: 3067672 is not a valid argument of the function
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_86400dot00.cbl
+/tmp/T1460-1-rev/p_86400dot00.cbl:7:12: 86400.00 is not a valid argument of the function
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_negdec.cbl
+/tmp/T1460-1-rev/p_negdec.cbl:8:12: -0.0000001 is not a valid argument of the function
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_zero.cbl
+/tmp/T1460-1-rev/p_zero.cbl:7:12: 0 is not a valid argument of the function
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_negzero.cbl
+000000000000151069
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_gt86400.cbl
+/tmp/T1460-1-rev/p_gt86400.cbl:7:12: 86400.0000001 is not a valid argument of the function
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_small.cbl
+000000000000151069
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_negday.cbl
+No such file or folder: /tmp/T1460-1-rev/p_negday.cbl
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_bothbad.cbl
+No such file or folder: /tmp/T1460-1-rev/p_bothbad.cbl
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_pow.cbl
+/tmp/T1460-1-rev/p_pow.cbl:7:59: not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_gcbig.cbl
+/tmp/T1460-1-rev/p_gcbig.cbl:8:17: a number can have 18 digits at most
+/tmp/T1460-1-rev/p_gcbig.cbl:5:8: not supported: S has more than 18 digits
+/tmp/T1460-1-rev/p_gcbig.cbl:6:8: not supported: D has more than 18 digits
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_ibm.cbl
+/tmp/T1460-1-rev/p_ibm.cbl:8:17: a number can have 18 digits at most
+/tmp/T1460-1-rev/p_ibm.cbl:5:8: not supported: S has more than 18 digits
+/tmp/T1460-1-rev/p_ibm.cbl:6:8: not supported: D has more than 18 digits
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_ibm2.cbl
+/tmp/T1460-1-rev/p_ibm2.cbl:6:8: not supported: D has more than 18 digits
+### run --dialect ibm --free-format /tmp/T1460-1-rev/p_disp.cbl
+/tmp/T1460-1-rev/p_disp.cbl:7:20: not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus
+### run --dialect mf --free-format /tmp/T1460-1/p_direct.cbl
+/tmp/T1460-1/p_direct.cbl:9:12: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 202; COBOL 85: VI-68)
+### run --dialect gc --free-format /tmp/T1460-1/p_direct.cbl
+D 9.8639999999999999999999999999999999
+### check --dialect mf --free-format --json --for run,compile,java /tmp/T1460-1/sum39.cbl
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"/tmp/T1460-1/sum39.cbl","line":13},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits"}],"exit":1,"files":["/tmp/T1460-1/sum39.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+### check --dialect mf --free-format --json --for run,compile,java /tmp/T1460-1/combidt.cbl
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":5,"copy":[],"file":"/tmp/T1460-1/combidt.cbl","line":9},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460-1/combidt.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+### check --dialect mf --free-format --json --for run,compile,java /tmp/T1460-1/comb86400.cbl
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"/tmp/T1460-1/comb86400.cbl","line":7},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460-1/comb86400.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+### check --dialect mf --free-format --json --for run,compile,java /tmp/T1460-1/comb86401.cbl
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"/tmp/T1460-1/comb86401.cbl","line":7},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460-1/comb86401.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+### check --dialect mf --free-format --json --for run,compile,java /tmp/T1460-1/allarg.cbl
+{"command":"check","diagnostics":[{"group":"data","id":"DAT003","kind":"remark","name":"lint.data.never-set","position":{"column":51,"copy":[],"end_column":51,"end_line":9,"file":"/tmp/T1460-1/allarg.cbl","line":9},"severity":"info","source":"check","text":"V is used, but never given a value"},{"id":"run.program.not-executable","kind":"not-executable","position":{"column":53,"copy":[],"file":"/tmp/T1460-1/allarg.cbl","line":9},"refused_by":["run","compile","java"],"severity":"error","text":"the subscript ALL is only for arguments of functions which can have any number of them"}],"exit":1,"files":["/tmp/T1460-1/allarg.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":1,"warnings":0},"version":1}
+### run --dialect mf --free-format /tmp/T1460-1-rev/B.java (java -cp /tmp/T1460-1-rev B)
+-1E-7 | -0.0000001
+0.000000 | 0.000000
+86400.00
