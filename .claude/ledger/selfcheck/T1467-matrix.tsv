@@ -19,6 +19,7 @@ design	right-txt	refused, no not-yet line	absent	run/compiled/java	text	PCK-014
 design	right-txt	not-yet one word	absent	run/compiled/java	text	PCK-015
 design	right-txt	not-yet for a way which is right	right	run	text	PCK-016
 design	right-txt	mark not in the family	right	java	text	PCK-017
+design	right-txt	general not-yet line with no refusing way	right	run/compiled/java	text	PCK-050
 design	json	state not holds/wrong	absent	state	text	PCK-018
 design	row+program	row yes, program refused (same id)	absent	java	text	PCK-019
 design	row+program	row no state ok, program right (same id)	right	java	text	PCK-020

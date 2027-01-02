@@ -1,0 +1,9 @@
+python3 tools/dev/precheck.py text main
+exit=0
+python3 tools/dev/precheck.py text d54c9621f2
+exit=0
+python3 tools/dev/precheck.py text 1c32b3f0af
+exit=0
+python3 tools/dev/precheck.py tables
+the three-way and reads tables are consistent
+exit=0

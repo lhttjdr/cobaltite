@@ -141,8 +141,10 @@ with the k-th block of X in the commit (a `*_cases.json` row: by id and occurren
 *changed* when its text (JSON row) differs from its paired parent block or has no parent counterpart (the id is new,
 or it is an extra occurrence of an existing id). A parent occurrence with no commit counterpart is a *removed* block;
 it has nothing to check and gives no error. If an earlier occurrence of a repeated id is removed, the later occurrences
-shift down and are paired with the earlier parent block, so they count as changed (conservative: a design commit that
-removes an earlier duplicate whose successor claims right is refused; land the removal with the code task). Repeated
+shift down and are paired with the earlier parent block, so they count as changed unless the shifted block is
+byte-identical to its new paired parent block (removing an identical duplicate counts as unchanged); conservative:
+a design commit that removes an earlier duplicate whose successor claims right is refused; land the removal with
+the code task). Repeated
 ids are real: `program_headers_cases.txt` 245 blocks / 48 ids, `library_cases.txt` 140 / 134,
 `library_text_cases.txt` 108 / 107. Changing the first of two blocks that share an id is therefore compared with the
 parent's first block, not dropped and not compared with the last block of that id (`PCK-047`, `PCK-048`, `PCK-049`).
@@ -164,7 +166,8 @@ Checks on the changed blocks of a commit and the changed rows:
 - **R2 agreement** (a changed row and a changed block of the same id, lower-case, in the same commit; each changed
   block of that id is checked): row cell `yes` with block mark in `refused no ? not looked at n/a read` → error; row
   cell `no` with row state `ok` and block mark in `right yes` → error. Both cases, also when the block is unchanged
-  and only the row changed (checked against each unchanged block of that id).
+  and only the row changed (checked against each unchanged block of that id in the case tables the commit changed;
+  case tables the commit did not touch are not read).
 - **R3 tree today** (only when `design_change(commit, subject)`): for every way marked `right`/`yes` (JSON `holds`)
   the paired parent block (same id and occurrence index) must exist, have the same body, and have that way
   `right`/`yes` (JSON `holds`). Every way marked otherwise is excluded. A JSON row `holds` with a changed body or
@@ -276,7 +279,7 @@ or cobc can answer ...`), the subsection (corrected for the round-3 conditions):
   `case_state_checks`; the `case-state` subcommand and `--needs-run`; `--no-tests` for `text`; the header comment of
   `precheck.sh` and `precheck.py` names the new check.
 - `tools/dev/precheck.sh`: pass `--no-tests` to `text` when `$tests = 0`; nothing else.
-- `tools/dev/precheck_test.py`: one test for each PCK row's named test (see `selfcheck/T1467-cases.tsv`, 49 rows),
+- `tools/dev/precheck_test.py`: one test for each PCK row's named test (see `selfcheck/T1467-cases.tsv`, 50 rows),
   built on temp git repositories as `Uncommitted` and `Guide` are today (multi-commit ranges for `PCK-043`), and one
   whole-tree structure scan (`test_the_real_case_tables_are_clean`, 0 faults, over all 13,580 blocks: 638 blocks
   without facts = 204 host_variable + 117 debugging_lines + 245 program_headers + 72 screen, 16 debugging lines
@@ -286,6 +289,8 @@ or cobc can answer ...`), the subsection (corrected for the round-3 conditions):
   `strings_cases.txt`, the first block's body changes keeping right marks → 3 tree-today errors; `PCK-048`: yes-family
   duplicate-id look-alike, the first block's body changes with `no` marks and `--- not yet` → 0 errors; `PCK-049`: an
   extra occurrence of an existing id claiming right is new → 3 errors, removing the trailing duplicate → 0 errors),
+  `test_structure_of_a_case` (`PCK-050`: a general `--- not yet` line with no refusing way → 1 error),
+  `test_json_and_mark_vocabulary` (`PCK-017`: yes-family and right-family vocabulary words),
   and `test_case_state_command` (`PCK-032`) also runs a range changing only the two `**/tests/**/README.md` pages.
   `tools/dev/tests_for_test.py`:
   `test_executable_case_files_survey_the_test_folders` (`PCK-041`: 22 true samples and 9 false samples including both
@@ -297,7 +302,7 @@ or cobc can answer ...`), the subsection (corrected for the round-3 conditions):
   the no-tests condition and the messages, and the `case-state` lines; the table is `selfcheck/T1467-cases.tsv`
   copied unchanged: the 9 columns `id situation expected source run compiled java test state`, source
   `ours: design/precheck.md, "The gate"` in every row, `n/a n/a n/a` for run/compiled/java (script rows), state `ok`,
-  no ledger task id in any cell (49 rows).
+  no ledger task id in any cell (50 rows).
 - `design/tests-for.md:25`: states that `precheck.py text` adds the case-state gate (R1/R2/R3, the `--no-tests`
   guard) and that `case-state` and `mapped` work as above; claims widened by the PM to include it.
 - the checklist lines above (`.claude/agents/merge-tester.md`, `.claude/skills/ec2-round/SKILL.md`,

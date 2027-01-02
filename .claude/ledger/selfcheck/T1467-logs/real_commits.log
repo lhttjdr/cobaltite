@@ -1,0 +1,19 @@
+45c5: files=7 design=[True] touches=True code=False errors=69 errors_no_tests=70 case_state_exit=1 lines=70
+  first: apps/cobaltite-cli/tests/strings_cases.txt: STF-441: run is right, but this design change (no code under crates/ or apps/) cannot make the tree satisf
+70c5: files=2 design=[False] touches=True code=False errors=0 errors_no_tests=1 case_state_exit=0 lines=9
+  lines: ['run: cargo test --locked -p cobaltite-cli --test strings_cases -- the_table_has_the_cases', 'run: COBALTITE_CASES=STF-441,STF-442,STF-443,STF-444,STF-445,STF-446,STF-447,STF-449,STF-450,STF-451,STF-452,STF-453,STF-454,STF-455,STF-456,STF-457,STF-458,STF-459,STF-460,STF-461,STF-462,STF-463 cargo test --locked -p cobaltite-cli --test strings_cases -- ids_of_the_tables_of_the_repository', 'run: COBALTITE_CASES=STF-441,STF-442,STF-443,STF-444,STF-445,STF-446,STF-447,STF-449,STF-450,STF-451,STF-452,STF-453,STF-454,STF-455,STF-456,STF-457,STF-458,STF-459,STF-460,STF-461,STF-462,STF-463 cargo test --locked -p cobaltite-cli --test strings_cases -- selection_for_several_tables']
+  no_tests err: this change touches executable case files (apps/cobaltite-cli/tests/strings_cases.txt); --no-tests would skip their state check: run the tests step, o
+72de: files=9 design=[True] touches=True code=False errors=4 errors_no_tests=5 case_state_exit=1 lines=5
+  first err: apps/cobaltite-cli/tests/strings_cases.txt: STF-464: run is right, but this design change (no code under crates/ or apps/) cannot make the tree satisf
+  no_tests err: apps/cobaltite-cli/tests/strings_cases.txt: STF-464: run is right, but this design change (no code under crates/ or apps/) cannot make the tree satisf
+5e0a: files=4 design=[False] touches=True code=False errors=0 errors_no_tests=1 case_state_exit=0 lines=12
+  first run line: run: COBALTITE_CASES=CTL-415,CTL-417,CTL-419 cargo test --locked -p cobaltite-cli --test control_cases -- control_cases
+  no_tests err: this change touches executable case files (apps/cobaltite-cli/tests/control_cases.txt); --no-tests would skip their state check: run the tests step, o
+371d: files=8 design=[False] touches=True code=True errors=0 errors_no_tests=0 case_state_exit=0 lines=1
+480b: files=13 design=[False] touches=False code=True errors=0 errors_no_tests=0 case_state_exit=0 lines=1
+2596: files=5 design=[False] touches=False code=False errors=0 errors_no_tests=0 case_state_exit=0 lines=1
+  lines: ['case-state: ok (no executable case file changed)']
+PCK-033: plan=10 sample=[('cargo', '-', 'cobaltite-cli', '-', '-', '-'), ('case', '-', 'cobaltite-cli', '-', 'strings_cases', 'the_table_has_the_cases'), ('case', '-', 'cobaltite-cli', 'STF-441,STF-442,STF-443,STF-444,STF-445,STF-446,STF-447,STF-449,STF-450,STF-451,STF-452,STF-453,STF-454,STF-455,STF-456,STF-457,STF-458,STF-459,STF-460,STF-461,STF-462,STF-463', 'strings_cases', 'ids_of_the_tables_of_the_repository'), ('case', '-', 'cobaltite-cli', 'STF-441,STF-442,STF-443,STF-444,STF-445,STF-446,STF-447,STF-449,STF-450,STF-451,STF-452,STF-453,STF-454,STF-455,STF-456,STF-457,STF-458,STF-459,STF-460,STF-461,STF-462,STF-463', 'strings_cases', 'selection_for_several_tables')]
+PCK-035: plan=56 sample=[('cargo', '-', 'cobaltite-cli', '--test compile --test graph --test policy_of_file', '-', '-'), ('cargo', '-', 'cobaltite-interp', '--test sql', '-', '-'), ('cargo', '-', 'cobaltite-ir', '--lib', '-', '-'), ('cargo', '-', 'cobaltite-java', '--lib', '-', '-')]
+PCK-036: plan=5 sample=[('case', '-', 'cobaltite-cli', '-', 'data_cases', 'bytes_not_told_before_a_missing_parameter'), ('case', '-', 'cobaltite-cli', '-', 'openesql_null', 'rows_and_programs'), ('case', '-', 'cobaltite-java', '-', 'sql', 'an_exit_status_which_is_not_known'), ('case', '-', 'cobaltite-cli', 'oni-067-indicators-sqlstate', 'openesql_null', 'code_without_such_a_fetch_has_no_look')]
+exit=0
