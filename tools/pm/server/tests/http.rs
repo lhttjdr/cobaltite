@@ -3011,6 +3011,8 @@ async fn a_git_fault_of_a_later_file_keeps_the_items_before() {
             "{file}: the words item before it stayed loaded"
         );
     }
+}
+
 /// The head of an answer with the content of a file, and the content.
 async fn content(client: &Client, path: &str) -> (u16, Vec<(String, String)>, Vec<u8>) {
     let app = test::init_service(App::new().configure(routes(client.service.clone()))).await;

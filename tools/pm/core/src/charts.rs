@@ -936,7 +936,7 @@ impl History {
 
     /// The state of the issues in the database as it is now, played from `change` alone: no backfill of the old files,
     /// so the critical path and the tree of the work neither wait for the chart history nor need it.
-    pub fn current(&self) -> Result<Arc<Issues>> {
+    pub(crate) fn current(&self) -> Result<Arc<Issues>> {
         let reader = Reader::open(&self.database)
             .map_err(|e| internal(format!("the history of the ledger: {}", e.message)))?;
         let templates = templates_of(&reader)?;

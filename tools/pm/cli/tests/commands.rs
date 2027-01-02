@@ -299,10 +299,11 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 33] = [
+const WITHOUT_TOKEN: [&str; 34] = [
     "files",
     "file get",
     "named",
+    "notices",
     "page",
     "tests",
     "machines",
@@ -333,7 +334,6 @@ const WITHOUT_TOKEN: [&str; 33] = [
     "chat list",
     "chat show",
     "chat unread",
-];
 ];
 
 /// Times, tokens and folders are different each time.
@@ -964,6 +964,8 @@ fn person_show_prints_the_agent_type() {
     assert!(!out.contains("agent "), "{out}");
     let (_, out, _) = world.pm(&split("team --all"), "");
     assert!(!out.contains("agent "), "{out}");
+}
+
 /// Bytes come and go as they are, and nothing on the disk is written over.
 #[test]
 fn a_file_there_and_back() {

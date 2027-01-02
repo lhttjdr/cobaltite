@@ -552,6 +552,20 @@ exec {real} "$@"
         self.assertTrue((HERE / "hooks/pm-chat.mjs").is_file())
         self.assertFalse((self.pool / "pm/bin/pm-chat.mjs").exists())
 
+    def test_reports_folder(self):
+        settings = self.top / ".claude/settings.json"
+        settings.parent.mkdir()
+        settings.write_text('{"hooks":{}}\n')
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 0, said)
+        reports = self.pool / "pm/reports"
+        self.assertTrue(reports.is_dir(), said)
+        self.assertEqual(reports.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(settings.read_text(), '{"hooks":{}}\n')
+        # The hook is committed and entered by hand (4.9), not copied by install.sh.
+        self.assertTrue((HERE / "hooks/pm-report.mjs").is_file())
+        self.assertFalse((self.pool / "pm/bin/pm-report.mjs").exists())
+
     def test_not_after_the_switch(self):
         self.in_use()
         database = sqlite3.connect(self.pool / "pm/pm.db")

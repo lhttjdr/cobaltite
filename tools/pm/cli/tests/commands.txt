@@ -7,6 +7,27 @@ pm, run R0001. Give this with every command:
 $ pm wake
 wake <time>: 1 lines · in work 0 · through, not pushed 0 · reviews waiting: none
 PEOPLE                       <day>  55 added (<commit> The first commit)
+$ pm report
+report <day>: open 0 (0 h left), in work 0, through, not pushed 0; sprint <date> goal -
+  PEOPLE                       55 added (<commit> The first commit)
+$ pm stats burn
+burn: 1 points, open 0 of which 0 without estimate (0 high), 0 h left
+sprint <date> <day> to <time>: 0 issues, 0 without estimate, goal -
+  <day>  open    0        0 h  todo 0 doing 0 review 0 ready 0 done 0 dropped 0  | high    0       0 h
+$ pm stats flow
+ages since <day>: took: too few finished
+load since <day>:
+  station 测试机                0 h  now 0
+  station 推送                 0 h  now 0
+  station 您的回答               0 h  now 0
+$ pm stats returns
+returns since -: 0 kinds, 0 days, 0 returns whose cause is named, 0 unnamed
+$ pm stats cost 2026-12-30
+cost <date>: 0.00 USD of 45, - h of runs, 0 agents; output 0, input 0, cache read 0, cache write 0, 0 tool uses
+$ pm path
+path: 0 issues, 0 h left, 0 h to the end
+$ pm tree
+wbs.md: no time of making
 $ pm -t {R0001} brief
 You are 项目经理 (chief, pm), run R0001.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0001.…
@@ -53,6 +74,12 @@ can be begun: 1
 a dispatch would be refused: 1
   T0002      - [no marks, own -, order 0, 3 h]  T0002 has no estimate: pm set T0002 estimate_h=… · Java parity
 in work and not through all tasks: 0
+$ pm notices
+No surface notices yet.
+$ pm notices nope
+No surface notice matches nope.
+$ pm notices --state pending
+No surface notice matches.
 $ pm list --state todo
 T0001      todo               0 %     4 h  线程
 T0002      todo               0 %     - h  Java parity
@@ -154,15 +181,20 @@ $ pm comments T0001
   yes
 $ pm -t {R0002} link docs/a.md --label rows
 T0001: file docs/a.md
+1 new chat messages for you: pm chat read
 $ pm -t {R0002} link 9e041c978
 T0001: commit 9e041c978
+1 new chat messages for you: pm chat read
 $ pm -t {R0002} stop
 T0001-1: the time is ended; pm start goes on
+1 new chat messages for you: pm chat read
 $ pm -t {R0002} start
 设计师甲 · T0001-1 design · author · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
+1 new chat messages for you: pm chat read
 $ pm -t {R0002} block - <<< the page is missing
 T0001-1 is blocked. The PM decides; you keep it.
+1 new chat messages for you: pm chat read
 $ pm wake
 wake <time>: 2 lines · in work 1 · through, not pushed 0 · reviews waiting: none
 PEOPLE                       <day>  55 added (<commit> The first commit)
@@ -172,10 +204,12 @@ T0001 is doing (it was so already)
 $ pm -t {R0002} start
 设计师甲 · T0001-1 design · author · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
+1 new chat messages for you: pm chat read
 # file trial.log 3 rows\n41 passed\n
 # file key.log one\nAuthorization: Bearer abcdefghijklmnop\n
 $ pm -t {R0002} file add trial.log
 D0001 log trial.log at T0001-1
+1 new chat messages for you: pm chat read
 $ pm -t {R0002} file add key.log
 key.log, line 2: an Authorization line. Take it out, then give the file again.
 [1]
@@ -193,15 +227,19 @@ $ pm -t {R0001} file move D0001 T0001
 D0001 is at T0001
 $ pm -t {R0002} file add trial.log --at T0001-1
 D0002 log trial.log at T0001-1
+1 new chat messages for you: pm chat read
 $ pm files T0001 --newest --kind log
 D0001 log      trial.log  17 B  <day>  T0001  designer-a
 D0002 log      trial.log  17 B  <day>  T0001-1  designer-a
 $ pm -t {R0002} file withdraw D0002
 D0002 is withdrawn
+1 new chat messages for you: pm chat read
 $ pm -t {R0002} submit --try "9e041c978"
 T0001-1: the checks find nothing. It is not handed over yet.
+1 new chat messages for you: pm chat read
 $ pm -t {R0002} submit "9e041c978, 32 rows" --commit 9e041c978
 T0001-1 submitted (round 1). You keep the issue until the review is over.
+1 new chat messages for you: pm chat read
 $ pm -t {R0002} submit "again"
 T0001-1 design is in review: it is submitted from doing (pm start).
 [1]
@@ -220,6 +258,7 @@ first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.�
 $ pm -t {R0003} start
 设计审查员甲 · T0001-1 design · reviewer · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.… brief
+2 new chat messages for you: pm chat read
 $ pm -t {R0003} brief
 You are 设计审查员甲 (design-a, design-reviewer), run R0003.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.…
@@ -241,6 +280,11 @@ T0001 Threads · doing · 4 h
   <day> designer-a: Blocked: the page is missing
   <day> designer-a: Submitted: 9e041c978, 32 rows
 Next: pm start, then pm pass "<what you read>" or pm return "<points>".
+## 聊天 (unread 2)
+  e2 #issue:T0001 <time> 设计师甲（设计师）: is row 5 meant?
+  e3 #issue:T0001 <time> 项目经理（项目经理）: yes
+  pm chat inbox
+2 new chat messages for you: pm chat read
 $ pm -t {R0003} return - <<< 1. row 5 has no page\n2. row 6: the page says 31 digits, not 30\n3. row 7\n4. row 8\n5. row 9\n6. row 10\n7. row 11\n8. row 12\n9. row 13 has no test\n10. row 14 too
 T0001-1 returned, round 2. Open again: T0001-1; designer-a goes on with it.
 $ pm human says T0001 do the rows of COMP-X\nbut not the SQL part
@@ -299,12 +343,26 @@ T0001 Threads · doing · 4 h
   <day> designer-a: Blocked: the page is missing
   <day> designer-a: Submitted: 9e041c978, 32 rows
 Next: pm start. Keep where it stands current: pm stands -
+## 聊天 (unread 9)
+  e3 #issue:T0001 <time> 项目经理（项目经理）: yes
+  e6 #issue:T0001 <time> 您: do the rows of COMP-X…
+  e7 #issue:T0001 <time> 项目经理（项目经理）: note 1
+  e8 #issue:T0001 <time> 项目经理（项目经理）: note 2
+  e9 #issue:T0001 <time> 项目经理（项目经理）: note 3
+  e10 #issue:T0001 <time> 项目经理（项目经理）: note 4
+  e11 #issue:T0001 <time> 项目经理（项目经理）: note 5
+  e12 #issue:T0001 <time> 项目经理（项目经理）: note 6
+  … and 1 more: pm chat read
+  pm chat inbox
 … more of what ends with … : pm -t R0002.… brief --all
+9 new chat messages for you: pm chat read
 $ pm -t {R0002} start
 设计师甲 · T0001-1 design · author · round 2 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
+9 new chat messages for you: pm chat read
 $ pm -t {R0002} submit "row 5: p. 32"
 T0001-1 submitted (round 2). You keep the issue until the review is over.
+9 new chat messages for you: pm chat read
 $ pm -t {R0001} dispatch T0001.1
 T0001-1 → design-a 设计审查员甲 (reviewer: worked at this task before), run R0004
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0004.… brief
@@ -355,12 +413,26 @@ T0001 Threads · doing · 4 h
   <day> designer-a: Submitted: 9e041c978, 32 rows
   <day> designer-a: Submitted: row 5: p. 32
 Next: pm start. Keep where it stands current: pm stands -
+## 聊天 (unread 9)
+  e3 #issue:T0001 <time> 项目经理（项目经理）: yes
+  e6 #issue:T0001 <time> 您: do the rows of COMP-X…
+  e7 #issue:T0001 <time> 项目经理（项目经理）: note 1
+  e8 #issue:T0001 <time> 项目经理（项目经理）: note 2
+  e9 #issue:T0001 <time> 项目经理（项目经理）: note 3
+  e10 #issue:T0001 <time> 项目经理（项目经理）: note 4
+  e11 #issue:T0001 <time> 项目经理（项目经理）: note 5
+  e12 #issue:T0001 <time> 项目经理（项目经理）: note 6
+  … and 1 more: pm chat read
+  pm chat inbox
 … more of what ends with … : pm -t R0002.… brief --all
+9 new chat messages for you: pm chat read
 $ pm -t {R0002} start
 设计师甲 · T0001-1 design · author · round 3 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
+9 new chat messages for you: pm chat read
 $ pm -t {R0002} submit "each row with its page"
 T0001-1 submitted (round 3). You keep the issue until the review is over.
+9 new chat messages for you: pm chat read
 $ pm -t {R0001} dispatch T0001.1
 T0001-1 → design-a 设计审查员甲 (reviewer: worked at this task before), run R0005
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0005.… brief
@@ -582,14 +654,14 @@ T0003 has no task none. Its tasks: study, design, code, unit.
 
 # A sprint
 $ pm -t {R0001} sprint goal 2100-01-01 "Threads run"
-2100-01-01: the goal is written
+<date>: the goal is written
 $ pm -t {R0001} sprint choose 2100-01-01 T0001 T0003 --why "both small"
-2100-01-01: with T0001
-2100-01-01: with T0003
+<date>: with T0001
+<date>: with T0003
 $ pm -t {R0001} sprint remove 2100-01-01 T0003 --why "too much"
-2100-01-01: without T0003
+<date>: without T0003
 $ pm sprint show 2100-01-01
-2100-01-01 · planned · <day> to <day>
+<date> · planned · <day> to <day>
   goal: Threads run
   chosen 1 · done of them 0 (0 %) · added 0 · done, not chosen 0 · back 0 · dropped 0
   T0001  start  doing       线程
@@ -599,15 +671,15 @@ $ pm sprint show 2100-01-01
 $ pm list --sprint 2100-01-01
 T0001      doing              0 %     4 h  线程
 $ pm -t {R0001} sprint reached 2100-01-01 yes
-The sprint 2100-01-01 is planned: whether its goal was reached is said after its end.
+The sprint <date> is planned: whether its goal was reached is said after its end.
 [1]
 $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday"
 chief (pm) does this only as the user told: --told "<words of the user>".
 [1]
 $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday" --told "no work that day"
-2100-01-01 is cancelled, its issues are back in the backlog
+<date> is cancelled, its issues are back in the backlog
 $ pm show 2100-01-01
-2100-01-01 · cancelled · <day> to <day>
+<date> · cancelled · <day> to <day>
   goal: Threads run
   chosen 1 · done of them 0 (0 %) · added 0 · done, not chosen 0 · back 1 · dropped 0
   T0001  start  back        线程 · red: row 6 too
@@ -751,16 +823,16 @@ PAUSED    T0002              <day>  later; waits for T0001 (doing)
 
 # What was changed, by whom and why
 $ pm history T0002
-16 <day> chief new_issue T0002: + item Java parity; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task
-26 <day> chief set_fields T0002: small: 1 → 0
-27 <day> chief add_depend T0002: + waits_for T0001
-28 <day> chief add_depend T0002: - waits_for T0001; + after T0001
-30 <day> chief set_first T0002 (told to the PM: this one first): first: – → this one first
-31 <day> chief set_first T0002 (told to the PM: in its order again): first: this one first → –
-84 <day> chief waive T0002 (docs only): + waiver claim_missing
-85 <day> chief set_state T0002: state: todo → doing; started: – → <day>
-86 <day> chief set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
-87 <day> chief set_fields T0002: small: 0 → 1
+17 <day> chief new_issue T0002: + item Java parity; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task
+27 <day> chief set_fields T0002: small: 1 → 0
+28 <day> chief add_depend T0002: + waits_for T0001
+29 <day> chief add_depend T0002: - waits_for T0001; + after T0001
+31 <day> chief set_first T0002 (told to the PM: this one first): first: – → this one first
+32 <day> chief set_first T0002 (told to the PM: in its order again): first: this one first → –
+85 <day> chief waive T0002 (docs only): + waiver claim_missing
+86 <day> chief set_state T0002: state: todo → doing; started: – → <day>; + chat_channel; + chat_message T0002 → 进行中
+87 <day> chief set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later; + chat_message T0002 → blocked（later）
+88 <day> chief set_fields T0002: small: 0 → 1
 $ pm history java-a
 nothing was changed
 $ pm history nobody
@@ -787,49 +859,232 @@ REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and p
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm history pm
 … older changes are left out
-54 <day> chief dispatch T0001-1: + assignment; + run
-58 <day> chief comment T0001: + entry note 1
-59 <day> chief comment T0001: + entry note 2
-60 <day> chief comment T0001: + entry note 3
-61 <day> chief comment T0001: + entry note 4
-62 <day> chief comment T0001: + entry note 5
-63 <day> chief comment T0001: + entry note 6
-64 <day> chief comment T0001: + entry note 7
-67 <day> chief dispatch T0001-1: + assignment; + run
-69 <day> chief cause T0001-1: cause: – → rows were not compared with the pages
-70 <day> chief set_fields T0001: worktree: koopa-rs-none → repository
-73 <day> chief dispatch T0001-1: + assignment; + run
-75 <day> chief dispatch T0001-2: + assignment; + run
-76 <day> chief link_run : R0006 agent_id: – → a5cee3df765e500a6
-77 <day> chief new_run T0001-2: R0006 end_reason: – → a new run; R0006 ended: – → <day>; R0006 last_activity: – → <day>; + run
-78 <day> chief withdraw T0001-2 (another first): end_reason: – → another first; until: – → <day>; R0007 end_reason: – → another first; R0007 ended: – → <day>; R0007 last_activity: – → <day>
-79 <day> chief add_person  (more work): + user
-80 <day> chief set_person  (his field): ye-qing good_at: [] → ["mf"]
-81 <day> chief retire_person  (one is enough): java-b active: 1 → 0; java-b retire_reason: – → one is enough; java-b retired: – → <day>
-82 <day> chief activate_person  (more work): java-b active: 0 → 1; java-b retire_reason: one is enough → –; java-b retired: <day> → –
-83 <day> chief reopen T0001-1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed
-84 <day> chief waive T0002 (docs only): + waiver claim_missing
-85 <day> chief set_state T0002: state: todo → doing; started: – → <day>
-86 <day> chief set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
-87 <day> chief set_fields T0002: small: 0 → 1
-88 <day> chief new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
-89 <day> chief set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
-90 <day> chief choose_issue T0001 (both small): + sprint_issue
-91 <day> chief choose_issue T0003 (both small): + sprint_issue
-92 <day> chief unchoose_issue T0003 (too much): - sprint_issue
-93 <day> chief cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
-94 <day> chief new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
-100 <day> chief join T0005: joined_commit: – → abc1234
-101 <day> chief open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
-102 <day> chief take_out_of_delivery B001 (three_ways red): - contains T0005; T0005 delivery: B001 → –; T0005 joined_commit: abc1234 → –
-103 <day> chief join T0005: joined_commit: – → abc1235
-104 <day> chief add_to_delivery B001: + contains T0005; T0005 delivery: – → B001
-105 <day> chief give_up_delivery B001 (a new round): - contains T0005; T0005 delivery: B001 → –; state: open → given_up; reason: – → a new round
-106 <day> chief new_run : + run
-114 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
+55 <day> chief dispatch T0001-1: + assignment; + run; + chat_message 设计审查员甲（设计审查员）接手 T0001-1 设计，运行 R0003
+59 <day> chief comment T0001: + entry note 1
+60 <day> chief comment T0001: + entry note 2
+61 <day> chief comment T0001: + entry note 3
+62 <day> chief comment T0001: + entry note 4
+63 <day> chief comment T0001: + entry note 5
+64 <day> chief comment T0001: + entry note 6
+65 <day> chief comment T0001: + entry note 7
+68 <day> chief dispatch T0001-1: + assignment; + run; + chat_message 设计审查员甲（设计审查员）接手 T0001-1 设计，运行 R0004
+70 <day> chief cause T0001-1: cause: – → rows were not compared with the pages
+71 <day> chief set_fields T0001: worktree: koopa-rs-none → repository
+74 <day> chief dispatch T0001-1: + assignment; + run; + chat_message 设计审查员甲（设计审查员）接手 T0001-1 设计，运行 R0005
+76 <day> chief dispatch T0001-2: + assignment; + run; + chat_channel; + chat_message Java 工程师甲（Java 工程师）接手 T0001-2 实装，运行 R0006
+77 <day> chief link_run : R0006 agent_id: – → a5cee3df765e500a6
+78 <day> chief new_run T0001-2: R0006 end_reason: – → a new run; R0006 ended: – → <day>; R0006 last_activity: – → <day>; + run
+79 <day> chief withdraw T0001-2 (another first): end_reason: – → another first; until: – → <day>; R0007 end_reason: – → another first; R0007 ended: – → <day>; R0007 last_activity: – → <day>
+80 <day> chief add_person  (more work): + user
+81 <day> chief set_person  (his field): ye-qing good_at: [] → ["mf"]
+82 <day> chief retire_person  (one is enough): java-b active: 1 → 0; java-b retire_reason: – → one is enough; java-b retired: – → <day>
+83 <day> chief activate_person  (more work): java-b active: 0 → 1; java-b retire_reason: one is enough → –; java-b retired: <day> → –
+84 <day> chief reopen T0001-1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed; + chat_message T0001-1 设计：完成 → 进行中（项目经理）
+85 <day> chief waive T0002 (docs only): + waiver claim_missing
+86 <day> chief set_state T0002: state: todo → doing; started: – → <day>; + chat_channel; + chat_message T0002 → 进行中
+87 <day> chief set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later; + chat_message T0002 → blocked（later）
+88 <day> chief set_fields T0002: small: 0 → 1
+89 <day> chief new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+90 <day> chief set_goal <date>: + item Sprint <date>; + sprint; + chat_channel; + chat_message Sprint 01-01 目标改为：Threads run
+91 <day> chief choose_issue T0001 (both small): + sprint_issue; + chat_message Sprint 01-01 加入 T0001（both small）
+92 <day> chief choose_issue T0003 (both small): + sprint_issue; + chat_message Sprint 01-01 加入 T0003（both small）
+93 <day> chief unchoose_issue T0003 (too much): - sprint_issue; + chat_message Sprint 01-01 移出 T0003（too much）
+94 <day> chief cancel_sprint <date> (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
+95 <day> chief new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+101 <day> chief join T0005: joined_commit: – → abc1234
+102 <day> chief open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
+103 <day> chief take_out_of_delivery B001 (three_ways red): - contains T0005; T0005 delivery: B001 → –; T0005 joined_commit: abc1234 → –; + chat_message T0005 移出交付 B001（three_ways red）; + chat_message T0005 移出交付 B001（thr…
+104 <day> chief join T0005: joined_commit: – → abc1235
+105 <day> chief add_to_delivery B001: + contains T0005; T0005 delivery: – → B001; + chat_message T0005 加入交付 B001; + chat_message T0005 加入交付 B001
+106 <day> chief give_up_delivery B001 (a new round): - contains T0005; T0005 delivery: B001 → –; state: open → given_up; reason: – → a new round; + chat_message 交付 B001 放弃：a new round
+107 <day> chief new_run : + run
+115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run; R0009 agent_id: – → 215b6b09-ba77-41d6-92c1-1048233c…
 … more of what ends with … : pm history pm --all
 $ pm -t {R0001} log a
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
 [1]
 $ pm -t {R0009} comment T0001 done --json
-{"change":115,"id":"T0001","number":18}
+{"change":116,"chat_unread":0,"id":"T0001","number":18}
+# The chat of the board
+$ pm chat unread
+unread 10, mentions 0
+issue:T0001  unread 10 @0
+$ pm chat list
+直接消息
+  direct:chief:human  项目经理 项目经理  --:--  unread 0 @0  
+Sprint
+  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
+  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
+  sprint:<date>  Sprint 01-01 · 目标：Threads run  <time>  unread 0 @0  服务: Sprint 01-01 取消（holiday）
+交付
+  delivery:B001  B001 交付：Delivery 1  <time>  unread 0 @0  服务: 交付 B001 放弃：a new round
+事项
+  issue:T0001  T0001 Threads  unread 10 @0
+    task:T0001-1  T0001-1 设计：设计  unread 0 @0
+    task:T0001-2  T0001-2 实装：实装  unread 0 @0
+    task:T0001-3  T0001-3 测试：测试  unread 0 @0
+  issue:T0002  T0002 Java parity  unread 0 @0
+    task:T0002-1  T0002-1 调查：调查  unread 0 @0
+    task:T0002-2  T0002-2 设计：设计  unread 0 @0
+    task:T0002-3  T0002-3 实装：实装  unread 0 @0
+    task:T0002-4  T0002-4 测试：测试  unread 0 @0
+  issue:T0004  T0004 Sprint 01-01 收尾  unread 0 @0
+    task:T0004-1  T0004-1 报告：报告  unread 0 @0
+    task:T0004-2  T0004-2 回顾：回顾  unread 0 @0
+  issue:T0005  T0005 Joined  unread 0 @0
+    task:T0005-1  T0005-1 设计：设计  unread 0 @0
+    task:T0005-2  T0005-2 实装：实装  unread 0 @0
+    task:T0005-3  T0005-3 测试：测试  unread 0 @0
+$ pm chat list --q T0001
+Sprint
+  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
+  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
+  sprint:<date>  Sprint 01-01 · 目标：Threads run  <time>  unread 0 @0  服务: Sprint 01-01 取消（holiday）
+交付
+  delivery:B001  B001 交付：Delivery 1  <time>  unread 0 @0  服务: 交付 B001 放弃：a new round
+事项
+  issue:T0001  T0001 Threads  unread 10 @0
+    task:T0001-1  T0001-1 设计：设计  unread 0 @0
+    task:T0001-2  T0001-2 实装：实装  unread 0 @0
+    task:T0001-3  T0001-3 测试：测试  unread 0 @0
+$ pm chat show issue:T0001 --all
+e1 <time> 设计师甲（设计师）: 日志 read the pages
+e2 <time> 设计师甲（设计师）: 评论 is row 5 meant?
+e3 <time> 项目经理（项目经理）: 评论 yes
+e6 <time> 您: 评论 do the rows of COMP-X
+      but not the SQL part
+e7 <time> 项目经理（项目经理）: 评论 note 1
+e8 <time> 项目经理（项目经理）: 评论 note 2
+e9 <time> 项目经理（项目经理）: 评论 note 3
+e10 <time> 项目经理（项目经理）: 评论 note 4
+e11 <time> 项目经理（项目经理）: 评论 note 5
+e12 <time> 项目经理（项目经理）: 评论 note 6
+e13 <time> 项目经理（项目经理）: 评论 note 7
+e18 <time> 项目经理（项目经理）: 评论 done
+$ pm -t {R0009} chat send issue:T0001 "hello chat @java-a"
+m32 #issue:T0001
+$ pm -t {R0009} chat send --to java-b "direct hello"
+m33 #direct:chief:java-b
+$ pm -t {R0009} chat reply m32 "another reply"
+m34 #issue:T0001
+$ pm -t {R0009} chat inbox --all
+$ pm -t {R0009} chat read
+marked 0
+$ pm -t {R0009} chat read m32
+marked 0
+$ pm -t {R0009} chat edit m32 "edited text @java-b" --version 1
+m32 is changed (version 2)
+$ pm -t {R0009} chat withdraw m32 --version 2
+m32 is withdrawn
+$ pm -t {R0009} chat send issue:T0001 "need @Java 工程师"
+m35 #issue:T0001
+$ pm -t {R0009} chat give m35 java-b
+m35: java-b
+$ pm -t {R0009} chat settings sprint --thread-only on --slow 3
+#sprint:<date>: 仅线程回复 on, slow 3
+$ pm -t {R0009} chat settings sprint --thread-only default --slow default
+#sprint:<date>: 仅线程回复 off, slow 5
+$ pm -t {R0009} chat outbox
+java-b (Java 工程师乙) - no run  ready  2 messages  oldest <time>
+  m33 #direct:chief:java-b direct: direct hello: m33
+  m35 #issue:T0001 mention: need @java-engineer: m35
+$ pm -t {R0009} chat claim java-b
+claimed 2 for java-b: m33, m35
+$ pm -t {R0009} chat sent m33 --how wake
+sent 1
+$ pm -t {R0009} chat failed m35 "no answer"
+failed 1
+$ pm -t {R0009} chat retry m35
+retry 1
+$ pm -t {R0009} chat drop m35 "not needed"
+dropped 1
+$ pm -t {R0009} chat move m35 issue:T0001
+m35 is not a mirror.
+[1]
+$ pm -t {R0009} set T0002 priority=high --told-from m32
+m32 is not a message of the user.
+[1]
+$ pm -t {R0009} set T0002 priority=medium --told "x" --told-from m32
+m32 is not a message of the user.
+[1]
+# Chat reading: a member's inbox, read by a reply key, read all, brief, and the PM's wake
+$ pm -t {R0009} chat list --all
+直接消息
+  direct:chief:java-b  Java 工程师乙 Java 工程师  <time>  unread 0 @0  项目经理: direct hello
+Sprint
+  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  
+  sprint:<date>  Sprint 01-03  --:--  unread 0 @0  
+  sprint:<date>  Sprint 01-01 · 目标：Threads run  <time>  unread 0 @0  服务: Sprint 01-01 取消（holiday）
+交付
+  delivery:B001  B001 交付：Delivery 1  <time>  unread 0 @0  服务: 交付 B001 放弃：a new round
+事项
+  issue:T0001  T0001 Threads  unread 0 @0
+    task:T0001-1  T0001-1 设计：设计  unread 0 @0
+    task:T0001-2  T0001-2 实装：实装  unread 0 @0
+    task:T0001-3  T0001-3 测试：测试  unread 0 @0
+  issue:T0002  T0002 Java parity  unread 0 @0
+    task:T0002-1  T0002-1 调查：调查  unread 0 @0
+    task:T0002-2  T0002-2 设计：设计  unread 0 @0
+    task:T0002-3  T0002-3 实装：实装  unread 0 @0
+    task:T0002-4  T0002-4 测试：测试  unread 0 @0
+  issue:T0004  T0004 Sprint 01-01 收尾  unread 0 @0
+    task:T0004-1  T0004-1 报告：报告  unread 0 @0
+    task:T0004-2  T0004-2 回顾：回顾  unread 0 @0
+  issue:T0005  T0005 Joined  unread 0 @0
+    task:T0005-1  T0005-1 设计：设计  unread 0 @0
+    task:T0005-2  T0005-2 实装：实装  unread 0 @0
+    task:T0005-3  T0005-3 测试：测试  unread 0 @0
+  issue:T0003  T0003 Small one  unread 0 @0
+    task:T0003-1  T0003-1 调查：调查  unread 0 @0
+    task:T0003-2  T0003-2 设计：设计  unread 0 @0
+    task:T0003-3  T0003-3 实装：实装  unread 0 @0
+    task:T0003-4  T0003-4 测试：测试  unread 0 @0
+$ pm -t {R0009} chat send --to dispatcher "hello dispatcher"
+m36 #direct:chief:router
+$ pm -t {R0009} chat reply m36 "a reply in the direct"
+m37 #direct:chief:router
+$ pm -t {R0008} chat unread
+unread 2, mentions 0
+direct:chief:router  unread 2 @0
+2 new chat messages for you: pm chat read
+$ pm -t {R0008} brief
+You are 调度员 (router, dispatcher), run R0008.
+Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.…
+You have no task now.
+## 聊天 (unread 2)
+  m36 #direct:chief:router <time> 项目经理（项目经理）: hello dispatcher
+  m37 #direct:chief:router <time> 项目经理（项目经理）: a reply in the direct
+  pm chat inbox
+2 new chat messages for you: pm chat read
+$ pm -t {R0008} chat read m37
+marked 1
+$ pm -t {R0008} chat unread
+unread 1, mentions 0
+direct:chief:router  unread 1 @0
+1 new chat messages for you: pm chat read
+$ pm -t {R0008} brief
+You are 调度员 (router, dispatcher), run R0008.
+Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.…
+You have no task now.
+## 聊天 (unread 1)
+  m36 #direct:chief:router <time> 项目经理（项目经理）: hello dispatcher
+  pm chat inbox
+1 new chat messages for you: pm chat read
+$ pm -t {R0008} chat read
+marked 1
+$ pm -t {R0008} brief
+You are 调度员 (router, dispatcher), run R0008.
+Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.…
+You have no task now.
+$ pm human chats T0001 "a word from the human"
+$ pm -t {R0009} wake
+wake <time>: 8 lines · in work 3 · through, not pushed 1 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
+TAKEOVER                     <day>  a session became the PM in the place of R0001, which was at work; last act <time>. Was it you? If not, tell the user
+MACHINE                                   1: router proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
+CHAT                         <day>  CHAT for router (2 messages since <time>, direct): pm chat claim router
+CHAT                         <day>  CHAT 1 from the user in #T0001: "a word from the human"; pm chat show issue:T0001
+RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
+REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and pm submit
+PAUSED    T0002              <day>  later; waits for T0001 (doing)
+1 new chat messages for you: pm chat read

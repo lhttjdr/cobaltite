@@ -7,7 +7,7 @@
 //!   message, and why. One which fits no line is an error, and so is a line which no program needs. A line can have the number of
 //!   its programs too, which is then checked; none has it, as each new test would change it.
 //! - `three_ways/messages.tsv` has the messages which are not the same where all else is: the way, a part of that of `run`, a part of that
-//!   of the way, and why. The same holds for it.
+//!   of the way (`(none)`: the way says nothing there), and why. The same holds for it.
 //! - `three_ways/differences.tsv` has the programs which do not do the same: what differs, the program, the cause. The same holds for it,
 //!   for each program which runs, also when only a part of them does.
 //!
@@ -412,7 +412,7 @@ fn known_message(m: &[String; 3], dialect: &str, messages: &[Vec<&str>]) -> Opti
             && match l[1] {
                 "(position)" => ours == theirs,
                 "(code)" => ours.strip_prefix(theirs).is_some_and(|rest| rest.starts_with(" (U") && rest.ends_with(')')),
-                part => m[1].contains(part) && m[2].contains(l[2]),
+                part => m[1].contains(part) && if l[2] == "(none)" { m[2].is_empty() } else { m[2].contains(l[2]) },
             }
     })
 }
@@ -990,6 +990,9 @@ let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: 
     assert!(judge(vec![vec!["java out", "generated::MF accept*", "a defect"]], "generated::MF accept x", differs("java out"), false).is_empty());
     assert!(judge(vec![], "a", told("p.cbl:1:2: C is too small for 7", "p.cbl:1:2: there is no room for 7"), false).is_empty());
     assert!(judge(vec![], "a", told("p.cbl:1:2: stopped", "stopped"), false).is_empty());
+    let none = vec![vec!["java", " is used, with bytes", "(none)", "nothing there"]];
+    assert_eq!(known_message(&["java".into(), "x is used, with bytes of the LOCAL-STORAGE SECTION".into(), String::new()], "MF", &none), Some(0));
+    assert_eq!(known_message(&["java".into(), "x is used, with bytes of the LOCAL-STORAGE SECTION".into(), "other words".into()], "MF", &none), None);
     assert!(judge(vec![], "a", told("p.cbl:1:2: stopped (UOO001 a.b)", "p.cbl:1:2: stopped"), false).is_empty());
     assert_eq!(judge(vec![], "a", told("p.cbl:1:2: stopped", "p.cbl:1:2: ended"), false).len(), 1);
     for there in ["p.cbl:2:2", "p.cbl:1:3", "q.cbl:1:2"] {

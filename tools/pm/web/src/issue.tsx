@@ -9,6 +9,7 @@ import { FlagDialog, MoveDialog, NEED, STOPPED } from "./change";
 import { Comments, Entries } from "./comments";
 import { Names, Of } from "./links";
 import { By } from "./member";
+import { Notices, relevantForTask } from "./notices";
 import { Text } from "./text";
 import { Blocked, Epic, hours, IdLink, issueOf, Loaded, Long, Person, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when, worked } from "./ui";
 
@@ -148,6 +149,8 @@ export function IssueView({ data }: { data: Issue }) {
               <Links list={g.list} />
             </section>
           ))}
+          <Notices heading="公共面公告" notices={data.surface_notices} />
+          <Notices heading="相关公告" notices={data.relevant_notices} withTask />
           <section>
             <Tabs defaultValue="history" keepMounted={false}>
               <Tabs.List>
@@ -240,6 +243,8 @@ export function TaskView({ data, task }: { data: Issue; task: Task }) {
             <h2>提交和评审</h2>
             <History events={task.events} />
           </section>
+          <Notices heading="公共面公告" notices={data.surface_notices.filter((n) => n.task === task.id)} />
+          <Notices heading="相关公告" notices={relevantForTask(data.surface_notices, data.relevant_notices, task.id)} withTask />
           <section>
             <h2>评论</h2>
             <Comments issue={data} item={task.id} list={data.comments.filter((c) => c.item === task.id)} />

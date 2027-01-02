@@ -4,7 +4,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test } from "vitest";
-// @ts-expect-error the test reads the stylesheet as text, as node does at run time
+// The test reads the stylesheet as text, as node does at run time.
 import { readFileSync } from "node:fs";
 import type { User } from "../api/client";
 import { type AgentInfo, type Member, type MemberPage, type People, type RolePage, type RoleRow, teamOf } from "../api/people";
@@ -92,7 +92,7 @@ function open(path: string) {
 
 const fullTask = (t: TaskRow): Task => ({ ...t, worked_h: null, left_out: null, events: [], transitions: [] });
 const issueOf = (tasks: Task[], more: Partial<Issue> = {}): Issue => ({ ...delivery, head: service, tasks, comments: [], log: [], ...more });
-const entry = (number: number, by: string | null, text: string, more: Partial<Entry> = {}): Entry => ({ number, at: 1798728800, by, of_user: false, item: "B309", text, ...more });
+const entry = (number: number, by: string | null, text: string, more: Partial<Entry> = {}): Entry => ({ number, at: 1798728800, by, of_user: false, item: "B309", text, file: null, ...more });
 const flagOf = (forList: Flag["for"], reason: string | null = null, more: Partial<Flag> = {}): Flag => ({ since: null, reason, for: forList, of_issue: false, ...more });
 const card = (issue: string, tasks: TaskRow[], more: Partial<Card> = {}): Card => ({ ...boardFixture.cards[0]!, id: issue, issue, title: issue, flag: null, tasks, ...more });
 const boardWith = (cards: Card[]): Board => ({ ...boardFixture, cards });

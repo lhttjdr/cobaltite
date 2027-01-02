@@ -508,6 +508,14 @@ impl Pm {
                 |a, clock, cut| show::wbs(a, clock, cut, id.as_deref()),
             )
             .map(drop),
+            Command::Notices {
+                terms,
+                state,
+                task,
+                issue,
+                after,
+                limit,
+            } => self.notices(terms, state, task, issue, after, limit),
             Command::Next { delivery, points } => {
                 let path = delivery.as_ref().map_or("/api/next".into(), |d| format!("/api/next?delivery={}", part(d)));
                 let how = format!("next{}{}", delivery.map(|d| format!(" {d}")).unwrap_or_default(), if points { " --points" } else { "" });
@@ -532,9 +540,23 @@ impl Pm {
             }
             Command::Dispatch { task: Task { task }, role, user, duty, agent } => {
                 let task = self.task(&task)?;
-                self.post("/api/dispatch", json!({ "task": task, "role": role, "user": user, "duty": duty, "agent": agent }), |a| {
+                let clock = self.clock()?;
+                self.post("/api/dispatch", json!({ "task": task, "role": role, "user": user, "duty": duty, "agent": agent }), move |a| {
                     let who = format!("{} {} ({}: {})", word(a, "user"), word(a, "name"), word(a, "duty"), word(a, "why_this_user"));
-                    format!("{task} → {who}, run {}\n{}", word(a, "run"), first_line(a, word(a, "user")))
+                    let mut out = format!("{task} → {who}, run {}\n{}", word(a, "run"), first_line(a, word(a, "user")));
+                    let notices = a["notices"].as_array().map(Vec::as_slice).unwrap_or_default();
+                    if !notices.is_empty() {
+                        let more = a["notices_more"].as_i64().unwrap_or(0);
+                        out.push_str(&format!("\nNotices for {task} (they changed what it claims; name them in its brief):"));
+                        for n in notices {
+                            out.push_str(&format!("\n  {}", show::notice_line(n, clock)));
+                            out.push_str(&format!("\n    {}", show::notice_line2(n).trim_start()));
+                        }
+                        if more > 0 {
+                            out.push_str(&format!("\n  … {more} more: pm notices {}", word(a, "notices_term")));
+                        }
+                    }
+                    out
                 })
             }
             Command::Withdraw { user, why } => {
@@ -898,7 +920,7 @@ impl Pm {
                 .map(drop);
         }
         let path = format!(
-            "/api/items/{}?with=sections,tasks,users,depends,claims,links,log,comments,reviews,waivers",
+            "/api/items/{}?with=sections,tasks,users,depends,claims,links,log,comments,reviews,waivers,notices",
             part(id)
         );
         self.read(&path, 40, &format!("show {id}"), show::item)
@@ -1017,6 +1039,83 @@ impl Pm {
         all[from..].iter().for_each(|l| show::out(l));
         Ok(())
     }
+
+    /// `pm notices [<term>…]`: what changed for what the claims touch.
+    fn notices(
+        &self,
+        terms: Vec<String>,
+        state: Option<String>,
+        task: Option<String>,
+        issue: Option<String>,
+        after: Option<String>,
+        limit: Option<String>,
+    ) -> Done {
+        let mut params: Vec<String> = terms.iter().map(|t| format!("q={}", part(t))).collect();
+        for (name, value) in [
+            ("state", &state),
+            ("task", &task),
+            ("issue", &issue),
+            ("limit", &limit),
+            ("after", &after),
+        ] {
+            if let Some(v) = value {
+                params.push(format!("{name}={}", part(v)));
+            }
+        }
+        let path = if params.is_empty() {
+            "/api/notices".to_owned()
+        } else {
+            format!("/api/notices?{}", params.join("&"))
+        };
+        let answer = self.client.get(&path)?;
+        if self.json {
+            show::out(&answer.to_string());
+            return Ok(());
+        }
+        let clock = self.clock()?;
+        let list = answer["notices"].as_array().cloned().unwrap_or_default();
+        if list.is_empty() {
+            let line = if !terms.is_empty() {
+                format!("No surface notice matches {}.", terms.join(" "))
+            } else if state.is_some() || task.is_some() || issue.is_some() || after.is_some() {
+                "No surface notice matches.".to_owned()
+            } else {
+                "No surface notices yet.".to_owned()
+            };
+            show::out(&line);
+            return Ok(());
+        }
+        for n in &list {
+            show::out(&show::notice_line(n, clock));
+            show::out(&show::notice_line2(n));
+        }
+        if let Some(next) = answer["next"].as_i64() {
+            let mut words: Vec<String> = vec!["pm".into(), "notices".into()];
+            words.extend(terms.iter().cloned());
+            for (name, value) in [("--state", &state), ("--task", &task), ("--issue", &issue)] {
+                if let Some(v) = value {
+                    words.push(name.to_owned());
+                    words.push(v.clone());
+                }
+            }
+            // The place of an `--after` already given (the order of the options of `pm notices`).
+            if after.is_some() {
+                words.push("--after".into());
+                words.push(next.to_string());
+            }
+            if let Some(v) = &limit {
+                words.push("--limit".into());
+                words.push(v.clone());
+            }
+            if after.is_none() {
+                words.push("--after".into());
+                words.push(next.to_string());
+            }
+            show::out(&format!("… more: {}", words.join(" ")));
+        }
+        Ok(())
+    }
+
 
     fn list(&self, filters: &[(&str, Option<String>)]) -> Done {
         let path = question("/api/items", filters);

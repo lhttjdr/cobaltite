@@ -90,6 +90,12 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 text: WORKFLOW.into(),
             },
         ),
+        (
+            "server",
+            Request::LoadSurfaces {
+                text: "surface\tpaths\tconsumers\ngrammar.cobol\tcrates/a\tparser\n".into(),
+            },
+        ),
         ("server", Request::LoadTemplate { text: PLAIN.into() }),
         (
             "human",

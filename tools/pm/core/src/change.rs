@@ -329,6 +329,9 @@ fn push(tx: &mut Tx<'_>, roles: &Roles, user: &Fields, of: &str, by: &Move) -> R
     done.more.insert("transition".into(), json!(way.id));
     done.more.insert("label".into(), json!(way.label));
     done.more.insert("state".into(), json!(way.to));
+    done.more
+        .entry("notices".to_owned())
+        .or_insert_with(|| json!(0));
     Ok(done)
 }
 
@@ -578,9 +581,12 @@ pub(crate) fn shift(
         (C::Doing, to @ (C::Review | C::Done)) => hand_over(tx, roles, &desk, who, by, to)?,
         (C::Review, C::Done) => {
             work::add_review(tx, &place.tasks[place.at], who, "pass", what, None)?;
+            let accepted = crate::surface::accept(tx, task, tx.now)?;
             work::release_all(tx, roles, task, "passed")?;
             tx.set_item(task, json!({ "state": "done" }))?;
-            of_item(task, None)
+            let mut done = of_item(task, None);
+            done.more.insert("notices".into(), json!(accepted));
+            done
         }
         // A verdict counts at the task which is judged; a passed one was judged again.
         (C::Review, C::Doing | C::Todo) if way.counts => {
@@ -640,6 +646,9 @@ pub(crate) fn shift(
     done.more.insert("transition".into(), json!(way.id));
     done.more.insert("label".into(), json!(way.label));
     done.more.insert("state".into(), json!(way.to));
+    done.more
+        .entry("notices".to_owned())
+        .or_insert_with(|| json!(0));
     Ok(done)
 }
 
@@ -757,6 +766,7 @@ fn hand_over(
         all_confirmed(&definition.confirm, &by.confirm)?;
         delivery::confirm(tx, place.issue_id(), &definition.confirm, &by.confirm)?;
     }
+    let parsed = crate::surface::check(tx, task)?;
     if let Some(author) = &author {
         work::end_session(tx, author, *author != who.user)?;
     }
@@ -767,16 +777,20 @@ fn hand_over(
     };
     // Without an author it is not known who did the work: the one who moves the card did not say that it was he.
     tx.set_item(task, json!({ "state": state, "submitted_by": author }))?;
+    let user = author.as_deref().unwrap_or(&who.user);
+    let notices = crate::surface::record(tx, task, &parsed, user, &[], to == Category::Review)?;
     work::open_after(tx, roles, place, place.at)?;
     delivery::issue_changed(tx, roles, place)?;
     entry(tx, who, task, "log", &format!("Submitted: {what}"))?;
     if to == Category::Done {
         work::release_all(tx, roles, task, "the task is done")?;
     }
-    Ok(Done {
+    let mut done = Done {
         for_user: author.filter(|a| *a != who.user),
         ..of_item(task, None)
-    })
+    };
+    done.more.insert("notices".into(), json!(notices));
+    Ok(done)
 }
 
 fn name_of(tx: &Tx<'_>, user: &str) -> Result<String> {

@@ -39,5 +39,7 @@ An issue through all its tasks: `state T#### merge-queue`, and after its join `j
 
 ## Before dispatch: cross-task effects (2027-01-02)
 
-- Before dispatching code or a fix of reds, check what the task's claims and shared surfaces touch: the files' other tasks in the delivery (`pm show`), the shared-surface notices (once T1448 lands; today read the merged tasks' Results and the failing log), and write the lines that concern this author into its brief: "your change meets X (task, commit); its test/table expects Y".
+- Before dispatching code or a fix of reds, the PM runs `pm wake` (its `SURFACE` lines name the pending-dispatch tasks with a matching notice; `SURFACES` names a fault of `design/interfaces.tsv`) and `pm notices <claim>` for the task's claims; `pm dispatch` prints the matching notices and the agent's brief carries them at its top; the PM writes the lines that concern this author into the brief ("your change meets X (task, commit); its test/table expects Y").
+- A `design-reviewer`, `rules-reviewer` or `test-reviewer` reads the notices of the task's issue claims and the task's own notices, and a notice whose fronts or dialects the diff does not cover is a return point.
+- The integration designer (`it-design`) reads the accepted notices of the carried issues for their claims (`pm notices <claim>`, or the brief of its task) and lists in the `it` table the pairs of tasks whose changes meet (same surface, same code, same file) and the test that pins each.
 - After a final red round, the PM's dispatch of a fix names the exact test, the log path and any other owner's part (what is not this task's).

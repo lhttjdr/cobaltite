@@ -1278,6 +1278,7 @@ fn changes_after_the_last_export_are_replayed_by_the_backfill() {
         repository: &ledger,
         tests: Default::default(),
         now: ask,
+        roles_fault: None,
     };
     let burn = test
         .store

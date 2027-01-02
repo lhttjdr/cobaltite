@@ -218,6 +218,7 @@ impl World {
         std::fs::remove_file(repository.join("src/deleted-wt.txt")).unwrap();
 
         let places = Places {
+            files: Default::default(),
             ledger: repository.join(".claude/ledger"),
             repository,
             programs: root.join("checks"),
@@ -345,6 +346,7 @@ fn places_without_worktrees() {
     git(&repository, &["add", "-A"]);
     git(&repository, &["commit", "-qm", "a"]);
     let places = Places {
+        files: Default::default(),
         ledger: repository.join(".claude/ledger"),
         repository,
         programs: root.join("checks"),

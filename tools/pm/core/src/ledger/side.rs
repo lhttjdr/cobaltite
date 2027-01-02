@@ -450,6 +450,8 @@ mod tests {
                 "section",
                 "the issue file; those of sprints and deliveries in the dump",
             ),
+            ("surface_submit", "surface notices live in the service only"),
+            ("surface_notice", "surface notices live in the service only"),
         ];
         for table in crate::TABLES.iter().filter(|t| t.item.is_some()) {
             let here = TABLES.iter().any(|t| t.1 == table.name);

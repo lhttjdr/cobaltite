@@ -48,6 +48,7 @@ pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
             | Request::LoadWords { .. }
             | Request::LoadWorkflow { .. }
             | Request::ChatHook { .. }
+            | Request::LoadSurfaces { .. }
     ) {
         return Ok(());
     }

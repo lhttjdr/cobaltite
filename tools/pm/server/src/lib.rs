@@ -255,6 +255,21 @@ impl Service {
                 Err(refusal) => faults.push(refusal),
             }
         }
+        if let Some(text) = load::surfaces(&self.config.places.repository, &self.revision)? {
+            let done = send(&self.store, who, None, &Request::LoadSurfaces { text });
+            let words = done.as_ref().err().map(|r| r.message.clone());
+            self.say(
+                "SURFACES",
+                words.map(|w| format!("{w} The one before stays in force")),
+            );
+            match done {
+                Ok(answer) => loaded.push(answer.id),
+                Err(refusal) => faults.push(refusal),
+            }
+        } else {
+            // No file on main: the catalog before stays, and no line of a fault stands.
+            self.say("SURFACES", None);
+        }
         if let Some(text) = load::epics(&self.config.places.repository, &self.revision)? {
             let epics = pm_core::board::Epics::parse(&text).and_then(|e| {
                 send(&self.store, who, None, &Request::LoadEpics { text }).map(|_| e)
@@ -1243,12 +1258,15 @@ async fn try_submit(
     let (who, of) = (service.who(&http)?, service.clone());
     let missing = web::block(move || {
         let request = pm_core::with_logs(&of.store, &request)?;
-        let checks = of.lock().checks(&who, &request)?;
-        Ok::<_, Refusal>(
-            checks
-                .map(|c| c.run().missing().to_vec())
-                .unwrap_or_default(),
-        )
+        let mut store = of.lock();
+        let checks = store.checks(&who, &request)?;
+        let mut missing = checks
+            .map(|c| c.run().missing().to_vec())
+            .unwrap_or_default();
+        if let Request::Submit { task, .. } = &request {
+            missing.extend(store.surface_faults(task)?);
+        }
+        Ok::<_, Refusal>(missing)
     });
     let missing = missing.await.map_err(stopped)??;
     Ok(HttpResponse::Ok().json(json!({ "missing": missing })))
@@ -1356,6 +1374,12 @@ fn with_chat_unread(answer: &mut Value, actor: Option<&Actor>, reader: &pm_core:
         }
     }
     Ok(())
+}
+
+async fn notices(service: Data<Service>, http: HttpRequest) -> Answered {
+    let asked: Vec<(String, String)> = question(&http)?;
+    let q = pm_core::surface::parse_question(&asked)?;
+    service.read_around(move |r, a| r.notices(&q, a)).await
 }
 
 async fn wake(service: Data<Service>, http: HttpRequest) -> Answered {
@@ -1592,6 +1616,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .configure(lsp::routes)
             .configure(reports::routes)
             .route("/brief", web::get().to(brief))
+            .route("/notices", web::get().to(notices))
             .route("/wake", web::get().to(wake))
             .route("/next", web::get().to(next))
             .route("/sprints/{day}", web::get().to(sprint))

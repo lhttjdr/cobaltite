@@ -65,7 +65,7 @@ fn conductor_user_and_old_hello() {
     let runs: i64 = r.connection().query_row("SELECT count(*) FROM run WHERE user = 'conductor'", [], |x| x.get(0)).unwrap();
     assert_eq!(runs, 0, "the conductor got a run");
     let form: i64 = r.connection().query_row("PRAGMA user_version", [], |x| x.get(0)).unwrap();
-    assert_eq!(form, 8, "chat takes the next free form after roles 0006 and files 0007");
+    assert_eq!(form, 9, "chat takes the next free form after roles 0006, files 0007 and notices 0008");
     drop(r);
     // A second open adds nothing.
     let again = Store::open(&test.path).unwrap();
@@ -1087,7 +1087,11 @@ fn entries_are_shown_and_not_copied() {
         own.execute("UPDATE entry SET text = 'changed', edited = ?1, version = 2 WHERE number = 1", [now]).unwrap();
         own.execute("INSERT INTO user (id, kind, name, role, active, created) VALUES ('old-ledger-word', 'old', '老账本', NULL, 1, 0)", []).unwrap();
         own.execute("UPDATE entry SET user = 'old-ledger-word' WHERE number = 2", []).unwrap();
-        own.execute_batch("ALTER TABLE entry ADD COLUMN file INTEGER").unwrap();
+        own.execute(
+            "INSERT INTO file (number, item, kind, name, size, sha256, type, utf8, user, at, made) VALUES (7, 'T0001', 'log', 'a.log', 1, 'a', 'text/plain', 1, 'human', ?1, ?1), (9, 'T0001', 'log', 'b.log', 1, 'b', 'text/plain', 1, 'human', ?1, ?1)",
+            [now],
+        )
+        .unwrap();
         own.execute("UPDATE entry SET file = 7 WHERE number = 3", []).unwrap();
         own.execute_batch("PRAGMA ignore_check_constraints = ON").unwrap();
         let next: i64 = own.query_row("SELECT coalesce(max(number), 0) + 1 FROM entry", [], |x| x.get(0)).unwrap();
@@ -1284,7 +1288,7 @@ fn the_tables_and_their_migration() {
     let r = test.store.reader().unwrap();
     let conn = r.connection();
     let form: i64 = conn.query_row("PRAGMA user_version", [], |x| x.get(0)).unwrap();
-    assert_eq!(form, 8, "0008 is the chat migration on this tree");
+    assert_eq!(form, 9, "0009 is the chat migration on this tree");
     let mut names: Vec<String> = conn
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'chat_%' ORDER BY name")
         .unwrap()
@@ -1353,16 +1357,16 @@ fn the_tables_and_their_migration() {
             assert!(cols.iter().any(|c| c == col), "{table} has {col}: {cols:?}");
         }
     }
-    // The migration is 0008 after the files of the tree (0007).
-    for n in ["0003", "0004", "0005", "0006", "0007", "0008"] {
+    // The migration is 0009 after roles 0006, files 0007 and notices 0008.
+    for n in ["0003", "0004", "0005", "0006", "0007", "0008", "0009"] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("migrations/{n}.sql"));
         assert!(path.is_file(), "missing migration {}", path.display());
     }
-    let migration = include_str!("../migrations/0008.sql");
+    let migration = include_str!("../migrations/0009.sql");
     for table in ["chat_channel", "chat_message", "chat_mention", "chat_read", "chat_thread_read", "chat_delivery", "chat_edit"] {
-        assert!(migration.contains(&format!("CREATE TABLE {table}")), "0008.sql lacks {table}");
+        assert!(migration.contains(&format!("CREATE TABLE {table}")), "0009.sql lacks {table}");
     }
-    // Every CHECK and UNIQUE constraint of 0008.sql is in the table SQLite stored (16.3): 25 CHECKs and 2 UNIQUEs.
+    // Every CHECK and UNIQUE constraint of 0009.sql is in the table SQLite stored (16.3): 25 CHECKs and 2 UNIQUEs.
     let sql_of = |table: &str| -> String {
         conn.query_row("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?1", [table], |x| x.get(0)).unwrap()
     };
@@ -1388,11 +1392,11 @@ fn the_tables_and_their_migration() {
         assert!(sql_of(table).contains(clause), "{table} lacks {clause}");
         constraints += 1;
     }
-    assert_eq!((checks, constraints), (25, 27), "0008.sql has {checks} CHECKs and {constraints} CHECK and UNIQUE constraints checked");
+    assert_eq!((checks, constraints), (25, 27), "0009.sql has {checks} CHECKs and {constraints} CHECK and UNIQUE constraints checked");
     assert!(sql_of("chat_read").contains("PRIMARY KEY (channel, user)"));
     assert!(sql_of("chat_thread_read").contains("PRIMARY KEY (root, user)"));
-    // The seven tables are in TABLES with item None; the list has 35.
-    assert_eq!(pm_core::TABLES.len(), 35);
+    // The seven tables are in TABLES with item None; the list has 37.
+    assert_eq!(pm_core::TABLES.len(), 37);
     for name in ["chat_channel", "chat_message", "chat_mention", "chat_read", "chat_thread_read", "chat_delivery", "chat_edit"] {
         let t = pm_core::TABLES
             .iter()
@@ -3367,6 +3371,7 @@ fn chat_never_leaves_the_database() {
     git(&["add", "-A"]);
     git(&["commit", "-qm", "a"]);
     let places = Places {
+        files: Default::default(),
         ledger: repo.join(".claude/ledger"),
         repository: repo.clone(),
         programs: test.folder.path().join("checks"),

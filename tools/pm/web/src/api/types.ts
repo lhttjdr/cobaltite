@@ -297,7 +297,15 @@ sections: Array<Text>, tasks: Array<Task>, comments: Array<Entry>, log: Array<En
 /**
  * A closed issue from before there were gates: 没有作业记录.
  */
-without_record: boolean, notices: Array<Notice>, };
+without_record: boolean, notices: Array<Notice>, 
+/**
+ * The public-surface notices of its tasks, every state, newest by number first.
+ */
+surface_notices: Array<SurfaceNotice>, 
+/**
+ * Accepted public-surface notices of other issues matching its claims, newest by number, at most 20.
+ */
+relevant_notices: Array<SurfaceNotice>, };
 
 export type IssueLink = { kind: LinkKind, direction: Direction, 
 /**
@@ -504,3 +512,28 @@ export type How = "session" | "wake" | "manual";
  * `ChatSettings` with absent against null (DESIGN.md, 16.10).
  */
 export type ChatSettings = { channel: string, thread_only?: boolean | null, slow_seconds?: number | null, };
+
+/**
+ * State of a hand-over and of its notices.
+ */
+export type SurfaceNoticeState = "pending" | "accepted" | "superseded";
+
+/**
+ * Who made the hand-over: an id and the name shown.
+ */
+export type SurfaceUser = { id: string, name: string, };
+
+/**
+ * One changed surface of a hand-over, as a task announces it in its Result.
+ */
+export type SurfaceNotice = { number: number, task: string, issue: string, state: SurfaceNoticeState, round: number, user: SurfaceUser, commits: Array<string>, surface: string, files: Array<string>, codes: Array<string>, fronts: Array<string>, dialects: Array<string>, consumers: Array<string>, text: string, submitted: number, accepted: number | null, };
+
+/**
+ * `GET /api/notices`: the head of the screens, the notices newest by number, and where the next page begins.
+ */
+export type SurfaceNoticesAnswer = { head: Head, notices: Array<SurfaceNotice>, next: number | null, };
+
+/**
+ * The question of `GET /api/notices`: `q` may be given more than once, and all terms must match.
+ */
+export type SurfaceNoticesQuestion = { q: Array<string>, task: string | null, issue: string | null, state: string | null, after: number | null, limit: number | null, };

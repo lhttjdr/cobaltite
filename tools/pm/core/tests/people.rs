@@ -656,7 +656,7 @@ fn a_database_of_form_4() {
         rows.map(Result::unwrap).collect()
     };
     let members = all("SELECT id FROM user WHERE kind = 'agent'");
-    assert_eq!((members.len(), members[0].as_str()), (41, "shen-yan"));
+    assert_eq!((members.len(), members[0].as_str()), (43, "shen-yan"));
     let old = "SELECT id || ' ' || name || ' ' || coalesce(role, '-') || ' ' || active FROM user WHERE kind = 'old' ORDER BY id";
     assert_eq!(
         all(old),

@@ -148,7 +148,8 @@ class Tree:
     def __init__(self, commit=None):
         self.commit, self.rust, self.known = commit, {}, {}
         names = git("ls-tree", "-r", "-z", "--name-only", commit) if commit else git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
-        self.files = {f for f in names.split("\0") if f and (commit or os.path.exists(f))}
+        # A pool machine withholds `reference/` from the working tree (skip-worktree): a tracked file there still counts.
+        self.files = {f for f in names.split("\0") if f and (commit or os.path.exists(f) or f.startswith("reference/"))}
         self.roots = sorted(f for f in self.files if re.fullmatch(r"(crates|apps)/[^/]+/tests/\w+\.rs", f))
         if commit:  # one call for all files of tests
             self.load([f for f in self.files if re.match(r"(crates|apps)/[^/]+/tests/.*(\.rs|_cases\.txt)$", f)])

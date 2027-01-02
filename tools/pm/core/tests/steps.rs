@@ -1226,6 +1226,19 @@ fn each_template_goes_from_start_to_end() {
                     .to_owned();
                 if duty == Duty::Author {
                     test.done(&user, start(&task_id));
+                    if task.written {
+                        test.done(
+                            "human",
+                            Request::WriteSection {
+                                item: id.clone(),
+                                name: "Result".into(),
+                                write: WriteSection {
+                                    version: None,
+                                    text: "Public surface: none\n".into(),
+                                },
+                            },
+                        );
+                    }
                     test.done(&user, submit(&task_id));
                 } else {
                     test.done(&user, pass(&task_id));

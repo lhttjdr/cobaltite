@@ -152,7 +152,7 @@ test("an unknown issue says so", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe("没有 T9999。");
 });
 
-const MENU_LABELS = ["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"];
+const MENU_LABELS = ["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "代码", "工作流"];
 const frameNode = () => document.querySelector(".frame")!;
 const menuNav = () => screen.getByRole("navigation", { name: "主菜单" });
 const menuLink = (label: string) => within(menuNav()).getByRole("link", { name: label });

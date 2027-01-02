@@ -15,6 +15,7 @@
 //!
 //! `--write-ledger yes`: accepted and inert; the old export of the files is no longer written or committed (DESIGN.md, 11.7).
 //! `--copy-command "<words>"`: gets each day the newest backup as its last word (copy-to-s3.sh).
+//! `--test-data`: a server of its own with made data in a temporary folder, a copy of the files of main, port 8767 (DESIGN.md, 2.4).
 
 use actix_web::{App, HttpServer};
 use pm_core::Pass;
@@ -29,6 +30,77 @@ const PER_HOUR: u64 = 240;
 fn all_of_it(refusal: pm_api::Refusal) -> Error {
     let details: String = refusal.details.iter().map(|d| format!("\n  {d}")).collect();
     Error::other(format!("{}{details}", refusal.message))
+}
+
+/// A made repository for `--test-data`: the files of `tools/pm` and `design/interfaces.tsv` of this checkout's main, as a commit on `main`.
+fn made_repository(repository: &std::path::Path) -> Result<()> {
+    let here = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let home_main = std::env::home_dir().map_or_else(
+        || PathBuf::from("/nonexistent"),
+        |h| h.join("Workspaces/koopa-rs"),
+    );
+    let has = |p: &std::path::Path| p.join("tools/pm/workflow.toml").is_file();
+    let source = if has(&here) {
+        here
+    } else if has(&home_main) {
+        home_main
+    } else {
+        return Err(Error::other(
+            "no checkout with tools/pm/workflow.toml is here or in ~/Workspaces/koopa-rs",
+        ));
+    };
+    for name in [
+        "tools/pm/workflow.toml",
+        "tools/pm/roles.toml",
+        "tools/pm/people.toml",
+        "tools/pm/private-words.txt",
+        "tools/pm/epics.toml",
+        "tools/pm/machines.toml",
+        "tools/pm/templates",
+        "tools/pm/checks",
+        "design/interfaces.tsv",
+    ] {
+        copy_tree(&source.join(name), &repository.join(name))?;
+    }
+    std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck"))?;
+    std::fs::create_dir_all(repository.join(".claude/ledger/it"))?;
+    let git = |words: &[&str]| -> Result<()> {
+        let done = std::process::Command::new("git")
+            .arg("-C")
+            .arg(repository)
+            .args(["-c", "user.name=test", "-c", "user.email=test@example.com"])
+            .args(words)
+            .output()?;
+        if done.status.success() {
+            Ok(())
+        } else {
+            Err(Error::other(format!(
+                "git {} failed: {}",
+                words.join(" "),
+                String::from_utf8_lossy(&done.stderr)
+            )))
+        }
+    };
+    git(&["init", "-q", "-b", "main"])?;
+    git(&["add", "."])?;
+    git(&["commit", "-qm", "test data"])?;
+    Ok(())
+}
+
+fn copy_tree(from: &std::path::Path, to: &std::path::Path) -> Result<()> {
+    if from.is_dir() {
+        std::fs::create_dir_all(to)?;
+        for entry in std::fs::read_dir(from)? {
+            let entry = entry?;
+            copy_tree(&entry.path(), &to.join(entry.file_name()))?;
+        }
+    } else if from.is_file() {
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(from, to)?;
+    }
+    Ok(())
 }
 
 fn refused(refusal: pm_api::Refusal) -> Error {
@@ -59,6 +131,8 @@ async fn run() -> Result<()> {
     };
     let mut explained = None;
     let mut port = 8766;
+    let mut port_given = false;
+    let mut test_data = false;
     let mut every_notice = false;
     let mut next = "next".to_owned();
     let mut anew = false;
@@ -71,6 +145,10 @@ async fn run() -> Result<()> {
     while let Some(word) = words.next() {
         if word == "--new" {
             anew = true;
+            continue;
+        }
+        if word == "--test-data" {
+            test_data = true;
             continue;
         }
         let value = words
@@ -100,7 +178,8 @@ async fn run() -> Result<()> {
             "--port" => {
                 port = value
                     .parse()
-                    .map_err(|_| Error::other(format!("{value} is no port")))?
+                    .map_err(|_| Error::other(format!("{value} is no port")))?;
+                port_given = true;
             }
             _ => {
                 return Err(Error::other(format!(
@@ -108,6 +187,26 @@ async fn run() -> Result<()> {
                 )));
             }
         }
+    }
+    if test_data {
+        // A server of its own with made data: a temporary folder, a copy of the files of main, port 8767 (DESIGN.md, 2.4).
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis());
+        let base =
+            std::env::temp_dir().join(format!("pm-test-data-{}-{stamp}", std::process::id()));
+        paths.database = base.join("pm.db");
+        paths.repository = base.join("repository");
+        paths.pool = base.join("pool");
+        paths.spool = base.join("spool");
+        if !port_given {
+            port = 8767;
+        }
+        made_repository(&paths.repository)?;
+        println!(
+            "pm-server --test-data: {} at http://127.0.0.1:{port}",
+            paths.database.display()
+        );
     }
     if let Some(folder) = paths.database.parent() {
         std::fs::create_dir_all(folder)?;

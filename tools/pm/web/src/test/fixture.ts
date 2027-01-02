@@ -48,7 +48,7 @@ const full = (t: TaskRow): Task => ({
 
 export const delivery: Issue = {
   ...row("B309", "交付 309", [], { type: "delivery", epic: null, points: null, estimate_h: null }),
-  head, labels: [], due: null, pushed: null, long_title: null, worked_h: null, sprint: null, branch: null, worktree: null, references: [], claims: [], comments: [], log: [], without_record: false,
+  head, labels: [], due: null, pushed: null, long_title: null, worked_h: null, sprint: null, branch: null, worktree: null, references: [], claims: [], comments: [], log: [], without_record: false, surface_notices: [], relevant_notices: [],
   sections: [{ name: "Brief", version: 1, text: "Text <script>alert(1)</script> [a](javascript:alert(1)) ![p](http://x/y.png)" }],
   tasks: tasks.map(full),
   links: [{ kind: "contains", direction: "out", label: "包含", planned: false, issue: "T0003", title: "已做完", state: "done", category: "done" }],

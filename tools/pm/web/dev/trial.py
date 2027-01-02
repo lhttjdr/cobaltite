@@ -37,7 +37,7 @@ def sample():
         tasks = [dict(id=f"{id}-{n + 1}", kind=dict(id=k, label=l), state=s, category=s, since=None, returned=0, flag=None, holder=None, why_no_holder=None, handed_over_by=None, source="none", estimate_h=1)
                  for n, ((k, l), s) in enumerate(zip(kinds, states))]
         return dict(id=id, type="software", epic=dict(id="mf", label="Micro Focus"), title=title, state=state, category=state, file_state="", not_pushed=False, priority="high", points=60, estimate_h=4, flag=None, delivery=None,
-                    came_from=None, notices=[], tasks=tasks)
+                    came_from=None, notices=[], surface_notices=[], relevant_notices=[], tasks=tasks)
 
     flow = [T("start", "开始", "todo", "doing", ["runtime-engineer", "java-engineer", "pm"], ["own", "before_done", "free"]), T("put_back", "退回待办", "doing", "todo", ["human", "pm"], ["reason"]),
             T("submit", "提交评审", "doing", "review", ["runtime-engineer"], ["own", "summary"]), T("pass", "通过", "review", "done", ["human"], ["other_user", "free"]),
@@ -48,6 +48,18 @@ def sample():
                     roles=[dict(id="human", label="用户"), dict(id="pm", label="项目经理"), dict(id="runtime-engineer", label="运行时工程师"), dict(id="java-engineer", label="Java 工程师")],
                     workflows=[dict(name="default", label="默认", kinds=[], start="todo", states=[s[0] for s in STATES], transitions=flow)])
     issues = [issue("T0001", "文件名末尾的空格", ["done", "review", "todo", "todo"]), issue("T0002", "索引文件丢更新", ["done", "done", "doing", "todo"]), issue("T0003", "还没有开始", ["todo"] * 4, "todo")]
+    issues[0]["surface_notices"] = [
+        dict(number=1, task="T0001-2", issue="T0001", state="pending", round=1, user=dict(id="zhang-heng", name="张衡"), commits=["1a2b3c4d5e"], surface="ir.reports",
+             files=["crates/cobaltite-ir/src/reports.rs"], codes=["UCA040"], fronts=["run", "java"], dialects=["MF", "IBM"], consumers=["ir", "run", "java", "check"],
+             text="- surface: ir.reports | fronts: run, java | dialects: MF, IBM | codes: UCA040", submitted=1798750000, accepted=None),
+        dict(number=2, task="T0001-2", issue="T0001", state="superseded", round=1, user=dict(id="lin-shu", name="林书"), commits=[], surface="",
+             files=["tools/pm/core/src/a.rs"], codes=[], fronts=[], dialects=[], consumers=[], text="- files: tools/pm/core/src/a.rs | fronts: none | dialects: none", submitted=1798740000, accepted=None),
+    ]
+    issues[0]["relevant_notices"] = [
+        dict(number=3, task="T1447-2", issue="T1447", state="accepted", round=1, user=dict(id="zhang-heng", name="张衡"), commits=["9e041c978a"], surface="grammar.cobol",
+             files=["crates/cobaltite-grammars/kg/Cobol.kg"], codes=[], fronts=["check", "graph"], dialects=["MF", "IBM"], consumers=["parser", "semantics"],
+             text="- surface: grammar.cobol | fronts: check, graph | dialects: MF, IBM", submitted=1798750000, accepted=1798750100),
+    ]
     t = time.localtime()
     day = lambda n: int(time.mktime((t.tm_year, t.tm_mon, t.tm_mday + n, 9, 0, 0, 0, 0, -1)))
     sprints = [dict(id=time.strftime("%Y-%m-%d", time.localtime(day(n))), state=["running", "next"][n], exists=not n, **{"from": day(n), "to": day(n + 1)}, goal=["推送交付 1", None][n], issues=[], hours=0, done=0) for n in range(2)]
@@ -155,6 +167,10 @@ def move(id, b):
     as_read(id, t, b, "state", "状态")
     t.update(state=y["to"], category=CATEGORY[y["to"]], since=now(), returned=t["returned"] + y["counts"])
     EVENTS.setdefault(id, []).append(dict(at=now(), verb=y["id"], by="您", role=None, round=None, text=b.get("why") or b.get("what") or "", cause=None, fault=None))
+    if CATEGORY[y["to"]] == "done":
+        for n in i.get("surface_notices", []):
+            if n["task"] == id and n["state"] == "pending":
+                n["state"], n["accepted"] = "accepted", now()
     roll(i)
     return dict(id=id, state=t["state"])
 

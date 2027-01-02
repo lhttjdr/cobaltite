@@ -4,6 +4,7 @@ pub mod board;
 pub mod change;
 pub mod chat;
 pub mod charts;
+pub mod notices;
 pub mod people;
 pub mod reports;
 
@@ -55,6 +56,8 @@ requests! {
 
     /// `workflow.toml`, whole.
     LoadWorkflow "load_workflow" { text: String }
+    /// `design/interfaces.tsv`, whole: the catalog of public surfaces.
+    LoadSurfaces "load_surfaces" { text: String }
         /// `mirror`: the files of the ledger rule, and only they change issues. `service`: this service does.
     SetMode "set_mode" { mode: Mode }
 
@@ -432,6 +435,7 @@ words!(
         VersionConflict "version_conflict", PrivateText "private_text", Mirror "mirror",
         TooLarge "too_large", WrongKind "wrong_kind", FilesFull "files_full",
         ThreadOnly "thread_only", TooFast "too_fast", TooLong "too_long",
+        SurfaceInvalid "surface_invalid",
     }
 );
 
@@ -452,6 +456,7 @@ impl Code {
             | Code::RedMissing
             | Code::SprintScope
             | Code::CheckFailed
+            | Code::SurfaceInvalid
             | Code::PrivateText => 422,
             Code::TooLarge => 413,
             Code::WrongKind => 415,

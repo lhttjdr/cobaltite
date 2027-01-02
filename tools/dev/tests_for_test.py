@@ -397,6 +397,9 @@ class SurfacesNeeded(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         done = subprocess.run([sys.executable, os.path.join(root, "tools/dev/tests-for.py"), "--check"], cwd=root, capture_output=True, text=True)
         self.assertEqual((done.returncode, done.stdout.strip()), (0, "every source file has its tests"))
+        # A pool machine withholds reference/ from the working tree; its tracked files still count.
+        with unittest.mock.patch.object(t, "git", return_value="reference/README.md\0"), unittest.mock.patch("os.path.exists", return_value=False):
+            self.assertIn("reference/README.md", t.Tree().files)
 
 
 class Mixed(t.Tree):
@@ -592,7 +595,7 @@ class RealTable(unittest.TestCase):
         en = self.needed("docs/using/other-results.md")
         zh = self.needed("docs/zh/using/other-results.md")
         gui = self.needed("docs/using/gui-features.md")
-        self.assertEqual(len(self.reading_tests(en)), 33)
+        self.assertEqual(len(self.reading_tests(en)), 37)
         self.assertEqual(self.reading_tests(zh), self.reading_tests(en))
         self.assertEqual(self.surfaces(en), ["docs.three_languages"])
         self.assertEqual(self.surfaces(zh), ["docs.three_languages"])

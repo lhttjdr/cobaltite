@@ -1173,7 +1173,7 @@ const NOT_BACK: [(&str, &str); 12] = [
     ("mark.finding", "comes with slice 3"),
 ];
 /// Tables which do not come back, each with its reason.
-const NO_WORK: [(&str, &str); 13] = [
+const NO_WORK: [(&str, &str); 15] = [
     (
         "machine_action",
         "about the test machines, of which no file of the ledger tells",
@@ -1189,6 +1189,8 @@ const NO_WORK: [(&str, &str); 13] = [
         "change",
         "the history stays in the database and its backups; the files have the last state, and git what they were",
     ),
+    ("surface_submit", "surface notices live in the service only"),
+    ("surface_notice", "surface notices live in the service only"),
     ("chat_channel", "the chat lives in the database only"),
     ("chat_message", "the chat lives in the database only"),
     ("chat_mention", "the chat lives in the database only"),
@@ -1725,11 +1727,17 @@ fn work_of_every_kind(test: &mut Test) {
 /// A new column cannot be forgotten: each is written into the files and comes back from them, or stands in `NOT_BACK`.
 #[test]
 fn every_column_comes_back_from_the_files() {
-    // The chat lives in the database only: NO_WORK names all seven chat tables (16.3, PC1).
-    assert_eq!(NO_WORK.len(), 13);
+    // The chat lives in the database only: NO_WORK names all seven chat tables (16.3, PC1); the surface tables too (18.2).
+    assert_eq!(NO_WORK.len(), 15);
     for name in ["chat_channel", "chat_message", "chat_mention", "chat_read", "chat_thread_read", "chat_delivery", "chat_edit"] {
         assert!(
             NO_WORK.iter().any(|(table, why)| *table == name && *why == "the chat lives in the database only"),
+            "NO_WORK lacks {name}"
+        );
+    }
+    for name in ["surface_submit", "surface_notice"] {
+        assert!(
+            NO_WORK.iter().any(|(table, why)| *table == name && *why == "surface notices live in the service only"),
             "NO_WORK lacks {name}"
         );
     }

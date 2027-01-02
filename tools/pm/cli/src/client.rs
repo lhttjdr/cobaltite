@@ -91,8 +91,12 @@ impl Client {
     ) -> std::result::Result<Value, Failed> {
         let body = body.map(|b| b.to_string()).unwrap_or_default();
         let answer = self.send_bytes(method, path, "application/json", body.as_bytes())?;
-        serde_json::from_slice(&answer)
-            .map_err(|e| Failed::Away(format!("the answer cannot be read: {e}")))
+        let answer: Value = serde_json::from_slice(&answer)
+            .map_err(|e| Failed::Away(format!("the answer cannot be read: {e}")))?;
+        if let Some(n) = answer.get("chat_unread").and_then(Value::as_i64) {
+            self.chat_unread.set(Some(n));
+        }
+        Ok(answer)
     }
 
     /// The same with any bytes: the content of a file, there and back.
@@ -137,12 +141,7 @@ impl Client {
                 self.patience.max(Duration::from_secs(1))
             };
             match self.once(&request, longest) {
-                Ok((status, answer)) if status < 400 => {
-                    if let Some(n) = answer.get("chat_unread").and_then(Value::as_i64) {
-                        self.chat_unread.set(Some(n));
-                    }
-                    return Ok(answer);
-                }
+                Ok((status, answer)) if status < 400 => return Ok(answer),
                 Ok((status, answer)) => {
                     let words = String::from_utf8_lossy(&answer);
                     let words = format!("the service answered {status}: {words}");

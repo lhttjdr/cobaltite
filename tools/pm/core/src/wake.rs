@@ -210,11 +210,12 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 35] = [
-    "SWITCH", "FOREIGN", "BACKUP", "COPY", "FILES", "REPORTS", "SEARCH", "AGENTS", "TYPES",
-    "WORKFLOW", "PEOPLE", "AGENT", "EPICS", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "CHAT",
-    "CHAT-UNPLACED", "DEAD-RUN", "LOST", "STALE", "NO-REPORT", "UNPLACED", "BOX", "RED", "CAUSE",
-    "RETURNED", "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+const KINDS: [&str; 37] = [
+    "SWITCH", "FOREIGN", "BACKUP", "COPY", "FILES", "REPORTS", "SEARCH", "AGENTS",
+    "TYPES", "WORKFLOW", "SURFACES", "PEOPLE", "AGENT", "EPICS", "TAKEOVER", "MACHINE",
+    "BLOCKED", "RESUME", "CHAT", "CHAT-UNPLACED", "DEAD-RUN", "LOST", "STALE", "NO-REPORT",
+    "UNPLACED", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW", "NOBODY", "SURFACE",
+    "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -328,6 +329,27 @@ impl Reader {
                 .position(|k| line["kind"] == *k)
                 .unwrap_or(KINDS.len())
         };
+        // A task which waits for its dispatch or review and has a notice which matches its claims (18.6).
+        let waiting: Vec<(String, String)> = lines
+            .0
+            .iter()
+            .filter(|l| matches!(l["kind"].as_str(), Some("RETURNED" | "REVIEW" | "NOBODY")))
+            .map(|l| {
+                (
+                    l["item"].as_str().unwrap_or_default().to_owned(),
+                    l["key"].as_str().unwrap_or_default().to_owned(),
+                )
+            })
+            .collect();
+        for (item, key) in waiting {
+            let (notices, more) = crate::surface::relevant_conn(self.connection(), &item)?;
+            let Some(first) = notices.first() else {
+                continue;
+            };
+            let words = crate::surface::wake_words(first, notices.len(), more);
+            let since = first.accepted.unwrap_or(0);
+            lines.add("SURFACE", &item, &key, since, words);
+        }
         lines.0.sort_by_key(place); // stable: within a kind as they were found
         let load = load(self.connection(), now)?;
         Ok(
@@ -1000,7 +1022,7 @@ impl Reader {
 
     /// A delivery with its issues and tasks.
     pub fn delivery(&self, id: &str) -> Result<Value> {
-        let mut item = self.item(id, &["tasks", "links"])?;
+        let mut item = self.item(id, &["tasks", "links", "notices"])?;
         if item["kind"] != "delivery" {
             return Err(bad(format!("{id} is no delivery.")));
         }

@@ -168,6 +168,7 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::LoadTemplate { .. }
         | Request::LoadWords { .. }
         | Request::LoadWorkflow { .. }
+        | Request::LoadSurfaces { .. }
         | Request::LoadPeople { .. }
         | Request::LoadEpics { .. }
         | Request::SetMode { .. } => Permission::Load,

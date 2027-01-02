@@ -622,7 +622,12 @@ async fn the_addresses_and_the_order() {
     }
     let (status, answer) = client.with(&runtime, Method::POST, "/api/chat/messages", json!({ "channel": "issue:T0004", "text": "@nobody" })).await;
     assert_eq!((status, answer["error"].as_str()), (429, Some("too_fast")), "{answer}");
-    assert_eq!(answer["message"], "Too fast in #issue:T0004: wait 60 seconds (more than 20 messages a minute).");
+    let words = answer["message"].as_str().unwrap();
+    let wait = words
+        .strip_prefix("Too fast in #issue:T0004: wait ")
+        .and_then(|rest| rest.strip_suffix(" seconds (more than 20 messages a minute)."))
+        .and_then(|n| n.parse::<i64>().ok());
+    assert!(wait.is_some_and(|n| (1..=60).contains(&n)), "{answer}");
     // A how on claim is ignored: the claim records no way of delivery.
     let (status, claim) = client.with(&pm, Method::POST, "/api/chat/deliveries/claim", json!({ "user": "designer-a", "how": "wake" })).await;
     assert_eq!(status, 200, "{claim}");

@@ -3935,7 +3935,7 @@ end class Shop.
 in
 --- told a subscript of TN is 0
 === CHK-132a cics-operand-moved: EXEC CICS RECEIVE INTO(R) LENGTH(L(TN(K) + 1)), K is in R and gets 2 (HRCLRHCALL1B)
---- status stops dialect MF run wrong compiled wrong java no
+--- status stops dialect MF run wrong compiled yes java no
 --- not yet (java) not supported in Java: EXEC CICS
 --- in in.toml format = 1\n[cics]\n[[cics.input]]\naid = 'ENTER'\ntext = '2bcd'\n
 --- input in.toml

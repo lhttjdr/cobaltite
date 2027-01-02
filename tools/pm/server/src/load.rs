@@ -38,7 +38,7 @@ pub fn limits(repository: &Path, revision: &str) -> Result<Option<Limits>, Refus
     Limits::parse(&git(repository, &["show", &format!("{revision}:{path}")])?).map(Some)
 }
 
-/// Changes with every file of the folder on `main`, and with the agent files of `.claude/agents` (2.7).
+/// Changes with every file of the folder on `main`, the agent files of `.claude/agents` (2.7) and `design/interfaces.tsv` (18.3).
 pub fn state(repository: &Path, revision: &str) -> Result<String, Refusal> {
     let tools = git(repository, &["rev-parse", &format!("{revision}:{FOLDER}")])?;
     // Not on `main`: no error, just another id than any good load.
@@ -47,7 +47,13 @@ pub fn state(repository: &Path, revision: &str) -> Result<String, Refusal> {
         &["rev-parse", &format!("{revision}:.claude/agents")],
     )
     .unwrap_or_else(|_| "-".into());
-    Ok(format!("{} {}", tools.trim(), agents.trim()))
+    let path = "design/interfaces.tsv";
+    let blob = if git(repository, &["ls-tree", "--name-only", revision, path])?.is_empty() {
+        "absent".to_owned()
+    } else {
+        git(repository, &["rev-parse", &format!("{revision}:{path}")])?
+    };
+    Ok(format!("{} {} {}", tools.trim(), agents.trim(), blob.trim()))
 }
 
 /// The top-level `.md` files of `.claude/agents` on `main`; none when the folder is absent (2.7).
@@ -77,6 +83,15 @@ fn agent_files(repository: &Path, revision: &str) -> Result<Vec<AgentFile>, Refu
         files.push(AgentFile { path, text });
     }
     Ok(files)
+}
+
+/// The catalog of public surfaces, whole; None when `main` has no such file yet.
+pub fn surfaces(repository: &Path, revision: &str) -> Result<Option<String>, Refusal> {
+    let path = "design/interfaces.tsv";
+    if git(repository, &["ls-tree", "--name-only", revision, path])?.is_empty() {
+        return Ok(None);
+    }
+    git(repository, &["show", &format!("{revision}:{path}")]).map(Some)
 }
 
 /// 大目标 and the issues of each, as text; None when `main` has no such file yet.

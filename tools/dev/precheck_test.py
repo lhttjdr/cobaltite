@@ -679,7 +679,7 @@ class Tables(unittest.TestCase):
         try:
             tree = ways.tests_for.Tree()
             rows = p.table_rows(tree.read(p.DIFFERENCES))
-            self.assertEqual(len(rows), 234)
+            self.assertEqual(len(rows), 235)
             self.assertEqual([f for _, cells in rows if (f := p.program_fault(cells[1].strip(), tree))], [])
             forms = {"generated": 0, "wild": 0, "cbl": 0, "other_hash": 0}
             for _, cells in rows:
@@ -690,7 +690,7 @@ class Tables(unittest.TestCase):
                     forms["wild"] += 1
                 elif "#" in program:
                     forms["cbl" if program.rpartition("#")[0].endswith(".cbl") else "other_hash"] += 1
-            self.assertEqual(forms, {"generated": 61, "wild": 6, "cbl": 8, "other_hash": 159})
+            self.assertEqual(forms, {"generated": 61, "wild": 6, "cbl": 8, "other_hash": 160})
             # A cases.txt::id#hash names a real block by its exact id, not an empty or other-case one.
             table = "apps/cobaltite-cli/tests/arithmetic_cases.txt"
             case = next(i for i in ways.tests_for.blocks(tree.read(table)) if i and any(c.isalpha() for c in i))

@@ -152,9 +152,13 @@ impl Reader {
                 "waivers" => json!(rows(
                     "SELECT * FROM waiver WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY number"
                 )?),
+                "notices" => {
+                    let kind = item["kind"].as_str().unwrap_or_default();
+                    json!(crate::surface::for_item(self.connection(), kind, &id)?)
+                }
                 other => {
                     return Err(bad(format!(
-                        "with={other} is not known. These are: sections, log, comments, tasks, files, links, reviews, users, sessions, depends, claims, waivers, changes."
+                        "with={other} is not known. These are: sections, log, comments, tasks, files, links, reviews, users, sessions, depends, claims, waivers, changes, notices."
                     )));
                 }
             };
@@ -286,6 +290,10 @@ impl Reader {
         for (name, value) in parts {
             brief[name] = value;
         }
+        let (notices, more) = crate::surface::relevant_conn(self.connection(), &task)?;
+        brief["notices"] = json!(notices);
+        brief["notices_more"] = json!(more);
+        brief["notices_term"] = json!(crate::surface::term_of_issue(self.connection(), &issue)?);
         // Of the log and of the comments of the others the last ones. What the user said stands there from the first one on.
         for (name, most) in [("comments", 5), ("log", 10)] {
             let of_user = |e: &Value| name == "comments" && e["user"] == json!("human");
