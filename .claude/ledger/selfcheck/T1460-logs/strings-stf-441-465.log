@@ -1,0 +1,20 @@
+pool-run: took i-0e365da8ffceb1bb0: it ran there last, and it is at most half full: load 11 of 96, 0 runs
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e4d722666f12d6aa/out/strings_cases-e4d722666f12d6aa)
+
+running 9 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+25 of 354 cases (COBALTITE_CASES)
+test the_table_has_the_cases ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test strings_cases ... ok
+test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+test the_guide_on_functions_in_java_pbd1742952181635_trl1742953050894_lus1742952186621_wqw1742952185804 ... ok
+test the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.71s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
