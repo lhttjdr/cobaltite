@@ -87,8 +87,8 @@ def add_flag(w, item, reason, since=None, on_item=None, user=None, comment=None,
     })
 
 
-def add_delivery(w, did, state="open", stop_at=0, contains=None, owner=None):
-    w["deliveries"][did] = {"state": state, "stop_at": stop_at, "contains": contains or [], "owner": owner}
+def add_delivery(w, did, state="open", stop_at=0, contains=None):
+    w["deliveries"][did] = {"state": state, "stop_at": stop_at, "contains": contains or []}
     return did
 
 
@@ -99,15 +99,24 @@ def issue_of(w, item):
 
 
 def owner_word(w, item):
-    """The owner word of DESIGN 6.1a: PM for the pm member (None), else the member id; '' if no item."""
+    """The owner word of DESIGN 6.1a: PM for the pm member (None), else the member id; a delivery is
+    always PM (no owner column, 6.1a); '' if no item."""
     iid = issue_of(w, item)
     if iid in w["issues"]:
         own = w["issues"][iid].get("owner")
-    elif iid in w["deliveries"]:
-        own = w["deliveries"][iid].get("owner")
-    else:
-        return ""
-    return "PM" if own is None else own
+        return "PM" if own is None else own
+    if iid in w["deliveries"]:
+        return "PM"
+    return ""
+
+
+def what_of(item, key):
+    """The what column of the CLI: item and key, trimmed (issue/delivery/TODO-HIGH lines have key '')."""
+    return f"{item} {key}".strip()
+
+
+def key_of(w, item):
+    return w["tasks"][item]["key"] if item in w["tasks"] else ""
 
 
 def in_review(t):
@@ -159,10 +168,12 @@ def blocked_lines(w, item):
     flag = next((f for f in w["flags"] if f["item"] == item), None)
     is_issue = item in issues
     is_task = item in tasks
+    key = tasks[item]["key"] if is_task else ""
 
-    def hint():
-        if is_issue:
-            return f'pm state {item} doing --why "…"'
+    def issue_hint():
+        return f'pm state {item} doing --why "…"'
+
+    def task_hint():
         author = tasks[item].get("author")
         return f"pm resume {author}" if author else f"pm dispatch {item}"
 
@@ -180,7 +191,7 @@ def blocked_lines(w, item):
             for to, until in counting:
                 parts.append(f"{to} (waived)" if until is not None
                              else f"{to} ({state_word(w, to)})")
-            text = f"waits for {', '.join(parts)}: the block is stale; {hint()}"
+            text = f"waits for {', '.join(parts)}: the block is stale; {issue_hint()}"
             return [("STALE-BLOCK", item, "", since, text)]
         if open_links or open_children:
             open_list = sorted([f"{to} ({state_word(w, to)})" for to, _ in open_links]
@@ -194,17 +205,18 @@ def blocked_lines(w, item):
         if flag.get("on_item"):
             on = flag["on_item"]
             if over_target(w, on):
-                return [("RESUME", item, "", since, f"{on} is done: 受阻 can be taken away ({why})")]
-            return [("PAUSED", item, "", since, f"{why}; waits for {on}")]
+                return [("RESUME", item, key, since,
+                         f"{on} is done: 受阻 can be taken away ({why}); pm unblock {item}")]
+            return [("PAUSED", item, key, since, f"{why}; waits for {on}")]
         if flag.get("comment") or flag.get("user") == "human":
             target = flag.get("user") if flag.get("user") else f"#{flag['comment']}"
-            return [("BLOCKED", item, "", since, f"{why}; waits for {target}")]
+            return [("BLOCKED", item, key, since, f"{why}; waits for {target}")]
         if flag.get("user") or flag.get("words"):
             target = flag.get("user") or flag["words"]
             if age is not None and age > WATCH["blocked"]:
-                return [("STALE-BLOCK", item, "", since,
-                         f"blocked for {how_long(age)}: {why}; waits for {target}; {hint()}")]
-            return [("BLOCKED", item, "", since, f"{why}; waits for {target}")]
+                return [("STALE-BLOCK", item, key, since,
+                         f"blocked for {how_long(age)}: {why}; waits for {target}; pm unblock {item}")]
+            return [("BLOCKED", item, key, since, f"{why}; waits for {target}")]
     if is_task and tasks[item]["state"] == "blocked":
         t = tasks[item]
         since = t.get("since", 0)
@@ -212,12 +224,13 @@ def blocked_lines(w, item):
         age = now - since if since > 0 else None
         who = t.get("author") or "nobody"
         if age is not None and age > WATCH["blocked"]:
-            return [("STALE-BLOCK", item, "", since,
-                     f"blocked for {how_long(age)}: {who}: {why}; {hint()}")]
-        return [("BLOCKED", item, "", since, f"{who}: {why}")]
+            return [("STALE-BLOCK", item, key, since,
+                     f"blocked for {how_long(age)}: {who}: {why}; {task_hint()}")]
+        return [("BLOCKED", item, key, since, f"{who}: {why}")]
+    # Rule 7: since is the item's state change (null when none: an imported old block shows no time).
     since = issues[item].get("state_since", 0) if is_issue else (
-        tasks[item].get("since", 0) if is_task else (flag or {}).get("since", 0))
-    return [("BLOCKED", item, "", since, why_of(w, item))]
+        tasks[item].get("since", 0) if is_task else 0)
+    return [("BLOCKED", item, key, since, why_of(w, item))]
 
 
 def wake(w):
@@ -335,21 +348,29 @@ def wake(w):
             text = f"high priority, todo for {age}, not dispatched; owner: {owner} — dispatch {task}"
         else:
             text = f'high priority, todo for {age}, not dispatched: pm state {iid} doing --why "…"'
-        lines.append(("TODO-HIGH", iid, iss.get("next_key", ""), since, text))
+        lines.append(("TODO-HIGH", iid, "", since, text))
     lines.sort(key=lambda l: KINDS.index(l[0]) if l[0] in KINDS else len(KINDS))
     return lines
 
 
 def shown(w):
-    return [f"{kind} {item}: {text}" for kind, item, _key, _since, text in wake(w)]
+    return [f"{kind} {what_of(item, key)}: {text}" for kind, item, key, _since, text in wake(w)]
 
 
 def shown_cols(w):
     out = []
-    for kind, item, _key, _since, text in wake(w):
+    for kind, item, key, _since, text in wake(w):
         o = owner_word(w, item) or "-"
         a = assignee_of(w, item) or "-"
-        out.append(f"{kind} {item} owner={o} assignee={a}: {text}")
+        out.append(f"{kind} {what_of(item, key)} owner={o} assignee={a}: {text}")
+    return out
+
+
+def shown_since(w):
+    """`KIND what since=<offset from T0, or null>`: the since field of each line, as the CLI shows its time."""
+    out = []
+    for kind, item, key, since, _text in wake(w):
+        out.append(f"{kind} {what_of(item, key)} since={'null' if since <= 0 else since - T0}")
     return out
 
 
@@ -1050,7 +1071,11 @@ def c101():
 
 
 def c102():
-    def set_owner(member, retired=False):
+    def set_owner(member, retired=False, kind="issue"):
+        if kind == "delivery":
+            return "B001 is no issue and no task: it has requests of its own."
+        if kind == "task":
+            return "owner of T0001-1 cannot be set here. These can: title, short."
         if member == "pm":
             return None
         if retired:
@@ -1058,7 +1083,8 @@ def c102():
         if member not in ("wen-ru", "alice"):
             return f"There is no member {member}."
         return member
-    return [set_owner("pm"), set_owner("wen-ru"), set_owner("ghost"), set_owner("ghost", retired=True)]
+    return [set_owner("pm"), set_owner("wen-ru"), set_owner("ghost"), set_owner("ghost", retired=True),
+            set_owner("wen-ru", kind="delivery"), set_owner("wen-ru", kind="task")]
 
 
 def c103():
@@ -1097,7 +1123,12 @@ def c103():
         item = what.split()[0] if what else ""
         return f"{owner_word(w, item) or '-'} / {assignee_of(w, item) or '-'}"
 
+    def model_what(what):
+        item = what.split()[0]
+        return what_of(item, key_of(w, item))
+
     roles = [f"{c[2]} / {c[3]}" for c in cols]
+    whats = [c[1] for c in cols]
     return {
         "no_day": "<day>" not in "\n".join(lines),
         "count_matches": count == len(data),
@@ -1105,6 +1136,8 @@ def c103():
         "nobody_cols": "PM         -" in nobody,
         "order": kinds == order,
         "cols": [c[0] for c in cols] == order,
+        "whats": whats,
+        "what_match": whats == [model_what(x) for x in whats],
         "roles": roles,
         "roles_match": roles == [rule(c[1]) for c in cols],
     }
@@ -1133,6 +1166,21 @@ def c105():
         "assignee_rule": "**The open reviewer is the assignee when the task is in the reviewer's hands" in sec
                          and "otherwise the open author" in sec and "`REVIEW T1213-3 code PM zhou-mu`" in sec,
         "in_review": "`in_review(task)`" in sec and "asked by `waits_for_reviewer(task)`" in sec,
+        "assignee_one_place": "the same `Owner`/`At` records that `owners()` built" in sec
+                              and "`assignee_of_task` of the first code is not written" in sec,
+        "delivery_owner": "A delivery (`delivery`, no `issue` row) has no owner column of its own: it is always the PM's" in sec
+                          and "B001 is no issue and no task: it has requests of its own." in sec,
+        "release_paths": "`only_members`, people.rs:295-317" in sec and "`release_owned`, people.rs:333-339" in sec,
+        "rule1_open": "no open link to a target not over" in sec and "a waived link is over by itself" in sec,
+        "hint_unblock": "`pm unblock {id}`" in sec and '`pm unblock <item> [--why "<text>"]`' in sec
+                        and "`{item} is unblocked`" in sec,
+        "since_rule": "`since` is `flag.since` for rules 3-5" in sec
+                      and '`set_at(item, "state")` for rules 1, 2, 6, 7' in sec,
+        "todo_key": "the line's `item` is the issue and its `key` is `\"\"` in both branches" in sec,
+        "line_key": "The `key` field of a line: a task line carries the task's key" in sec
+                    and "and so does `TODO-HIGH`" in sec,
+        "report_columns": "`show::wake_line` in `cli/src/show.rs`" in sec
+                          and "called by `show::wake` and by `show::report`" in sec,
     }
 
 
@@ -1188,6 +1236,106 @@ def c111():
     w["reasons"]["T0001-1"] = "no manual"
     w["now"] = T0 + 59 * 60
     return shown_cols(w)
+
+
+def c112():
+    # Rule 5 (a flag for pm/member/words): since is flag.since (today), not the state's time (yesterday).
+    w = flag_doing(user="pm")
+    w["now"] = T0 + 3601
+    return shown_since(w)
+
+
+def c113():
+    # Rule 7 (a flag with no target on an item not in state blocked): since is the state change (yesterday), not the flag (today).
+    w = world()
+    add_issue(w, "T0002", state="doing", state_since=T0 - 86400)
+    add_flag(w, "T0002", "same file", since=T0 - 600)
+    w["reasons"]["T0002"] = "same file"
+    w["now"] = T0
+    return shown_since(w)
+
+
+def c114():
+    # Rule 7 imported old block with no state change recorded: since null (no time shown).
+    w = world()
+    add_issue(w, "T0002", state="blocked", state_since=0)
+    w["reasons"]["T0002"] = "which page holds?"
+    w["now"] = T0 + 10 * 86400
+    return shown_since(w)
+
+
+def c115():
+    # Rule 1 (waits over): since is set_at(item, "state").
+    w = blocked_issue([("T0001", None)], now=T0)
+    w["issues"]["T0002"]["state_since"] = T0 - 7200
+    add_issue(w, "T0001", state="done")
+    return shown_since(w)
+
+
+def c116():
+    # Rule 2 (open waits): since is set_at(item, "state").
+    w = blocked_issue([("T0001", None)], now=T0)
+    w["issues"]["T0002"]["state_since"] = T0 - 7200
+    add_issue(w, "T0001", state="doing")
+    return shown_since(w)
+
+
+def c117():
+    # Rule 6 (task in state blocked by pm block): since is the task's state change.
+    w = world()
+    add_task(w, "T0001-1", state="blocked", since=T0 - 7200, author="alice")
+    w["reasons"]["T0001-1"] = "no manual"
+    w["now"] = T0
+    return shown_since(w)
+
+
+def c118():
+    # A member who retires (RetirePerson) or whom a template load drops from people.toml (only_members) releases the
+    # open issues it owns back to the PM (owner null); closed issues keep the value.
+    w = world()
+    for iid, state in (("T0001", "doing"), ("T0002", "blocked"), ("T0003", "done"),
+                       ("T0004", "todo"), ("T0005", "dropped")):
+        add_issue(w, iid, state=state)
+    for iid in ("T0001", "T0002", "T0003", "T0004", "T0005"):
+        w["issues"][iid]["owner"] = "wen-ru"
+    # release_owned (people.rs:333-339): open issues it owns go back to the PM (owner null).
+    for iid, iss in w["issues"].items():
+        if iss.get("owner") == "wen-ru" and iss["state"] in ("todo", "doing", "blocked", "merge-queue"):
+            iss["owner"] = None
+    return {iid: owner_word(w, iid) for iid in ("T0001", "T0002", "T0003", "T0004", "T0005")}
+
+
+def c119():
+    # A delivery has no owner column: it is always the PM's; a BOX line shows owner=PM assignee=-.
+    w = delivery_world(T0)
+    w["now"] = T0
+    return shown_cols(w)
+
+
+def c120():
+    # TODO-HIGH: item is the issue and key is "" in both branches (with a next task and with none).
+    out = []
+    for next_task in ("T0002-1", None):
+        w = todo_world(T0, next_task=next_task, next_key="study")
+        w["now"] = T0 + 25 * 3600
+        kind, item, key, _since, _text = next(l for l in wake(w) if l[0] == "TODO-HIGH")
+        out.append(f"{item}/{key}/{what_of(item, key)}")
+    return out
+
+
+def c121():
+    # pm unblock = Request::TakeFlag (change::take_flag): ends the open flag; a blocked item becomes doing;
+    # an item with neither an open flag nor state blocked is refused.
+    def take_flag(item, state, has_flag):
+        if state == "blocked":
+            state, ended = "doing", True
+        else:
+            ended = has_flag
+        if not ended:
+            return {"state": state, "flag": has_flag, "refusal": f"{item} 没有标记“受阻”。"}
+        return {"state": state, "flag": False, "refusal": None}
+    return [take_flag("T0001-1", "blocked", False), take_flag("T0002", "doing", True),
+            take_flag("T0002", "doing", False)]
 
 
 # ---- design and helper checks ---------------------------------------------
@@ -1265,10 +1413,12 @@ def c075():
     old_sch_review = "| `REVIEW` | Dispatch the reviewer |"
     return {
         "skill_blocks": len(skills),
-        "pm_ok": len(skills) > 0 and "every line is handled in the same round" in skills[0] and "pm wake --all" in skills[0],
+        "pm_ok": len(skills) > 0 and "every line is handled in the same round" in skills[0]
+                 and "pm wake --all" in skills[0] and "pm unblock <id>" in skills[0],
         "pm_owner_ok": len(skills) > 1 and "no issue without an owner" in skills[1].lower()
                        and "no open task without an assignee" in skills[1].lower() and "three lines" in skills[1],
-        "tf1_ok": len(skills) > 2 and "`$PM wake --all`" in skills[2] and "same round" in skills[2],
+        "tf1_ok": len(skills) > 2 and "`$PM wake --all`" in skills[2] and "same round" in skills[2]
+                  and "`$PM unblock`" in skills[2],
         "tf4_ok": len(skills) > 3 and "5 minutes" in skills[3] and "REVIEW" in skills[3],
         "tf5_ok": len(skills) > 4 and "no issue without an owner" in skills[4].lower()
                   and "owner: PM — dispatch" in skills[4] and "three lines" in skills[4],
@@ -1280,7 +1430,8 @@ def c075():
                   and "`STALE-BLOCK`" in skills[6] and "`BLOCKED`" in skills[6] and "`RESUME`" in skills[6]
                   and "`PAUSED`" in skills[6] and "`RETURNED`" in skills[6] and "`NOBODY`" in skills[6]
                   and "`REVIEW`" in skills[6] and "5 minutes" in skills[6]
-                  and "`PUSH-WAIT`" in skills[6] and "`TODO-HIGH`" in skills[6],
+                  and "`PUSH-WAIT`" in skills[6] and "`TODO-HIGH`" in skills[6]
+                  and "`$PM unblock <id>`" in skills[6],
         "old_pm_in_file": old_pm in pm_skill,
         "old_tf1_in_file": old_tf1 in tf_skill,
         "old_tf4_in_file": old_tf4 in tf_skill,
@@ -1305,26 +1456,26 @@ def c076():
 CASES = [
     ("WF-001", "review 299s below", c001, []),
     ("WF-002", "review exactly 300s", c002, []),
-    ("WF-003", "review 301s", c003, [f"REVIEW T0001-1: waits for a reviewer for 5 min; free: bob; pm dispatch T0001-1"]),
-    ("WF-004", "review nobody free", c004, ["REVIEW T0001-1: waits for a reviewer for 5 min; nobody is free; pm dispatch T0001-1"]),
+    ("WF-003", "review 301s", c003, [f"REVIEW T0001-1 study: waits for a reviewer for 5 min; free: bob; pm dispatch T0001-1"]),
+    ("WF-004", "review nobody free", c004, ["REVIEW T0001-1 study: waits for a reviewer for 5 min; nobody is free; pm dispatch T0001-1"]),
     ("WF-005", "review reviewer assigned", c005, []),
-    ("WF-006", "reviewer-only task its turn", c006, ["REVIEW T0002-1: waits for a reviewer for 5 min; nobody is free; pm dispatch T0002-1"]),
+    ("WF-006", "reviewer-only task its turn", c006, ["REVIEW T0002-1 review: waits for a reviewer for 5 min; nobody is free; pm dispatch T0002-1"]),
     ("WF-007", "reviewer-only task before turn", c007, []),
-    ("WF-008", "review 26 h", c008, ["REVIEW T0001-1: waits for a reviewer for 26 h; free: bob; pm dispatch T0001-1"]),
+    ("WF-008", "review 26 h", c008, ["REVIEW T0001-1 study: waits for a reviewer for 26 h; free: bob; pm dispatch T0001-1"]),
     ("WF-009", "returned 599s", c009, []),
-    ("WF-010", "returned 601s author", c010, ["RETURNED T0001-1: returned 10 min ago, 1 returns, alice has not begun: pm resume alice"]),
-    ("WF-011", "returned 601s no author", c011, ["RETURNED T0001-1: returned 10 min ago, 1 returns, nobody at it; was bob: pm dispatch T0001-1"]),
-    ("WF-012", "returned agent finished one line", c012, ["RETURNED T0001-1: returned 10 min ago, 1 returns, alice has not begun: pm resume alice"]),
+    ("WF-010", "returned 601s author", c010, ["RETURNED T0001-1 study: returned 10 min ago, 1 returns, alice has not begun: pm resume alice"]),
+    ("WF-011", "returned 601s no author", c011, ["RETURNED T0001-1 study: returned 10 min ago, 1 returns, nobody at it; was bob: pm dispatch T0001-1"]),
+    ("WF-012", "returned agent finished one line", c012, ["RETURNED T0001-1 study: returned 10 min ago, 1 returns, alice has not begun: pm resume alice"]),
     ("WF-013", "returned 599s agent finished none", c013, []),
-    ("WF-014", "reopened 0 returns", c014, ["RETURNED T0001-1: returned 10 min ago, 0 returns, nobody at it: pm dispatch T0001-1"]),
-    ("WF-015", "returned 2 h 5 min", c015, ["RETURNED T0001-1: returned 2 h 5 min ago, 1 returns, alice has not begun: pm resume alice"]),
+    ("WF-014", "reopened 0 returns", c014, ["RETURNED T0001-1 study: returned 10 min ago, 0 returns, nobody at it: pm dispatch T0001-1"]),
+    ("WF-015", "returned 2 h 5 min", c015, ["RETURNED T0001-1 study: returned 2 h 5 min ago, 1 returns, alice has not begun: pm resume alice"]),
     ("WF-016", "unlinked 600s", c016, []),
-    ("WF-017", "unlinked 601s", c017, [f"LOST T0001-1: alice: no agent has taken it up since {hhmm(T0)}: start it, or pm resume alice --new"]),
-    ("WF-018", "agent finished doing", c018, ["LOST T0001-1: alice: its agent ended without a hand-over: pm resume alice"]),
+    ("WF-017", "unlinked 601s", c017, [f"LOST T0001-1 study: alice: no agent has taken it up since {hhmm(T0)}: start it, or pm resume alice --new"]),
+    ("WF-018", "agent finished doing", c018, ["LOST T0001-1 study: alice: its agent ended without a hand-over: pm resume alice"]),
     ("WF-019", "quiet 30 min", c019, []),
-    ("WF-020", "quiet 121 min stale", c020, ["STALE T0001-1: alice, no activity for 121 minutes: pm resume alice"]),
+    ("WF-020", "quiet 121 min stale", c020, ["STALE T0001-1 study: alice, no activity for 121 minutes: pm resume alice"]),
     ("WF-021", "quiet 121 min with test run", c021, []),
-    ("WF-022", "doing no author nobody", c022, ["NOBODY T0001-1: in work, and its next task has no author"]),
+    ("WF-022", "doing no author nobody", c022, ["NOBODY T0001-1 study: in work, and its next task has no author"]),
     ("WF-023", "blocked waits_for done", c023, [f"STALE-BLOCK T0002: waits for T0001 (done): the block is stale; pm state T0002 doing --why \"…\""]),
     ("WF-024", "blocked waits_for merge-queue", c024, ["STALE-BLOCK T0002: waits for T0001 (merge-queue): the block is stale; pm state T0002 doing --why \"…\""]),
     ("WF-025", "blocked waits_for delivery pushed", c025, ["STALE-BLOCK T0002: waits for B001 (pushed): the block is stale; pm state T0002 doing --why \"…\""]),
@@ -1336,16 +1487,16 @@ CASES = [
     ("WF-031", "link ended before block", c031, ["BLOCKED T0002: the dependency"]),
     ("WF-032", "T0003-style flag no target", c032, ["BLOCKED T0003: 要有人在桌面窗口里操作"]),
     ("WF-033", "blocked no link no flag", c033, ["BLOCKED T0003: which page holds?"]),
-    ("WF-034", "task blocked 59 min", c034, ["BLOCKED T0001-1: alice: no manual"]),
-    ("WF-035", "task blocked 61 min author", c035, ["STALE-BLOCK T0001-1: blocked for 61 min: alice: no manual; pm resume alice"]),
-    ("WF-036", "task blocked 61 min no author", c036, ["STALE-BLOCK T0001-1: blocked for 61 min: nobody: no manual; pm dispatch T0001-1"]),
+    ("WF-034", "task blocked 59 min", c034, ["BLOCKED T0001-1 study: alice: no manual"]),
+    ("WF-035", "task blocked 61 min author", c035, ["STALE-BLOCK T0001-1 study: blocked for 61 min: alice: no manual; pm resume alice"]),
+    ("WF-036", "task blocked 61 min no author", c036, ["STALE-BLOCK T0001-1 study: blocked for 61 min: nobody: no manual; pm dispatch T0001-1"]),
     ("WF-037", "flag on_item open 61 min", c037, ["PAUSED T0002: same file; waits for T0001"]),
-    ("WF-038", "flag on_item done", c038, ["RESUME T0002: T0001 is done: 受阻 can be taken away (same file)"]),
+    ("WF-038", "flag on_item done", c038, ["RESUME T0002: T0001 is done: 受阻 can be taken away (same file); pm unblock T0002"]),
     ("WF-039", "flag comment 61 min", c039, ["BLOCKED T0002: same file; waits for #5120"]),
     ("WF-040", "flag user human 61 min", c040, ["BLOCKED T0002: same file; waits for human"]),
     ("WF-041", "flag user pm 59 min", c041, ["BLOCKED T0002: same file; waits for pm"]),
-    ("WF-042", "flag user pm 61 min", c042, [f"STALE-BLOCK T0002: blocked for 61 min: same file; waits for pm; pm state T0002 doing --why \"…\""]),
-    ("WF-043", "flag words 61 min task", c043, ["STALE-BLOCK T0001-1: blocked for 61 min: waits for a machine; waits for a pool machine; pm resume alice"]),
+    ("WF-042", "flag user pm 61 min", c042, [f"STALE-BLOCK T0002: blocked for 61 min: same file; waits for pm; pm unblock T0002"]),
+    ("WF-043", "flag words 61 min task", c043, ["STALE-BLOCK T0001-1 study: blocked for 61 min: waits for a machine; waits for a pool machine; pm unblock T0001-1"]),
     ("WF-044", "flag no target doing", c044, ["BLOCKED T0002: same file"]),
     ("WF-045", "blocked child open", c045, ["PAUSED T0002: cut; waits for T0003 (doing)"]),
     ("WF-046", "T1373 one STALE-BLOCK", c046, ["STALE-BLOCK T1373: waits for T1265 (done): the block is stale; pm state T1373 doing --why \"…\""]),
@@ -1387,39 +1538,44 @@ CASES = [
         "design_cols": True, "design_13": True, "today_show_9": True,
     }),
     ("WF-077", "returned task under blocked issue", c077, [
-        "RETURNED T1168-2: returned 27 h ago, 1 returns, nobody at it; was bob: pm dispatch T1168-2",
+        "RETURNED T1168-2 design: returned 27 h ago, 1 returns, nobody at it; was bob: pm dispatch T1168-2",
         "BLOCKED T1168: 暂停：先做更急的"]),
     ("WF-078", "review task under blocked issue", c078, [
-        "REVIEW T0010-1: waits for a reviewer for 5 min; free: bob; pm dispatch T0010-1",
+        "REVIEW T0010-1 code: waits for a reviewer for 5 min; free: bob; pm dispatch T0010-1",
         "BLOCKED T0010: 暂停"]),
     ("WF-079", "reviewer-only next task 299s", c079, []),
-    ("WF-080", "reviewer-only next task 301s REVIEW only", c080, ["REVIEW T0002-1: waits for a reviewer for 5 min; nobody is free; pm dispatch T0002-1"]),
+    ("WF-080", "reviewer-only next task 301s REVIEW only", c080, ["REVIEW T0002-1 review: waits for a reviewer for 5 min; nobody is free; pm dispatch T0002-1"]),
     ("WF-081", "reviewer-only task reviewer assigned no NOBODY", c081, []),
-    ("WF-082", "author-role doing no author at 301s NOBODY only", c082, ["NOBODY T0001-1: in work, and its next task has no author"]),
+    ("WF-082", "author-role doing no author at 301s NOBODY only", c082, ["NOBODY T0001-1 study: in work, and its next task has no author"]),
     ("WF-083", "returned exactly 600s", c083, []),
-    ("WF-084", "task blocked exactly 3600s author", c084, ["BLOCKED T0001-1: alice: no manual"]),
-    ("WF-085", "task blocked 3601s author", c085, ["STALE-BLOCK T0001-1: blocked for 60 min: alice: no manual; pm resume alice"]),
-    ("WF-086", "task blocked exactly 3600s no author", c086, ["BLOCKED T0001-1: nobody: no manual"]),
+    ("WF-084", "task blocked exactly 3600s author", c084, ["BLOCKED T0001-1 study: alice: no manual"]),
+    ("WF-085", "task blocked 3601s author", c085, ["STALE-BLOCK T0001-1 study: blocked for 60 min: alice: no manual; pm resume alice"]),
+    ("WF-086", "task blocked exactly 3600s no author", c086, ["BLOCKED T0001-1 study: nobody: no manual"]),
     ("WF-087", "flag pm exactly 3600s", c087, ["BLOCKED T0002: same file; waits for pm"]),
-    ("WF-088", "flag pm 3601s", c088, ['STALE-BLOCK T0002: blocked for 60 min: same file; waits for pm; pm state T0002 doing --why "…"']),
+    ("WF-088", "flag pm 3601s", c088, ['STALE-BLOCK T0002: blocked for 60 min: same file; waits for pm; pm unblock T0002']),
     ("WF-089", "flag member 59 min", c089, ["BLOCKED T0002: same file; waits for wen-ru"]),
     ("WF-090", "flag member exactly 3600s", c090, ["BLOCKED T0002: same file; waits for wen-ru"]),
-    ("WF-091", "flag member 3601s", c091, ['STALE-BLOCK T0002: blocked for 60 min: same file; waits for wen-ru; pm state T0002 doing --why "…"']),
-    ("WF-092", "flag words exactly 3600s task", c092, ["BLOCKED T0001-1: waits for a machine; waits for a pool machine"]),
-    ("WF-093", "flag words 3601s task", c093, ["STALE-BLOCK T0001-1: blocked for 60 min: waits for a machine; waits for a pool machine; pm resume alice"]),
+    ("WF-091", "flag member 3601s", c091, ['STALE-BLOCK T0002: blocked for 60 min: same file; waits for wen-ru; pm unblock T0002']),
+    ("WF-092", "flag words exactly 3600s task", c092, ["BLOCKED T0001-1 study: waits for a machine; waits for a pool machine"]),
+    ("WF-093", "flag words 3601s task", c093, ["STALE-BLOCK T0001-1 study: blocked for 60 min: waits for a machine; waits for a pool machine; pm unblock T0001-1"]),
     ("WF-094", "joined exactly 3600s", c094, []),
     ("WF-095", "joined 3601s", c095, ["PUSH-WAIT T1406: joined 19ead82d3d 60 min ago, not pushed: pm delivery open"]),
     ("WF-096", "owner default PM issue line", c096, ['STALE-BLOCK T0002 owner=PM assignee=-: waits for T0001 (done): the block is stale; pm state T0002 doing --why "…"']),
     ("WF-097", "owner set to member issue line", c097, ['STALE-BLOCK T0002 owner=wen-ru assignee=-: waits for T0001 (done): the block is stale; pm state T0002 doing --why "…"']),
-    ("WF-098", "task line owner PM assignee author alice", c098, ["RETURNED T0001-1 owner=PM assignee=alice: returned 10 min ago, 1 returns, alice has not begun: pm resume alice"]),
-    ("WF-099", "task line owner PM assignee none (reviewer bob bound, not in review, no author)", c099, ["STALE-BLOCK T0001-1 owner=PM assignee=-: blocked for 61 min: nobody: no manual; pm dispatch T0001-1"]),
+    ("WF-098", "task line owner PM assignee author alice", c098, ["RETURNED T0001-1 study owner=PM assignee=alice: returned 10 min ago, 1 returns, alice has not begun: pm resume alice"]),
+    ("WF-099", "task line owner PM assignee none (reviewer bob bound, not in review, no author)", c099, ["STALE-BLOCK T0001-1 study owner=PM assignee=-: blocked for 61 min: nobody: no manual; pm dispatch T0001-1"]),
     ("WF-100", "todo high owner wen-ru", c100, ["TODO-HIGH T0002 owner=wen-ru assignee=-: high priority, todo for 25 h, not dispatched; owner: wen-ru — dispatch T0002-1"]),
     ("WF-101", "todo high next task has assignee", c101, []),
-    ("WF-102", "owner set pm, member and refusals", c102, [None, "wen-ru", "There is no member ghost.", "ghost is retired."]),
+    ("WF-102", "owner set pm, member and refusals", c102, [None, "wen-ru", "There is no member ghost.", "ghost is retired.",
+        "B001 is no issue and no task: it has requests of its own.",
+        "owner of T0001-1 cannot be set here. These can: title, short."]),
     ("WF-103", "example of 8 readback", c103, {
         "no_day": True, "count_matches": True,
         "nobody_parts": True, "nobody_cols": True, "order": True,
         "cols": True,
+        "whats": ["i-066288…", "T0918", "T1213-3 code", "T1268-3 code", "T1207-3 code",
+                  "T1146-2 design", "T1406", "T1286-3 code", "T0004", "T1123"],
+        "what_match": True,
         "roles": ["- / -", "PM / -", "PM / zhou-mu", "PM / -", "PM / ye-qing", "PM / wen-ru",
                   "PM / -", "PM / -", "PM / -", "PM / -"],
         "roles_match": True,
@@ -1431,14 +1587,32 @@ CASES = [
         "issue_owner_field": True, "two_roles": True, "set_term": True,
         "todo_owner_words": True, "lines_roles": True,
         "assignee_rule": True, "in_review": True,
+        "assignee_one_place": True, "delivery_owner": True, "release_paths": True,
+        "rule1_open": True, "hint_unblock": True, "since_rule": True,
+        "todo_key": True, "line_key": True, "report_columns": True,
     }),
     ("WF-106", "review both author and reviewer open assignee reviewer", c106, [
-        f"LOST T0001-1 owner=PM assignee=bob: bob: no agent has taken it up since {hhmm(T0)}: start it, or pm resume bob --new"]),
+        f"LOST T0001-1 code owner=PM assignee=bob: bob: no agent has taken it up since {hhmm(T0)}: start it, or pm resume bob --new"]),
     ("WF-107", "review only author open assignee author", c107, [
-        "REVIEW T0001-1 owner=PM assignee=alice: waits for a reviewer for 5 min; free: bob; pm dispatch T0001-1"]),
+        "REVIEW T0001-1 code owner=PM assignee=alice: waits for a reviewer for 5 min; free: bob; pm dispatch T0001-1"]),
     ("WF-108", "unlinked 599s below", c108, []),
     ("WF-109", "quiet 119 min below", c109, []),
     ("WF-110", "quiet 120 min at", c110, []),
     ("WF-111", "blocked task both author and reviewer bound assignee author", c111, [
-        "BLOCKED T0001-1 owner=PM assignee=alice: alice: no manual"]),
+        "BLOCKED T0001-1 study owner=PM assignee=alice: alice: no manual"]),
+    ("WF-112", "rule 5 since is the flag's time, not the state's", c112, ["STALE-BLOCK T0002 since=0"]),
+    ("WF-113", "rule 7 since is the state change, not the flag's time", c113, ["BLOCKED T0002 since=-86400"]),
+    ("WF-114", "rule 7 imported old block no state change since null", c114, ["BLOCKED T0002 since=null"]),
+    ("WF-115", "rule 1 since is the state change", c115, ["STALE-BLOCK T0002 since=-7200"]),
+    ("WF-116", "rule 2 since is the state change", c116, ["PAUSED T0002 since=-7200"]),
+    ("WF-117", "rule 6 task blocked since is the state change", c117, ["STALE-BLOCK T0001-1 study since=-7200"]),
+    ("WF-118", "owner release on retire or only_members", c118, {
+        "T0001": "PM", "T0002": "PM", "T0003": "wen-ru", "T0004": "PM", "T0005": "wen-ru"}),
+    ("WF-119", "delivery BOX line owner PM assignee -", c119, [
+        "BOX B001 owner=PM assignee=-: its hard stop was 14:13: take out what is not green; pm check B001"]),
+    ("WF-120", "TODO-HIGH key empty in both branches", c120, ["T0002//T0002", "T0002//T0002"]),
+    ("WF-121", "pm unblock ends flag, blocked to doing, refusal without either", c121, [
+        {"state": "doing", "flag": False, "refusal": None},
+        {"state": "doing", "flag": False, "refusal": None},
+        {"state": "doing", "flag": False, "refusal": "T0002 没有标记“受阻”。"}]),
 ]
