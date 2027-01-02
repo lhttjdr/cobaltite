@@ -1,8 +1,8 @@
 # T1456-1 rule against rows (tools/pm/DESIGN.md 6.1a, the wake watchdog)
-# model cases: 121 (selfcheck/T1456-cases.tsv); design read back: /home/demo/Workspaces/koopa-rs/.claude/ledger
+# model cases: 126 (selfcheck/T1456-cases.tsv); design read back: /home/demo/Workspaces/koopa-rs/.claude/ledger
 # 1. today probes of the installed pm binary (read-only, no token) and the live database
 -- pm wake --all --json (read-only, no token): rc=0
-lines=54 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 2, 'MACHINE': 1, 'NO-REPORT': 5, 'NOBODY': 15, 'PAUSED': 2, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 7, 'TAKEOVER': 1}
+lines=54 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 4, 'MACHINE': 1, 'NO-REPORT': 4, 'NOBODY': 14, 'PAUSED': 2, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 7, 'TAKEOVER': 1}
 new kinds present today: none
   BLOCKED T0918 []: 暂停：先做更急的，按优先级轮到时接着做
   RESUME T1139 []: T1262 is done, T1268 is done: pm state T1139 doing (309 已推送；排在 T1285、T1262 之后，由同一人写代码)
@@ -13,7 +13,7 @@ new kinds present today: none
   RESUME T1395 []: T1306 is done, T1390 is done: pm state T1395 doing (改法已验证可行；设计等 T1390 的代码（改同一处语法）)
 -- pm wake (default cut): rc=0
 printed 41 lines; last: … 16 more lines: pm wake --all
--- read-only queries at 2027-01-02 19:49:07 (unix 1798886947)
+-- read-only queries at 2027-01-02 20:01:29 (unix 1798887689)
 -- tasks in review with no open reviewer assignment: 0 rows
 -- returned tasks with open author assignment: 3 rows
   T1168-2 | {"round":[3,4775],"state":[3,4775],"submitted_by":[2,4774]} | None
@@ -76,7 +76,7 @@ printed 41 lines; last: … 16 more lines: pm wake --all
   T1351 | 代码已提交；等机器跑测试（今天的机器额度用完） | 1798776094 | 1798779991
   T1350 | 代码已提交；等机器跑测试（今天的机器额度用完） | 1798776094 | 1798779754
   T1340 | code, tests and docs committed; waits fo | 1798776637 | 1798795812
-# 2. rule model against every case (WF-001..WF-121)
+# 2. rule model against every case (WF-001..WF-126)
 PASS WF-001 review 299s below
 PASS WF-002 review exactly 300s
 PASS WF-003 review 301s
@@ -198,7 +198,12 @@ PASS WF-118 owner release on retire or only_members
 PASS WF-119 delivery BOX line owner PM assignee -
 PASS WF-120 TODO-HIGH key empty in both branches
 PASS WF-121 pm unblock ends flag, blocked to doing, refusal without either
-model_cases=121 passed=121 failed=0
+PASS WF-122 blocked issue waits only on a cut part done after the block
+PASS WF-123 task blocked under a blocked issue has no line of its own
+PASS WF-124 rule c since of LOST and STALE
+PASS WF-125 lines whose item is no owner record have empty owner and assignee
+PASS WF-126 cut part done before the block does not count
+model_cases=126 passed=126 failed=0
 # 3. matrix rows against the model
 PASS matrix WF-001 a review | task | in review, no reviewer assigned | below 299s -> WF-001 review 299s below
 PASS matrix WF-002 a review | task | in review, no reviewer assigned | at 300s -> WF-002 review exactly 300s
@@ -321,10 +326,15 @@ PASS matrix WF-118 g owner | design | owner release on retire and only_members: 
 PASS matrix WF-119 g owner | delivery | delivery BOX line owner PM assignee -; delivery always PM | at 0 -> WF-119 delivery BOX line owner PM assignee -
 PASS matrix WF-120 f todo | issue | TODO-HIGH item issue key empty both branches | above 25 h -> WF-120 TODO-HIGH key empty in both branches
 PASS matrix WF-121 d blocked | design | pm unblock ends flag, blocked -> doing, refusal without either | n/a -> WF-121 pm unblock ends flag, blocked to doing, refusal without either
+PASS matrix WF-122 d blocked | issue | blocked, cut part done at or after the block: counting wait in rule 1 | n/a -> WF-122 blocked issue waits only on a cut part done after the block
+PASS matrix WF-123 d blocked | task | task in state blocked under a blocked issue: no line of its own; issue line stands | above 61 min -> WF-123 task blocked under a blocked issue has no line of its own
+PASS matrix WF-124 c lost/stale | task | since of LOST unlinked (dispatch), LOST ended (last activity), STALE (last activity) | n/a -> WF-124 rule c since of LOST and STALE
+PASS matrix WF-125 g owner/assignee | line | owner source: MACHINE/GOAL/no owner record -/-, TODO-HIGH from high_todo, non-TODO-HIGH todo issue empty | n/a -> WF-125 lines whose item is no owner record have empty owner and assignee
+PASS matrix WF-126 d blocked | issue | blocked, cut part done before the block: not counted -> rule 7 BLOCKED | n/a -> WF-126 cut part done before the block does not count
 READ matrix today probe | wake | all | pm wake --all --json on the live service: no STALE-BLOCK, PUSH-WAIT, TODO-HIGH kind exists; T0918 BLOCKED with waits_for T0889 done; T1139 RESUME; T1406 merge-queue joined with no line; T1454-1 RETURNED immediate; 31 high todo with no open wait and no TODO-HIGH line -> none: today probe in rule-against-rows.log section 1; the change is the rule of 6.1a (answer rows WF
 READ matrix today probe | wake | incident | pm show T1373 / T1454-1 / T1405-1 / T1338-3 / T1406 and sqlite read-only queries of the live DB -> none: today probe in rule-against-rows.log section 1; grounding only, no new behaviour today
 READ matrix read code | server | route | /api/wake passes Reader::wake through (server/src/lib.rs:1385-1398); no server product change -> none: no server change; server tests that assert wake order/lines updated with the code (DESIGN 6.1a
-READ matrix row -> WF-023..WF-046, WF-079..WF-082, WF-096..WF-101, WF-106, WF-107, WF-111, WF-120; DESIGN 6.1a; code task changes core/src/wake.rs, requests.rs (Form::Member), show issue owner, a migration at the next free number
+READ matrix row -> WF-023..WF-046, WF-079..WF-082, WF-096..WF-101, WF-106, WF-107, WF-111, WF-120, WF-122..WF-126; DESIGN 6.1a; code task changes core/src/wake.rs, requests.rs (Form::Member), show issue owner, a migration at the next free number
 READ matrix row -> WF-096..WF-099, WF-105, WF-106, WF-107, WF-111, WF-102, WF-119; DESIGN 3.3, 6.1a two roles
 READ matrix row -> WF-118; DESIGN 6.1a two roles; core/tests/people.rs load/retire tests
 READ matrix row -> WF-102; DESIGN 6.1a two roles and No refusal; code people.rs:404/666/672, members.rs:139-150, work.rs:852-862, requests.rs:461/478-481/524-542
@@ -340,4 +350,4 @@ READ matrix none: COBOL | Java | program | no Java runtime or translation -> non
 READ matrix none: COBOL | check | analysis | no cobaltite check/lint/graph; the 'check' here is pm check <delivery>, a PM command, in hints WF-023..WF-069 -> none: not applicable to tools/pm; the CLI test of the hint texts is in WF-023..WF-069 and commands.t
 READ matrix none: COBOL | dialect/level | program | no dialect, version or directive -> none: tool task; not applicable
 READ matrix none: COBOL | data kinds | program | elementary/group/table/redefined/LINKAGE do not apply; the data kinds here are issue/task/delivery/flag -> none: replaced by the item dimension above (issue/task/delivery/flag/design)
-matrix_rows=140 wf_rows=121 passed=121 failed=0
+matrix_rows=145 wf_rows=126 passed=126 failed=0

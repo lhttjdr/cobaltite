@@ -6,6 +6,7 @@ rules of 6.1a as they are written there; expected lines are written out by hand 
 the model's own output. `check_design()` reads DESIGN 6.1a back (threshold table, KINDS list, skill blocks).
 No token, no service, no file is written by a case."""
 
+import calendar
 import os
 import re
 import time
@@ -34,7 +35,7 @@ KINDS = [
     "NO-REPORT", "UNPLACED", "RED", "CAUSE", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
 ]
 
-OVER = {"done", "dropped", "skipped", "unrecorded"}
+OVER = {"done", "dropped", "skipped", "unrecorded", "pushed", "given_up", "closed", "cancelled"}
 T0 = 1_790_000_000  # UTC seconds; hhmm() renders it as 13:33
 
 
@@ -136,8 +137,10 @@ def assignee_of(w, item):
 
 
 def over_target(w, tid):
+    """DESIGN 6.1a Over: issue merge-queue or state in OVER; delivery pushed or given_up;
+    task state in OVER (OVER = work::OVER, eight states)."""
     if tid in w["issues"]:
-        return w["issues"][tid]["state"] in ("done", "dropped", "merge-queue")
+        return w["issues"][tid]["state"] == "merge-queue" or w["issues"][tid]["state"] in OVER
     if tid in w["deliveries"]:
         return w["deliveries"][tid]["state"] in ("pushed", "given_up")
     if tid in w["tasks"]:
@@ -185,12 +188,19 @@ def blocked_lines(w, item):
                     if until is None or since == 0 or until >= since]
         open_links = [(to, until) for to, until in links
                       if until is None and not over_target(w, to)]
-        open_children = [(cid, st) for cid, st in iss.get("children", []) if st not in OVER]
-        if counting and not open_links and not open_children:
+        kids = [(cid, issues[cid]) for cid in iss.get("children", []) if cid in issues]
+        open_children = [(cid, c["state"]) for cid, c in kids
+                         if not over_target(w, cid)]
+        counting_children = [(cid, c["state"]) for cid, c in kids
+                             if over_target(w, cid)
+                             and (since == 0 or c.get("state_since", 0) >= since)]
+        if (counting or counting_children) and not open_links and not open_children:
             parts = []
             for to, until in counting:
                 parts.append(f"{to} (waived)" if until is not None
                              else f"{to} ({state_word(w, to)})")
+            for cid, st in counting_children:
+                parts.append(f"{cid} ({st})")
             text = f"waits for {', '.join(parts)}: the block is stale; {issue_hint()}"
             return [("STALE-BLOCK", item, "", since, text)]
         if open_links or open_children:
@@ -218,6 +228,10 @@ def blocked_lines(w, item):
                          f"blocked for {how_long(age)}: {why}; waits for {target}; pm unblock {item}")]
             return [("BLOCKED", item, key, since, f"{why}; waits for {target}")]
     if is_task and tasks[item]["state"] == "blocked":
+        # Rule 6: no line of its own when its issue is in state blocked (the issue's line stands).
+        parent = issue_of(w, item)
+        if parent in issues and issues[parent]["state"] == "blocked":
+            return []
         t = tasks[item]
         since = t.get("since", 0)
         why = why_of(w, item)
@@ -357,12 +371,37 @@ def shown(w):
     return [f"{kind} {what_of(item, key)}: {text}" for kind, item, key, _since, text in wake(w)]
 
 
+def line_roles(w, kind, item):
+    """DESIGN 6.1a Lines::roles: owner and assignee from the owners() records (issues in work
+    doing/blocked/merge-queue, open deliveries, their tasks) and from high_todo for a TODO-HIGH
+    issue in todo; a line whose item is none of those (MACHINE, GOAL) has both empty."""
+    if item in w["tasks"]:
+        parent = issue_of(w, item)
+        if parent in w["issues"]:
+            st = w["issues"][parent]["state"]
+            o = owner_word(w, parent) if st in ("doing", "blocked", "merge-queue") else ""
+        elif parent in w["deliveries"]:
+            o = "PM" if w["deliveries"][parent]["state"] == "open" else ""
+        else:
+            o = "PM"  # a task of an issue outside the test world: still an issue of the PM
+        return o, assignee_of(w, item)
+    if item in w["issues"]:
+        iss = w["issues"][item]
+        if iss["state"] in ("doing", "blocked", "merge-queue"):
+            return owner_word(w, item), ""
+        if kind == "TODO-HIGH" and iss["state"] == "todo" and iss.get("priority") == "high":
+            return owner_word(w, item), ""  # from the high_todo map the TODO-HIGH rule filled
+        return "", ""
+    if item in w["deliveries"]:
+        return ("PM" if w["deliveries"][item]["state"] == "open" else ""), ""
+    return "", ""
+
+
 def shown_cols(w):
     out = []
     for kind, item, key, _since, text in wake(w):
-        o = owner_word(w, item) or "-"
-        a = assignee_of(w, item) or "-"
-        out.append(f"{kind} {what_of(item, key)} owner={o} assignee={a}: {text}")
+        o, a = line_roles(w, kind, item)
+        out.append(f"{kind} {what_of(item, key)} owner={o or '-'} assignee={a or '-'}: {text}")
     return out
 
 
@@ -696,7 +735,8 @@ def c044():
 
 def c045():
     w = world()
-    add_issue(w, "T0002", state="blocked", state_since=T0, children=[("T0003", "doing")])
+    add_issue(w, "T0002", state="blocked", state_since=T0, children=["T0003"])
+    add_issue(w, "T0003", state="doing", state_since=T0)
     w["reasons"]["T0002"] = "cut"
     return shown(w)
 
@@ -876,7 +916,8 @@ def c068():
 
 
 def c069():
-    w = todo_world(T0, next_task="T0002-1", next_key="study", children=[("T0003", "doing")])
+    w = todo_world(T0, next_task="T0002-1", next_key="study", children=["T0003"])
+    add_issue(w, "T0003", state="doing", state_since=T0)
     w["now"] = T0 + 25 * 3600
     return shown(w)
 
@@ -1098,30 +1139,74 @@ def c103():
     order = ["MACHINE", "STALE-BLOCK", "REVIEW", "RETURNED", "LOST", "STALE", "PUSH-WAIT",
              "NOBODY", "BLOCKED", "TODO-HIGH"]
     # the fixed format of 6.1a: {:<13} {:<18} {:<10} {:<10} {since:<11}  {}
-    cols = [(l[0:13].strip(), l[14:32].strip(), l[33:43].strip(), l[44:54].strip()) for l in data]
+    cols = [(l[0:13].strip(), l[14:32].strip(), l[33:43].strip(), l[44:54].strip(),
+             l[55:66].strip(), l[68:].strip()) for l in data]
     kinds = [next((k for k in order if l.startswith(k)), "?") for l in data]
     nobody = next((l for l in data if l.startswith("NOBODY")), "")
-    # the world the example shows, with the author bound after hand-over (2.2): owner and assignee of each line
-    w = world()
-    add_issue(w, "T0918", state="blocked")
-    add_issue(w, "T1213", state="doing")
-    add_task(w, "T1213-3", state="review", since=T0, author="zhou-mu", key="code")
-    add_issue(w, "T1268", state="doing")
-    add_task(w, "T1268-3", state="returned", since=T0, author=None, key="code")
-    add_issue(w, "T1207", state="doing")
-    add_task(w, "T1207-3", state="doing", since=T0, author="ye-qing", key="code")
-    add_issue(w, "T1146", state="doing")
-    add_task(w, "T1146-2", state="doing", since=T0, author="wen-ru", key="design")
-    add_issue(w, "T1406", state="merge-queue", joined_commit="19ead82d3d", joined_at=T0)
-    add_issue(w, "T1286", state="doing")
-    add_task(w, "T1286-3", state="doing", since=T0, author=None, key="code")
-    add_issue(w, "T0004", state="blocked")
-    add_issue(w, "T1123", state="todo", priority="high", next_task="T1123-1")
-    add_task(w, "T1123-1", state="todo", since=T0, author=None, key="study")
+    # the two copies of the example (6.1a and section 8) agree
+    first_start = text.index("$ pm wake\nwake 15:10: 10 lines")
+    first_block = text[first_start:text.index("\n```", first_start)].strip().splitlines()
+    second_block = text[start:end].strip().splitlines()
+    both_examples = first_block[1:11] == second_block[1:11]
 
-    def rule(what):
+    # the world the example shows at 2027-01-02 15:10 UTC, with the author bound after hand-over (2.2)
+    base = calendar.timegm((2027, 1, 2, 15, 10, 0))
+    w = world(now=base)
+    add_issue(w, "T0918", state="blocked", state_since=base - (30 * 3600 + 36 * 60),
+              links=[("T0889", None)])
+    add_issue(w, "T0889", state="done")
+    add_issue(w, "T1213", state="doing")
+    add_task(w, "T1213-3", state="review", since=base - 9 * 60, author="zhou-mu", key="code",
+             free=["bai-hua"])
+    add_issue(w, "T1268", state="doing")
+    add_task(w, "T1268-3", state="returned", since=base - 29 * 60, author=None, key="code",
+             returns=2, last_author="lin-zhou")
+    add_issue(w, "T1207", state="doing")
+    add_task(w, "T1207-3", state="doing", since=base - 3 * 3600, author="ye-qing", key="code",
+             agent_finished=True, last_activity=base - (1 * 3600 + 12 * 60))
+    add_issue(w, "T1146", state="doing")
+    add_task(w, "T1146-2", state="doing", since=base - 4 * 3600, author="wen-ru", key="design",
+             quiet_min=134, last_activity=base - 134 * 60)
+    add_issue(w, "T1406", state="merge-queue", state_since=base - (3 * 3600 + 22 * 60),
+              joined_commit="19ead82d3d", joined_at=base - (3 * 3600 + 22 * 60))
+    add_delivery(w, "B315", state="open", stop_at=0, contains=["T1406"])
+    add_issue(w, "T1286", state="doing")
+    add_task(w, "T1286-3", state="doing", since=base - 12 * 60, author=None, key="code")
+    add_issue(w, "T0004", state="blocked", state_since=0)
+    w["reasons"]["T0004"] = "缺实际使用的 Pro*COBOL 批处理程序"
+    add_issue(w, "T1123", state="todo", priority="high",
+              state_since=base - (24 * 3600 + 26 * 60), next_task="T1123-1")
+    add_task(w, "T1123-1", state="todo", since=base - (24 * 3600 + 26 * 60), author=None,
+             key="study")
+
+    def since_word(at):
+        return "" if at <= 0 else time.strftime("%m-%d %H:%M", time.gmtime(at))
+
+    model_lines = wake(w)
+    model_by = {item: (kind, key, since, txt) for kind, item, key, since, txt in model_lines}
+    # the text and since of each example line against the rule output (MACHINE comes from 6.3; NOBODY's
+    # words gain the "passed" and "not yet" parts from the rules of 6.1a, so its text must start with the model's)
+    text_bad, since_bad = [], []
+    for kind, what, _owner, _assignee, since, body in cols:
+        item = what.split()[0]
+        if kind == "MACHINE":
+            if since != "":
+                since_bad.append((what, since, ""))
+            continue
+        if item not in model_by:
+            text_bad.append(what)
+            continue
+        mkind, _mkey, msince, mtext = model_by[item]
+        ok = kind == mkind and (body.startswith(mtext) if kind == "NOBODY" else body == mtext)
+        if not ok:
+            text_bad.append(what)
+        if since != since_word(msince):
+            since_bad.append((what, since, since_word(msince)))
+
+    def rule_of(kind, what):
         item = what.split()[0] if what else ""
-        return f"{owner_word(w, item) or '-'} / {assignee_of(w, item) or '-'}"
+        o, a = line_roles(w, kind, item)
+        return f"{o or '-'} / {a or '-'}"
 
     def model_what(what):
         item = what.split()[0]
@@ -1129,6 +1214,7 @@ def c103():
 
     roles = [f"{c[2]} / {c[3]}" for c in cols]
     whats = [c[1] for c in cols]
+    stale_row = next((c for c in cols if c[1] == "T1146-2 design"), None)
     return {
         "no_day": "<day>" not in "\n".join(lines),
         "count_matches": count == len(data),
@@ -1139,7 +1225,11 @@ def c103():
         "whats": whats,
         "what_match": whats == [model_what(x) for x in whats],
         "roles": roles,
-        "roles_match": roles == [rule(c[1]) for c in cols],
+        "roles_match": roles == [rule_of(c[0], c[1]) for c in cols],
+        "both_examples": both_examples,
+        "texts_match": not text_bad,
+        "since_match": not since_bad,
+        "stale_since": stale_row[4] if stale_row else "",
     }
 
 
@@ -1171,7 +1261,7 @@ def c105():
         "delivery_owner": "A delivery (`delivery`, no `issue` row) has no owner column of its own: it is always the PM's" in sec
                           and "B001 is no issue and no task: it has requests of its own." in sec,
         "release_paths": "`only_members`, people.rs:295-317" in sec and "`release_owned`, people.rs:333-339" in sec,
-        "rule1_open": "no open link to a target not over" in sec and "a waived link is over by itself" in sec,
+        "rule1_open": "no open link to a target not over" in sec and "waived `waits_for` link is over by itself" in sec,
         "hint_unblock": "`pm unblock {id}`" in sec and '`pm unblock <item> [--why "<text>"]`' in sec
                         and "`{item} is unblocked`" in sec,
         "since_rule": "`since` is `flag.since` for rules 3-5" in sec
@@ -1181,6 +1271,18 @@ def c105():
                     and "and so does `TODO-HIGH`" in sec,
         "report_columns": "`show::wake_line` in `cli/src/show.rs`" in sec
                           and "called by `show::wake` and by `show::report`" in sec,
+        "over_rule": "`OVER` is `work::OVER`: `done`, `dropped`, `skipped`, `unrecorded`, `pushed`, `given_up`, `closed`, `cancelled`" in sec
+                     and "an issue is over when it is `merge-queue` or its state is in `OVER`" in sec,
+        "cut_part_rule": "or an issue cut from it that is over at or after the block" in sec
+                         and "A link with `until < since` or a cut issue over before the block" in sec,
+        "rule6_excluded": "whose issue is not in state `blocked`" in sec
+                          and "A task in state `blocked` of an issue in state `blocked` has no line of its own" in sec,
+        "roles_source": "the `high_todo` map the `TODO-HIGH` rule fills" in sec
+                        and "`owners()` keeps its three callers unchanged and loads no `todo` issue" in sec
+                        and "A line whose item is none of the issues or deliveries of `owners()`, a task of one of them, or a `TODO-HIGH` issue" in sec
+                        and "`MACHINE` with a machine id" in sec and "`GOAL` with a sprint id" in sec,
+        "since_lost_stale": "`since` = the dispatch time (the assignment's `since`) for `LOST` with no agent linked" in sec
+                            and "the member's last activity" in sec and "134 minutes at 15:10 is since 12:56" in sec,
     }
 
 
@@ -1336,6 +1438,76 @@ def c121():
         return {"state": state, "flag": False, "refusal": None}
     return [take_flag("T0001-1", "blocked", False), take_flag("T0002", "doing", True),
             take_flag("T0002", "doing", False)]
+
+
+def c122():
+    # Rule 1: a blocked issue whose only wait was a cut part over at or after the block: STALE-BLOCK.
+    w = world()
+    add_issue(w, "T0002", state="blocked", state_since=T0, children=["T0003"])
+    add_issue(w, "T0003", state="done", state_since=T0 + 60)
+    w["reasons"]["T0002"] = "cut"
+    return shown(w)
+
+
+def c123():
+    # Rule 6: a task in state blocked whose issue is in state blocked has no line of its own (with and
+    # without an author); the issue's line stands.
+    out = []
+    for author in ("alice", None):
+        w = world()
+        add_issue(w, "T0002", state="blocked", state_since=T0)
+        add_task(w, "T0002-1", state="blocked", since=T0, author=author)
+        w["reasons"]["T0002"] = "the dependency"
+        w["reasons"]["T0002-1"] = "no manual"
+        w["now"] = T0 + 61 * 60
+        out.append(" | ".join(shown(w)))
+    return out
+
+
+def c124():
+    # Rule (c): since of LOST (dispatch time when no agent; last activity when the agent ended) and
+    # STALE (last activity).
+    out = []
+    w = world()
+    add_task(w, "T0001-1", state="doing", since=T0, author="alice", agent_linked=False)
+    w["now"] = T0 + 601
+    out += shown_since(w)
+    w = world()
+    add_task(w, "T0001-1", state="doing", since=T0, author="alice", agent_finished=True,
+             last_activity=T0 - 300)
+    w["now"] = T0
+    out += shown_since(w)
+    w = world()
+    add_task(w, "T0001-1", state="doing", since=T0, author="alice", quiet_min=134,
+             last_activity=T0 - 134 * 60)
+    w["now"] = T0
+    out += shown_since(w)
+    return out
+
+
+def c125():
+    # Lines::roles: a line whose item is none of the issues/deliveries of owners(), their tasks, or a
+    # TODO-HIGH issue (MACHINE machine id, GOAL sprint id) has owner and assignee empty; TODO-HIGH owner comes
+    # from high_todo; an issue line in todo which is not TODO-HIGH is empty too.
+    w = todo_world(T0, next_task="T0002-1", next_key="study", owner="wen-ru")
+    w["now"] = T0 + 25 * 3600
+    machine = line_roles(w, "MACHINE", "i-066288")
+    goal = line_roles(w, "GOAL", "S1")
+    todo = line_roles(w, "TODO-HIGH", "T0002")
+    add_issue(w, "T0003", state="todo", priority="low")
+    w["issues"]["T0003"]["owner"] = "wen-ru"
+    other = line_roles(w, "FIRST", "T0003")
+    fmt = lambda r: f"{r[0] or '-'} / {r[1] or '-'}"
+    return [fmt(machine), fmt(goal), fmt(todo), fmt(other)]
+
+
+def c126():
+    # Rule 1: a cut part over before the block does not count (state change < since): rule 7 BLOCKED.
+    w = world()
+    add_issue(w, "T0002", state="blocked", state_since=T0, children=["T0003"])
+    add_issue(w, "T0003", state="done", state_since=T0 - 60)
+    w["reasons"]["T0002"] = "cut"
+    return shown(w)
 
 
 # ---- design and helper checks ---------------------------------------------
@@ -1579,6 +1751,8 @@ CASES = [
         "roles": ["- / -", "PM / -", "PM / zhou-mu", "PM / -", "PM / ye-qing", "PM / wen-ru",
                   "PM / -", "PM / -", "PM / -", "PM / -"],
         "roles_match": True,
+        "both_examples": True, "texts_match": True, "since_match": True,
+        "stale_since": "01-02 12:56",
     }),
     ("WF-104", "order sentence readback", c104, {
         "machine_sentence": True, "todo_sentence": True, "old_sentence_gone": True,
@@ -1590,6 +1764,8 @@ CASES = [
         "assignee_one_place": True, "delivery_owner": True, "release_paths": True,
         "rule1_open": True, "hint_unblock": True, "since_rule": True,
         "todo_key": True, "line_key": True, "report_columns": True,
+        "over_rule": True, "cut_part_rule": True, "rule6_excluded": True,
+        "roles_source": True, "since_lost_stale": True,
     }),
     ("WF-106", "review both author and reviewer open assignee reviewer", c106, [
         f"LOST T0001-1 code owner=PM assignee=bob: bob: no agent has taken it up since {hhmm(T0)}: start it, or pm resume bob --new"]),
@@ -1615,4 +1791,15 @@ CASES = [
         {"state": "doing", "flag": False, "refusal": None},
         {"state": "doing", "flag": False, "refusal": None},
         {"state": "doing", "flag": False, "refusal": "T0002 没有标记“受阻”。"}]),
+    ("WF-122", "blocked issue waits only on a cut part done after the block", c122, [
+        'STALE-BLOCK T0002: waits for T0003 (done): the block is stale; pm state T0002 doing --why "…"']),
+    ("WF-123", "task blocked under a blocked issue has no line of its own", c123, [
+        "BLOCKED T0002: the dependency", "BLOCKED T0002: the dependency"]),
+    ("WF-124", "rule c since of LOST and STALE", c124, [
+        "LOST T0001-1 study since=0", "LOST T0001-1 study since=-300",
+        "STALE T0001-1 study since=-8040"]),
+    ("WF-125", "lines whose item is no owner record have empty owner and assignee", c125, [
+        "- / -", "- / -", "wen-ru / -", "- / -"]),
+    ("WF-126", "cut part done before the block does not count", c126, [
+        "BLOCKED T0002: cut"]),
 ]
