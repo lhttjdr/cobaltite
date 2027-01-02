@@ -57,8 +57,10 @@ Blocks are an ordered list of `(id, block)` pairs in file order; the parser neve
 a commit block are paired by id and occurrence index in file order (JSON rows by id and occurrence in array order). A
 block is changed when its text or JSON row differs from its paired parent block or has no parent counterpart (the id
 is new, or it is an extra occurrence). A parent occurrence with no commit counterpart is a removed block and gives no
-error. When an earlier occurrence of a repeated id is removed, later occurrences shift down and count as changed
-(conservative). The changed rows of `design/cases/*.tsv` are those whose cells differ or whose id is new.
+error. When an earlier occurrence of a repeated id is removed, later occurrences shift down and are paired with the
+earlier parent block; such a shifted block counts as changed unless it is byte-identical to that earlier block
+(removing an identical duplicate counts as unchanged). The changed rows of `design/cases/*.tsv` are those whose cells
+differ or whose id is new.
 
 Checks on the changed blocks and rows of a commit, in file and block order:
 
@@ -71,7 +73,8 @@ Checks on the changed blocks and rows of a commit, in file and block order:
 - **R2 agreement** (a changed row and a changed block of the same id, lower-case, in the same commit; each changed
   block of that id is checked): row cell `yes` with block mark in `refused no ? not looked at n/a read`, or row cell
   `no` with row state `ok` and block mark in `right yes`, is an error. Both also hold when the block is unchanged and
-  only the row changed, checked against each unchanged block of that id in the commit's case tables.
+  only the row changed, checked against each unchanged block of that id in the case tables the commit changed (case
+  tables the commit did not touch are not read).
 - **R3 tree today** (only when the commit is a design change): for every way marked `right`/`yes` (JSON `holds`) the
   paired parent block must exist, have the same body and have that way `right`/`yes` (JSON `holds`). Every other mark
   is excluded.
@@ -138,7 +141,7 @@ The gate is part of `text_checks`: `precheck.py text` exits 1, and `precheck.sh`
   commit.
 - A design commit that changes only `*.rs` test code is product code and not a design commit.
 - Pairing by occurrence index makes a leading removal of one occurrence of a repeated id count the later occurrences
-  as changed.
+  as changed, unless the shifted block is byte-identical to its new paired parent block.
 
 ## Interfaces touched
 

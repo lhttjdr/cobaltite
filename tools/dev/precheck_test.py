@@ -1009,7 +1009,7 @@ class TextStep(unittest.TestCase):
                          ["commit", "text", "check", "clippy", "rules", "results", "tests"])
 
 
-# ---- the case-state gate (design/precheck.md, "The gate"; PCK-001..PCK-049) ----
+# ---- the case-state gate (design/precheck.md, "The gate"; PCK-001..PCK-050) ----
 
 CASE_ROOT = (
     'fn selected() -> Vec<String> {\n'
@@ -1228,7 +1228,13 @@ class CaseState(unittest.TestCase):
         errors = self.gate()
         self.assertEqual(len(errors), 1)
         self.assertIn("the base tree has it wrong", errors[0])
-        # PCK-017: a right-family mark outside the vocabulary -> one error.
+        # PCK-017: a yes-family mark outside the vocabulary -> one error with the yes-family words.
+        self.fresh()
+        yblock = "=== DAT-001 one (P)\n--- status 0 run yes compiled yes java {m}\nprogram\n--- out\n1\n"
+        self.base({Y: yblock.format(m="yes")})
+        self.design({Y: yblock.format(m="maybe")})
+        self.assertEqual(self.gate(), [f"{Y}: DAT-001: java is maybe, not one of yes no wrong refused stops open n/a read not looked at unknown"])
+        # a right-family mark outside the vocabulary -> one error with the right-family words.
         self.fresh()
         self.base({R: rblock("run right compiled right java right")})
         self.design({R: rblock("run right compiled right java maybe")})
@@ -1254,6 +1260,11 @@ class CaseState(unittest.TestCase):
         self.base({R: rblock("run right compiled refused java refused", extra=NOT_YET)})
         self.design({R: rblock("run right compiled refused java refused", extra=NOT_YET + "--- not yet (run) more words for run\n")})
         self.assertEqual(self.gate(), [f"{R}: X-1: a `--- not yet (run)` line is for a way which is not refusing (right)"])
+        # PCK-050: run/compiled/java all right, and a general `--- not yet <two words>` line -> 1 error.
+        self.fresh()
+        self.base({R: rblock("run right compiled right java right")})
+        self.design({R: rblock("run right compiled right java right", extra=NOT_YET)})
+        self.assertEqual(self.gate(), [f"{R}: X-1: a `--- not yet` line is for no way which refuses"])
 
     def test_a_code_change_is_not_refused_by_the_text_gate(self):
         # PCK-021: code under crates/ with a right-marked new case and row, run with --no-tests.
