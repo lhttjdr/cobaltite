@@ -22,7 +22,7 @@
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
 //! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then; `behind 1`
-//! is the number of lines which the program shows before it stops so. `today second` is what a defect shows now in each way. A line `*>file <name>` starts another file, given to the command after the first.
+//! is the number of lines which the program shows before it stops so. `today second` is what a defect shows now in each way. A line `*>file <name>` starts another file, given to the command after the first. `--- not-told` with a line of words says that the messages do not hold them.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -61,6 +61,8 @@ struct Case {
     others: Vec<(String, String)>,
     out: String,
     told: Option<String>,
+    /// Words which the messages must not hold.
+    not_told: Option<String>,
     /// The codes of points, of which the first one stops the program by default: the case is what it does where all are accepted.
     unspecified: Vec<String>,
     /// How many lines of `out` are shown before that point stops the program.
@@ -78,7 +80,13 @@ fn cases(file: &str) -> Vec<Case> {
         let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap().split(' ').collect();
         let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
-        let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
+        let (out, told, not_told) = match rest.split_once("--- told\n") {
+            Some((out, told)) => {
+                let (told, not_told) = told.split_once("\n--- not-told\n").map_or((told, None), |(told, not_told)| (told, Some(not_told.trim_end().to_string())));
+                (out, Some(told.trim_end().to_string()), not_told)
+            }
+            None => (rest, None, None),
+        };
         let mut files = source.split("*>file ");
         let source = files.next().unwrap();
         let others = files.map(|f| f.split_once('\n').unwrap()).map(|(name, text)| (name.to_string(), text.to_string())).collect();
@@ -101,6 +109,7 @@ fn cases(file: &str) -> Vec<Case> {
             others,
             out: out.trim_end_matches('\n').to_string(),
             told,
+            not_told,
             unspecified: facts.iter().position(|f| *f == "unspecified").map_or(Vec::new(), |at| facts[at + 1].split(',').map(str::to_string).collect()),
             behind: if facts.contains(&"behind") { fact("behind").parse().unwrap() } else { 0 },
             today: facts.contains(&"today").then(|| fact("today")),
@@ -196,7 +205,7 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     // Nor which of the items of a line with several subscripts it is.
     let is_one_of = |t: &String| way == "java" && t.strip_prefix("a subscript of ").and_then(|t| t.split_once(" is ")).is_some_and(|(name, why)| errors.lines().filter_map(|l| l.split_once("a subscript of ")).filter_map(|(_, l)| l.split_once(" is ")).any(|(names, w)| w == why && names.split(" or ").any(|n| n == name)));
     let is_told = |t: &String| is_told(t) || is_one_of(t);
-    is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told)
+    is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told) && case.not_told.as_ref().is_none_or(|t| !errors.contains(t.as_str()))
 }
 
 /// The class of the first program, which starts the run where none is called M: `Sub` for `PROGRAM-ID. "sub"`.

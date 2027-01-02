@@ -15130,3 +15130,78 @@ END PROGRAM INNER.
 END PROGRAM MAIN.
 --- out
 0501234
+=== shs-242-rm-file an EXTERNAL file described again in a contained program: UNSTRING whose receiver is also the subscript of the next names the rule run.string-subscripts, which RM/COBOL has not (RM/COBOL User's Guide, second edition, pp. 205, 367)
+--- status stops dialect RM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL GLOBAL.
+01 FR.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+    MOVE 1 TO K
+    CALL "INNER"
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 FN.
+   05 N PIC 9.
+WORKING-STORAGE SECTION.
+01 TT.
+   05 T PIC 9 OCCURS 4 VALUE 0.
+01 S PIC X(3) VALUE "3,4".
+PROCEDURE DIVISION.
+    UNSTRING S DELIMITED BY "," INTO N T (K)
+    DISPLAY TT N
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+--- out
+
+--- told
+it is not known how RM executes this: there is no rule for run.string-subscripts
+=== shs-242-rm-record an EXTERNAL record described again in a contained program: the run stops with the fill-character refusal and does not name run.string-subscripts (RM/COBOL User's Guide, second edition, pp. 205, 367)
+--- status stops dialect RM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL GLOBAL.
+   05 A PIC 9.
+PROCEDURE DIVISION.
+    MOVE 1 TO A
+    CALL "INNER"
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL.
+   05 B PIC 9.
+01 TT.
+   05 T PIC 9 OCCURS 4 VALUE 0.
+01 S PIC X(3) VALUE "3,4".
+PROCEDURE DIVISION.
+    UNSTRING S DELIMITED BY "," INTO A T (B)
+    DISPLAY TT A B
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+--- out
+
+--- told
+which RM/COBOL fills with its fill character
+--- not-told
+run.string-subscripts
