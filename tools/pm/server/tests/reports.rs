@@ -66,6 +66,7 @@ async fn the_answers_of_the_reports() {
         spool: folder.path().join("spool"),
         revision: "main".into(),
         pool: folder.path().join("pool"),
+        chat: folder.path().join("chat"),
     })
     .unwrap();
     service.load(&server()).unwrap();

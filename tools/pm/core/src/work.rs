@@ -350,7 +350,7 @@ fn token_told(done: &mut Done, token: String) {
 /// answer to the next `hello`: a PM which waits for its agents is quiet, and does not see that somebody took its place.
 pub(crate) const REPLACED: &str = "in the place of";
 
-pub(crate) fn hello(tx: &mut Tx<'_>, who: &Actor, take_over: bool) -> Result<Done> {
+pub(crate) fn hello(tx: &mut Tx<'_>, who: &Actor, take_over: bool, session: Option<&str>) -> Result<Done> {
     let mut before = None;
     if let Some(run) = open_run(tx, &who.user)? {
         let last = last_activity(tx, &run)?;
@@ -378,6 +378,9 @@ pub(crate) fn hello(tx: &mut Tx<'_>, who: &Actor, take_over: bool) -> Result<Don
     }
     let replaced = replaced(tx.connection(), tx.now)?;
     let (run, token) = new_run(tx, &who.user)?;
+    if let Some(session) = session.map(str::trim).filter(|s| !s.is_empty()) {
+        tx.update("run", json!({ "id": run }), json!({ "agent_id": session }))?;
+    }
     let mut done = Done {
         id: who.user.clone(),
         reason: before,

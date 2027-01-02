@@ -316,7 +316,7 @@ impl Test {
         for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
             test.done("server", Request::LoadTemplate { text: text.into() });
         }
-        test.done("pm", Request::Hello { take_over: false });
+        test.done("pm", Request::Hello { take_over: false, session: None });
         test
     }
 

@@ -110,15 +110,15 @@ fn cases() -> Vec<Case> {
         case(
             NoUser,
             "human",
-            Request::Hello { take_over: true },
+            Request::Hello { take_over: true, session: None },
             "Only a session of the PM registers itself: pm hello pm.",
             |_| {},
-            |_| Some(("pm", Request::Hello { take_over: true })),
+            |_| Some(("pm", Request::Hello { take_over: true, session: None })),
         ),
         case(
             PmActive,
             "pm",
-            Request::Hello { take_over: false },
+            Request::Hello { take_over: false, session: None },
             "chief is active since ? (last act ?), and there is one PM. An agent has a token of its own: it stands in the first line of its brief. When it is void, report to the PM.",
             |t| t.later(599),
             |t| {
@@ -781,6 +781,10 @@ fn each_rule_refuses_and_does_not_beside_it() {
         Code::TooLarge,
         Code::WrongKind,
         Code::FilesFull,
+        // chat.rs
+        Code::ThreadOnly,
+        Code::TooFast,
+        Code::TooLong,
     ];
     let missing: Vec<_> = Code::ALL
         .iter()

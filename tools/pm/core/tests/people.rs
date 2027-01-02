@@ -456,7 +456,7 @@ fn one_agent_is_one_member() {
 fn no_load_of_the_roles_makes_a_member() {
     let mut test = Test::nobody();
     assert_eq!(test.members(), Vec::<String>::new());
-    let refused = test.change("pm", &Request::Hello { take_over: false });
+    let refused = test.change("pm", &Request::Hello { take_over: false, session: None });
     assert_eq!(refused.unwrap_err().error, Code::NoUser);
 }
 

@@ -1096,3 +1096,33 @@ fn an_index_which_does_not_follow_says_so() {
     assert_eq!(world.renew(), Renewed::default());
     assert_eq!(world.search.behind(), None);
 }
+
+
+#[test]
+fn chat_is_not_searched_or_named() {
+    let world = World::new(&[("docs/a.md", "# A\nT0001\n")]);
+    let named_before = world.named("T0001");
+    let mut world = world;
+    world
+        .test
+        .done(
+            "human",
+            Request::ChatMessage {
+                post: pm_api::chat::PostMessage {
+                    channel: Some("issue:T0001".into()),
+                    to: None,
+                    thread: None,
+                    text: "wobbleword about @T0001 and @T0001-1".into(),
+                    ask: None,
+                },
+            },
+        );
+    world.renew();
+    // A word only of a chat message is not found and does not name an item.
+    assert_eq!(world.find("wobbleword"), Vec::<String>::new());
+    assert_eq!(world.named("T0001"), named_before);
+    // An item word in a chat message is not in "Named in" and writes no mention row.
+    let r = world.test.store.reader().unwrap();
+    let mentions: i64 = r.connection().query_row("SELECT count(*) FROM chat_mention WHERE word LIKE 'T0001%'", [], |x| x.get(0)).unwrap();
+    assert_eq!(mentions, 0);
+}

@@ -42,6 +42,7 @@ state() { # <unit>: active, inactive, failed ...; fails when the systemd of this
 state "$server" > /dev/null || {
   echo "install: the systemd of this user does not answer (systemctl --user; is XDG_RUNTIME_DIR set?). Nothing was done." >&2; exit 1; }
 mkdir -p "$home"
+install -d -m 700 "$home/chat"
 # Two at once would take each other's programs for the old ones. What is started below does not hold it.
 exec 9> "$home/install.lock"
 flock -n 9 || { echo "install: another install.sh is at work. Nothing was done." >&2; exit 1; }
@@ -60,7 +61,7 @@ say() { echo "$@" 2> /dev/null || true; } # whoever read it may be gone
 unit() { # <name>: its text, for a rehearsal with folders and port of its own
   local text; text=$(cat "$here/units/${1/#pm$suffix-/pm-}")
   if [ -n "$suffix" ]; then
-    local own_folders="--db $home/pm.db --repository $root/repository --pool $root --spool $home/spool"
+    local own_folders="--db $home/pm.db --repository $root/repository --pool $root --spool $home/spool --chat $home/chat"
     text=$(sed -e "s|^\(ExecStartPre=-\)%h/.cobaltite/pm/bin/pm-server mirror\$|\1$bin/pm-server mirror $own_folders|" \
       -e "s|^\(ExecStart=\)%h/.cobaltite/pm/bin/pm-server\$|\1$bin/pm-server $own_folders --port $port|" \
       -e "s|^\(ExecStart=.*\)%h/Workspaces/koopa-rs/tools/pm/recorders/pool_report.py\$|Environment=COBALTITE_HOME=$root\n\1$here/recorders/pool_report.py --server 127.0.0.1:$port|" \

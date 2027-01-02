@@ -89,7 +89,7 @@ fn is_carried(path: &Path) {
     assert_eq!(
         all(
             path,
-            "SELECT verb, reason FROM change WHERE verb <> 'set_up'"
+            "SELECT verb, reason FROM change WHERE verb NOT IN ('set_up', 'conductor_user')"
         ),
         ["carry_over | carried over from pm-steps.db"]
     );
@@ -156,7 +156,7 @@ fn what_only_the_service_has_goes_with_it() {
     assert_eq!(sprint["goal"], json!("The second"));
     let chosen = "SELECT sprint, issue FROM sprint_issue";
     assert_eq!(all(&test.path, chosen), ["2027-01-01 | T0001"]);
-    let hello = test.done("pm", Request::Hello { take_over: false });
+    let hello = test.done("pm", Request::Hello { take_over: false, session: None });
     assert_eq!(hello.more["run"], "R0013", "no number is given twice");
     test.tables();
 }

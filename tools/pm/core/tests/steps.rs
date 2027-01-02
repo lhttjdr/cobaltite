@@ -770,8 +770,8 @@ fn a_token_is_void_when_its_run_is_over_and_stands_nowhere() {
     );
     assert!(!works(&mut test, &tokens[1]));
     // The PM who takes over.
-    tokens.push(token(&test.done("pm", Request::Hello { take_over: true })));
-    tokens.push(token(&test.done("pm", Request::Hello { take_over: true })));
+    tokens.push(token(&test.done("pm", Request::Hello { take_over: true, session: None })));
+    tokens.push(token(&test.done("pm", Request::Hello { take_over: true, session: None })));
     assert_eq!(
         (works(&mut test, &tokens[3]), works(&mut test, &tokens[4])),
         (false, true)
@@ -805,7 +805,7 @@ fn a_token_is_void_when_its_run_is_over_and_stands_nowhere() {
 #[test]
 fn a_pm_who_is_quiet_is_replaced() {
     let mut test = Test::with_issue();
-    let token = test.done("pm", Request::Hello { take_over: true }).more["token"]
+    let token = test.done("pm", Request::Hello { take_over: true, session: None }).more["token"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -814,12 +814,12 @@ fn a_pm_who_is_quiet_is_replaced() {
     test.store.identify(&token).unwrap().unwrap();
     test.later(500);
     assert_eq!(
-        test.refused("pm", Request::Hello { take_over: false })
+        test.refused("pm", Request::Hello { take_over: false, session: None })
             .error,
         Code::PmActive
     );
     test.later(100);
-    test.done("pm", Request::Hello { take_over: false });
+    test.done("pm", Request::Hello { take_over: false, session: None });
 }
 
 #[test]

@@ -5,6 +5,7 @@ Everything is in memory and gone with the program; no file of the ledger and no 
 own (the tests use them), with it a copy of what a server shows. The rules are those of workflow.toml as far as a screen meets them; the real
 ones are in the core of the service. Tests of the screens never write to the real service: that would be an act of the user (DESIGN.md 2.4)."""
 import argparse, copy, json, os, re, threading, time, urllib.error, urllib.request
+from urllib.parse import unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -221,6 +222,7 @@ def of_person(id, act, b):
 
 
 def change(method, path, b):
+    if path.startswith("/api/chat/"): return chat_change(path, b)
     if m := re.fullmatch(r"/api/people(?:/([a-z0-9-]+))?(?:/(retire|activate))?", path): return of_person(m[1], m[2], b)
     if m := re.fullmatch(r"/api/tasks/([TB]\d+-\d+)/move", path): return move(m[1], b)
     if m := re.fullmatch(r"/api/items/([TB]\d+(?:-\d+)?)/(flag|unflag)", path): return flag(m[1], m[2], b)
@@ -233,6 +235,7 @@ def change(method, path, b):
 
 
 def read(path):
+    if path.startswith("/api/chat/"): return chat_read(path)
     if path == "/api/workflow": return dict(FLOW, head=head())
     if path == "/api/users": return dict(users=[dict(u, role_label=next((r["label"] for r in FLOW["roles"] if r["id"] == u["role"]), None)) for u in USERS])
     if path == "/api/people": return dict(head=head(), people=people(), roles=[role_row(r) for r in FLOW["roles"] if r["id"] != "human"], epics=EPICS)
@@ -261,6 +264,151 @@ def read(path):
     raise Refused(404, "not_found", f"没有 {path.rsplit('/', 1)[-1]}。")
 
 
+# The chat sample of the trial (DESIGN.md 16.12): in memory, never the real service.
+CHAT = dict(messages=[], next=10, read=set(), thread_only={"issue:T0002": True}, cursors={})
+def chat_head(): return head()
+def chat_channel_of(id):
+    parts = id.split(":")
+    kind = parts[0]
+    title = {"sprint": "Sprint " + (id.split(":", 1)[1][5:] if ":" in id else ""), "issue": id.split(":", 1)[-1] + " Threads" if len(parts) > 1 else id,
+             "task": id.split(":", 1)[-1] + " 设计：Threads", "delivery": id.split(":", 1)[-1] + " 交付：Delivery", "direct": "运行时工程师甲 运行时工程师"}[kind] if kind in ("sprint", "issue", "task", "delivery", "direct") else id
+    return dict(id=id, kind=kind, title=title, subtitle=None, item=(parts[1] if kind in ("issue", "task", "delivery", "sprint") and len(parts) > 1 else None),
+                **{"with": [dict(id="human", label="用户"), dict(id="runtime-a", label="运行时工程师甲")] if kind == "direct" else []},
+                state="doing" if kind in ("issue", "task") else ("running" if kind == "sprint" else None), state_label="进行中" if kind in ("issue", "task") else None,
+                closed=False, thread_only=id in CHAT["thread_only"], muted=False, unread=0, mentions_unread=0, last=None)
+def chat_author(kind, id, name, role=None):
+    return dict(kind=kind, id=id, name=name, role=role)
+def chat_msg(key, channel, at, author, text, kind="message", source="chat", more=None):
+    m = dict(key=key, number=int(key[1:]) if key.startswith("m") else None, entry=int(key[1:]) if key.startswith("e") else None, channel=channel, root=None, at=at,
+             author=author, kind=kind, text=text, source=source, file=None, to_label=None, edited=None, withdrawn=None, truncated=False, hidden=0,
+             replies=dict(count=0, last_at=None, last_author=None, unread=0, following=False), ask=None, answers=None, option=None, told=False, version=1)
+    if more: m.update(more)
+    return m
+def chat_reset():
+    if CHAT["messages"]: return
+    t = now() - 600
+    CHAT["messages"] = [
+        chat_msg("e1", "issue:T0001", t, chat_author("member", "runtime-a", "运行时工程师甲", dict(id="runtime-engineer", label="运行时工程师")), "read the pages", "comment", "entry", dict(replies=dict(count=0, last_at=None, last_author=None, unread=0, following=False))),
+        chat_msg("m1", "issue:T0001", t + 30, chat_author("human", "human", "您"), "先做 RM 的部分"),
+        chat_msg("m2", "issue:T0001", t + 90, chat_author("member", "runtime-a", "运行时工程师甲", dict(id="runtime-engineer", label="运行时工程师")), "可以加两个钩子吗？", more=dict(ask=dict(options=["批准", "不批准"], recommend="批准", passed_on=True, state="open", answer=None, chosen=None, chosen_text=None))),
+        chat_msg("m3", "issue:T0001", t + 120, chat_author("member", "runtime-a", "运行时工程师甲", dict(id="runtime-engineer", label="运行时工程师")), "好的，今晚提交", more=dict(root="m1", replies=dict(count=0, last_at=None, last_author=None, unread=0, following=False))),
+        chat_msg("m4", "direct:human:runtime-a", t + 200, chat_author("human", "human", "您"), "私信你好"),
+        chat_msg("m5", "direct:human:runtime-a", t + 220, chat_author("member", "runtime-a", "运行时工程师甲", dict(id="runtime-engineer", label="运行时工程师")), "收到"),
+    ]
+    for m in CHAT["messages"]:
+        if m["key"] == "m1":
+            m["replies"] = dict(count=1, last_at=t + 120, last_author=chat_author("member", "runtime-a", "运行时工程师甲", dict(id="runtime-engineer", label="运行时工程师")), unread=0, following=False)
+chat_reset()
+def chat_channels_answer():
+    issue = chat_channel_of("issue:T0001")
+    issue["unread"] = 0; issue["last"] = dict(key="m2", at=now() - 500, author=chat_author("human", "human", "您"), text="先做 RM 的部分")
+    task = chat_channel_of("task:T0001-1")
+    direct = chat_channel_of("direct:human:runtime-a")
+    direct["last"] = dict(key="m5", at=now() - 300, author=chat_author("human", "human", "您"), text="私信你好")
+    total = len(CHAT["messages"]) - len(CHAT["read"])
+    return dict(head=chat_head(), me=dict(id="human", label="您"), unread_total=max(0, total), more=False, direct=[direct], sprint=[chat_channel_of("sprint:" + time.strftime("%Y-%m-%d"))], delivery=[],
+                issues=[dict(channel=issue, tasks=[task])])
+def chat_unread_answer():
+    a = chat_channels_answer()
+    return dict(head=chat_head(), total=max(0, a["unread_total"]), mentions=0, channels=[dict(id="issue:T0001", unread=a["unread_total"], mentions_unread=0)] if a["unread_total"] else [])
+def chat_channel_answer(id):
+    chans = chat_channels_answer()
+    ch = next((x for x in [*chans["direct"], *chans["sprint"], *chans["delivery"], *(c for it in chans["issues"] for c in [it["channel"], *it["tasks"]])] if x["id"] == id), None) or chat_channel_of(id)
+    ch["unread"] = 0
+    return dict(head=chat_head(), channel=ch)
+def chat_messages_answer(id, after_chat=None, after_entry=None):
+    msgs = [m for m in CHAT["messages"] if m["channel"] == id and m["root"] is None and m["answers"] is None]
+    if after_chat is not None: msgs = [m for m in msgs if m["number"] and m["number"] > after_chat]
+    if after_entry is not None: msgs = [m for m in msgs if m["entry"] and m["entry"] > after_entry]
+    cursor = dict(chat=max([m["number"] or 0 for m in CHAT["messages"] if m["channel"] == id] + [0]), entry=1 if id == "issue:T0001" else 0)
+    return dict(head=chat_head(), channel=chat_channel_answer(id)["channel"], messages=msgs, cursor=cursor, more=False)
+def chat_thread_answer(key):
+    root = next((m for m in CHAT["messages"] if m["key"] == key), None)
+    if not root: raise Refused(404, "not_found", f"There is no message {key}.")
+    replies = [m for m in CHAT["messages"] if m.get("root") == key]
+    return dict(head=chat_head(), channel=chat_channel_answer(root["channel"])["channel"], root=root, replies=replies, cursor=dict(chat=10, entry=0))
+def chat_read(path, b=None):
+    if m := re.fullmatch(r"/api/chat/channels/([^/]+)/messages", path):
+        q = dict(x.split("=", 1) for x in (path_q[0] if False else []))
+        return chat_messages_answer(m[1])
+    if m := re.fullmatch(r"/api/chat/channels/([^/]+)", path): return chat_channel_answer(m[1])
+    if m := re.fullmatch(r"/api/chat/messages/([^/]+)", path): return chat_thread_answer(m[1])
+    if path == "/api/chat/unread": return chat_unread_answer()
+    if path == "/api/chat/channels": return chat_channels_answer()
+    if path == "/api/chat/inbox": return dict(head=chat_head(), messages=[], count=0, more=False)
+    if path == "/api/chat/outbox": return dict(head=chat_head(), groups=[])
+    if path == "/api/chat/unplaced": return dict(head=chat_head(), messages=[])
+    raise Refused(404, "not_found", f"没有 {path}。")
+def chat_change(path, b):
+    if path == "/api/chat/messages":
+        text = (b.get("text") or "").strip()
+        if not text: raise Refused(400, "bad_request", "The message is empty.")
+        if len(text) > 4000: raise Refused(413, "too_long", f"A chat message is at most 4000 characters; this one has {len(text)}.")
+        ch = b.get("channel") or ("direct:human:" + (b.get("to") or "runtime-a"))
+        if b.get("thread"):
+            root = next((m for m in CHAT["messages"] if m["key"] == b["thread"]), None)
+            if not root: raise Refused(404, "not_found", f"There is no message {b['thread']}.")
+            ch = root["channel"]
+        if not b.get("thread") and ch in CHAT["thread_only"]:
+            raise Refused(409, "thread_only", f"#{ch} takes replies in threads only: give the thread of a message you answer.")
+        num = CHAT["next"]; CHAT["next"] += 1; key = f"m{num}"
+        m = chat_msg(key, ch, now(), chat_author("human", "human", "您"), text, more=dict(root=b.get("thread")))
+        CHAT["messages"].append(m); CHAT["read"].discard(key)
+        if b.get("thread"):
+            root = next(x for x in CHAT["messages"] if x["key"] == b["thread"])
+            root["replies"]["count"] += 1; root["replies"]["last_at"] = now(); root["replies"]["last_author"] = m["author"]
+        return dict(number=num, key=key, channel=ch, **({"thread": b["thread"]} if b.get("thread") else {}), at=now(), change=CHANGE[0] + 1)
+    if m := re.fullmatch(r"/api/chat/messages/([^/]+)/decide", path):
+        root = next((x for x in CHAT["messages"] if x["key"] == m[1]), None)
+        if not root or not root.get("ask"): raise Refused(400, "bad_request", f"{m[1]} is not a question.")
+        ask = root["ask"]
+        if ask["state"] == "answered": raise Refused(409, "bad_transition", f"{m[1]} is answered: m{CHAT['next']}.")
+        opt = b.get("option"); words = (b.get("words") or "").strip()
+        if opt is None and not words: raise Refused(400, "bad_request", "Choose an option or write an answer.")
+        text = words or ask["options"][opt]
+        num = CHAT["next"]; CHAT["next"] += 1; key = f"m{num}"
+        d = chat_msg(key, root["channel"], now(), chat_author("human", "human", "您"), text, "decision", more=dict(root=root["key"], answers=root["key"], option=opt, told=True))
+        CHAT["messages"].append(d); CHAT["read"].discard(key)
+        ask.update(state="answered", answer=key, chosen=opt, chosen_text=text)
+        root["replies"]["count"] += 1
+        return dict(key=key, number=num, answers=root["key"], change=CHANGE[0] + 1)
+    if m := re.fullmatch(r"/api/chat/messages/([^/]+)/edit", path):
+        msg = next((x for x in CHAT["messages"] if x["key"] == m[1]), None)
+        if not msg or msg["kind"] != "message" or msg["source"] != "chat": raise Refused(400, "bad_request", f"{m[1]} is not a chat message.")
+        text = (b.get("text") or "").strip()
+        if not text: raise Refused(400, "bad_request", "The message is empty.")
+        if len(text) > 4000: raise Refused(413, "too_long", f"A chat message is at most 4000 characters; this one has {len(text)}.")
+        if b.get("version") != msg["version"]: raise Refused(409, "version_conflict", f"Chat message {m[1]} was changed (version {msg['version']}, yours {b.get('version')}).")
+        msg["text"] = text; msg["edited"] = now(); msg["version"] += 1
+        return dict(key=m[1], version=msg["version"], change=CHANGE[0] + 1)
+    if m := re.fullmatch(r"/api/chat/messages/([^/]+)/withdraw", path):
+        msg = next((x for x in CHAT["messages"] if x["key"] == m[1]), None)
+        if not msg or msg["kind"] != "message" or msg["source"] != "chat": raise Refused(400, "bad_request", f"{m[1]} is not a chat message.")
+        if b.get("version") != msg["version"]: raise Refused(409, "version_conflict", f"Chat message {m[1]} was changed (version {msg['version']}, yours {b.get('version')}).")
+        msg["withdrawn"] = now(); msg["version"] += 1
+        return dict(key=m[1], version=msg["version"], change=CHANGE[0] + 1)
+    if m := re.fullmatch(r"/api/chat/messages/([^/]+)/give", path):
+        msg = next((x for x in CHAT["messages"] if x["key"] == m[1]), None)
+        if not msg: raise Refused(404, "not_found", f"There is no message {m[1]}.")
+        if b.get("to") == "user" and msg.get("ask"): msg["ask"].update(passed_on=True)
+        return dict(key=m[1], to=b.get("to"), change=CHANGE[0] + 1)
+    if path == "/api/chat/read":
+        ch = b.get("channel")
+        marked = 0
+        if ch:
+            for x in CHAT["messages"]:
+                if x["channel"] == ch and x["key"] not in CHAT["read"]:
+                    CHAT["read"].add(x["key"]); marked += 1
+        return dict(unread=0, marked=marked, **({"channel": ch} if ch else {}), change=CHANGE[0] + 1)
+    if m := re.fullmatch(r"/api/chat/channels/([^/]+)/settings", path):
+        ch = m[1]
+        if "thread_only" in b:
+            if b["thread_only"] is None: CHAT["thread_only"].pop(ch, None)
+            elif b["thread_only"]: CHAT["thread_only"][ch] = True
+            else: CHAT["thread_only"].pop(ch, None)
+        return dict(channel=ch, thread_only=ch in CHAT["thread_only"], slow_seconds=0 if b.get("slow_seconds") is None else b.get("slow_seconds"), change=CHANGE[0] + 1)
+    raise Refused(404, "not_found", f"没有 {path}。")
+
 OWN = ("/api/workflow", "/api/users", "/api/people", "/api/board", "/api/backlog", "/api/issues/")
 TOLD = '<div style="padding:5px 24px;background:#8a4a00;color:#fff;font-size:13px">试用：这里的改动只在内存里，不写进台账，重新启动就没有了。成员是编的。</div>'
 MIME = dict(html="text/html; charset=utf-8", js="text/javascript", css="text/css")
@@ -282,7 +430,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(status, json.dumps(a, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
     def do_GET(self):
-        path = self.path.split("?")[0]
+        path = unquote(self.path.split("?")[0])
         if A.source and path.startswith("/api/") and not path.startswith(OWN):
             # Pages on which nothing is written: as the source has them.
             try: a = urllib.request.urlopen(A.source + self.path, timeout=60)
@@ -303,7 +451,7 @@ class Handler(BaseHTTPRequestHandler):
         def act():
             if self.headers.get("X-PM-Request") != "1" or self.headers.get("Origin") != f"http://{self.headers.get('Host')}": raise Refused(401, "no_user", "只有这个页面可以改。")
             if not key or key not in SEEN:
-                done = change(self.command, self.path, body)
+                done = change(self.command, unquote(self.path.split("?")[0]), body)
                 CHANGE[0] += 1
                 if key: SEEN[key] = done
                 return done

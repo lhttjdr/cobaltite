@@ -55,6 +55,7 @@ async fn run() -> Result<()> {
         spool: home.join(".cobaltite/pm/spool"),
         revision: "main".into(),
         pool: home.join(".cobaltite"),
+        chat: home.join(".cobaltite/pm/chat"),
     };
     let mut explained = None;
     let mut port = 8766;
@@ -80,6 +81,7 @@ async fn run() -> Result<()> {
             "--revision" => paths.revision = value,
             "--pool" => paths.pool = PathBuf::from(value),
             "--spool" => paths.spool = PathBuf::from(value),
+            "--chat" => paths.chat = PathBuf::from(value),
             "--notices" => every_notice = value == "all",
             "--to" => to = Some(PathBuf::from(value)),
             "--from" => from = Some(PathBuf::from(value)),

@@ -423,3 +423,84 @@ export type ColumnRow = { column: number, label: string, states: Array<string>, 
 export type WorkflowRow = { name: string, label: string, kinds: Array<string>, start: string, states: Array<string>, transitions: Array<TransitionRow>, };
 
 export type TransitionRow = { id: string, label: string, from: Array<string>, to: string, roles: Array<string>, needs: Array<Need>, counts: boolean, };
+
+/**
+ * Who wrote a message.
+ */
+export type Author = { kind: string, id: string, name: string, role: Named | null, };
+
+/**
+ * The newest message of a channel.
+ */
+export type ChatLast = { key: string, at: number, author: Author, text: string, };
+
+/**
+ * One chat channel as the list and the header show it.
+ */
+export type ChatChannel = { id: string, kind: string, title: string, subtitle: string | null, item: string | null, with: Array<Named>, state: string | null, state_label: string | null, closed: boolean, thread_only: boolean, muted: boolean, unread: number, mentions_unread: number, last: ChatLast | null, };
+
+export type Replies = { count: number, last_at: number | null, last_author: Author | null, unread: number, following: boolean, };
+
+/**
+ * A question to the user in a message.
+ */
+export type AskView = { options: Array<string>, recommend: string | null, passed_on: boolean, state: string, answer: string | null, chosen: number | null, chosen_text: string | null, };
+
+/**
+ * One message, chat row or entry mirror.
+ */
+export type ChatMessage = { key: string, number: number | null, entry: number | null, channel: string, root: string | null, at: number, author: Author, kind: string, text: string, source: string, file: string | null, to_label: string | null, edited: number | null, withdrawn: number | null, truncated: boolean, hidden: number, replies: Replies, ask: AskView | null, answers: string | null, option: number | null, told: boolean, version: number, };
+
+export type Cursor = { chat: number, entry: number, };
+
+export type IssueChannel = { channel: ChatChannel, tasks: Array<ChatChannel>, };
+
+export type ChannelsAnswer = { head: Head, me: Named, unread_total: number, more: boolean, direct: Array<ChatChannel>, sprint: Array<ChatChannel>, delivery: Array<ChatChannel>, issues: Array<IssueChannel>, };
+
+export type ChannelAnswer = { head: Head, channel: ChatChannel, };
+
+export type MessagesAnswer = { head: Head, channel: ChatChannel, messages: Array<ChatMessage>, cursor: Cursor, more: boolean, };
+
+export type ThreadAnswer = { head: Head, channel: ChatChannel, root: ChatMessage, replies: Array<ChatMessage>, cursor: Cursor, };
+
+export type UnreadChannel = { id: string, unread: number, mentions_unread: number, };
+
+export type UnreadAnswer = { head: Head, total: number, mentions: number, channels: Array<UnreadChannel>, };
+
+export type InboxAnswer = { head: Head, messages: Array<ChatMessage>, count: number, more: boolean, };
+
+export type DeliveryItem = { key: string, channel: string | null, at: number, author: Author, text: string, reason: string, };
+
+export type DeliveryGroup = { user: Named, agent: string | null, run_open: boolean, task: string | null, ready: boolean, why_not: string | null, ready_at: number | null, oldest: number, count: number, messages: Array<DeliveryItem>, };
+
+export type OutboxAnswer = { head: Head, groups: Array<DeliveryGroup>, };
+
+export type UnplacedAnswer = { head: Head, messages: Array<ChatMessage>, };
+
+export type ChatAsk = { options: Array<string> | null, recommend: string | null, };
+
+export type PostMessage = { channel: string | null, to: string | null, thread: string | null, text: string, ask: ChatAsk | null, };
+
+export type EditMessage = { key: string, text: string, version: number, };
+
+export type WithdrawMessage = { key: string, version: number, };
+
+export type DecideMessage = { key: string, option: number | null, words: string | null, };
+
+export type GiveMention = { key: string, to: string, };
+
+export type ReadChat = { channel: string | null, thread: string | null, keys: Array<string> | null, following: boolean | null, up_to_chat: number | null, up_to_entry: number | null, muted: boolean | null, };
+
+export type MoveMessage = { key: string, channel: string, };
+
+export type DeliveryAct = { act: string, user: string | null, keys: Array<string> | null, how: How | null, why: string | null, };
+
+/**
+ * How a delivery was handed to the member.
+ */
+export type How = "session" | "wake" | "manual";
+
+/**
+ * `ChatSettings` with absent against null (DESIGN.md, 16.10).
+ */
+export type ChatSettings = { channel: string, thread_only?: boolean | null, slow_seconds?: number | null, };

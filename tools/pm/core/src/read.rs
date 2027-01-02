@@ -352,11 +352,14 @@ impl Reader {
             .map(|u| crate::people::member(&self.0, u))
             .transpose()?;
         let user = user.as_deref();
-        let sql = "SELECT * FROM (SELECT seq, at, user, run, for_user, item, verb, reason, fields FROM change
+        let sql = "SELECT * FROM (SELECT seq, at, user, run, for_user, item, verb, reason, fields, answer FROM change
             WHERE fields <> '[]' AND (?2 IS NULL OR user = ?2)
             AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '-') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq DESC LIMIT ?3) ORDER BY seq";
         let mut changes = query(&self.0, sql, &[&item, &user, &count.clamp(1, MOST)])?;
         changes.iter_mut().try_for_each(with_fields)?;
+        for row in &mut changes {
+            told_from_of(row);
+        }
         Ok(json!({ "changes": changes }))
     }
 
@@ -366,12 +369,15 @@ impl Reader {
             .map(|u| crate::people::member(&self.0, u))
             .transpose()?;
         let user = user.as_deref();
-        let sql = "SELECT seq, at, user, run, for_user, item, verb, reason, fields FROM change
+        let sql = "SELECT seq, at, user, run, for_user, item, verb, reason, fields, answer FROM change
             WHERE fields <> '[]' AND seq > ?3 AND (?2 IS NULL OR user = ?2)
             AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '-') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq LIMIT ?4";
         let mut changes = query(&self.0, sql, &[&item, &user, &since, &(MOST + 1)])?;
         let next = cut(&mut changes, "seq");
         changes.iter_mut().try_for_each(with_fields)?;
+        for row in &mut changes {
+            told_from_of(row);
+        }
         Ok(json!({ "changes": changes, "next": next }))
     }
 
@@ -497,6 +503,15 @@ fn with_fields(change: &mut Fields) -> Result<()> {
         .for_each(without_hash);
     change.insert("fields".into(), fields);
     Ok(())
+}
+
+/// A change which quoted the user's words from a chat message carries `told_from` (DESIGN.md, 16.7).
+fn told_from_of(change: &mut Fields) {
+    let answer: Value = serde_json::from_str(change["answer"].as_str().unwrap_or("{}")).unwrap_or_default();
+    change.remove("answer");
+    if let Some(key) = answer["told_from"].as_str() {
+        change.insert("told_from".into(), json!(key));
+    }
 }
 
 /// The hash of a token is nobody's business.

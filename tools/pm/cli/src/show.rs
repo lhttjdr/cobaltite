@@ -63,7 +63,7 @@ impl Cut {
     }
 
     /// The first line of a text, cut to a length; the whole text when all is wanted.
-    fn text(&self, text: &str, most: usize) -> String {
+    pub(crate) fn text(&self, text: &str, most: usize) -> String {
         let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
         if self.all {
             return lines.collect::<Vec<_>>().join("\n      ");
@@ -436,7 +436,13 @@ pub fn history(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             cut.text(&parts.join("; "), 160)
         )
     };
-    let lines: Vec<_> = array(found, "changes").iter().map(line).collect();
+    let mut lines: Vec<String> = Vec::new();
+    for c in array(found, "changes") {
+        lines.push(line(c));
+        if let Some(key) = c["told_from"].as_str() {
+            lines.push(format!("words from chat {key}"));
+        }
+    }
     if lines.is_empty() {
         vec!["nothing was changed".into()]
     } else {
@@ -1801,5 +1807,54 @@ mod tests {
             cut.lines(vec!["a".into(); 3], 1),
             ["a", "… 2 more lines: x"]
         );
+    }
+}
+
+/// The section 聊天 of `pm brief` (DESIGN.md 16.11): at most 8 messages, then pm chat inbox.
+pub fn brief_chat(b: &Value, clock: &Clock, cut: &Cut) -> Vec<String> {
+    let Some(chat) = b.get("chat") else { return Vec::new() };
+    let messages = chat["messages"].as_array().map(Vec::as_slice).unwrap_or_default();
+    if messages.is_empty() && chat["unread"].as_i64().unwrap_or(0) == 0 {
+        return Vec::new();
+    }
+    let mut lines = vec![format!("## 聊天 (unread {})", chat["unread"])];
+    for m in messages {
+        let author = &m["author"];
+        let role = author["role"]["label"].as_str().map(|r| format!("（{r}）")).unwrap_or_default();
+        lines.push(format!(
+            "  {} #{} {} {}{}: {}",
+            word(m, "key"),
+            word(m, "channel"),
+            clock.time(&m["at"]),
+            word(author, "name"),
+            role,
+            cut.text(word(m, "text"), 200)
+        ));
+    }
+    let count = chat["count"].as_i64().unwrap_or(messages.len() as i64);
+    if count > messages.len() as i64 {
+        lines.push(format!("  … and {} more: pm chat read", count - messages.len() as i64));
+    }
+    lines.push("  pm chat inbox".into());
+    lines
+}
+
+#[cfg(test)]
+mod chat_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn history_prints_the_words_of_the_user_from_chat() {
+        let found = json!({ "changes": [
+            { "seq": 1, "at": 1_798_700_000, "user": "pm", "verb": "set_fields", "item": "T0001", "reason": null, "fields": [], "told_from": "m1" },
+            { "seq": 2, "at": 1_798_700_000, "user": "pm", "verb": "log", "item": "T0001", "reason": null, "fields": [] },
+        ]});
+        let clock = Clock(9 * 3600);
+        let lines = history(&found, clock, &Cut::new(false, "pm history T0001"));
+        // The line of the change, then `words from chat <key>`; no such line for a change without told_from.
+        let at = lines.iter().position(|l| l.contains("set_fields")).expect("the change line");
+        assert!(lines[at + 1].contains("words from chat m1"), "{:?}", lines);
+        assert_eq!(lines.iter().filter(|l| l.contains("words from chat")).count(), 1);
     }
 }

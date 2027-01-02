@@ -3,6 +3,7 @@
 mod board;
 mod change;
 mod files;
+mod chat;
 mod leads;
 mod load;
 mod machines;
@@ -46,6 +47,7 @@ pub struct Service {
     machines: Arc<Mutex<Machines>>,
     search: Arc<Search>,
     leads: Arc<Leads>,
+    chat_path: Arc<PathBuf>,
     pool_token: Arc<str>,
     /// `pool-tidy.sh`
     tidy: Arc<std::path::Path>,
@@ -79,6 +81,8 @@ pub struct Paths {
     pub revision: String,
     /// `~/.cobaltite`: the file `ec2/reserved`, the folders of full tests in `logs`, `pool-tidy.sh`.
     pub pool: PathBuf,
+    /// The SendMessage hook spool, `~/.cobaltite/pm/chat` (16.4).
+    pub chat: PathBuf,
 }
 
 impl Service {
@@ -130,7 +134,8 @@ impl Service {
         let leads = Leads::new(&config.places, &paths.revision, logs, search.clone());
         let pool_token: Arc<str> = pool_token(&paths.database.with_file_name("pool.token"))?.into();
         let usage = pm_core::reports::Usage::new(paths.database.with_file_name("usage"));
-        Ok(Service {
+        let chat_path = paths.chat.clone();
+        let service = Service {
             usage: Arc::new(usage),
             history: Arc::new(pm_core::charts::History::new(paths.database.clone(), config.places.ledger.clone())),
             store: Arc::new(Mutex::new(store)),
@@ -141,6 +146,7 @@ impl Service {
             machines: Arc::new(Mutex::new(machines)),
             search,
             leads: Arc::new(leads),
+            chat_path: Arc::new(chat_path),
             pool_token,
             tidy: paths.pool.join("pool-tidy.sh").into(),
             own: Arc::default(),
@@ -150,7 +156,18 @@ impl Service {
             started: SystemTime::now(),
             loaded: Arc::default(),
             _lock: lock,
-        })
+        };
+        // Takes up SendMessage mirror files at the start and every 500 ms (16.4).
+        let _ = service.take_chat_hook();
+        service.clean_chat_tmp();
+        let weak = Arc::downgrade(&service.store);
+        let folder = service.chat_path.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            let Some(store) = weak.upgrade() else { break };
+            let _ = chat::take_hook_files(&store, &folder);
+        });
+        Ok(service)
     }
 
     fn lock(&self) -> MutexGuard<'_, Store> {
@@ -342,6 +359,7 @@ impl Service {
             .chain(half)
             .chain(nowhere_else)
             .chain(self.search.line_for_wake().map(|l| ("SEARCH", l)))
+            .chain(self.chat_bad_line())
             .collect()
     }
 
@@ -470,7 +488,7 @@ impl Service {
     }
 
     /// The user of a token whose run is still open: for questions which only it may ask of itself.
-    fn open(&self, http: &HttpRequest) -> pm_core::Result<Actor> {
+    pub(crate) fn open(&self, http: &HttpRequest) -> pm_core::Result<Actor> {
         let who = self.who(http)?;
         let run = who.run.clone().unwrap_or_default();
         let open = Reader::open(&self.path)?
@@ -510,13 +528,12 @@ impl Service {
         self.change_as(self.who(http)?, http, status, request).await
     }
 
-    async fn change_as(
+    pub(crate) async fn change_answer(
         &self,
         who: Actor,
         http: &HttpRequest,
-        status: StatusCode,
         request: Request,
-    ) -> Answered {
+    ) -> Result<pm_api::Answer, Refused> {
         let key = match http.headers().get("Idempotency-Key").map(|k| k.to_str()) {
             None => None,
             Some(Ok(key)) if (1..=200).contains(&key.len()) => Some(key.to_owned()),
@@ -536,10 +553,28 @@ impl Service {
                     refusal
                 })?;
             service.tell_unknown(&request, &mut answer);
+            if who.run.is_some() && !matches!(request, Request::ChatRead { .. }) {
+                if let Ok(reader) = Reader::open(&service.path) {
+                    if let Ok(n) = pm_core::chat::unread_total(reader.connection(), &who.user, Service::clock()) {
+                        answer.more.insert("chat_unread".into(), json!(n));
+                    }
+                }
+            }
             Ok::<_, Refusal>(answer)
         };
         let done = web::block(change).await.map_err(stopped)?;
-        Ok(HttpResponse::build(status).json(done?))
+        done.map_err(Refused::from)
+    }
+
+    async fn change_as(
+        &self,
+        who: Actor,
+        http: &HttpRequest,
+        status: StatusCode,
+        request: Request,
+    ) -> Answered {
+        let answer = self.change_answer(who, http, request).await?;
+        Ok(HttpResponse::build(status).json(answer))
     }
 }
 
@@ -580,7 +615,11 @@ impl ResponseError for Refused {
         if self.0.error == Code::Internal {
             eprintln!("pm-server: {}", self.0.message);
         }
-        HttpResponse::build(self.status_code()).json(&self.0)
+        let mut response = HttpResponse::build(self.status_code());
+        if let Some(n) = self.0.retry_after {
+            response.insert_header(("Retry-After", n.to_string()));
+        }
+        response.json(&self.0)
     }
 }
 
@@ -769,11 +808,11 @@ bodies! {
     Points { points: String, fault: Option<String> }
     Withdrawn { user: Option<String>, why: Option<String> }
     State { to: IssueState, why: Option<String>, until: Option<String> }
-    First { words: Option<String>, told: Option<String> }
+    First { words: Option<String>, told: Option<String>, #[serde(default)] told_from: Option<String> }
     Joined { commit: String }
     OfDelivery { delivery: Option<String> }
-    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String>, version: Option<i64> }
-    Cancelled { why: String, told: Option<String> }
+    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String>, #[serde(default)] told_from: Option<String>, version: Option<i64> }
+    Cancelled { why: String, told: Option<String>, #[serde(default)] told_from: Option<String> }
     Issue { issue: String }
     Out { issue: String, #[serde(default)] red: String, #[serde(default)] cause: String, #[serde(default)] repeat: String }
     Pushed { commit: String, #[serde(default)] confirm: Vec<String> }
@@ -783,20 +822,20 @@ bodies! {
     Pattern { pattern: String }
     Waiver { rule: Code, why: String }
     Agent { agent: String }
-        Hello { #[serde(default)] take_over: bool }
+        Hello { #[serde(default)] take_over: bool, #[serde(default)] session: Option<String> }
     Rules { mode: Mode }
     Resume { #[serde(default)] new: bool }
 }
 
 async fn hello(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
-    let Hello { take_over } = body(&bytes)?;
+    let Hello { take_over, session } = body(&bytes)?;
     // The one request without a token: it asks for one.
     let pm = Actor {
         user: "pm".into(),
         run: None,
     };
     service
-        .change_as(pm, &http, StatusCode::CREATED, Request::Hello { take_over })
+        .change_as(pm, &http, StatusCode::CREATED, Request::Hello { take_over, session })
         .await
 }
 
@@ -1037,8 +1076,8 @@ async fn to_item(
             },
         ),
         "first" => {
-            let First { words, told } = body(&bytes)?;
-            (StatusCode::OK, Request::SetFirst { item, words, told })
+            let First { words, told, told_from } = body(&bytes)?;
+            (StatusCode::OK, Request::SetFirst { item, words, told, told_from })
         }
         "join" => (
             StatusCode::OK,
@@ -1194,8 +1233,15 @@ pub(crate) fn outside(service: &Service) -> (std::collections::HashMap<String, i
 /// Whose token this is, and what it has to do.
 async fn me(service: Data<Service>, http: HttpRequest) -> Answered {
     let who = service.open(&http)?;
+    let now = Service::clock();
     service
-        .read(move |r| r.me(&who.user, who.run.as_deref()))
+        .read(move |r| {
+            let mut me = r.me(&who.user, who.run.as_deref())?;
+            if who.run.is_some() {
+                me["chat_unread"] = json!(pm_core::chat::unread_total(r.connection(), &who.user, now)?);
+            }
+            Ok(me)
+        })
         .await
 }
 
@@ -1212,6 +1258,14 @@ async fn brief(service: Data<Service>, http: HttpRequest) -> Answered {
         .read(move |r| {
             let mut brief = r.brief(&who.user, who.run.as_deref(), all)?;
             brief["tree"] = worktree(&repository, brief["item"]["worktree"].as_str().unwrap_or_default());
+            if who.run.is_some() {
+                let now = Service::clock();
+                let (total, messages, count, more) = pm_core::chat::brief_chat(r.connection(), &who.user, now)?;
+                brief["chat_unread"] = json!(total);
+                if total > 0 || !messages.is_empty() {
+                    brief["chat"] = json!({ "unread": total, "messages": messages, "count": count, "more": more });
+                }
+            }
             let issue = brief["issue"].as_str().unwrap_or_default().to_owned();
             let runs = spool.last_runs(now).remove(&issue).unwrap_or_default();
             let words = |run: &pm_core::LastRun| if run.ended { "ended" } else if run.goes_on() { "goes on" } else { "was killed" };
@@ -1256,18 +1310,48 @@ fn worktree(repository: &std::path::Path, name: &str) -> Value {
     })
 }
 
-async fn wake(service: Data<Service>) -> Answered {
+/// The actor of a read which only adds `chat_unread` when a token is sent; without one it stays a read for all (16.11).
+fn optional_actor(service: &Service, http: &HttpRequest) -> Result<Option<Actor>, Refused> {
+    if http.headers().contains_key("Authorization") {
+        service.open(http).map(Some).map_err(Refused::from)
+    } else {
+        Ok(None)
+    }
+}
+
+fn with_chat_unread(answer: &mut Value, actor: Option<&Actor>, reader: &pm_core::Reader, now: i64) -> pm_core::Result<()> {
+    if let Some(a) = actor {
+        if a.run.is_some() {
+            answer["chat_unread"] = json!(pm_core::chat::unread_total(reader.connection(), &a.user, now)?);
+        }
+    }
+    Ok(())
+}
+
+async fn wake(service: Data<Service>, http: HttpRequest) -> Answered {
+    let actor = optional_actor(&service, &http)?;
     let (seen, now) = outside(&service);
     let (config, spool) = (service.config.clone(), service.spool.clone());
     let own = service.own_lines();
     service
-        .read(move |r| r.wake(&seen, &config.agents, &spool, &own, now))
+        .read(move |r| {
+            let mut answer = r.wake(&seen, &config.agents, &spool, &own, now)?;
+            with_chat_unread(&mut answer, actor.as_ref(), &r, Service::clock())?;
+            Ok(answer)
+        })
         .await
 }
 
 async fn next(service: Data<Service>, http: HttpRequest) -> Answered {
+    let actor = optional_actor(&service, &http)?;
     let OfDelivery { delivery } = question(&http)?;
-    service.read(move |r| r.next(delivery.as_deref())).await
+    service
+        .read(move |r| {
+            let mut answer = r.next(delivery.as_deref())?;
+            with_chat_unread(&mut answer, actor.as_ref(), &r, Service::clock())?;
+            Ok(answer)
+        })
+        .await
 }
 
 async fn sprint(service: Data<Service>, day: Path<String>) -> Answered {
@@ -1288,11 +1372,13 @@ async fn set_sprint(
             reached: None,
             why: None,
             told,
+            told_from,
             version,
         } => Request::SetGoal {
             sprint,
             goal,
             told,
+            told_from,
             version,
         },
         Goal {
@@ -1300,6 +1386,7 @@ async fn set_sprint(
             reached: Some(reached),
             why,
             told: None,
+            told_from: None,
             version: None,
         } => Request::SetReached {
             sprint,
@@ -1320,8 +1407,8 @@ async fn sprint_verb(
     let (sprint, verb) = at.into_inner();
     let request = match verb.as_str() {
         "cancel" => {
-            let Cancelled { why, told } = body(&bytes)?;
-            Request::CancelSprint { sprint, why, told }
+            let Cancelled { why, told, told_from } = body(&bytes)?;
+            Request::CancelSprint { sprint, why, told, told_from }
         }
         _ => return no_such_address(http).await,
     };
@@ -1466,6 +1553,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/tasks/{id}/submit/try", web::post().to(try_submit))
             .route("/tasks/{id}/{verb}", web::post().to(task_verb))
             .route("/me", web::get().to(me))
+            .configure(chat::routes)
             .configure(machines::routes)
             .configure(board::routes)
             .configure(search::routes)

@@ -33,7 +33,7 @@ const fn table(
 }
 
 /// All tables but `change`, which is the history itself. A test compares this list with the database.
-pub const TABLES: [Table; 28] = [
+pub const TABLES: [Table; 35] = [
     table("role", &["name"], None),
     table("agent", &["name"], None),
     table("user", &["id"], None),
@@ -62,6 +62,13 @@ pub const TABLES: [Table; 28] = [
     table("flag", &["number"], Some("item")),
     table("file", &["number"], Some("item")),
     table("file_counted", &["file", "task", "round"], Some("task")),
+    table("chat_channel", &["id"], None),
+    table("chat_message", &["number"], None),
+    table("chat_mention", &["number"], None),
+    table("chat_read", &["channel", "user"], None),
+    table("chat_thread_read", &["root", "user"], None),
+    table("chat_delivery", &["number"], None),
+    table("chat_edit", &["number"], None),
 ];
 
 pub(crate) fn find(name: &str) -> Result<&'static Table> {

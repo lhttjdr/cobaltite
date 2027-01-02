@@ -210,11 +210,11 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 33] = [
+const KINDS: [&str; 35] = [
     "SWITCH", "FOREIGN", "BACKUP", "COPY", "FILES", "REPORTS", "SEARCH", "AGENTS", "TYPES",
-    "WORKFLOW", "PEOPLE", "AGENT", "EPICS", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN",
-    "LOST", "STALE", "NO-REPORT", "UNPLACED", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW",
-    "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+    "WORKFLOW", "PEOPLE", "AGENT", "EPICS", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "CHAT",
+    "CHAT-UNPLACED", "DEAD-RUN", "LOST", "STALE", "NO-REPORT", "UNPLACED", "BOX", "RED", "CAUSE",
+    "RETURNED", "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -309,6 +309,7 @@ impl Reader {
             );
         }
         self.people_lines(&mut lines, now)?;
+        self.chat_lines(&mut lines, now)?;
         let runs = spool.last_runs(now);
         for (task, since, words) in self.without_report(agents, now)? {
             lines.add("NO-REPORT", &task, "", since, words);
@@ -332,6 +333,115 @@ impl Reader {
         Ok(
             json!({ "at": now, "lines": lines.0, "load": load.to_json(), "warnings": load.warnings() }),
         )
+    }
+
+    /// The chat lines of 16.11: deliveries, the user's unheard words, mentions and asks waiting, mirrors, masks, flood.
+    fn chat_lines(&self, lines: &mut Lines, now: i64) -> Result<()> {
+        let conn = self.connection();
+        let pm = crate::chat::pm_member(conn)?;
+        let outside = crate::rows::Outside::default();
+        let tx = crate::rows::Tx::look(conn, &outside, now)?;
+        let groups = crate::chat::outbox_groups(&tx, now)?;
+        for g in &groups {
+            if g.why_not.is_some() {
+                continue;
+            }
+            if g.user.id == pm {
+                lines.add("CHAT", "", "", g.oldest, format!("CHAT {} for the PM: pm chat outbox", g.count));
+                continue;
+            }
+            let reasons: Vec<String> = g.messages.iter().map(|m| m.reason.clone()).collect();
+            let word = [
+                ("mention", "mentioned"),
+                ("ask", "asked"),
+                ("answer", "answered"),
+                ("reply", "in a thread"),
+                ("direct", "direct"),
+                ("user", "user"),
+            ]
+            .iter()
+            .find(|(r, _)| reasons.iter().any(|x| x == r))
+            .map_or("", |(_, w)| *w);
+            let time = self.clock(g.oldest)?;
+            let remedy = if g.run_open { format!("pm chat claim {}", g.user.id) } else { format!("pm resume {}", g.user.id) };
+            let text = format!("CHAT for {} ({} messages since {time}, {word}): {remedy}", g.user.id, g.count);
+            lines.add("CHAT", "", "", g.oldest, text);
+        }
+        // Human messages not heard by the PM.
+        for (cid, display, count, first, since) in crate::chat::human_unheard(&tx, &pm, now)? {
+            let text = format!("CHAT {count} from the user in #{display}: {first}; pm chat show {cid}");
+            lines.add("CHAT", "", "", since, text);
+        }
+        // Role mentions waiting for the PM.
+        for row in self.rows(
+            "SELECT m.word, m.role, m.user, msg.number, msg.at FROM chat_mention m JOIN chat_message msg ON msg.number = m.message WHERE m.given_to IS NULL AND msg.withdrawn IS NULL AND (m.role IS NOT NULL OR m.user = 'human') ORDER BY m.number",
+            &[],
+        )? {
+            let n = row["number"].as_i64().unwrap_or(0);
+            let at = row["at"].as_i64().unwrap_or(0);
+            if let Some(role) = row["role"].as_str() {
+                let label = crate::chat::role_label(conn, role)?;
+                lines.add("CHAT", "", "", at, format!("CHAT #m{n} names a {label}: pm chat give m{n} <member>"));
+            } else if row["user"] == json!("human") {
+                lines.add("CHAT", "", "", at, format!("CHAT #m{n} names the user: pm chat give m{n} user"));
+            }
+        }
+        // Asks of a non-PM member waiting for the PM.
+        for row in self.rows(
+            "SELECT msg.number, msg.at FROM chat_message msg WHERE msg.kind = 'message' AND msg.asks IS NOT NULL AND msg.passed_on IS NULL AND msg.withdrawn IS NULL AND NOT EXISTS (SELECT 1 FROM chat_message d WHERE d.kind = 'decision' AND d.answers = msg.number) ORDER BY msg.number",
+            &[],
+        )? {
+            let n = row["number"].as_i64().unwrap_or(0);
+            let at = row["at"].as_i64().unwrap_or(0);
+            lines.add("CHAT", "", "", at, format!("CHAT #m{n} asks the user: pm chat give m{n} user"));
+        }
+        // Unplaced SendMessage mirrors.
+        let unplaced = self.rows("SELECT number, at, text FROM chat_message WHERE channel IS NULL AND kind = 'sendmessage' ORDER BY number", &[])?;
+        if let Some(last) = unplaced.last() {
+            let n = unplaced.len();
+            let num = last["number"].as_i64().unwrap_or(0);
+            let first = crate::chat::first_line_80(text(last, "text"));
+            let at = last["at"].as_i64().unwrap_or(0);
+            lines.add("CHAT-UNPLACED", "", "", at, format!("CHAT-UNPLACED {n}: {first}; pm chat move m{num} <channel>"));
+        }
+        // Failed deliveries.
+        let failed = self.rows("SELECT number, message, to_user, why FROM chat_delivery WHERE state = 'failed' ORDER BY number", &[])?;
+        if let Some(first) = failed.first() {
+            let n = failed.len();
+            let msg = first["message"].as_i64().unwrap_or(0);
+            let why = first["why"].as_str().unwrap_or_default();
+            lines.add("CHAT", "", "", 0, format!("CHAT {n} not delivered: {why}; pm chat retry m{msg}"));
+        }
+        // Masked mirrors in a channel (by masked_ack, not by the PM's cursor).
+        let masked = self.rows("SELECT number, at FROM chat_message WHERE kind = 'sendmessage' AND channel IS NOT NULL AND hidden > 0 AND masked_ack IS NULL ORDER BY number", &[])?;
+        if let Some(last) = masked.last() {
+            let n = masked.len();
+            let num = last["number"].as_i64().unwrap_or(0);
+            let at = last["at"].as_i64().unwrap_or(0);
+            lines.add("CHAT", "", "", at, format!("CHAT {n} mirrored messages had a private word, masked: pm chat read m{num}"));
+        }
+        // A member's flood of messages in a channel in the last minute.
+        let recent = self.rows("SELECT number, channel, at, user, agent, run, kind FROM chat_message WHERE at > ?1 AND channel IS NOT NULL AND kind IN ('message', 'sendmessage')", &[&(now - 60)])?;
+        let mut counts: std::collections::BTreeMap<(String, String), i64> = std::collections::BTreeMap::new();
+        for row in &recent {
+            let kind = text(row, "kind");
+            if kind != "message" && kind != "sendmessage" { continue; }
+            let cid = text(row, "channel").to_owned();
+            let author = crate::chat::effective_author_pub(&tx, row)?;
+            let Some(author) = author else { continue };
+            if author == "human" { continue; }
+            let Some(u) = crate::rows::query(conn, "SELECT kind FROM user WHERE id = ?1", &[&author])?.pop() else { continue };
+            if u["kind"] != json!("agent") { continue; }
+            *counts.entry((cid, author)).or_default() += 1;
+        }
+        for ((cid, user), n) in counts {
+            let chan_kind = cid.split(':').next().unwrap_or("");
+            let limit = crate::chat::limits::per_minute(chan_kind);
+            if n > limit {
+                lines.add("CHAT", "", "", 0, format!("CHAT {user} sent {n} messages in a minute in #{cid}"));
+            }
+        }
+        Ok(())
     }
 
     /// 受阻. One which waits for an issue that is done does not go by itself: whoever looks at it takes it away.

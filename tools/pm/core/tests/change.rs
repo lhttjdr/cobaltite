@@ -67,6 +67,7 @@ fn goal(day: &str, goal: &str, version: Option<i64>) -> Request {
         sprint: day.into(),
         goal: goal.into(),
         told: None,
+        told_from: None,
         version,
     }
 }

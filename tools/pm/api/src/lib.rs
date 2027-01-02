@@ -2,6 +2,7 @@
 
 pub mod board;
 pub mod change;
+pub mod chat;
 pub mod charts;
 pub mod people;
 pub mod reports;
@@ -58,7 +59,7 @@ requests! {
     SetMode "set_mode" { mode: Mode }
 
     /// The first request of a session of the PM: gives its token.
-    Hello "hello" { take_over: bool }
+    Hello "hello" { take_over: bool, session: Option<String> }
     /// `people.toml`, whole; `why`: the commit which changed it.
     LoadPeople "load_people" { text: String, why: String }
     /// `epics.toml`, whole.
@@ -81,7 +82,7 @@ requests! {
     SetState "set_state" { item: String, to: IssueState, why: Option<String>, until: Option<String> }
     SetMark "set_mark" { item: String, mark: Mark }
     /// Before all others, with the words of the user; without words no longer.
-    SetFirst "set_first" { item: String, words: Option<String>, told: Option<String> }
+    SetFirst "set_first" { item: String, words: Option<String>, told: Option<String>, told_from: Option<String> }
     AddDepend "add_depend" { item: String, on: String, kind: DependKind }
     RemoveDepend "remove_depend" { item: String, on: String }
     AddClaim "add_claim" { item: String, pattern: String }
@@ -108,10 +109,10 @@ requests! {
     Clock "clock" {}
     /// `version`, here and below: that of the sprint when it was read, at an issue which is chosen or taken out that of the issue. What is
     /// changed was changed since: refused.
-    SetGoal "set_goal" { sprint: String, goal: String, told: Option<String>, version: Option<i64> }
+    SetGoal "set_goal" { sprint: String, goal: String, told: Option<String>, told_from: Option<String>, version: Option<i64> }
     ChooseIssue "choose_issue" { sprint: String, issue: String, why: Option<String>, version: Option<i64> }
     UnchooseIssue "unchoose_issue" { sprint: String, issue: String, why: Option<String>, version: Option<i64> }
-    CancelSprint "cancel_sprint" { sprint: String, why: String, told: Option<String> }
+    CancelSprint "cancel_sprint" { sprint: String, why: String, told: Option<String>, told_from: Option<String> }
     SetReached "set_reached" { sprint: String, reached: bool, why: Option<String> }
 
     // What the user writes on the board: `change.rs`.
@@ -144,6 +145,18 @@ requests! {
     AddReport "add_report" { file: NewFile, heard: Heard, run: Option<String> }
     WithdrawFile "withdraw_file" { file: i64 }
     MoveFile "move_file" { file: i64, item: String }
+
+    // The chat of the board (16.10).
+    ChatMessage "chat_message" { post: chat::PostMessage }
+    ChatEdit "chat_edit" { edit: chat::EditMessage }
+    ChatWithdraw "chat_withdraw" { withdraw: chat::WithdrawMessage }
+    ChatDecide "chat_decide" { decide: chat::DecideMessage }
+    ChatGive "chat_give" { give: chat::GiveMention }
+    ChatRead "chat_read" { read: chat::ReadChat }
+    ChatSettings "chat_settings" { settings: chat::ChatSettings }
+    ChatMove "chat_move" { r#move: chat::MoveMessage }
+    ChatDelivery "chat_delivery" { delivery: chat::DeliveryAct }
+    ChatHook "chat_hook" { hook: ChatHook }
     AddLink "add_link" { item: String, link: Link }
     RemoveLink "remove_link" { item: String, link: LinkKey }
 }
@@ -254,6 +267,19 @@ pub struct OpenDelivery {
     pub hours: Option<i64>,
 }
 
+/// One spool file of the SendMessage hook (16.4), internal only.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ChatHook {
+    pub at: Option<i64>,
+    pub tool_use_id: Option<String>,
+    pub agent_id: Option<String>,
+    pub session_id: Option<String>,
+    #[serde(rename = "to")]
+    pub to: Option<String>,
+    pub message: String,
+}
+
 /// What the next delivery starts from.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -343,6 +369,9 @@ pub struct SetFields {
     /// The words of the user, when it is the user who names the priority.
     #[serde(default)]
     pub told: Option<String>,
+    /// The chat message or comment the words are quoted from (16.7).
+    #[serde(default)]
+    pub told_from: Option<String>,
     #[serde(flatten)]
     pub fields: Map<String, Value>,
 }
@@ -402,6 +431,7 @@ words!(
         ConfirmMissing "confirm_missing", RedMissing "red_missing", VersionMissing "version_missing",
         VersionConflict "version_conflict", PrivateText "private_text", Mirror "mirror",
         TooLarge "too_large", WrongKind "wrong_kind", FilesFull "files_full",
+        ThreadOnly "thread_only", TooFast "too_fast", TooLong "too_long",
     }
 );
 
@@ -426,6 +456,9 @@ impl Code {
             Code::TooLarge => 413,
             Code::WrongKind => 415,
             Code::Mirror => 423,
+            Code::ThreadOnly => 409,
+            Code::TooFast => 429,
+            Code::TooLong => 413,
             Code::Internal => 500,
             _ => 409,
         }
@@ -444,6 +477,9 @@ pub struct Refusal {
     /// What is there now, after a conflict of versions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current: Option<Value>,
+    /// Seconds until a `too_fast` refusal may be tried again (16.6).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry_after: Option<i64>,
 }
 
 impl Refusal {
@@ -454,6 +490,7 @@ impl Refusal {
             details: Vec::new(),
             change: None,
             current: None,
+            retry_after: None,
         }
     }
 }

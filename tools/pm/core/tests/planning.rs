@@ -15,6 +15,7 @@ fn goal(day: &str, goal: &str, told: Option<&str>) -> Request {
         sprint: day.into(),
         goal: goal.into(),
         told: told.map(Into::into),
+        told_from: None,
         version: None,
     }
 }
@@ -510,6 +511,7 @@ fn only_the_user_cancels_a_sprint() {
         sprint: "2027-01-01".into(),
         why: "a holiday".into(),
         told: told.map(Into::into),
+        told_from: None,
     };
     let refused = test.refused("pm", cancel(None));
     assert_eq!(
@@ -1233,6 +1235,7 @@ fn the_order_of_work() {
         item: item.into(),
         words: words.map(Into::into),
         told: None,
+        told_from: None,
     };
     assert_eq!(
         test.refused("pm", words("T0006", Some("this first"))).error,
@@ -1245,6 +1248,7 @@ fn the_order_of_work() {
             item: "T0005".into(),
             words: Some("then this".into()),
             told: Some("then this".into()),
+            told_from: None,
         },
     );
     assert_eq!(ready(&test), ["T0006", "T0005", "T0003", "T0001"]);
@@ -1325,6 +1329,7 @@ fn a_push_sets_the_priorities_which_follow_from_the_points() {
             item: "T0004".into(),
             words: Some("first".into()),
             told: None,
+            told_from: None,
         },
     );
     test.done(
@@ -1790,10 +1795,10 @@ fn a_session_in_the_place_of_the_pm_is_told() {
     };
     assert_eq!(lines(&test), Vec::<String>::new());
     test.later(700);
-    let first = test.done("pm", Request::Hello { take_over: false });
+    let first = test.done("pm", Request::Hello { take_over: false, session: None });
     assert_eq!(first.more["replaced"], json!([]));
     test.later(60);
-    let second = test.done("pm", Request::Hello { take_over: true });
+    let second = test.done("pm", Request::Hello { take_over: true, session: None });
     let words = |r: &Value| {
         r["reason"]
             .as_str()

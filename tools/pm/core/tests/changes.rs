@@ -2,6 +2,7 @@
 
 mod support;
 
+use pm_api::chat::*;
 use pm_api::*;
 use pm_core::{ItemFilter, Store, TABLES, dump, replay};
 use serde_json::{Value, json};
@@ -108,7 +109,105 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 mode: Mode::Service,
             },
         ),
-        ("pm", Request::Hello { take_over: false }),
+        ("pm", Request::Hello { take_over: false, session: None }),
+        // The chat of the board (16.10): every verb once, with the keys it gives.
+        (
+            "server",
+            Request::ChatHook {
+                hook: pm_api::ChatHook {
+                    at: None,
+                    tool_use_id: Some("toolu-inventory".into()),
+                    agent_id: None,
+                    session_id: Some("sess1234".into()),
+                    to: Some("nobody".into()),
+                    message: "mirror".into(),
+                },
+            },
+        ),
+        (
+            "pm",
+            Request::ChatMove {
+                r#move: MoveMessage { key: "m1".into(), channel: "sprint:2026-12-31".into() },
+            },
+        ),
+        (
+            "human",
+            Request::ChatMessage {
+                post: PostMessage {
+                    channel: Some("sprint:2026-12-31".into()),
+                    to: None,
+                    thread: None,
+                    text: "hi @java-a".into(),
+                    ask: None,
+                },
+            },
+        ),
+        (
+            "human",
+            Request::ChatRead {
+                read: ReadChat { channel: Some("sprint:2026-12-31".into()), up_to_chat: Some(2), ..Default::default() },
+            },
+        ),
+        (
+            "human",
+            Request::ChatEdit {
+                edit: EditMessage { key: "m2".into(), text: "hi @java-b".into(), version: 1 },
+            },
+        ),
+        (
+            "human",
+            Request::ChatMessage {
+                post: PostMessage {
+                    channel: Some("sprint:2026-12-31".into()),
+                    to: None,
+                    thread: None,
+                    text: "need @Java 工程师".into(),
+                    ask: None,
+                },
+            },
+        ),
+        (
+            "pm",
+            Request::ChatGive {
+                give: GiveMention { key: "m3".into(), to: "java-b".into() },
+            },
+        ),
+        (
+            "human",
+            Request::ChatMessage {
+                post: PostMessage {
+                    channel: Some("sprint:2026-12-31".into()),
+                    to: None,
+                    thread: None,
+                    text: "choose?".into(),
+                    ask: Some(ChatAsk { options: Some(vec!["yes".into(), "no".into()]), recommend: None }),
+                },
+            },
+        ),
+        (
+            "human",
+            Request::ChatDecide {
+                decide: DecideMessage { key: "m4".into(), option: Some(0), words: None },
+            },
+        ),
+        (
+            "human",
+            Request::ChatWithdraw {
+                withdraw: WithdrawMessage { key: "m2".into(), version: 2 },
+            },
+        ),
+        (
+            "pm",
+            Request::ChatSettings {
+                settings: ChatSettings { channel: "sprint:2026-12-31".into(), thread_only: Some(Some(false)), slow_seconds: None },
+            },
+        ),
+        (
+            "pm",
+            Request::ChatDelivery {
+                delivery: DeliveryAct { act: "claim".into(), user: Some("java-b".into()), keys: None, how: None, why: None },
+            },
+        ),
         ("pm", Request::NewRun { user: "wbs".into() }),
         ("pm", add_person("java-x", "java-engineer")),
         (
@@ -286,6 +385,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 item: "T0003".into(),
                 words: Some("this first".into()),
                 told: Some("this first".into()),
+                told_from: None,
             },
         ),
         (
@@ -294,6 +394,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 sprint: "2026-12-31".into(),
                 goal: "All ways the same".into(),
                 told: None,
+                told_from: None,
                 version: None,
             },
         ),
@@ -449,6 +550,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 sprint: "2026-12-31".into(),
                 why: "a holiday".into(),
                 told: Some("no work today".into()),
+                told_from: None,
             },
         ),
         (

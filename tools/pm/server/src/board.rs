@@ -14,19 +14,19 @@ use std::sync::PoisonError;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 impl Service {
-    fn workflow_fault(&self) -> Option<String> {
+    pub(crate) fn workflow_fault(&self) -> Option<String> {
         let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
         own.get("WORKFLOW").cloned()
     }
 
     /// The differences of `roles.toml` and `.claude/agents` on `main`, as one text (2.7).
-    fn roles_fault(&self) -> Option<String> {
+    pub(crate) fn roles_fault(&self) -> Option<String> {
         let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
         own.get("AGENTS").cloned()
     }
 
     /// The clock of the system, as in machines.rs: a pass or a backup holds the store for seconds, and this is no place to wait.
-    fn clock() -> i64 {
+    pub(crate) fn clock() -> i64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64)

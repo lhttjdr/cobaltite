@@ -87,6 +87,7 @@ impl World {
             spool: folder.path().join("spool"),
             revision: "main".into(),
             pool: folder.path().join("pool"),
+            chat: folder.path().join("chat"),
             repository,
         })
         .unwrap();
@@ -254,8 +255,23 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
-const GROUPS: [&str; 8] = [
-    "person", "run", "sprint", "delivery", "template", "machine", "stats", "file",
+/// The token on the line `first line for its agent: ... -t <token> brief`.
+fn token_of(out: &str) -> String {
+    let line = out
+        .lines()
+        .find(|l| l.contains("first line for its agent:"))
+        .unwrap_or_else(|| panic!("no token line: {out}"));
+    let mut words = line.split_whitespace();
+    while let Some(w) = words.next() {
+        if w == "-t" {
+            return words.next().expect("a token after -t").to_owned();
+        }
+    }
+    panic!("no -t in {line}");
+}
+
+const GROUPS: [&str; 9] = [
+    "person", "run", "sprint", "delivery", "template", "machine", "stats", "chat", "file",
 ];
 
 /// Every command of the program, as its help names them: `start`, `person add`.
@@ -283,7 +299,7 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 30] = [
+const WITHOUT_TOKEN: [&str; 33] = [
     "files",
     "file get",
     "named",
@@ -314,35 +330,10 @@ const WITHOUT_TOKEN: [&str; 30] = [
     "stats flow",
     "stats returns",
     "stats cost",
+    "chat list",
+    "chat show",
+    "chat unread",
 ];
-    "named",
-    "page",
-    "tests",
-    "machines",
-    "machine watch",
-    "machine problems",
-    "check",
-    "comments",
-    "delivery show",
-    "find",
-    "hello",
-    "history",
-    "list",
-    "next",
-    "show",
-    "sprint show",
-    "team",
-    "person show",
-    "wake",
-    "brief",
-    "resume",
-    "report",
-    "path",
-    "tree",
-    "stats burn",
-    "stats flow",
-    "stats returns",
-    "stats cost",
 ];
 
 /// Times, tokens and folders are different each time.
@@ -464,6 +455,17 @@ fn a_session_of_each_command() {
             );
             continue;
         }
+        if let Some((channel, said)) = line
+            .strip_prefix("human chats ")
+            .and_then(|l| l.split_once(' '))
+        {
+            world.human(
+                "POST",
+                "/api/chat/messages",
+                json!({ "channel": channel, "text": said.replace("\\n", "\n") }),
+            );
+            continue;
+        }
         let (words, input) = line.split_once(" <<< ").unwrap_or((line, ""));
         let mut words = split(words);
         let mut name = words.clone();
@@ -543,6 +545,71 @@ fn a_session_of_each_command() {
         assert_eq!(is, was, "line {}", n + 1);
     }
     assert_eq!(got.lines().count(), session.lines().count());
+}
+
+#[test]
+fn chat_inbox_read_marked_and_brief_json() {
+    let world = World::new();
+    let hello = world.done("hello pm");
+    let pm = hello.split_whitespace().last().unwrap().to_owned();
+    world.human("POST", "/api/items", json!({ "title": "Chat", "template": "tool", "brief": "x" }));
+    world.human("PATCH", "/api/items/T0001", json!({ "version": 1, "estimate_h": 4 }));
+    let out = world.done(&format!("-t {pm} dispatch T0001-1 --user designer-a"));
+    let member = token_of(&out);
+    let get = |token: &str, path: &str| -> Value {
+        world.request("GET", path, &format!("Authorization: Bearer {token}\r\n"), json!({}))
+    };
+    // A root, a reply of the member (following the thread), then a human reply.
+    let root = world.human("POST", "/api/chat/messages", json!({ "channel": "issue:T0001", "text": "root" }))["key"].as_str().unwrap().to_owned();
+    let out = world.done(&format!("-t {member} chat reply {root} \"member reply\""));
+    let member_reply = out.split_whitespace().next().unwrap().to_owned();
+    assert!(member_reply.starts_with('m'), "{out}");
+    let r2 = world.human("POST", "/api/chat/messages", json!({ "thread": root, "text": "human reply" }))["key"].as_str().unwrap().to_owned();
+    let before = get(&member, "/api/chat/unread");
+    assert_eq!(before["total"], 2, "{before}");
+    let thread_before = get(&member, &format!("/api/chat/messages/{root}"));
+    assert_eq!(thread_before["root"]["replies"]["unread"], 1, "{thread_before}");
+    // Reading a reply key moves the root thread cursor up to it: the reply is read, the root stays unread.
+    let marked = world.done(&format!("-t {member} chat read {r2}"));
+    assert_eq!(marked.trim(), "marked 1");
+    let after = get(&member, "/api/chat/unread");
+    assert_eq!(after["total"], 1, "{after}");
+    let thread_after = get(&member, &format!("/api/chat/messages/{root}"));
+    assert_eq!(thread_after["root"]["replies"]["unread"], 0, "{thread_after}");
+    assert_eq!(thread_after["root"]["replies"]["following"], true, "{thread_after}");
+    let marked = world.done(&format!("-t {member} chat read"));
+    assert_eq!(marked.trim(), "marked 1");
+    // Nine unread messages: inbox shows 8 then more; brief JSON has chat; read marks 9; brief then has no chat.
+    for i in 0..9 {
+        world.human("POST", "/api/chat/messages", json!({ "channel": "issue:T0001", "text": format!("unread {i}") }));
+    }
+    assert_eq!(get(&member, "/api/chat/unread")["total"], 9);
+    let inbox = world.done(&format!("-t {member} chat inbox"));
+    assert_eq!(inbox.lines().filter(|l| l.starts_with('m')).count(), 8, "{inbox}");
+    assert!(inbox.contains("… and 1 more: pm chat read"), "{inbox}");
+    let brief: Value = serde_json::from_str(&world.done(&format!("-t {member} brief --json"))).unwrap();
+    assert_eq!(brief["chat_unread"], 9, "{brief}");
+    assert_eq!(brief["chat"]["unread"], 9, "{brief}");
+    assert_eq!(brief["chat"]["count"], 9, "{brief}");
+    assert_eq!(brief["chat"]["more"], true, "{brief}");
+    assert_eq!(brief["chat"]["messages"].as_array().unwrap().len(), 8, "{brief}");
+    let text = world.done(&format!("-t {member} brief"));
+    assert!(text.contains("## 聊天 (unread 9)"), "{text}");
+    assert!(text.contains("… and 1 more: pm chat read"), "{text}");
+    assert_eq!(world.done(&format!("-t {member} chat read")).trim(), "marked 9");
+    let brief: Value = serde_json::from_str(&world.done(&format!("-t {member} brief --json"))).unwrap();
+    assert_eq!(brief["chat_unread"], 0, "{brief}");
+    assert!(brief.get("chat").is_none(), "{brief}");
+    let text = world.done(&format!("-t {member} brief"));
+    assert!(!text.contains("## 聊天"), "{text}");
+    // list --all; a human chat word not heard shows a CHAT line of wake; claim takes no --how.
+    let all = world.done(&format!("-t {pm} chat list --all"));
+    assert!(all.contains("issue:T0001"), "{all}");
+    world.human("POST", "/api/chat/messages", json!({ "channel": "issue:T0001", "text": "from the human" }));
+    let wake = world.done(&format!("-t {pm} wake"));
+    assert!(wake.lines().any(|l| l.starts_with("CHAT ") && l.contains("from the user in #T0001")), "{wake}");
+    let (code, _, _) = world.pm(&split(&format!("-t {pm} chat claim designer-a --how wake")), "");
+    assert_eq!(code, 2);
 }
 
 #[test]

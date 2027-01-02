@@ -538,6 +538,20 @@ exec {real} "$@"
         self.assertNotIn("Traceback", said)
         self.assertEqual((self.running(), self.watch.read_text(), self.ran()), before)
 
+    def test_chat_folder(self):
+        settings = self.top / ".claude/settings.json"
+        settings.parent.mkdir()
+        settings.write_text('{"hooks":{}}\n')
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 0, said)
+        chat = self.pool / "pm/chat"
+        self.assertTrue(chat.is_dir(), said)
+        self.assertEqual(chat.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(settings.read_text(), '{"hooks":{}}\n')
+        # The hook is committed and entered by hand (16.4), not copied by install.sh.
+        self.assertTrue((HERE / "hooks/pm-chat.mjs").is_file())
+        self.assertFalse((self.pool / "pm/bin/pm-chat.mjs").exists())
+
     def test_not_after_the_switch(self):
         self.in_use()
         database = sqlite3.connect(self.pool / "pm/pm.db")

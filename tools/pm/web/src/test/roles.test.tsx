@@ -799,7 +799,7 @@ test("C23 the badge and legend fetch nothing; a flag with only text waits asks n
   await waitFor(() => expect(calls.length).toBeGreaterThan(0));
   await new Promise((r) => setTimeout(r, 20));
   expect(calls.every((c) => c.method === "GET")).toBe(true);
-  expect([...new Set(calls.map((c) => c.path))]).toEqual(["/api/people"]);
+  expect([...new Set(calls.map((c) => c.path))].toSorted()).toEqual(["/api/chat/unread", "/api/people"]);
   cleanup();
   calls.length = 0;
   const holder = { user: "周牧", role: "runtime-engineer", role_label: "运行时工程师", agent: null, alive: true, seen: null };

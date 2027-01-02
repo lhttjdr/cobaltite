@@ -11,7 +11,7 @@ import { backlog, board, head, workflow } from "./fixture";
 let answers: Record<string, unknown>;
 const fetched: string[] = [];
 beforeEach(() => {
-  answers = { "/api/workflow": workflow };
+  answers = { "/api/workflow": workflow, "/api/chat/unread": { head, total: 0, mentions: 0, channels: [] } };
   fetched.length = 0;
   globalThis.fetch = (async (path: string) => {
     fetched.push(path);
@@ -33,7 +33,7 @@ function open(path: string) {
 test("the menu has every page", async () => {
   open("/nowhere");
   const menu = within(await screen.findByRole("navigation", { name: "主菜单" }));
-  expect(menu.getAllByRole("link").map((l) => l.textContent)).toEqual(["首页", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"]);
+  expect(menu.getAllByRole("link").map((l) => l.textContent)).toEqual(["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"]);
 });
 
 const move = (id: string, label: string, from: string[], to: string, roles: string[], more: Partial<TransitionRow> = {}): TransitionRow => ({ id, label, from, to, roles, needs: [], counts: false, ...more });

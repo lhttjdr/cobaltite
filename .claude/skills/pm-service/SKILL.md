@@ -31,6 +31,10 @@ The issues live in a service, not in files. An issue is what is to be reached (`
 - You move your task, never the state of the issue. After the hand-over you keep the task until the review is over; a return wakes you, and `brief` has its points whole.
 - Title, estimate, claims, dependencies and brief are the PM's: ask by `comment`.
 
+- The chat of the board is also a command: `pm chat list` and `pm chat show <channel|key>` read (no token); `pm chat send <channel> "…"` or `--to <member|pm|user>` and `--thread <key>` write with your token; `pm chat inbox` and `pm chat read` take your unread; `pm chat give/move/settings` and `pm chat outbox/claim/sent/failed/retry/drop` are the PM's.
+- You speak in the channels of issues and tasks, the sprint, deliveries and direct channels; a message that names you (`@lin-zhou`), a thread you follow, or a direct message is unread until `pm chat read`; `SendMessage` between agents shows in the direct channel of the two, and a queued `pm chat send` delivery is never sent with `SendMessage`.
+- A chat message changes no issue: start work, log, submit and answer as the commands of this skill say; when the PM or the user writes to you, the delivery waits for your claim or is woken by the conductor.
+
 ## The PM
 
 - **First command of a session: `$PM hello pm`.** It gives your token. When a PM is active it refuses: that is another session, or your own before a restart. Only when you know that it is your own: `$PM hello pm --take-over`. Each take-over is told in `wake` for a day; one which was not you is told to the user at once.

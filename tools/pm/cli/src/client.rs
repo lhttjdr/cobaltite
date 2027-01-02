@@ -28,6 +28,8 @@ pub struct Client {
     /// The key of each change begins with it.
     key: String,
     changed: Cell<bool>,
+    /// The `chat_unread` of the last answer which carried it (16.11).
+    chat_unread: Cell<Option<i64>>,
 }
 
 impl Client {
@@ -58,12 +60,22 @@ impl Client {
             patience: patience.map_or(PATIENCE, Duration::from_secs),
             key,
             changed: Cell::new(false),
+            chat_unread: Cell::new(None),
         })
     }
 
     /// The key of this command, when it asked for a change.
     pub fn asked_for_a_change(&self) -> Option<&str> {
         self.changed.get().then_some(self.key.as_str())
+    }
+
+    /// The `chat_unread` of an answer which carried it, or none.
+    pub fn chat_unread(&self) -> Option<i64> {
+        self.chat_unread.get()
+    }
+
+    pub fn reset_chat_unread(&self) {
+        self.chat_unread.set(None);
     }
 
     pub fn get(&self, path: &str) -> std::result::Result<Value, Failed> {
@@ -125,7 +137,12 @@ impl Client {
                 self.patience.max(Duration::from_secs(1))
             };
             match self.once(&request, longest) {
-                Ok((status, answer)) if status < 400 => return Ok(answer),
+                Ok((status, answer)) if status < 400 => {
+                    if let Some(n) = answer.get("chat_unread").and_then(Value::as_i64) {
+                        self.chat_unread.set(Some(n));
+                    }
+                    return Ok(answer);
+                }
                 Ok((status, answer)) => {
                     let words = String::from_utf8_lossy(&answer);
                     let words = format!("the service answered {status}: {words}");

@@ -1,6 +1,6 @@
 import { Button, Menu, Table, Tabs } from "@mantine/core";
 import { useIsFetching } from "@tanstack/react-query";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useIssue } from "./api/client";
 import { canWrite } from "./api/change";
@@ -86,7 +86,7 @@ export function IssueView({ data }: { data: Issue }) {
   return (
     <main className="page">
       <p className="crumb">
-        {type(data.type)} › {data.id}
+        {type(data.type)} › {data.id} · <Link to="/chat" search={{ c: `issue:${data.id}` }}>聊天</Link>
       </p>
       <div className="title">
         <h1>{data.title}</h1>
@@ -203,7 +203,7 @@ export function TaskView({ data, task }: { data: Issue; task: Task }) {
         <IdLink id={data.id}>
           {data.id} {data.title}
         </IdLink>{" "}
-        › {task.id}
+        › {task.id} · <Link to="/chat" search={{ c: `task:${task.id}` }}>聊天</Link>
       </p>
       <div className="title">
         <h1>
