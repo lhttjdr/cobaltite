@@ -703,6 +703,18 @@ fn no_change_is_without_history() {
     }
 }
 
+/// The zone of the machine is pinned in a child process of its own, so the result is the same
+/// whatever zone the host runs with (DESIGN.md, 12.1).
+#[test]
+fn the_machine_zone_is_not_used() {
+    let done = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "no_change_is_without_history", "--test-threads=1"])
+        .env("TZ", "America/Los_Angeles")
+        .status()
+        .unwrap();
+    assert!(done.success(), "under TZ=America/Los_Angeles: {done}");
+}
+
 #[test]
 fn a_change_tells_what_was_before_and_why() {
     let mut test = Test::with_issue();

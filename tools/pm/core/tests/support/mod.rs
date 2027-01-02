@@ -8,6 +8,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
+mod zone;
+pub use zone::pin_zone;
+
 pub const START: i64 = 1_798_700_000;
 
 /// As `software`, with a check which is a file.
@@ -279,6 +282,7 @@ pub fn heard(agent: &str, at: i64) -> Heard {
 impl Test {
     /// No roles, no templates: as the service finds a new database.
     pub fn empty() -> Test {
+        pin_zone();
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("pm.db");
         let now = Arc::new(AtomicI64::new(START));
