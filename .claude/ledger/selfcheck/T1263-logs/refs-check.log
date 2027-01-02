@@ -1,0 +1,15 @@
+design/files.md RETURN section cites rows: 26 missing in files.tsv: []
+matrix cites rows: 28 missing in files.tsv: []
+FILES-1578 test exists: True
+FILES-1593 test exists: True
+rows naming file_cases.rs::file_cases: 1192
+every_row_has_its_program mismatches: []
+FILES-1571 cases in file_cases.txt: 1
+FILES-1572 cases in file_cases.txt: 1
+FILES-1573 cases in file_cases.txt: 1
+FILES-1574 cases in file_cases.txt: 2
+FILES-1575 cases in file_cases.txt: 2
+FILES-1576 cases in file_cases.txt: 2
+FILES-1577 cases in file_cases.txt: 3
+FILES-1579 cases in file_cases.txt: 3
+FILES-1580 cases in file_cases.txt: 1

@@ -84,7 +84,7 @@ EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check the
 
 ### CALL
 
-A CALL uses the bytes of its arguments, and what is after an argument in its record only if what is called can reach it. All of this is for `Marks` of READ (`files.rest-of-area = undefined`, the dialects of the IBM mainframe) and for `Marks` of RETURN (`files.return-rest-of-area = marks`, IBM and ISO:1985; [files.md](files.md#return-from-an-sd-with-records-of-several-lengths)); the message names READ or RETURN as the mark does. A program of Micro Focus has none of them, and nothing changes for it.
+A CALL uses the bytes of its arguments, and what is after an argument in its record only if what is called can reach it. All of this is for `Marks` of READ (`files.rest-of-area = undefined`, the dialects of the IBM mainframe) and for `Marks` of RETURN (`files.return-rest-of-area = "ibm"` or `"iso1985"`, IBM and ISO:1985; [files.md](files.md#return-from-an-sd-with-records-of-several-lengths)); `left_by` returns `Left::Read(file)` or `Left::Return { file, citation }`, and the message names READ or RETURN as the mark does. A program of Micro Focus has none of them, and nothing changes for it.
 
 **Run, compiled programs and Java do what this section says.** Where Java differs, and what it cannot do yet, is in [In Java](#in-java).
 

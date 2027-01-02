@@ -52710,3 +52710,583 @@ a.dat o00
 a.dat w00
 a.dat c00
 --- file a.dat BBBB\n
+=== FILES-1571 w2-var-numeric: IBM: rule 1 group move of the current 2 characters into 9(10)V99 (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status 0 dialect IBM run wrong compiled wrong java wrong
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT S ASSIGN TO 's.wrk'.
+DATA DIVISION.
+FILE SECTION.
+SD S.
+01 R PIC 9(9) COMP.
+01 K.
+03 K1 PIC XX.
+WORKING-STORAGE SECTION.
+01 T PIC 9(10)V99.
+PROCEDURE DIVISION.
+P1.
+SORT S ON ASCENDING KEY K1 INPUT PROCEDURE IS P2 OUTPUT PROCEDURE IS P3
+STOP RUN.
+P2.
+MOVE 959985465 TO R
+RELEASE R
+MOVE '56' TO K1
+RELEASE K.
+P3.
+RETURN S INTO T AT END CONTINUE END-RETURN
+DISPLAY T.
+--- out
+56          .
+=== FILES-1572 w2-var-right: IBM: the same SD, RETURN INTO X(8) JUSTIFIED RIGHT (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status 0 dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s.
+01 r pic 9(9) comp.
+01 k.
+03 k1 pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+sort s on ascending key k1 input procedure p2 output procedure p3
+stop run.
+p2.
+move 959985465 to r
+release r
+move "56" to k1
+release k.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- out
+      56.
+=== FILES-1573 w2-fixed-numeric: IBM: rule 2 MOVE of the first of two equal 4-byte descriptions (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status 0 dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s.
+01 r pic 9(9) comp.
+01 k pic x(4).
+working-storage section.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+sort s on ascending key r input procedure p2 output procedure p3
+stop run.
+p2.
+move 25 to r
+release r.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- out
+000000002500.
+=== FILES-1574a w1-move-r-ibm: IBM: RETURN of a short record, then MOVE R TO T: the bytes behind are undefined (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status 3 dialect IBM run wrong compiled wrong java wrong
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT S ASSIGN TO 's.wrk'.
+DATA DIVISION.
+FILE SECTION.
+SD S.
+01 R PIC 9(9) COMP.
+01 K.
+03 K1 PIC XX.
+WORKING-STORAGE SECTION.
+01 T PIC 9(10)V99.
+PROCEDURE DIVISION.
+P1.
+SORT S ON ASCENDING KEY K1 INPUT PROCEDURE IS P2 OUTPUT PROCEDURE IS P3
+STOP RUN.
+P2.
+MOVE 959985465 TO R
+RELEASE R
+MOVE '56' TO K1
+RELEASE K.
+P3.
+RETURN S AT END CONTINUE END-RETURN
+MOVE R TO T
+DISPLAY T
+RETURN S AT END CONTINUE END-RETURN
+DISPLAY K1.
+--- told R is used, but RETURN left it undefined, as the record of S was shorter (Enterprise COBOL 6.5 Language Reference, p. 444; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.5 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+--- out
+
+=== FILES-1574b w1-move-r-iso: ISO:1985: the same (X3.23-1985 XI-14)
+--- status 3 dialect ISO:1985 run wrong compiled wrong java wrong
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT S ASSIGN TO 's.wrk'.
+DATA DIVISION.
+FILE SECTION.
+SD S.
+01 R PIC 9(9) COMP.
+01 K.
+03 K1 PIC XX.
+WORKING-STORAGE SECTION.
+01 T PIC 9(10)V99.
+PROCEDURE DIVISION.
+P1.
+SORT S ON ASCENDING KEY K1 INPUT PROCEDURE IS P2 OUTPUT PROCEDURE IS P3
+STOP RUN.
+P2.
+MOVE 959985465 TO R
+RELEASE R
+MOVE '56' TO K1
+RELEASE K.
+P3.
+RETURN S AT END CONTINUE END-RETURN
+MOVE R TO T
+DISPLAY T
+RETURN S AT END CONTINUE END-RETURN
+DISPLAY K1.
+--- told R is used, but RETURN left it undefined, as the record of S was shorter (X3.23-1985 XI-14)
+--- out
+
+=== FILES-1575a w3-move-rn-ibm: IBM: RECORD VARYING, RETURN of 2 of 4, then MOVE RN TO T (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status 3 dialect IBM run wrong compiled wrong java wrong
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT S ASSIGN TO 's.wrk'.
+DATA DIVISION.
+FILE SECTION.
+SD S RECORD VARYING FROM 2 TO 4 DEPENDING ON LEN.
+01 R.
+03 K1 PIC XX.
+03 R2 PIC XX.
+01 RN PIC 9(9) COMP.
+WORKING-STORAGE SECTION.
+01 T PIC 9(10)V99.
+01 LEN PIC 9.
+PROCEDURE DIVISION.
+P1.
+SORT S ON ASCENDING KEY K1 INPUT PROCEDURE IS P2 OUTPUT PROCEDURE IS P3
+STOP RUN.
+P2.
+MOVE 4 TO LEN
+MOVE '9999' TO R
+RELEASE R
+MOVE 2 TO LEN
+MOVE '56' TO K1
+RELEASE R.
+P3.
+RETURN S AT END CONTINUE END-RETURN
+MOVE RN TO T
+DISPLAY LEN ' ' T ' ' R2
+RETURN S AT END CONTINUE END-RETURN
+MOVE RN TO T
+DISPLAY LEN ' ' T.
+--- told RN is used, but RETURN left it undefined, as the record of S was shorter (Enterprise COBOL 6.5 Language Reference, p. 444; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.5 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+--- out
+
+=== FILES-1575b w3-move-rn-iso: ISO:1985: the same (X3.23-1985 XI-14)
+--- status 3 dialect ISO:1985 run wrong compiled wrong java wrong
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT S ASSIGN TO 's.wrk'.
+DATA DIVISION.
+FILE SECTION.
+SD S RECORD VARYING FROM 2 TO 4 DEPENDING ON LEN.
+01 R.
+03 K1 PIC XX.
+03 R2 PIC XX.
+01 RN PIC 9(9) COMP.
+WORKING-STORAGE SECTION.
+01 T PIC 9(10)V99.
+01 LEN PIC 9.
+PROCEDURE DIVISION.
+P1.
+SORT S ON ASCENDING KEY K1 INPUT PROCEDURE IS P2 OUTPUT PROCEDURE IS P3
+STOP RUN.
+P2.
+MOVE 4 TO LEN
+MOVE '9999' TO R
+RELEASE R
+MOVE 2 TO LEN
+MOVE '56' TO K1
+RELEASE R.
+P3.
+RETURN S AT END CONTINUE END-RETURN
+MOVE RN TO T
+DISPLAY LEN ' ' T ' ' R2
+RETURN S AT END CONTINUE END-RETURN
+MOVE RN TO T
+DISPLAY LEN ' ' T.
+--- told RN is used, but RETURN left it undefined, as the record of S was shorter (X3.23-1985 XI-14)
+--- out
+
+=== FILES-1576a w8-move-rb-ibm: IBM: MERGE with RECORD VARYING, RETURN of 2 of 4, then MOVE RB TO T (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status 3 dialect IBM run wrong compiled wrong java wrong
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT G ASSIGN TO 'g.dat'.
+SELECT G3 ASSIGN TO 'g3.dat'.
+SELECT S ASSIGN TO 's.wrk'.
+DATA DIVISION.
+FILE SECTION.
+FD G RECORD VARYING FROM 2 TO 4 DEPENDING ON LEN.
+01 Q.
+03 Q2 PIC XX.
+03 Q3 PIC XX.
+FD G3.
+01 Q9 PIC X(4).
+SD S RECORD VARYING FROM 2 TO 4 DEPENDING ON L.
+01 R.
+03 RN PIC XX.
+03 RR PIC XX.
+01 RB PIC 9(9) COMP.
+WORKING-STORAGE SECTION.
+01 T PIC 9(10)V99.
+01 TX PIC X(12).
+01 LEN PIC 9.
+01 L PIC 9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT G
+MOVE 2 TO LEN
+MOVE '56' TO Q2
+WRITE Q
+CLOSE G
+OPEN OUTPUT G3
+MOVE 'zzzz' TO Q9
+WRITE Q9
+CLOSE G3
+MERGE S ON ASCENDING KEY RN USING G G3 OUTPUT PROCEDURE IS P3
+STOP RUN.
+P3.
+RETURN S AT END CONTINUE END-RETURN
+MOVE RB TO T
+DISPLAY L ' ' T
+RETURN S AT END CONTINUE END-RETURN
+DISPLAY L ' ' RN ' ' RR.
+--- told RB is used, but RETURN left it undefined, as the record of S was shorter (Enterprise COBOL 6.5 Language Reference, p. 444; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.5 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+--- out
+
+=== FILES-1576b w8-move-rb-iso: ISO:1985: the same (X3.23-1985 XI-14)
+--- status 3 dialect ISO:1985 run wrong compiled wrong java wrong
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT G ASSIGN TO 'g.dat'.
+SELECT G3 ASSIGN TO 'g3.dat'.
+SELECT S ASSIGN TO 's.wrk'.
+DATA DIVISION.
+FILE SECTION.
+FD G RECORD VARYING FROM 2 TO 4 DEPENDING ON LEN.
+01 Q.
+03 Q2 PIC XX.
+03 Q3 PIC XX.
+FD G3.
+01 Q9 PIC X(4).
+SD S RECORD VARYING FROM 2 TO 4 DEPENDING ON L.
+01 R.
+03 RN PIC XX.
+03 RR PIC XX.
+01 RB PIC 9(9) COMP.
+WORKING-STORAGE SECTION.
+01 T PIC 9(10)V99.
+01 TX PIC X(12).
+01 LEN PIC 9.
+01 L PIC 9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT G
+MOVE 2 TO LEN
+MOVE '56' TO Q2
+WRITE Q
+CLOSE G
+OPEN OUTPUT G3
+MOVE 'zzzz' TO Q9
+WRITE Q9
+CLOSE G3
+MERGE S ON ASCENDING KEY RN USING G G3 OUTPUT PROCEDURE IS P3
+STOP RUN.
+P3.
+RETURN S AT END CONTINUE END-RETURN
+MOVE RB TO T
+DISPLAY L ' ' T
+RETURN S AT END CONTINUE END-RETURN
+DISPLAY L ' ' RN ' ' RR.
+--- told RB is used, but RETURN left it undefined, as the record of S was shorter (X3.23-1985 XI-14)
+--- out
+
+=== FILES-1577a call-beyond-ibm: IBM: RETURN of 3 of 6, then CALL "SUB" USING R(1:2) with a 6-byte parameter (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status 3 dialect IBM run wrong compiled wrong java no
+--- not yet not supported in Java: CALL with R, which is shorter than A
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 6 depending on len.
+01 r.
+03 rn pic xx.
+03 rr pic x(4).
+working-storage section.
+01 len pic 9.
+procedure division.
+p1.
+sort s on ascending key rn input procedure p2 output procedure p3
+stop run.
+p2.
+move 3 to len
+move "56 " to r
+release r.
+p3.
+return s at end continue end-return
+call "SUB" using r(1:2)
+display r(1:6) ".".
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 a pic x(6).
+procedure division.
+exit program.
+end program SUB.
+--- told what is after R(1:2) in its record is used by SUB, whose parameter A is longer, but RETURN left it undefined, as the record of S was shorter (Enterprise COBOL 6.5 Language Reference, p. 444; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.5 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+--- out
+
+=== FILES-1577b call-beyond-iso: ISO:1985: the same (X3.23-1985 XI-14)
+--- status 3 dialect ISO:1985 run wrong compiled wrong java no
+--- not yet not supported in Java: CALL with R, which is shorter than A
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 6 depending on len.
+01 r.
+03 rn pic xx.
+03 rr pic x(4).
+working-storage section.
+01 len pic 9.
+procedure division.
+p1.
+sort s on ascending key rn input procedure p2 output procedure p3
+stop run.
+p2.
+move 3 to len
+move "56 " to r
+release r.
+p3.
+return s at end continue end-return
+call "SUB" using r(1:2)
+display r(1:6) ".".
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 a pic x(6).
+procedure division.
+exit program.
+end program SUB.
+--- told what is after R(1:2) in its record is used by SUB, whose parameter A is longer, but RETURN left it undefined, as the record of S was shorter (X3.23-1985 XI-14)
+--- out
+
+=== FILES-1577c call-beyond-mf: Micro Focus: the same: goes on (look-alike)
+--- status 0 dialect MF run read compiled read java no
+--- not yet not supported in Java: CALL with R, which is shorter than A
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 6 depending on len.
+01 r.
+03 rn pic xx.
+03 rr pic x(4).
+working-storage section.
+01 len pic 9.
+procedure division.
+p1.
+sort s on ascending key rn input procedure p2 output procedure p3
+stop run.
+p2.
+move 3 to len
+move "56 " to r
+release r.
+p3.
+return s at end continue end-return
+call "SUB" using r(1:2)
+display r(1:6) ".".
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 a pic x(6).
+procedure division.
+exit program.
+end program SUB.
+--- out
+56    .
+=== FILES-1579a cut46-justified-ibm: IBM: RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6: unchanged
+--- status 0 dialect IBM run read compiled read java no
+--- not yet not supported in Java: RECORD CONTAINS with more characters than in the records of S
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 4 to 6.
+01 w1 pic 9(3)v9.
+working-storage section.
+01 t pic x(6) justified right.
+procedure division.
+p1.
+sort s on ascending key w1 input procedure inp output procedure outp
+stop run.
+inp.
+move 2.5 to w1
+release w1.
+outp.
+return s into t at end continue end-return
+display t ".".
+--- out
+  0025.
+=== FILES-1579b cut46-justified-iso: ISO:1985: 4 of 6 are sent (X3.23-1985 XI-15)
+--- status 0 dialect ISO:1985 run wrong compiled wrong java no
+--- not yet not supported in Java: RECORD CONTAINS with more characters than in the records of S
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 4 to 6.
+01 w1 pic 9(3)v9.
+working-storage section.
+01 t pic x(6) justified right.
+procedure division.
+p1.
+sort s on ascending key w1 input procedure inp output procedure outp
+stop run.
+inp.
+move 2.5 to w1
+release w1.
+outp.
+return s into t at end continue end-return
+display t ".".
+--- out
+  0025.
+=== FILES-1579c cut46-justified-mf: Micro Focus: 4 of 6 are sent (HRLHLHPDFB04)
+--- status 0 dialect MF run wrong compiled wrong java no
+--- not yet not supported in Java: RECORD CONTAINS with more characters than in the records of S
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 4 to 6.
+01 w1 pic 9(3)v9.
+working-storage section.
+01 t pic x(6) justified right.
+procedure division.
+p1.
+sort s on ascending key w1 input procedure inp output procedure outp
+stop run.
+inp.
+move 2.5 to w1
+release w1.
+outp.
+return s into t at end continue end-return
+display t ".".
+--- out
+  0025.
+=== FILES-1580 w2-fixed-refused: IBM: rule 2 selects the first description A PIC A(4), which MOVE cannot move to a number (Enterprise COBOL 6.5 Language Reference, p. 444, 417)
+--- status 1 dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s.
+01 a pic a(4).
+01 r pic 9(9) comp.
+working-storage section.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+sort s on ascending key r input procedure p2 output procedure p3
+stop run.
+p2.
+move "abcd" to a
+release a.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- told A is alphabetic, so it cannot be moved to T, which is numeric: RETURN INTO moves the record as MOVE does; a record with PICTURE X is moved as an integer
+--- out
+

@@ -99,7 +99,7 @@ for way in ["run", "compiled", "Java", "check", "lint", "graph"]:
     elif way in ("check", "lint", "graph"):
         ans = "none: CICS is not checked for marks before the run"
     else:
-        ans = "FILES-1578 (planned cics.rs::return_undefined_bytes_passed_by_link; compile.rs program)"
+        ans = "FILES-1578 (cics.rs::undefined_bytes_passed_by_link; compile.rs fixture undefined-return-link-ibm.cbl)"
     add("EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6", "files/CICS", "IBM 6.5", "3 of 6, slice 2", way, ans)
 
 # 8. cut 4 of 6 (FILES-1579, FILES-264)
@@ -132,10 +132,10 @@ for what, rows, d, size in [
 
 # 11. rules and language fields
 for way in ["run", "compiled", "Java", "check", "lint", "graph", "ir"]:
-    ans = "FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)"
+    ans = "FILES-1571..1580, FILES-1588, FILES-1589; files.return-rest-of-area values ibm (IBM; citation p. 444), iso1985 (ISO; XI-14), none (MF, GC) with the citation in the value; SELDOM_NEEDED Some(ReturnRest::None) but needs() asked at RETURN of a several-length SD (FILES-1588); not in FILE_RULES (design/files.md:559-561, semantic-rules)"
     if way in ("check", "lint", "graph"):
-        ans = "none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only"
-    add("run.files.return-rest-of-area marks/none", "rules", "IBM, ISO1985, MF, GC; user rule file default none", "rule value", way, ans)
+        ans = "none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only (the needs refusal is at lowering)"
+    add("files.return-rest-of-area values ibm/iso1985/none and needs", "rules", "IBM, ISO1985, MF, GC; user rule file without the key", "rule value / missing key", way, ans)
 
 # 12. READ unchanged
 for way in ["run", "compiled", "Java", "check", "lint", "graph"]:
@@ -151,6 +151,72 @@ for way in ["run", "compiled", "Java", "ir", "check"]:
 for way in ["run", "compiled", "Java"]:
     ans = "FILES-1574a/b, FILES-1575a/b, FILES-1576a/b, FILES-1571/1572" if way == "Java" else "n/a for Java files; see Java rows"
     add("Java tracks_file/find_areas/storage_behind/returnTo after INTO", "java.areas/java.runtime", "IBM, ISO:1985", "several lengths", way, ans)
+
+# 15. rule file without the key (FILES-1588)
+for way in ["run", "compiled", "Java", "ir", "check", "lint", "graph"]:
+    if way == "ir":
+        ans = "FILES-1588; return_statement needs(\"run.files.return-rest-of-area\") where a RETURN of a several-length SD occurs"
+    elif way in ("check", "lint", "graph"):
+        ans = "none: no diagnostic of check/lint/graph; the refusal is at lowering in run/compiled/Java"
+    else:
+        ans = "FILES-1588 (refused before the run: it is not known how user executes this: there is no rule for run.files.return-rest-of-area)"
+    add("user rule file without files.return-rest-of-area", "rules/file section", "user rule file, syntax IBM", "several-length SD RETURN", way, ans)
+
+# 16. override of files.rest-of-area (FILES-1589)
+for d, row in [("IBM, rule file extends IBM with rest-of-area kept", "FILES-1589a"), ("ISO:1985, rule file extends ISO1985 with rest-of-area undefined", "FILES-1589b")]:
+    for way in ["run", "compiled", "Java", "check", "lint", "graph"]:
+        ans = row if way in ("run", "compiled", "Java") else "none: no new diagnostic"
+        add("RETURN marks with files.rest-of-area overridden", "rules/file section", d, "2 of 4, slice 2", way, ans)
+
+# 17. gap of p. 444 (FILES-1590)
+for d, row in [("IBM 6.5", "FILES-1590a"), ("ISO:1985", "FILES-1590b"), ("MF", "FILES-1590c (look-alike, unchanged)")]:
+    for way in ["run", "compiled", "Java", "ir", "check", "lint", "graph"]:
+        if way == "ir":
+            ans = row.split(' ')[0] + "; got_record refuses the gap in IBM/ISO (return_rest ibm/iso1985); MF unchanged"
+        elif way in ("check", "lint", "graph"):
+            ans = "none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)"
+        else:
+            ans = row
+        add("RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions", "files", d, "2 of 4, slice 1", way, ans)
+
+# 18. RETURN AT END, second RETURN, INITIALIZE passed over
+for what, d, row, size in [
+    ("RETURN short then RETURN AT END then use", "IBM 6.5", "FILES-1591a", "2 of 4, slice 2"),
+    ("RETURN short then RETURN AT END then use", "ISO:1985", "FILES-1591b", "2 of 4, slice 2"),
+    ("RETURN short then RETURN AT END then use", "MF", "FILES-1591c", "2 of 4, slice 2 (unchanged)"),
+    ("second successful RETURN (short then full; reverse)", "IBM, ISO:1985", "FILES-1592", "4 of 4, slice 2"),
+    ("INITIALIZE passed over a RETURN mark then DISPLAY", "IBM 6.5", "FILES-1584a", "2 of 4, slice 2"),
+    ("INITIALIZE passed over a RETURN mark then DISPLAY", "ISO:1985", "FILES-1584b", "2 of 4, slice 2"),
+]:
+    for way in ["run", "compiled", "Java", "ir", "check", "lint", "graph"]:
+        if way == "ir":
+            ans = row + "; ReturnMarks, Return defines the area, pass_over PassedBy::Return, passed_text"
+        elif way in ("check", "lint", "graph"):
+            ans = "none: no diagnostic; run-time same/stop/tell"
+        else:
+            ans = row
+        add(what, "files", d, size, way, ans)
+
+# 19. MF CICS look-alike and CALL answered by the description
+for way in ["run", "compiled", "Java", "check", "lint", "graph"]:
+    if way == "Java":
+        ans = "n/a: Java does not translate CICS"
+    elif way in ("check", "lint", "graph"):
+        ans = "none: CICS is not checked for marks before the run"
+    else:
+        ans = "FILES-1593 (MF goes on, Q shows the padded record; cics.rs::undefined_bytes_passed_by_link MF case)"
+    add("EXEC CICS LINK COMMAREA after RETURN (MF look-alike)", "files/CICS", "MF", "3 of 6, slice 2", way, ans)
+for d, row in [("IBM 6.5", "FILES-1594a"), ("ISO:1985", "FILES-1594b")]:
+    for way in ["run", "compiled", "Java", "ir", "check", "lint", "graph"]:
+        if way == "Java":
+            ans = "none: Java takes no description [[calls]] (as UKC-112)"
+        elif way == "ir":
+            ans = row + "; check_behind_answered / text_answered with Left::Return"
+        elif way in ("check", "lint", "graph"):
+            ans = "none: no pre-run diagnostic"
+        else:
+            ans = row + " (compile fixture undefined-return-call-answer-ibm.cbl)"
+        add("CALL answered by [[calls]] after RETURN of a short record", "files/CALL", d, "3 of 6, slice 2", way, ans)
 
 open("../T1263-matrix.tsv", "w").write("\n".join(out) + "\n")
 print("matrix rows:", len(out) - 2)

@@ -121,8 +121,8 @@ CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/
 CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	check	none: no pre-run diagnostic (Java refuses by its existing shorter-argument rule)
 CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	lint	none: no pre-run diagnostic (Java refuses by its existing shorter-argument rule)
 CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	graph	none: no pre-run diagnostic (Java refuses by its existing shorter-argument rule)
-EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	run	FILES-1578 (planned cics.rs::return_undefined_bytes_passed_by_link; compile.rs program)
-EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	compiled	FILES-1578 (planned cics.rs::return_undefined_bytes_passed_by_link; compile.rs program)
+EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	run	FILES-1578 (cics.rs::undefined_bytes_passed_by_link; compile.rs fixture undefined-return-link-ibm.cbl)
+EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	compiled	FILES-1578 (cics.rs::undefined_bytes_passed_by_link; compile.rs fixture undefined-return-link-ibm.cbl)
 EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	Java	n/a: Java does not translate CICS
 EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	check	none: CICS is not checked for marks before the run
 EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	lint	none: CICS is not checked for marks before the run
@@ -187,13 +187,13 @@ RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4
 RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	check	none: no diagnostic change
 RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	lint	none: no diagnostic change
 RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	graph	none: no diagnostic change
-run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	run	FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)
-run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	compiled	FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)
-run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	Java	FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)
-run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	check	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only
-run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	lint	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only
-run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	graph	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only
-run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	ir	FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)
+files.return-rest-of-area values ibm/iso1985/none and needs	rules	IBM, ISO1985, MF, GC; user rule file without the key	rule value / missing key	run	FILES-1571..1580, FILES-1588, FILES-1589; files.return-rest-of-area values ibm (IBM; citation p. 444), iso1985 (ISO; XI-14), none (MF, GC) with the citation in the value; SELDOM_NEEDED Some(ReturnRest::None) but needs() asked at RETURN of a several-length SD (FILES-1588); not in FILE_RULES (design/files.md:559-561, semantic-rules)
+files.return-rest-of-area values ibm/iso1985/none and needs	rules	IBM, ISO1985, MF, GC; user rule file without the key	rule value / missing key	compiled	FILES-1571..1580, FILES-1588, FILES-1589; files.return-rest-of-area values ibm (IBM; citation p. 444), iso1985 (ISO; XI-14), none (MF, GC) with the citation in the value; SELDOM_NEEDED Some(ReturnRest::None) but needs() asked at RETURN of a several-length SD (FILES-1588); not in FILE_RULES (design/files.md:559-561, semantic-rules)
+files.return-rest-of-area values ibm/iso1985/none and needs	rules	IBM, ISO1985, MF, GC; user rule file without the key	rule value / missing key	Java	FILES-1571..1580, FILES-1588, FILES-1589; files.return-rest-of-area values ibm (IBM; citation p. 444), iso1985 (ISO; XI-14), none (MF, GC) with the citation in the value; SELDOM_NEEDED Some(ReturnRest::None) but needs() asked at RETURN of a several-length SD (FILES-1588); not in FILE_RULES (design/files.md:559-561, semantic-rules)
+files.return-rest-of-area values ibm/iso1985/none and needs	rules	IBM, ISO1985, MF, GC; user rule file without the key	rule value / missing key	check	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only (the needs refusal is at lowering)
+files.return-rest-of-area values ibm/iso1985/none and needs	rules	IBM, ISO1985, MF, GC; user rule file without the key	rule value / missing key	lint	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only (the needs refusal is at lowering)
+files.return-rest-of-area values ibm/iso1985/none and needs	rules	IBM, ISO1985, MF, GC; user rule file without the key	rule value / missing key	graph	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only (the needs refusal is at lowering)
+files.return-rest-of-area values ibm/iso1985/none and needs	rules	IBM, ISO1985, MF, GC; user rule file without the key	rule value / missing key	ir	FILES-1571..1580, FILES-1588, FILES-1589; files.return-rest-of-area values ibm (IBM; citation p. 444), iso1985 (ISO; XI-14), none (MF, GC) with the citation in the value; SELDOM_NEEDED Some(ReturnRest::None) but needs() asked at RETURN of a several-length SD (FILES-1588); not in FILE_RULES (design/files.md:559-561, semantic-rules)
 READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	run	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
 READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	compiled	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
 READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	Java	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
@@ -208,3 +208,105 @@ RETURN of a non-Own sort SD (GLOBAL/EXTERNAL)	files	IBM 6.5, ISO:1985, MF, GC	no
 Java tracks_file/find_areas/storage_behind/returnTo after INTO	java.areas/java.runtime	IBM, ISO:1985	several lengths	run	n/a for Java files; see Java rows
 Java tracks_file/find_areas/storage_behind/returnTo after INTO	java.areas/java.runtime	IBM, ISO:1985	several lengths	compiled	n/a for Java files; see Java rows
 Java tracks_file/find_areas/storage_behind/returnTo after INTO	java.areas/java.runtime	IBM, ISO:1985	several lengths	Java	FILES-1574a/b, FILES-1575a/b, FILES-1576a/b, FILES-1571/1572
+user rule file without files.return-rest-of-area	rules/file section	user rule file, syntax IBM	several-length SD RETURN	run	FILES-1588 (refused before the run: it is not known how user executes this: there is no rule for run.files.return-rest-of-area)
+user rule file without files.return-rest-of-area	rules/file section	user rule file, syntax IBM	several-length SD RETURN	compiled	FILES-1588 (refused before the run: it is not known how user executes this: there is no rule for run.files.return-rest-of-area)
+user rule file without files.return-rest-of-area	rules/file section	user rule file, syntax IBM	several-length SD RETURN	Java	FILES-1588 (refused before the run: it is not known how user executes this: there is no rule for run.files.return-rest-of-area)
+user rule file without files.return-rest-of-area	rules/file section	user rule file, syntax IBM	several-length SD RETURN	ir	FILES-1588; return_statement needs("run.files.return-rest-of-area") where a RETURN of a several-length SD occurs
+user rule file without files.return-rest-of-area	rules/file section	user rule file, syntax IBM	several-length SD RETURN	check	none: no diagnostic of check/lint/graph; the refusal is at lowering in run/compiled/Java
+user rule file without files.return-rest-of-area	rules/file section	user rule file, syntax IBM	several-length SD RETURN	lint	none: no diagnostic of check/lint/graph; the refusal is at lowering in run/compiled/Java
+user rule file without files.return-rest-of-area	rules/file section	user rule file, syntax IBM	several-length SD RETURN	graph	none: no diagnostic of check/lint/graph; the refusal is at lowering in run/compiled/Java
+RETURN marks with files.rest-of-area overridden	rules/file section	IBM, rule file extends IBM with rest-of-area kept	2 of 4, slice 2	run	FILES-1589a
+RETURN marks with files.rest-of-area overridden	rules/file section	IBM, rule file extends IBM with rest-of-area kept	2 of 4, slice 2	compiled	FILES-1589a
+RETURN marks with files.rest-of-area overridden	rules/file section	IBM, rule file extends IBM with rest-of-area kept	2 of 4, slice 2	Java	FILES-1589a
+RETURN marks with files.rest-of-area overridden	rules/file section	IBM, rule file extends IBM with rest-of-area kept	2 of 4, slice 2	check	none: no new diagnostic
+RETURN marks with files.rest-of-area overridden	rules/file section	IBM, rule file extends IBM with rest-of-area kept	2 of 4, slice 2	lint	none: no new diagnostic
+RETURN marks with files.rest-of-area overridden	rules/file section	IBM, rule file extends IBM with rest-of-area kept	2 of 4, slice 2	graph	none: no new diagnostic
+RETURN marks with files.rest-of-area overridden	rules/file section	ISO:1985, rule file extends ISO1985 with rest-of-area undefined	2 of 4, slice 2	run	FILES-1589b
+RETURN marks with files.rest-of-area overridden	rules/file section	ISO:1985, rule file extends ISO1985 with rest-of-area undefined	2 of 4, slice 2	compiled	FILES-1589b
+RETURN marks with files.rest-of-area overridden	rules/file section	ISO:1985, rule file extends ISO1985 with rest-of-area undefined	2 of 4, slice 2	Java	FILES-1589b
+RETURN marks with files.rest-of-area overridden	rules/file section	ISO:1985, rule file extends ISO1985 with rest-of-area undefined	2 of 4, slice 2	check	none: no new diagnostic
+RETURN marks with files.rest-of-area overridden	rules/file section	ISO:1985, rule file extends ISO1985 with rest-of-area undefined	2 of 4, slice 2	lint	none: no new diagnostic
+RETURN marks with files.rest-of-area overridden	rules/file section	ISO:1985, rule file extends ISO1985 with rest-of-area undefined	2 of 4, slice 2	graph	none: no new diagnostic
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	IBM 6.5	2 of 4, slice 1	run	FILES-1590a
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	IBM 6.5	2 of 4, slice 1	compiled	FILES-1590a
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	IBM 6.5	2 of 4, slice 1	Java	FILES-1590a
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	IBM 6.5	2 of 4, slice 1	ir	FILES-1590a; got_record refuses the gap in IBM/ISO (return_rest ibm/iso1985); MF unchanged
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	IBM 6.5	2 of 4, slice 1	check	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	IBM 6.5	2 of 4, slice 1	lint	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	IBM 6.5	2 of 4, slice 1	graph	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	ISO:1985	2 of 4, slice 1	run	FILES-1590b
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	ISO:1985	2 of 4, slice 1	compiled	FILES-1590b
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	ISO:1985	2 of 4, slice 1	Java	FILES-1590b
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	ISO:1985	2 of 4, slice 1	ir	FILES-1590b; got_record refuses the gap in IBM/ISO (return_rest ibm/iso1985); MF unchanged
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	ISO:1985	2 of 4, slice 1	check	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	ISO:1985	2 of 4, slice 1	lint	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	ISO:1985	2 of 4, slice 1	graph	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	MF	2 of 4, slice 1	run	FILES-1590c (look-alike, unchanged)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	MF	2 of 4, slice 1	compiled	FILES-1590c (look-alike, unchanged)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	MF	2 of 4, slice 1	Java	FILES-1590c (look-alike, unchanged)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	MF	2 of 4, slice 1	ir	FILES-1590c; got_record refuses the gap in IBM/ISO (return_rest ibm/iso1985); MF unchanged
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	MF	2 of 4, slice 1	check	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	MF	2 of 4, slice 1	lint	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN INTO 9(10)V99 of several all-alphanumeric record descriptions	files	MF	2 of 4, slice 1	graph	none: no check/lint/graph diagnostic; lowering refusal (IBM/ISO) or unchanged (MF)
+RETURN short then RETURN AT END then use	files	IBM 6.5	2 of 4, slice 2	run	FILES-1591a
+RETURN short then RETURN AT END then use	files	IBM 6.5	2 of 4, slice 2	compiled	FILES-1591a
+RETURN short then RETURN AT END then use	files	IBM 6.5	2 of 4, slice 2	Java	FILES-1591a
+RETURN short then RETURN AT END then use	files	IBM 6.5	2 of 4, slice 2	ir	FILES-1591a; ReturnMarks, Return defines the area, pass_over PassedBy::Return, passed_text
+RETURN short then RETURN AT END then use	files	IBM 6.5	2 of 4, slice 2	check	none: no diagnostic; run-time same/stop/tell
+RETURN short then RETURN AT END then use	files	IBM 6.5	2 of 4, slice 2	lint	none: no diagnostic; run-time same/stop/tell
+RETURN short then RETURN AT END then use	files	IBM 6.5	2 of 4, slice 2	graph	none: no diagnostic; run-time same/stop/tell
+RETURN short then RETURN AT END then use	files	ISO:1985	2 of 4, slice 2	run	FILES-1591b
+RETURN short then RETURN AT END then use	files	ISO:1985	2 of 4, slice 2	compiled	FILES-1591b
+RETURN short then RETURN AT END then use	files	ISO:1985	2 of 4, slice 2	Java	FILES-1591b
+RETURN short then RETURN AT END then use	files	ISO:1985	2 of 4, slice 2	ir	FILES-1591b; ReturnMarks, Return defines the area, pass_over PassedBy::Return, passed_text
+RETURN short then RETURN AT END then use	files	ISO:1985	2 of 4, slice 2	check	none: no diagnostic; run-time same/stop/tell
+RETURN short then RETURN AT END then use	files	ISO:1985	2 of 4, slice 2	lint	none: no diagnostic; run-time same/stop/tell
+RETURN short then RETURN AT END then use	files	ISO:1985	2 of 4, slice 2	graph	none: no diagnostic; run-time same/stop/tell
+RETURN short then RETURN AT END then use	files	MF	2 of 4, slice 2 (unchanged)	run	FILES-1591c
+RETURN short then RETURN AT END then use	files	MF	2 of 4, slice 2 (unchanged)	compiled	FILES-1591c
+RETURN short then RETURN AT END then use	files	MF	2 of 4, slice 2 (unchanged)	Java	FILES-1591c
+RETURN short then RETURN AT END then use	files	MF	2 of 4, slice 2 (unchanged)	ir	FILES-1591c; ReturnMarks, Return defines the area, pass_over PassedBy::Return, passed_text
+RETURN short then RETURN AT END then use	files	MF	2 of 4, slice 2 (unchanged)	check	none: no diagnostic; run-time same/stop/tell
+RETURN short then RETURN AT END then use	files	MF	2 of 4, slice 2 (unchanged)	lint	none: no diagnostic; run-time same/stop/tell
+RETURN short then RETURN AT END then use	files	MF	2 of 4, slice 2 (unchanged)	graph	none: no diagnostic; run-time same/stop/tell
+second successful RETURN (short then full; reverse)	files	IBM, ISO:1985	4 of 4, slice 2	run	FILES-1592
+second successful RETURN (short then full; reverse)	files	IBM, ISO:1985	4 of 4, slice 2	compiled	FILES-1592
+second successful RETURN (short then full; reverse)	files	IBM, ISO:1985	4 of 4, slice 2	Java	FILES-1592
+second successful RETURN (short then full; reverse)	files	IBM, ISO:1985	4 of 4, slice 2	ir	FILES-1592; ReturnMarks, Return defines the area, pass_over PassedBy::Return, passed_text
+second successful RETURN (short then full; reverse)	files	IBM, ISO:1985	4 of 4, slice 2	check	none: no diagnostic; run-time same/stop/tell
+second successful RETURN (short then full; reverse)	files	IBM, ISO:1985	4 of 4, slice 2	lint	none: no diagnostic; run-time same/stop/tell
+second successful RETURN (short then full; reverse)	files	IBM, ISO:1985	4 of 4, slice 2	graph	none: no diagnostic; run-time same/stop/tell
+INITIALIZE passed over a RETURN mark then DISPLAY	files	IBM 6.5	2 of 4, slice 2	run	FILES-1584a
+INITIALIZE passed over a RETURN mark then DISPLAY	files	IBM 6.5	2 of 4, slice 2	compiled	FILES-1584a
+INITIALIZE passed over a RETURN mark then DISPLAY	files	IBM 6.5	2 of 4, slice 2	Java	FILES-1584a
+INITIALIZE passed over a RETURN mark then DISPLAY	files	IBM 6.5	2 of 4, slice 2	ir	FILES-1584a; ReturnMarks, Return defines the area, pass_over PassedBy::Return, passed_text
+INITIALIZE passed over a RETURN mark then DISPLAY	files	IBM 6.5	2 of 4, slice 2	check	none: no diagnostic; run-time same/stop/tell
+INITIALIZE passed over a RETURN mark then DISPLAY	files	IBM 6.5	2 of 4, slice 2	lint	none: no diagnostic; run-time same/stop/tell
+INITIALIZE passed over a RETURN mark then DISPLAY	files	IBM 6.5	2 of 4, slice 2	graph	none: no diagnostic; run-time same/stop/tell
+INITIALIZE passed over a RETURN mark then DISPLAY	files	ISO:1985	2 of 4, slice 2	run	FILES-1584b
+INITIALIZE passed over a RETURN mark then DISPLAY	files	ISO:1985	2 of 4, slice 2	compiled	FILES-1584b
+INITIALIZE passed over a RETURN mark then DISPLAY	files	ISO:1985	2 of 4, slice 2	Java	FILES-1584b
+INITIALIZE passed over a RETURN mark then DISPLAY	files	ISO:1985	2 of 4, slice 2	ir	FILES-1584b; ReturnMarks, Return defines the area, pass_over PassedBy::Return, passed_text
+INITIALIZE passed over a RETURN mark then DISPLAY	files	ISO:1985	2 of 4, slice 2	check	none: no diagnostic; run-time same/stop/tell
+INITIALIZE passed over a RETURN mark then DISPLAY	files	ISO:1985	2 of 4, slice 2	lint	none: no diagnostic; run-time same/stop/tell
+INITIALIZE passed over a RETURN mark then DISPLAY	files	ISO:1985	2 of 4, slice 2	graph	none: no diagnostic; run-time same/stop/tell
+EXEC CICS LINK COMMAREA after RETURN (MF look-alike)	files/CICS	MF	3 of 6, slice 2	run	FILES-1593 (MF goes on, Q shows the padded record; cics.rs::undefined_bytes_passed_by_link MF case)
+EXEC CICS LINK COMMAREA after RETURN (MF look-alike)	files/CICS	MF	3 of 6, slice 2	compiled	FILES-1593 (MF goes on, Q shows the padded record; cics.rs::undefined_bytes_passed_by_link MF case)
+EXEC CICS LINK COMMAREA after RETURN (MF look-alike)	files/CICS	MF	3 of 6, slice 2	Java	n/a: Java does not translate CICS
+EXEC CICS LINK COMMAREA after RETURN (MF look-alike)	files/CICS	MF	3 of 6, slice 2	check	none: CICS is not checked for marks before the run
+EXEC CICS LINK COMMAREA after RETURN (MF look-alike)	files/CICS	MF	3 of 6, slice 2	lint	none: CICS is not checked for marks before the run
+EXEC CICS LINK COMMAREA after RETURN (MF look-alike)	files/CICS	MF	3 of 6, slice 2	graph	none: CICS is not checked for marks before the run
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	IBM 6.5	3 of 6, slice 2	run	FILES-1594a (compile fixture undefined-return-call-answer-ibm.cbl)
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	IBM 6.5	3 of 6, slice 2	compiled	FILES-1594a (compile fixture undefined-return-call-answer-ibm.cbl)
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	IBM 6.5	3 of 6, slice 2	Java	none: Java takes no description [[calls]] (as UKC-112)
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	IBM 6.5	3 of 6, slice 2	ir	FILES-1594a; check_behind_answered / text_answered with Left::Return
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	IBM 6.5	3 of 6, slice 2	check	none: no pre-run diagnostic
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	IBM 6.5	3 of 6, slice 2	lint	none: no pre-run diagnostic
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	IBM 6.5	3 of 6, slice 2	graph	none: no pre-run diagnostic
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	ISO:1985	3 of 6, slice 2	run	FILES-1594b (compile fixture undefined-return-call-answer-ibm.cbl)
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	ISO:1985	3 of 6, slice 2	compiled	FILES-1594b (compile fixture undefined-return-call-answer-ibm.cbl)
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	ISO:1985	3 of 6, slice 2	Java	none: Java takes no description [[calls]] (as UKC-112)
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	ISO:1985	3 of 6, slice 2	ir	FILES-1594b; check_behind_answered / text_answered with Left::Return
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	ISO:1985	3 of 6, slice 2	check	none: no pre-run diagnostic
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	ISO:1985	3 of 6, slice 2	lint	none: no pre-run diagnostic
+CALL answered by [[calls]] after RETURN of a short record	files/CALL	ISO:1985	3 of 6, slice 2	graph	none: no pre-run diagnostic
