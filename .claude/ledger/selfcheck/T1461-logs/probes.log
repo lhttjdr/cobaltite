@@ -1,0 +1,96 @@
+# T1461-1 probes; binary target/debug/cobaltite (Dec 31 21:52); main tree 4946b0e681; 2027-01-02T13:40:52+09:00
+## MF run FACTORIAL 28..35 (PIC 9(38))
+-- FACTORIAL(28) run:
+00000000304888344611713860501504000000
+-- FACTORIAL(29) run:
+p.cbl:7:12: 29 is not a valid argument of the function
+-- FACTORIAL(33) run:
+p.cbl:7:12: 33 is not a valid argument of the function
+-- FACTORIAL(34) run:
+p.cbl:7:12: 34 is not a valid argument of the function
+-- FACTORIAL(35) run:
+p.cbl:7:12: 35 is not a valid argument of the function
+## MF run negative and non-integer
+-- -1:
+m.cbl:8:12: -1 is not a valid argument of the function
+-- literal 2.5:
+m3.cbl:8:24: FACTORIAL needs integers
+-- item -2.5:
+m2.cbl:8:24: FACTORIAL needs integers
+## MF run item argument PIC 9(38)
+-- 20:
+00000000000000000002432902008176640000
+-- 29:
+k29.cbl:8:12: 29 is not a valid argument of the function
+-- 12345678901234567890:
+kbig.cbl:8:12: 12345678901234567890 is not a valid argument of the function
+## Java MF
+-- FACTORIAL(28) java:
+00000000304888344611713860501504000000
+-- FACTORIAL(29) java:
+c.cbl:7:12: there is no room for the factorial of 29
+-- FACTORIAL(34) java:
+c.cbl:7:12: there is no room for the factorial of 34
+-- FACTORIAL(35) java:
+c.cbl:7:12: there is no room for the factorial of 35
+-- -1 java:
+jm.cbl:7:12: there is no room for the factorial of -1
+-- big item java:
+kbig.cbl:8:12: Overflow
+16:        n = Cobol.factorial(a.longValueExact());
+-- item 20 java:
+00000000000000000002432902008176640000
+## directives
+-- ARITHMETIC"MF" FACTORIAL(29):
+f29.cbl:7:12: 29 is not a valid argument of the function
+-- ARITHMETIC"ROCKET" FACTORIAL(29):
+f29.cbl:7:12: 29 is not a valid argument of the function
+-- ARITHMETIC"MF" FACTORIAL(29):
+f29.cbl:7:12: 29 is not a valid argument of the function
+## GC run
+-- GC FACTORIAL(28):
+00000000304888344611713860501504000000
+-- GC FACTORIAL(29):
+p.cbl:7:12: 29 is not a valid argument of the function
+-- GC FACTORIAL(34):
+p.cbl:7:12: 34 is not a valid argument of the function
+-- GC FACTORIAL(35):
+p.cbl:7:12: 35 is not a valid argument of the function
+## IBM ARITH(EXTEND) run (PIC 9(31))
+-- IBM EXTEND FACTORIAL(28):
+0304888344611713860501504000000
+-- IBM EXTEND FACTORIAL(29):
+8841761993739701954543616000000
+-- IBM EXTEND FACTORIAL(30):
+dxi.cbl:8:12: 30 is not a valid argument of the function
+## check --json --for run,compile,java (MF f.cbl)
+{"command":"check","diagnostics":[],"exit":0,"files":["f.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+## lint MF f.cbl
+/tmp/T1461-1/f.cbl:8:12: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/tmp/T1461-1/f.cbl:10:12: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/tmp/T1461-1/f.cbl:12:12: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/tmp/T1461-1/f.cbl:6:11: info: data item I is never referenced [DAT010]
+## ir MF c28.cbl
+3:    N#4+38 = Factorial[30.0](28)
+## compiled MF f.cbl (28 then 29)
+00000000304888344611713860501504000000
+f.cbl:10:12: 29 is not a valid argument of the function
+## cobc 3.2 (evidence for GC only) FACTORIAL 28,33,34,35 in PIC 9(38))
+(see studies/T1461.md: 00000000304888344611713860501504000000 / 08683317618811886495518194401280000000 / 95232799039604140847618609643520000000 / 33147966386144929666651337523200000000)
+## directives (corrected)
+-- ARITHMETIC"MF" FACTORIAL(29) with N PIC 9(38):
+f29.cbl:7:12: 29 is not a valid argument of the function
+-- ARITHMETIC"ROCKET" FACTORIAL(29) with N PIC 9(38):
+f29.cbl:7:12: 29 is not a valid argument of the function
+-- ARITHMETIC"VSC2" FACTORIAL(29) with N PIC 9(38):
+f29.cbl:5:8: not supported: N has more than 18 digits
+-- ARITHMETIC"OSVS" FACTORIAL(29) with N PIC 9(38):
+f29.cbl:5:8: not supported: N has more than 18 digits
+-- MF default FACTORIAL(29) with N PIC 9(18):
+f29s.cbl:7:12: 29 is not a valid argument of the function
+## cobc 3.2.0 actual output (gc.cbl: PIC 9(38), FACTORIAL(28), (33), (34), (35)):
+00000000304888344611713860501504000000
+08683317618811886495518194401280000000
+95232799039604140847618609643520000000
+33147966386144929666651337523200000000
