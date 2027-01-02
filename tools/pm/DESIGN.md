@@ -331,7 +331,7 @@ When `roles.toml` reads, the load takes the top-level `.claude/agents/*.md` of `
 - The differences are sorted by their whole text, path and line prefix included, in byte order (Rust `String` order), and equal lines stand once: every `.claude/agents/…` line first, then `roles.toml: …`, then `tools/pm/roles.toml …`; a line number is compared as text too (`line 10` before `line 2`). `message` is the first; `details` is all of them, also when there is only one. The refusal is `bad_request` (400).
 - **A role is never removed.** Every role ever loaded stays in the `role` table: the removal check compares the `role` table with `roles.toml` in `permissions::load` (`core/src/permissions.rs:420-426`; refused at `core/src/permissions.rs:427-445` with `agents: None` and in `core/src/roles_check.rs:37-41` with files), and `roles_of` (`core/src/permissions.rs:387-397`) lets good ones load when the stored roles cannot be read, so leaving a role out of `roles.toml`, with its file still there or without it, is always the fault above, also with `agents: None`; nothing asks whether a member holds it. The words are what that refusal says today. `former` is the old name of no role: `without_former` (`core/src/permissions.rs:402-412`) removes it and its users become kind `old` as today, and it is no fault.
 - **A good load** writes the role rows and, for each agent file, its `agent` row (name = type, path, description, tools, model, skills) in one `load_roles` change; rows of types no longer among the files are removed; a built-in has no `agent` row (the repository's files give 21 roles and 20 agent rows).
-- **Where it is told**: `roles_fault` is one text: the detail lines of the refusal joined with `"; "` in their sorted order (`details.join("; ")`; for a fault of `Roles::parse` its one line), so it begins with `message`. `pm wake` shows it as kind `AGENTS`, until a good load: the line has `item` and `key` empty, `since` null and `text` = `roles_fault` exactly. `AGENTS` stands in `core/src/wake.rs` `KINDS` right before `TYPES` (after `SEARCH`; 37 kinds on the merged tree); `AGENT` stays for the `agent_taken` message of `link_agents` (`server/src/lib.rs:281`). The TOML fault of `roles.toml` which `server/tests/http.rs` `main_moves` commits (`[set.x]`, `role` missing) is `AGENTS` now instead of `TYPES`. `pm template load` prints `message` on stderr, then each other detail on its own line with two leading spaces (`  {detail}`), and ends with 1; with `--json` the refusal JSON stands on stdout; nothing of the roles and agent files item is stored. The same text is `head.roles_fault` (`Option<String>`) in every answer with a `head` (7.6, 7.10; `api/src/board.rs` `Head`, `core/src/board.rs` `Around` and `Head`, `web/src/api/types.ts`, `web/src/test/fixture.ts`), read from `own` as `workflow_fault` is (`server/src/board.rs`); `server/src/board.rs` `tag()` hashes `roles_fault` beside `workflow_fault`, so a 304 never hides a drift or its clearing. The screens show it on top as `workflow_fault` is (9.8).
+- **Where it is told**: `roles_fault` is one text: the detail lines of the refusal joined with `"; "` in their sorted order (`details.join("; ")`; for a fault of `Roles::parse` its one line), so it begins with `message`. `pm wake` shows it as kind `AGENTS`, until a good load: the line has `item` and `key` empty, `since` null and `text` = `roles_fault` exactly. `AGENTS` stands in `core/src/wake.rs` `KINDS` right before `TYPES` (after `SEARCH`; 40 kinds after 6.1a); `AGENT` stays for the `agent_taken` message of `link_agents` (`server/src/lib.rs:281`). The TOML fault of `roles.toml` which `server/tests/http.rs` `main_moves` commits (`[set.x]`, `role` missing) is `AGENTS` now instead of `TYPES`. `pm template load` prints `message` on stderr, then each other detail on its own line with two leading spaces (`  {detail}`), and ends with 1; with `--json` the refusal JSON stands on stdout; nothing of the roles and agent files item is stored. The same text is `head.roles_fault` (`Option<String>`) in every answer with a `head` (7.6, 7.10; `api/src/board.rs` `Head`, `core/src/board.rs` `Around` and `Head`, `web/src/api/types.ts`, `web/src/test/fixture.ts`), read from `own` as `workflow_fault` is (`server/src/board.rs`); `server/src/board.rs` `tag()` hashes `roles_fault` beside `workflow_fault`, so a 304 never hides a drift or its clearing. The screens show it on top as `workflow_fault` is (9.8).
 - **One request for both**: `load_roles` carries `text` and `agents: Option<Vec<AgentFile>>`; an `AgentFile` is `{path, text}`. `Some(files)` checks roles and files together and writes both. `Some([])` — a `main` without `.claude/agents` or without a `.md` file there — refuses every role that is not built-in (`A role has no agent file`). `None` gives no agent files and skips the check of the roles' agent types and the agent files: no `agent` empty or bad character, no built-in rule, no duplicate agent type, no missing-file line and no `.claude/agents` line is looked for, and no `agent` row is written or removed. `Roles::parse` and the role-table removal check still run with `None`: a fault of `Roles::parse` refuses with its one line and empty `details`, leaving a role out of `roles.toml` refuses with the detail of C7, and `former` is removed without a fault; a good load writes the role rows from `roles.toml`. `None` is for a load of `roles.toml` alone (the tests of `pm-core`), while the server (`server/src/load.rs from`) always gives `Some`. The test repositories which copy `roles.toml` copy `.claude/agents/` too.
 - **History and old data**: replay (`core/src/history.rs:38-64`, `core/src/rows.rs:135-185`) writes the rows of `change.fields`; it never repeats a request (`Request` is `Serialize` only). An old `load_roles` change has its `role` and `setting` rows and no `agent` rows. The migration (`core/src/schema.rs`) adds `role.agent TEXT` (null: the role's name) and `role.builtin INTEGER NOT NULL DEFAULT 0`; a migrated or replayed database therefore has the roles of before with `agent` null, `builtin` 0 and no `agent` rows until the next load of `main` fills them. No check runs for old data.
 - **Checked before a merge as well**: a test of `pm-core` runs the same check over the repository's own `roles.toml` and `.claude/agents/*.md`, so a branch which adds or removes one of them without the other fails `cargo test -p pm-core` (12).
@@ -659,7 +659,7 @@ Without a reason `pm block` is refused (`reason_missing`); without `--for` from 
 
 **What the files call blocked** becomes a flag at the issue. The reason is that of the last block (`blocked_because` of an imported task, the reason of the change of one blocked here), the item is that of `--until`, from its dependency. Only what is really missing is "未记录": often "for whom" alone, sometimes the reason too. `BLOCKED` in `pm wake` asks for the missing part; nothing is refused for it.
 
-- A flagged task keeps its state. It cannot be submitted until the flag is taken away: by its assignee or the PM with `pm unblock`, or by itself when the item it waits for is done or the question answered; then `pm wake` says `RESUME`.
+- A flagged task keeps its state. It cannot be submitted until the flag is taken away: by its assignee or the PM with `pm unblock`, or by itself when the item it waits for is done or the question answered; then `pm wake` says `RESUME`. An issue in state `blocked` whose `waits_for` links (`--until` or `depends`) are all over or waived is `STALE-BLOCK` with `pm state T#### doing --why "…"` (6.1a); an author's task block older than 60 min is `STALE-BLOCK` with `pm resume`/`pm dispatch`; blocks which name the user or nothing stay `BLOCKED` as today.
 - An issue counts as flagged when it is flagged itself, or when every task which could go on is.
 
 ### 4.2 Opening a task again
@@ -673,7 +673,7 @@ Without a reason `pm block` is refused (`reason_missing`); without `--for` from 
 | The PM | Any passed task, with a reason. It is no verdict and no return: what was passed stays in the reviews, no cause is asked for, and the round goes up | Always. An issue which was 完成 is 进行中 again; one which was pushed keeps `pushed`, and its next push is another delivery |
 
 - The task at fault goes back to 进行中, its count of returns goes up, and every later task goes to 待办 (4.1, `return_passed`). Assignments end as in 2.2.
-- If the author of the task at fault is still bound to it, or is the author of the later task from which the fault was found, it goes on with the task at once. If it was released, the task has nobody: `pm wake` shows `RETURNED`, and the dispatch takes the same user if it is free, else another one, who reads `pm brief`.
+- If the author of the task at fault is still bound to it, or is the author of the later task from which the fault was found, it goes on with the task at once. If it was released, the task has nobody: `pm wake` shows `RETURNED` after 10 minutes with no author run (6.1a), and the dispatch takes the same user if it is free, else another one, who reads `pm brief`.
 - An author of code who returns the design is not bound any more. It is taken first when the code is dispatched again.
 
 ### 4.3 Generic rules
@@ -1279,26 +1279,29 @@ The service records, computes and warns. With the conductor off (the default) it
 
 **The raw estimate is kept.** Today only the corrected figure is stored and compared with the actual time. A factor computed from corrected figures moves towards 1 and undoes itself. Imported issues have no raw figure; their stored one is used until 10 new issues of that kind have ended, and the screen says so.
 
-**Wake list**, one line each, the most urgent first. Slice 1 has `BLOCKED`, `RESUME`, `DEAD-RUN`, `LOST`, `STALE`, `BOX`, `RED`, `CAUSE`, `RETURNED`, `REVIEW`, `NOBODY`, `JOIN`, `GOAL`, `REPORT`, `PAUSED`, the two about the service (`FOREIGN`, `BACKUP`), and three counts: issues in work, issues through and not pushed, tasks waiting for a review. The others come with the slice of their subject (section 13):
+**Wake list**, one line each, the most urgent first. Slice 1 has `BLOCKED`, `RESUME`, `DEAD-RUN`, `LOST`, `STALE`, `BOX`, `RED`, `CAUSE`, `RETURNED`, `REVIEW`, `NOBODY`, `JOIN`, `GOAL`, `REPORT`, `PAUSED`, the two about the service (`FOREIGN`, `BACKUP`), and three counts: issues in work, issues through and not pushed, tasks waiting for a review; the watchdog of 6.1a adds `STALE-BLOCK`, `PUSH-WAIT`, `TODO-HIGH` and puts the thresholds on `REVIEW`, `RETURNED`, `LOST`, `STALE` and `BOX`. The others come with the slice of their subject (section 13):
 
 | Kind | When |
 | --- | --- |
 | `USER` | A comment of the human without an answer |
-| `BLOCKED` | An issue or a task is blocked: since when, why, for whom or what it waits; or that this is not recorded |
-| `LOST` | An agent ended before its hand-over, or was never started: `pm resume` |
-| `STALE` | A task is 进行中, for 120 minutes its user showed no activity, and no test run of its issue waits or runs |
+| `STALE-BLOCK` | A block that is stale (6.1a): an issue in `blocked` whose `waits_for` links are all over (done, merge-queue, delivered, dropped or waived), or a block not waiting for the user older than 60 min (a task block of `pm block`, or a flag for `pm`, a member or `words`): with its age, why, and `pm state … doing --why "…"` or `pm resume`/`pm dispatch` |
+| `BLOCKED` | An issue or a task is blocked: since when, why, for whom or what it waits; or that this is not recorded. A block which names the user (`#comment`, `human`) or names nothing (the old ledger's T0003-style blocks, an issue blocked with no link) stays `BLOCKED` at any age; a task block older than 60 min or a flag for `pm`/a member/`words` older than 60 min is `STALE-BLOCK` (6.1a) |
+| `LOST` | An agent ended before its hand-over, or was never started 10 min after the dispatch: `pm resume` |
+| `STALE` | A task is 进行中, for 120 minutes its user showed no activity, and no test run of its issue waits or runs: with `pm resume {member}` |
 | `DEAD-RUN` | An agent waits for a test run which was killed, for example by a restart of the session: its last report file has no end, the process is gone, and the agent did nothing for 10 minutes after it asked. While such a run lives, its agent is not `STALE` |
-| `RESUME` | What a paused or blocked issue or task waited for is over, also a question which was answered, with the answer; with how it ended, since a delivery that was given up is no push |
+| `RESUME` | What a flag waited for is over (its `on_item` is done), also a question which was answered, with the answer; with how it ended, since a delivery that was given up is no push. An issue blocked with `waits_for` links over is `STALE-BLOCK` (6.1a), not `RESUME` |
+| `PUSH-WAIT` | An issue joined into `next` (`joined_commit`) has been in `merge-queue` for over 1 h without a push: `pm check B###` when an open delivery holds it, else `pm delivery open` |
+| `TODO-HIGH` | A high issue in `todo` for over 24 h, not dispatched, with no open `waits_for` target: `pm dispatch {task}` (or `pm state … doing` when no task is left) |
 | `RED` | An issue was taken out of a delivery (4.5) and not joined again since |
 | `REPORT` | The task 报告 of an ended sprint, which is the PM's own work |
 | `PAUSED` | An issue which waits on purpose, or for its dependencies and parts, with the reason. Stands last |
 | `NOBODY` | An issue, delivery or ended sprint in work whose next task has no author, also one which is in work, returned or blocked and whose user was withdrawn or retired; with the time at which the task before was passed, and with what a dispatch would refuse now, such as a claim. On the day of the count 15 of 25 issues in work had a next task without a record |
-| `REVIEW` | Submitted, no reviewer assigned |
-| `RETURNED` | Returned, nobody at it; with the number of returns |
+| `REVIEW` | Waiting for a reviewer, none dispatched, for more than 5 minutes: free reviewers and `pm dispatch {task}` (6.1a) |
+| `RETURNED` | Returned for more than 10 minutes with no author run (state still `returned`): with the number of returns, `pm resume {author}` or `pm dispatch {task}` (6.1a) |
 | `CAUSE` | Second return without a common cause |
 | `SURFACE` | A task which waits for its dispatch or review (a `RETURNED`, `REVIEW` or `NOBODY` line) has accepted public-surface notices that match its claims (18.6) |
 | `JOIN` | Through, and not joined into `next` |
-| `WINDOW`, `BOX` | A delivery should be opened; the hard stop of the open one is over |
+| `WINDOW`, `BOX` | A delivery should be opened; the hard stop of the open one is near (within 1 h) or over; `pm check {id}` |
 | `GOAL`, `RETRO`, `PROPOSAL` | The running sprint has no goal; the retrospective of the last one is missing; no improvement is chosen, or the 验证 of one is due |
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
 | `CONDUCTOR` | What the conductor asks of the PM (17.7): its note, with the remedy |
@@ -1312,6 +1315,84 @@ The service records, computes and warns. With the conductor off (the default) it
 | `SWITCH`, `FOREIGN`, `BACKUP`, `COPY` | A switch was killed on its way (11.8); an exported file was changed by hand (11.5, 11.7); a backup failed; the last copy to the other place failed, or none arrived yet since. These are about the service itself and stand above all others |
 | `DISPATCH` | The first 8 issues which can start |
 
+### 6.1a The wake watchdog: every state watched
+
+`pm wake` names every issue or task which has stayed in one state longer than that state needs to move on (T1456). One table, `const WATCH: Watch` in `core/src/wake.rs`, holds every threshold the wake compares; no number of these rules stands anywhere else, and the tests move the clock against `WATCH` (fake clock). `{age}` in the texts is `how_long(seconds)`: below 120 minutes `{m} min`, else `{h} h` or `{h} h {m} min`. A threshold is strict (`>`), except the near hard stop (within `hard_stop`, inclusive). `since = 0` (unknown age) never fires an age rule.
+
+| Field in `WATCH` | Seconds | Rule |
+| --- | --- | --- |
+| `review` | 300 | (a) a task waits for a reviewer, none dispatched: `REVIEW` after 5 min |
+| `returned` | 600 | (b) a task returned with no author run: `RETURNED` after 10 min |
+| `lost` | 600 | (c) a member with no agent linked 10 min after dispatch: `LOST` |
+| `blocked` | 3600 | (d) a block not waiting for the user: `STALE-BLOCK` after 60 min |
+| `joined` | 3600 | (e) an issue joined into `next` and in `merge-queue`: `PUSH-WAIT` after 1 h |
+| `hard_stop` | 3600 | (e) an open delivery's hard stop is near: `BOX` from 1 h before it |
+| `todo_high` | 86400 | (f) a high issue in `todo` not dispatched: `TODO-HIGH` after 24 h |
+| `review_role` | 3600 | the load warning of 6.2 (one role waits for reviews over 60 min) |
+| `moved_on` | 600 | `DEAD-RUN` (was `MOVED_ON`): the agent did nothing for 10 min after it asked a run |
+
+The thresholds of `sign()` stay in `agents.rs` (2.3: quiet 30 min, `STALE` 120 min, linked agent 10 min), their one source; `LOST` of a member with no agent linked is compared here against `WATCH.lost`. The load warning uses `WATCH.review_role`.
+
+**The six rules.** Each line is found by one place in `wake.rs`; the order of the kinds is that of `KINDS` below. A new `watch_tasks(&mut lines, owner, now)` runs for every owner before the blocked early return of `owner_lines` and over all tasks of an issue in work (`doing`, `blocked`, `merge-queue`) and of an open delivery, so (a) and (b) also fire for a returned or review task inside a blocked issue (today T1168-2 and T1272-3 are returned for days under blocked issues and never shown, because `owner_lines` returns at the issue's blocked branch): the issue's own blocked line and the task's `REVIEW`/`RETURNED` line can stand together. `CAUSE` and `NOBODY` stay in `task_lines` and so do not appear for tasks of a blocked issue (their lines would flood every blocked issue with `NOBODY`), as today.
+
+| # | Kind | When | Words | Moves it on |
+| --- | --- | --- | --- | --- |
+| (a) | `REVIEW` | its turn; `waits_for_reviewer(task)`: in `review` with no open `reviewer` assignment, or a task without author whose turn it is; `since` = submit time (or the time the task before passed, or the issue entering work, for a task without author) > `review` | `waits for a reviewer for {age}; {free}; pm dispatch {task}` (`free: a, b` or `nobody is free`) | `pm dispatch {task}` |
+| (b) | `RETURNED` | its turn, state `returned`, `since` = the return > `returned` (a `pm start` by an author would have made it `doing`, so no author run began) | with author `a`: `returned {age} ago, {n} returns, {a} has not begun: pm resume {a}`; without: `returned {age} ago, {n} returns, nobody at it{was}: pm dispatch {task}` (`was {last_author}`) | `pm resume {a}` or `pm dispatch {task}` |
+| (c) | `LOST`, `STALE` | `sign()` of 2.3: `LOST` when the agent ended before its hand-over, or no agent is linked and `now - since > lost`; `STALE` when quiet over `stop_minutes` and no test run of the issue waits or goes on | `LOST` as today; `STALE`: `{member}, no activity for {minutes} minutes: pm resume {member}` | `pm resume {member}` |
+| (d) | `STALE-BLOCK` (with `BLOCKED`, `PAUSED`, `RESUME`) | see below | see below | `pm state`/`pm resume`/`pm dispatch` |
+| (e) | `PUSH-WAIT` | issue in `merge-queue` with `joined_commit` not null and `set_at(joined_commit)` > `joined` ago | `joined {commit10} {age} ago, not pushed: pm check B###` (when an open delivery contains it) or `pm delivery open` | `pm check`/`pm delivery open` |
+| (e) | `BOX` | delivery open with `stop_at > 0`: `now >= stop_at` (over), or `0 < stop_at - now <= hard_stop` (near) | over: `its hard stop was {HH:MM}: take out what is not green; pm check {id}`; near: `its hard stop is {HH:MM}, in {age}: push it or take out what is not green; pm check {id}` | `pm check {id}` |
+| (f) | `TODO-HIGH` | issue in `todo`, `priority = high`, `since` (state change, else the earliest `new_issue`/`import`/`keep` change; 0: no line) > `todo_high`, and no open `waits_for` link to a target not over | with a next task: `high priority, todo for {age}, not dispatched: pm dispatch {task}`; none left: `high priority, todo for {age}, not dispatched: pm state {issue} doing --why "…"` | `pm dispatch`/`pm state` |
+
+A task in `todo` of a high issue with an open `waits_for` target is not `TODO-HIGH`: its dependency is watched in its own state; `after` links and parts do not stop a dispatch and do not hide it. A task in `review` whose reviewer is dispatched but never took it up has `LOST` (10 min, `pm resume {member} --new`), not `REVIEW`. An author-less task is watched by (a) and (b) as any other: its `since` for `REVIEW` is the time the task before passed. A returned task is not also `LOST`/`STALE`: (b) owns state `returned`.
+
+**Blocked (d): one place, `blocked_lines`.** It replaces `flag_lines` and the blocked branches of `owner_lines` and `task_lines`. Every item that is blocked — an issue or a task in state `blocked`, or any item with an open 受阻 flag — gets exactly one line, by this order:
+
+1. **`STALE-BLOCK`, waits over** — an issue in state `blocked` with counting `waits_for` links (open links, and links ended/waived at or after the block: `until >= since`; `since = 0`: any ended link counts), and no counting link points to a target not over and no open issue is cut from it: `waits for T1265 (done), T1266 (waived): the block is stale; pm state T1373 doing --why "…"` (`(waived)` for an ended link; else the target's state: issue `done`, `dropped`, `merge-queue`, delivery `pushed`, `given up`, or a state in `OVER`). A target is over when it is such a state. A link with `until < since` (ended before the block) does not count.
+2. **`PAUSED`, open waits** — an issue in state `blocked` with open waits: as today `{why}; waits for T0004 (doing)`: open `waits_for` links to targets not over, and open issues cut from it. Its target is watched in its own state.
+3. **Open 受阻 flag with `on_item`** — target over: `RESUME` `{on} is done: 受阻 can be taken away ({why})` as today; else `PAUSED` `{why}; waits for {on}` as today.
+4. **Open flag with `comment` or `user = 'human'`** — waiting for the user: `BLOCKED` `{why}; waits for #{n}` / `{why}; waits for human`, at any age (today's text).
+5. **Open flag with another member (`pm` or a member) or `words`** — not waiting for the user: age > `blocked` → `STALE-BLOCK` `blocked for {age}: {why}; waits for {target}; {hint}`; else `BLOCKED` `{why}; waits for {target}` as today.
+6. **Task in state `blocked`** (no flag target above; `pm block`: "The PM decides"): age > `blocked` → `STALE-BLOCK` `blocked for {age}: {author or nobody}: {why}; {hint}`; else `BLOCKED` `{author or nobody}: {why}` as today.
+7. **All other blocks** — an issue in state `blocked` with no counting link and no flag target, and a flag with no target on an item not in state `blocked`: `BLOCKED` `{why}` as today, at any age — the old ledger's T0003-style blocks, unchanged.
+
+`{hint}`: issue → `pm state {id} doing --why "…"`; task with an open author `a` → `pm resume {a}`; task with none → `pm dispatch {task}`. `{why}` is `why_blocked` (the open flag's reason, else the change's reason, else `NO_REASON`). `since` is `flag.since` for rules 3-5 and `set_at(item, "state")` for rules 1, 2, 6, 7; `since = 0` never fires an age rule. When an issue in state `blocked` has both open links and an open flag, rules 1 and 2 come first; the flag's target shows when no link waits.
+
+**What "waiting for the user" means is a policy** (no manual settles it): a block waits for the user when its record names the user (`flag.comment`, `flag.user = 'human'`) or names nothing (the old ledger's blocks with no target, and a blocked issue with no link). The reason text is never parsed. Every other block is not waiting for the user: a task block (`pm block`: the PM decides), a flag for `pm`, a member or `words`, or an issue waiting for a `waits_for` link.
+
+**Order and the cut.** `KINDS` in `wake.rs` becomes `[&str; 40]`, most urgent first, the watchdog kinds right after the service's own lines:
+
+`SWITCH, FOREIGN, BACKUP, COPY, FILES, REPORTS, SEARCH, AGENTS, TYPES, WORKFLOW, SURFACES, PEOPLE, AGENT, EPICS, TAKEOVER, MACHINE, STALE-BLOCK, REVIEW, RETURNED, LOST, STALE, PUSH-WAIT, BOX, NOBODY, SURFACE, BLOCKED, RESUME, CHAT, CHAT-UNPLACED, TODO-HIGH, DEAD-RUN, NO-REPORT, UNPLACED, RED, CAUSE, CLOSE, JOIN, GOAL, REPORT, PAUSED`.
+
+So `SURFACE` still stands right after `NOBODY`, `SURFACES` after `WORKFLOW`, and `CHAT`, `CHAT-UNPLACED` after `RESUME` and before `DEAD-RUN` (16.11, 18.6). `show::wake` prints the kind in 13 columns (`{:<13}`), so `STALE-BLOCK` and `CHAT-UNPLACED` align; `commands.txt` is regenerated. The default cut at 40 lines stays (8): the header counts all lines and the last line says `… N more lines: pm wake --all`; the PM reads `--all` and handles every line in the same round (The skills).
+
+**No refusal.** `wake` only reads (`Reader::wake` makes no change). The rules add no refusal and no state change; the commands in the hints exist as they are. Nothing runs before a refusal because there is none.
+
+**The skills.** The three lines below replace the old ones (each quoted block is read in order by `skills_say_every_wake_line_is_handled` in `tools/pm/cli/tests/skills.rs`, which asks that it stands verbatim in its file):
+
+`.claude/skills/pm-service/SKILL.md`, under `## The PM` (old: ``- `wake` at every dispatch round and progress report: each line is dealt with in the same round.``):
+
+```
+- `wake` at every dispatch round and progress report: **every line is handled in the same round**, those the 40-line cut leaves out too (`pm wake --all`): `REVIEW` → `pm dispatch <task>`; `RETURNED` → `pm resume <member>` or `pm dispatch <task>`; `LOST`/`STALE` → `pm resume <member>`; `STALE-BLOCK` → `pm state <id> doing --why "…"` (issue) or remove the obstacle and `pm resume <member>`; `PUSH-WAIT`/`BOX` → `pm check <delivery>` and push; `TODO-HIGH` → `pm dispatch <task>` or set the priority or state with a why. A line of `BLOCKED`/`PAUSED`/`STALE-BLOCK` is acted on by its class (user decision, budget, machine, cause), never skipped for its cause.
+```
+
+`.claude/skills/task-flow/SKILL.md`, `## Start` item 1 (old: ``1. `$PM wake` says what waits for you, `$PM next [<delivery>]` for each task what comes next.``):
+
+```
+1. `$PM wake --all` says what waits for you and for how long; every line is handled in the same round (skill `pm-service`: `REVIEW`/`RETURNED`/`LOST`/`TODO-HIGH` dispatch or resume, `STALE-BLOCK` state or remove the obstacle, `PUSH-WAIT`/`BOX` push or take out). `$PM next [<delivery>]` for each task what comes next.
+```
+
+`.claude/skills/task-flow/SKILL.md`, `## A report arrives` item 4 (old: ``4. Dispatch the next task of the issue at once. A review waiting without a reviewer is the PM's delay.``):
+
+```
+4. Dispatch the next task of the issue at once. A review waiting without a reviewer for more than 5 minutes is a `REVIEW` line and the PM's delay: dispatch it in the same round.
+```
+
+**Tests.** `tools/pm/core/tests/watchdog.rs` (new; the fake clock of `core/tests/support`) holds the cases WF-001 to WF-078 of `selfcheck/T1456-cases.tsv`, one `#[test]` for each state and each boundary: `REVIEW` at 299 s, 300 s and 301 s; `RETURNED` with an author, without, with an ended agent and a reopened task; a returned and a review task inside a blocked issue (WF-077, WF-078); `LOST` unlinked at 600 s and 601 s, an ended agent, `STALE` with and without a live test run; `STALE-BLOCK` over targets done, merge-queue, dropped, pushed, given up and waived, an open target, an ended-before-block link, T0003-style no link, task blocked at 59 and 61 min with and without an author, flags for `#comment`, `human`, `pm`, a member and `words` below and above the hour, `on_item` open and done, a child part open, `why_blocked`; `PUSH-WAIT` at 59 and 61 min and with an open delivery; `BOX` near at 61 min, at 60 min, passed and no `stop_at`; `TODO-HIGH` at 23 h 59 min, 24 h, 24 h 1 s, with an open and an over `waits_for` target, with `after`, a medium issue, missing claims, an imported issue, no next task; `how_long` at 60 min, 2 h, 24 h, 24 h 1 min; `KINDS` order and the `WATCH` table read back from this page. `skills_say_every_wake_line_is_handled` in `tools/pm/cli/tests/skills.rs` pins the three skill lines.
+
+**Existing tests that change with the code** (a threshold or a new line reaches them): `core/tests/planning.rs` `what_the_pm_sees_when_it_wakes` (lines at time 0 lose `REVIEW` and `RETURNED` until the clock passes 5 and 10 min; `NOBODY` stands before `BLOCKED`; `RESUME` of `T0006` becomes `STALE-BLOCK`; `STALE B001` line of the delivery pause test becomes `STALE-BLOCK`; the `STALE` text gains `: pm resume study-a`; `BOX` over gains `; pm check B001`; the 60-min task block `T0007-1` stays `BLOCKED`); `core/tests/notices.rs` `sn_097_to_sn_105_wake_lines_and_kinds` (advance 301 s for `REVIEW` and its `SURFACE`); `core/tests/change.rs` flag test stays as it is (times 0); `server/tests/http.rs` and `chat.rs` wake assertions where a line moved or a clock is past a threshold; `cli/tests/commands.txt` regenerated (`PM_WRITE_SESSION=1`; `REVIEW` disappears at the same clock, kinds align in 13 columns). The wake example of 8 changes to the new words and order.
+
 ### 6.2 Work in progress
 
 These figures stand in `pm wake`, in `pm next`, in the answer of each dispatch and on the board. At the threshold they carry a warning. Nothing is refused because of them. Slice 1 has the first three with their warnings, the others come with slice 2a, those about tests with 1f.
@@ -1319,7 +1400,7 @@ These figures stand in `pm wake`, in `pm next`, in the answer of each dispatch a
 | Figure | Warning at | It says |
 | --- | --- | --- |
 | Issues 进行中, with those which are 受阻 | more than 40 | finish or drop before beginning |
-| Tasks waiting for a review, for each role | more than 3, or one for over 60 minutes | dispatch reviewers of this role first |
+| Tasks waiting for a review, for each role | more than 3, or one for over 60 minutes (`WATCH.review_role`, 6.1a) | dispatch reviewers of this role first |
 | Issues 完成 and 未推送 | more than 5 | no new study or design; open a delivery |
 | Issues whose code is submitted or passed, and no test run of them has compiled it | one for over half a day | compile before writing more |
 | Test runs waiting, and runs on each machine | 6.3 | |
@@ -1924,15 +2005,17 @@ T1213-3 code submitted (round 3). You keep the task until the review is over.
 1 new comment for you: pm -t R0412.k7f3… read
 
 $ pm wake
-wake 15:10: 8 lines · in work 38/40 · through, not pushed 17 ⚠ · reviews waiting: study 3, code 1
-USER      T1213              用户 15:02: "先做 RM 的部分"
-REVIEW    T1213-3 code       submitted 15:01, no reviewer; free: bai-hua
-RETURNED  T1268-3 code       round 2, nobody at it since 14:41; was lin-zhou
-LOST      T1207-3 code       ye-qing, agent ended 13:58 without a hand-over: pm resume ye-qing
-NOBODY    T1286-3 code       in work, 实装 has no author
-MACHINE   i-066288…          ends in 18 min, 2 runs; T1289 would take 25 min
-STALE     T1146-2 design     wen-ru, no activity for 134 min
-DISPATCH  T1123 84 points 6 h  uses missing without a word; free: su-cheng
+wake 15:10: 10 lines · in work 38/40 · through, not pushed 17 ⚠ · reviews waiting: study 3, code 1
+USER          T1213              用户 15:02: "先做 RM 的部分"
+STALE-BLOCK   T0918              暂停：先做更急的…; waits for T0889 (done): the block is stale; pm state T0918 doing --why "…"
+REVIEW        T1213-3 code       15:01   waits for a reviewer for 9 min; free: bai-hua; pm dispatch T1213-3
+RETURNED      T1268-3 code       14:41   returned 29 min ago, 2 returns, nobody at it; was lin-zhou: pm dispatch T1268-3
+LOST          T1207-3 code       13:58   ye-qing: its agent ended without a hand-over: pm resume ye-qing
+PUSH-WAIT     T1406                        joined 19ead82d3d 3 h 22 min ago, not pushed: pm check B315
+NOBODY        T1286-3 code       <day>   in work, and its next task has no author
+STALE         T1146-2 design     13:46   wen-ru, no activity for 134 minutes: pm resume wen-ru
+MACHINE       i-066288…                  ends in 18 min, 2 runs; T1289 would take 25 min
+DISPATCH      T1123 84 points 6 h  uses missing without a word; free: su-cheng
 
 $ pm team
 java-engineer      ye-qing  T1207-3 code   agent ended ⚠      su-cheng  free 2h50
@@ -3807,7 +3890,7 @@ Forms: `api/src/chat.rs` holds the body and answer types (`ChatChannel`, `Author
 | `--told-from <key>` on `pm set --told`, `pm first --told`, `pm sprint goal --told`, `pm sprint cancel --told` | Quotes the words of the user from a chat message, decision or comment; alone fills `--told`; the refusal words of 16.7 |
 
 - **After every answer with a member's token** the server adds `chat_unread` (16.5) to the answer (`change_as` and the read routes an agent uses: `/api/me`, `/api/brief`, `/api/wake`, `/api/next`, `/api/chat/inbox`, `/api/chat/unread`); `pm` prints `{n} new chat messages for you: pm chat read` once, when n > 0 (not for `pm chat read` itself); when the printed answer does not carry it, the CLI asks `/api/chat/unread` once with the token. `pm brief` has a section `聊天` (printed) and `chat: {unread, messages}` (JSON): the unread of the watched set, at most 8 lines as in `inbox`, then `pm chat inbox`; nothing when there is none. Both are few lines unasked (15.6).
-- **`pm wake`** gains the kinds `CHAT` and `CHAT-UNPLACED` in `KINDS` of `core/src/wake.rs` (`[&str; 37]` on the merged tree) **after `"RESUME"` and before `"DEAD-RUN"`**; the kinds table of 6.1 gains one line after `ANSWER`, `MENTION`: `| CHAT, CHAT-UNPLACED | Ready chat deliveries for a member or the PM; a human message not heard; a role, @user or ask waiting for the PM; unplaced SendMessage mirrors; failed deliveries; masked mirrors; a member's flood of mirrors; bad spool files |`. The lines (each appears when its condition holds and goes when it ends):
+- **`pm wake`** gains the kinds `CHAT` and `CHAT-UNPLACED` in `KINDS` of `core/src/wake.rs` (`[&str; 40]` after 6.1a) **after `"RESUME"` and before `"DEAD-RUN"`**; the kinds table of 6.1 gains one line after `ANSWER`, `MENTION`: `| CHAT, CHAT-UNPLACED | Ready chat deliveries for a member or the PM; a human message not heard; a role, @user or ask waiting for the PM; unplaced SendMessage mirrors; failed deliveries; masked mirrors; a member's flood of mirrors; bad spool files |`. The lines (each appears when its condition holds and goes when it ends):
   - `CHAT for lin-zhou (2 messages since 15:02, mentioned): pm resume lin-zhou` — ready deliveries for a member without an open run; the reason word is the first present of `mentioned` (mention), `asked` (ask), `answered` (answer), `in a thread` (reply), `direct`, `user`; with an open run the remedy is `pm chat claim lin-zhou`.
   - `CHAT {n} for the PM: pm chat outbox` — the PM member has ready deliveries (direct, mention, ask, answer, reply, user digest).
   - `CHAT {n} from the user in #{title}: {first 80 characters}; pm chat show {channel id}` — human messages in non-direct channels not heard by the PM (16.5); goes when heard (a PM message there or in its thread, a PM change at the item or a task of it, `--told-from`); `pm chat read` does not clear it.
@@ -4187,14 +4270,14 @@ nothing that is already done). The order is this one, and nowhere else in 17 is 
 
 | Line | Conductor | PM (the PM wake) |
 | --- | --- | --- |
-| `REVIEW` (in review, no reviewer) | dispatch a fitting reviewer role (17.4.1); none free → note `no_member` | only the note and the line |
-| `RETURNED` (returned, author bound, not told) | resume the author's session with the return message, once per review number; a second or later return with no common cause: nothing (the PM's `CAUSE`) | – |
+| `REVIEW` (in review, no reviewer for over 5 min, 6.1a) | dispatch a fitting reviewer role (17.4.1); none free → note `no_member` | only the note and the line |
+| `RETURNED` (returned over 10 min with no author run, author bound, 6.1a) | resume the author's session with the return message, once per review number; a second or later return with no common cause: nothing (the PM's `CAUSE`) | – |
 | `RETURNED` / `NOBODY` (task's turn, no author, issue in work) | dispatch the author role (17.4.1); only `many` roles → PM; none free → note `no_member` | role pm or `many` (sprint result, docscheck with only pm free) |
 | `LOST` (agent ended before hand-over, or never started) | retry resume for a conductor session (task in `doing`, `returned` or `review`; 17.7); after the retries a note `retry` | the note; a `LOST` with no `agent_id` is not a conductor session and stays in `pm wake` |
 | `STALE` | nothing; at more than `stop_minutes` stop and note `stuck` (17.7) | the note |
 | `DEAD-RUN` (agent waits for a killed test run) | resume its session with the line's words (`run it again`) | when the run is not a conductor session |
 | `CAUSE` (second return, no cause) | nothing: no resume | yes: the PM sets the cause, then the return resumes |
-| `BLOCKED`, `PAUSED`, `RESUME` | nothing | yes |
+| `BLOCKED`, `PAUSED`, `RESUME`, `STALE-BLOCK`, `PUSH-WAIT`, `TODO-HIGH` | nothing | yes |
 | `USER`, `NEEDS`, `ASK`, `FIRST`, `ANSWER` | nothing | yes |
 | `MENTION` | a member whose run is a conductor session and whose invocation is not running: resume with the comment | role, user, PM, a member with no run, no conductor session |
 | `MACHINE` | the dispatcher actions of 17.10 | PM-owned problems (`silent`, `idle`, `money`, `stuck` whose owner is the PM), proposals (`up`), a problem taken up and still standing |
@@ -4488,7 +4571,7 @@ run) or when the PM closes it (17.12); no new invocation for that run, task, rou
 ### 17.8 The PM session and judgment
 
 - **What wakes the PM** (and only this): the PM-owned lines of the table of 17.4 — `USER`, `BLOCKED`, `PAUSED`, `RESUME`,
-  `CAUSE`, `CLOSE`, `JOIN`, `RED`, `BOX`, `GOAL`, `REPORT`, `NEEDS`, `ASK`, `FIRST`, `ANSWER`, `MENTION` (of a role, the user,
+  `STALE-BLOCK`, `PUSH-WAIT`, `TODO-HIGH`, `CAUSE`, `CLOSE`, `JOIN`, `RED`, `BOX`, `GOAL`, `REPORT`, `NEEDS`, `ASK`, `FIRST`, `ANSWER`, `MENTION` (of a role, the user,
   the PM, or a member without a run or conductor session), `CHAT` (a user message to the PM, unplaced mirrors), the PM-owned
   `MACHINE` lines (17.10), `UNPLACED`, `FILES`, `NO-REPORT` (of runs that are not conductor sessions), `WORKFLOW`, `SURFACES`, `PEOPLE`,
   `TYPES`, `EPICS`, `SWITCH`, `FOREIGN`, `BACKUP`, `COPY`, `SEARCH`, `AGENT`, `TAKEOVER`, `SURFACE` — the open `CONDUCTOR` notes, and the
@@ -4968,7 +5051,7 @@ Notices for T1448-3 (they changed what it claims; name them in its brief):
 ```
 
   The heading says 20 shown + `notices_more` (same rule as brief; the block above is cut to the first notice); the last line has `notices_term`. **A refused dispatch** answers with the refusal only (no `notices`, `notices_more` or `notices_term`) and the CLI prints no notices block. The PM writes the lines that concern the author into the brief section itself when the brief must say what expects what (task-flow, "Before dispatch").
-- **The wake** (`core/src/wake.rs`): `KINDS` (`wake.rs:213`) gains `SURFACES` right after `WORKFLOW` and `SURFACE` right after `NOBODY`. On the merged tree `KINDS` is `[&str; 37]` (with 16's `CHAT`, `CHAT-UNPLACED` after `RESUME`, 1g-1's `FILES`, `REPORTS`, `NO-REPORT`, `UNPLACED`, 2.7's `AGENTS`, and these `SURFACES` and `SURFACE`).
+- **The wake** (`core/src/wake.rs`): `KINDS` (`wake.rs:213`) gains `SURFACES` right after `WORKFLOW` and `SURFACE` right after `NOBODY`. On the merged tree `KINDS` is `[&str; 40]` after 6.1a (with 16's `CHAT`, `CHAT-UNPLACED` after `RESUME` and before `DEAD-RUN`, 1g-1's `FILES`, `REPORTS`, `NO-REPORT`, `UNPLACED`, 2.7's `AGENTS`, these `SURFACES` and `SURFACE`, and 6.1a's watchdog kinds; the order of 6.1a is the one).
   - The catalog fault is one own line of kind `SURFACES` (`Service::say` in `server/src/lib.rs:174-206`, `item` and `key` empty, `since` null), words = faults joined by `; ` + ` The one before stays in force` (18.3).
   - `SURFACE`: for each task which has a `RETURNED`, `REVIEW` or `NOBODY` line in the same wake — either `RETURNED` line (`wake.rs:484` "was not told of the return" and `wake.rs:658` "returns, nobody at it") — with `relevant` not empty, one `SURFACE` line is added: `item` the task, `key` the task's key as that line has it (e.g. `code`), `since` the accepted time of the newest matching notice (the first, highest number); words:
     - one notice and no more: `{n.task} changed what you claim ({label}; {fronts}; {dialects}; {commit}): name it in the brief (pm notices {term})`
@@ -5002,7 +5085,7 @@ Public-surface notices for {task} (name them in the brief or ask the PM):
 
 ### 18.8 Tests and cases
 
-Cases are `selfcheck/T1448-cases.tsv`, rows SN-001 to SN-167; the model of the rules is `selfcheck/T1448-logs/model.py` (with `selfcheck/T1448-logs/run_cases.py`), run against every row in `selfcheck/T1448-logs/rule-against-rows.log`. In the code task they become tests: `core/tests/notices.rs` (block parser, catalog, submit `--try`/submit/pass/return/skip/put_back/take_back/open_after/dropped issue/blocked issue/SetMode with `surface_invalid` and its lines, SetItem of another field keeping a pending submit, Move submit and pass, one change row, reuse, query terms, states, paging by number, relevance, brief/dispatch/wake/prompt lines, issue and item notices, export `NO_WORK`, replay), `server/tests/notices.rs` (`GET /api/notices`, `/api/brief`, `/api/dispatch`, `/api/issues/{id}` `surface_notices`/`relevant_notices`, `/api/items?with=notices` for task, issue, sprint and delivery, `/api/deliveries/{id}`, `POST /api/tasks/{id}/submit`, `/submit/try` and `/move`, `Request::LoadSurfaces`, `look_at_main` after a commit of `design/interfaces.tsv` and after its removal, the SURFACES line, `--test-data` serving `/api/health`), `cli/tests/notices.rs` (`pm notices`, its empty messages and paging line, `pm dispatch` lines and a refused dispatch with none, `pm brief` section, `pm show` block for a task and for `B###`, `--try` lines; `commands.txt` and `WITHOUT_TOKEN`), `api` (the ts-rs test writes `SurfaceNotice`, `SurfaceNoticeState`, `SurfaceNoticesAnswer`, `SurfaceNoticesQuestion` into `web/src/api/types.ts` and the board `Notice` stays), and web `notices.test.tsx` (the block of 9.3: three states, the front and dialect labels, relevant list on the task page, empty hidden, no edit controls). Further tests of the design: `core/src/ledger/side.rs::each_table_of_an_item_is_written` (`elsewhere` gains `surface_submit` and `surface_notice` with the reason `surface notices live in the service only`), `core/tests/changes.rs::the_list_of_tables_is_that_of_the_database` (37 tables on the merged tree), `core/tests/notices.rs::sn_117_migration` (0008 on the merged tree, `MIGRATIONS` 7), `core/tests/notices.rs::sn_115_no_work_export` (the `NO_WORK` const of `core/tests/ledger.rs:1201` has the two names; export has no row of them). Constants and files that change with the code, each by its own exact place: `core/src/wake.rs` `KINDS` `[&str; 37]` on the merged tree; `core/src/read.rs:160` the `with=` message list gains `notices`; `core/src/schema.rs` `MIGRATIONS` `[&str; 7]` and `TABLES` `[Table; 37]` on the merged tree; `core/tests/ledger.rs` `NO_WORK` `[(&str, &str); 15]` on the merged tree; `core/src/ledger/side.rs:426` `elsewhere`; `cli/tests/commands.rs` `WITHOUT_TOKEN` `[&str; 34]` on the merged tree; `cli/tests/commands.txt` regenerated (`PM_WRITE_SESSION=1`) where the session's lines change.
+Cases are `selfcheck/T1448-cases.tsv`, rows SN-001 to SN-167; the model of the rules is `selfcheck/T1448-logs/model.py` (with `selfcheck/T1448-logs/run_cases.py`), run against every row in `selfcheck/T1448-logs/rule-against-rows.log`. In the code task they become tests: `core/tests/notices.rs` (block parser, catalog, submit `--try`/submit/pass/return/skip/put_back/take_back/open_after/dropped issue/blocked issue/SetMode with `surface_invalid` and its lines, SetItem of another field keeping a pending submit, Move submit and pass, one change row, reuse, query terms, states, paging by number, relevance, brief/dispatch/wake/prompt lines, issue and item notices, export `NO_WORK`, replay), `server/tests/notices.rs` (`GET /api/notices`, `/api/brief`, `/api/dispatch`, `/api/issues/{id}` `surface_notices`/`relevant_notices`, `/api/items?with=notices` for task, issue, sprint and delivery, `/api/deliveries/{id}`, `POST /api/tasks/{id}/submit`, `/submit/try` and `/move`, `Request::LoadSurfaces`, `look_at_main` after a commit of `design/interfaces.tsv` and after its removal, the SURFACES line, `--test-data` serving `/api/health`), `cli/tests/notices.rs` (`pm notices`, its empty messages and paging line, `pm dispatch` lines and a refused dispatch with none, `pm brief` section, `pm show` block for a task and for `B###`, `--try` lines; `commands.txt` and `WITHOUT_TOKEN`), `api` (the ts-rs test writes `SurfaceNotice`, `SurfaceNoticeState`, `SurfaceNoticesAnswer`, `SurfaceNoticesQuestion` into `web/src/api/types.ts` and the board `Notice` stays), and web `notices.test.tsx` (the block of 9.3: three states, the front and dialect labels, relevant list on the task page, empty hidden, no edit controls). Further tests of the design: `core/src/ledger/side.rs::each_table_of_an_item_is_written` (`elsewhere` gains `surface_submit` and `surface_notice` with the reason `surface notices live in the service only`), `core/tests/changes.rs::the_list_of_tables_is_that_of_the_database` (37 tables on the merged tree), `core/tests/notices.rs::sn_117_migration` (0008 on the merged tree, `MIGRATIONS` 7), `core/tests/notices.rs::sn_115_no_work_export` (the `NO_WORK` const of `core/tests/ledger.rs:1201` has the two names; export has no row of them). Constants and files that change with the code, each by its own exact place: `core/src/wake.rs` `KINDS` `[&str; 40]` after 6.1a; `core/src/read.rs:160` the `with=` message list gains `notices`; `core/src/schema.rs` `MIGRATIONS` `[&str; 7]` and `TABLES` `[Table; 37]` on the merged tree; `core/tests/ledger.rs` `NO_WORK` `[(&str, &str); 15]` on the merged tree; `core/src/ledger/side.rs:426` `elsewhere`; `cli/tests/commands.rs` `WITHOUT_TOKEN` `[&str; 34]` on the merged tree; `cli/tests/commands.txt` regenerated (`PM_WRITE_SESSION=1`) where the session's lines change.
 
 ### 18.9 Slice
 

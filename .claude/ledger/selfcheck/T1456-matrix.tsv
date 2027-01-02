@@ -1,0 +1,94 @@
+# case WF-001..WF-078 | rule (a review | b returned | c doing lost/stale | d blocked | e merge/delivery | f todo high | order | helper/design/skills/cli) | item (issue | task | delivery | flag | design) | condition (per rule) | age (below | at | above | unknown | n/a) | way (rule model | today probe | read code | none) | answer (WF-id or none: why). COBOL dimensions (dialect, level, redefined, LINKAGE, table, group, elementary, run, compiled, Java, check, graph, lint) are not applicable: this is the Rust PM service and CLI, no COBOL program is read or run (rows at the end).
+case	rule	item	condition	age	way	answer
+WF-001	a review	task	in review, no reviewer assigned	below 299s	rule model	WF-001
+WF-002	a review	task	in review, no reviewer assigned	at 300s	rule model	WF-002
+WF-003	a review	task	in review, no reviewer assigned, free bob	above 301s	rule model	WF-003
+WF-004	a review	task	in review, no reviewer, nobody free	above 301s	rule model	WF-004
+WF-005	a review	task	in review, reviewer assigned	above 26 h	rule model	WF-005
+WF-006	a review	task	reviewer-only task (no author), its turn, since=pass time	above 301s	rule model	WF-006
+WF-007	a review	task	reviewer-only task before its turn	above 301s	rule model	WF-007
+WF-008	a review	task	in review, no reviewer	above 26 h	rule model	WF-008
+WF-009	b returned	task	returned, author assigned	below 599s	rule model	WF-009
+WF-010	b returned	task	returned, author assigned	above 601s	rule model	WF-010
+WF-011	b returned	task	returned, no author	above 601s	rule model	WF-011
+WF-012	b returned	task	returned, author assigned, agent finished	above 601s	rule model	WF-012
+WF-013	b returned	task	returned, agent finished	below 599s	rule model	WF-013
+WF-014	b returned	task	reopened task (0 returns), no author	above 601s	rule model	WF-014
+WF-015	b returned	task	returned, author assigned	above 2 h 5 min	rule model	WF-015
+WF-016	c lost	task	doing, no agent linked	at 600s	rule model	WF-016
+WF-017	c lost	task	doing, no agent linked	above 601s	rule model	WF-017
+WF-018	c lost	task	doing, agent finished without hand-over	n/a immediate	rule model	WF-018
+WF-019	c lost	task	doing, agent active quiet 30 min	below 120 min	rule model	WF-019
+WF-020	c stale	task	doing, quiet, no test run	above 121 min	rule model	WF-020
+WF-021	c stale	task	doing, quiet, test run going on	above 121 min	rule model	WF-021
+WF-022	c nobody	task	doing, no author assignment	n/a	rule model	WF-022
+WF-023	d blocked	issue	blocked, waits_for target done	n/a	rule model	WF-023
+WF-024	d blocked	issue	blocked, waits_for target merge-queue	n/a	rule model	WF-024
+WF-025	d blocked	issue	blocked, waits_for delivery pushed	n/a	rule model	WF-025
+WF-026	d blocked	issue	blocked, waits_for delivery given up	n/a	rule model	WF-026
+WF-027	d blocked	issue	blocked, waits_for target dropped	n/a	rule model	WF-027
+WF-028	d blocked	issue	blocked, waits_for target doing	n/a	rule model	WF-028
+WF-029	d blocked	issue	blocked, two links one done one open	n/a	rule model	WF-029
+WF-030	d blocked	issue	blocked, link waived after block	n/a	rule model	WF-030
+WF-031	d blocked	issue	blocked, link ended before block	n/a	rule model	WF-031
+WF-032	d blocked	issue	T0003-style flag no target, no link	unknown 10 d	rule model	WF-032
+WF-033	d blocked	issue	blocked no flag no link (decision)	unknown 10 d	rule model	WF-033
+WF-034	d blocked	task	task blocked, author	below 59 min	rule model	WF-034
+WF-035	d blocked	task	task blocked, author	above 61 min	rule model	WF-035
+WF-036	d blocked	task	task blocked, no author	above 61 min	rule model	WF-036
+WF-037	d blocked	flag	flag on_item open on doing issue	above 61 min	rule model	WF-037
+WF-038	d blocked	flag	flag on_item over	n/a	rule model	WF-038
+WF-039	d blocked	flag	flag comment on doing issue	above 61 min	rule model	WF-039
+WF-040	d blocked	flag	flag user=human on doing issue	above 61 min	rule model	WF-040
+WF-041	d blocked	flag	flag user=pm on doing issue	below 59 min	rule model	WF-041
+WF-042	d blocked	flag	flag user=pm on doing issue	above 61 min	rule model	WF-042
+WF-043	d blocked	flag	flag words on task, author	above 61 min	rule model	WF-043
+WF-044	d blocked	flag	flag no target on doing issue	n/a	rule model	WF-044
+WF-045	d blocked	issue	blocked, child issue open	n/a	rule model	WF-045
+WF-046	d blocked	issue	T1373 flag no target plus waits_for done: one line	n/a	rule model	WF-046
+WF-047	d blocked	issue	blocked, open link and flag comment (precedence)	n/a	rule model	WF-047
+WF-048	e merge	issue	merge-queue joined	below 59 min	rule model	WF-048
+WF-049	e merge	issue	merge-queue joined, no open delivery	above 61 min	rule model	WF-049
+WF-050	e merge	issue	merge-queue joined, open delivery B315	above 61 min	rule model	WF-050
+WF-051	e merge	issue	merge-queue not joined	above 61 min	rule model	WF-051
+WF-052	e merge	issue	merge-queue taken out (red), not joined	above 61 min	rule model	WF-052
+WF-053	e merge	delivery	delivery open, stop_at	below 61 min	rule model	WF-053
+WF-054	e merge	delivery	delivery open, stop_at then	at 60 min	rule model	WF-054
+WF-055	e merge	delivery	delivery open, stop_at passed	at 0	rule model	WF-055
+WF-056	e merge	delivery	delivery open, no stop_at	n/a	rule model	WF-056
+WF-057	f todo	issue	high todo, no waits	below 23 h 59 min	rule model	WF-057
+WF-058	f todo	issue	high todo, no waits	at 24 h	rule model	WF-058
+WF-059	f todo	issue	high todo, no waits	above 24 h 1 s	rule model	WF-059
+WF-060	f todo	issue	high todo, no waits	above 24 h 1 min	rule model	WF-060
+WF-061	f todo	issue	high todo, waits_for open target	above 25 h	rule model	WF-061
+WF-062	f todo	issue	high todo, waits_for done target	above 25 h	rule model	WF-062
+WF-063	f todo	issue	high todo, after open target (not a wait)	above 25 h	rule model	WF-063
+WF-064	f todo	issue	medium todo	above 25 h	rule model	WF-064
+WF-065	f todo	issue	high, state doing (dispatched)	above 25 h	rule model	WF-065
+WF-066	f todo	issue	high todo, claims missing	above 25 h	rule model	WF-066
+WF-067	f todo	issue	high todo, imported (age from import)	above 25 h	rule model	WF-067
+WF-068	f todo	issue	high todo, no next task	above 25 h	rule model	WF-068
+WF-069	f todo	issue	high todo, open child issue	above 25 h	rule model	WF-069
+WF-070	f todo	issue	high todo, since unknown 0	unknown	rule model	WF-070
+WF-071	order	design	KINDS 40 order constraints	n/a	rule model	WF-071
+WF-072	helper	design	how_long formatting	n/a	rule model	WF-072
+WF-073	helper	design	WATCH table read back from DESIGN 6.1a	n/a	rule model	WF-073
+WF-074	helper	design	KINDS list read back from DESIGN 6.1a	n/a	rule model	WF-074
+WF-075	skills	design	three skill blocks and old lines today	n/a	rule model	WF-075
+WF-076	cli	design	show::wake kind column 13 (today 9)	n/a	rule model	WF-076
+WF-077	b returned	task	returned task under a blocked issue (T1168-2)	above 27 h	rule model	WF-077
+WF-078	a review	task	review task under a blocked issue	above 301s	rule model	WF-078
+-	today probe	wake	all	pm wake --all --json on the live service: no STALE-BLOCK, PUSH-WAIT, TODO-HIGH kind exists; T0918 BLOCKED with waits_for T0889 done; T1139 RESUME; T1406 merge-queue joined with no line; T1454-1 RETURNED immediate; 31 high todo with no open wait and no TODO-HIGH line	today probe	none: today probe in rule-against-rows.log section 1; the change is the rule of 6.1a (answer rows WF-023, WF-046, WF-049, WF-011, WF-059)
+-	today probe	wake	incident	pm show T1373 / T1454-1 / T1405-1 / T1338-3 / T1406 and sqlite read-only queries of the live DB	today probe	none: today probe in rule-against-rows.log section 1; grounding only, no new behaviour today
+-	read code	server	route	/api/wake passes Reader::wake through (server/src/lib.rs:1385-1398); no server product change	read code	none: no server change; server tests that assert wake order/lines updated with the code (DESIGN 6.1a Tests)
+-	read code	core	wake.rs	one place for the thresholds (WATCH), blocked_lines replaces flag_lines + blocked branches of owner_lines/task_lines; no second place answers the same question	read code	none: code task changes core/src/wake.rs only in core (claims); existing tests updated (DESIGN 6.1a Tests)
+-	read code	schema	tables	no table or column change: reads existing item/task/flag/issue_link/assignment/delivery/change	read code	none: no migration (migrations stay 0003..0009; 37 tables)
+-	read code	SURFACE	notices	SURFACE derivation matches kinds RETURNED/REVIEW/NOBODY unchanged; SURFACE stays right after NOBODY	read code	none: unchanged; core/tests/notices.rs sn_097 advances the clock 301 s for REVIEW and SURFACE (DESIGN 6.1a Tests)
+-	read code	refusal	none	Reader::wake only reads (no insert/update/set_item); the watchdog adds no refusal and no state change; hints name existing commands	read code	none: no refusal; nothing runs before a refusal because there is none (DESIGN 6.1a No refusal)
+-	read code	cut	wake --all	default cut stays 40 lines; header counts all; tail names pm wake --all; skills say read --all in the same round	read code	none: DESIGN 6.1a Order and the cut; but the skill lines are WF-075
+-	none: COBOL	run	program	no COBOL program is executed by tools/pm wake	none	none: tool task (Rust PM service and CLI); COBOL dimensions do not apply (DESIGN 6.1a)
+-	none: COBOL	compiled	program	no native compilation	none	none: tool task; not applicable
+-	none: COBOL	Java	program	no Java runtime or translation	none	none: tool task; not applicable
+-	none: COBOL	check	analysis	no cobaltite check/lint/graph; the 'check' here is pm check <delivery>, a PM command, in hints WF-023..WF-069	none	none: not applicable to tools/pm; the CLI test of the hint texts is in WF-023..WF-069 and commands.txt
+-	none: COBOL	dialect/level	program	no dialect, version or directive	none	none: tool task; not applicable
+-	none: COBOL	data kinds	program	elementary/group/table/redefined/LINKAGE do not apply; the data kinds here are issue/task/delivery/flag	none	none: replaced by the item dimension above (issue/task/delivery/flag/design)

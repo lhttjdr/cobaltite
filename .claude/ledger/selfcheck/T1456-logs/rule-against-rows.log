@@ -1,0 +1,252 @@
+# T1456-1 rule against rows (tools/pm/DESIGN.md 6.1a, the wake watchdog)
+# model cases: 78 (selfcheck/T1456-cases.tsv); design read back: /home/demo/Workspaces/koopa-rs/.claude/ledger
+# 1. today probes of the installed pm binary (read-only, no token) and the live database
+-- pm wake --all --json (read-only, no token): rc=0
+lines=59 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 5, 'MACHINE': 1, 'NO-REPORT': 12, 'NOBODY': 12, 'PAUSED': 4, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 3, 'TAKEOVER': 1}
+new kinds present today: none
+  BLOCKED T0918 []: 暂停：先做更急的，按优先级轮到时接着做
+  RESUME T1139 []: T1262 is done, T1268 is done: pm state T1139 doing (309 已推送；排在 T1285、T1262 之后，由同一人写代码)
+  RETURNED T1454-1 [result]: 0 returns, nobody at it; was shen-yan
+  T1406: no wake line today
+  B315: no wake line today
+  RESUME T1320 []: T1317 is done: pm state T1320 doing (等 T1317 的代码)
+  RESUME T1395 []: T1306 is done, T1390 is done: pm state T1395 doing (改法已验证可行；设计等 T1390 的代码（改同一处语法）)
+-- pm wake (default cut): rc=0
+printed 41 lines; last: … 21 more lines: pm wake --all
+-- read-only queries at 2027-01-02 16:42:37 (unix 1798875757)
+-- tasks in review with no open reviewer assignment: 0 rows
+-- returned tasks with open author assignment: 3 rows
+  T1168-2 | {"round":[3,4775],"state":[3,4775],"submitted_by":[2,4774]} | None
+  T1272-3 | {"round":[4,8897],"state":[4,8897],"submitted_by":[2,8541]} | None
+  T1454-1 | {"round":[4,13089],"state":[4,13089],"submitted_by":[3,13088]} | None
+-- blocked issues with a waits_for target not open (all targets done/merge-queue/dropped): 12 rows
+  T0918 | T0889 | done
+  T1139 | T1017 | done
+  T1139 | T1262 | done
+  T1139 | T1268 | done
+  T1168 | T1133 | done
+  T1272 | T1254 | done
+  T1314 | T1304 | done
+  T1320 | T1317 | done
+  T1374 | T1282 | done
+  T1395 | T1306 | done
+  T1395 | T1390 | done
+  T1397 | T1339 | done
+-- merge-queue joined issues, join change time: 9 rows
+  T1406 | 19ead82d3d | 1798856106
+  T1450 | 824570783b | 1798848589
+  T1451 | 726371f01c | 1798847911
+  T1452 | e24de6a27a | 1798860655
+  T1453 | 93a23396c | 1798860340
+  T1458 | 48c06bd05f | 1798854608
+  T1466 | d89219c748 | 1798870453
+  T1467 | 1c32b3f0af | 1798872468
+  T1468 | ca7f82a6c6 | 1798870162
+-- open deliveries and stop_at: 2 rows
+  B312 | None | None
+  B315 | 1798881839 | 2027-01-02 18:23:59
+-- high priority todo issues (all): 1 rows
+  57
+-- high priority todo with no open waits_for target and no open child: 38 rows
+  T0583
+  T0612
+  T0615
+  T0874
+  T0898
+  T0904
+  T1181
+  T1292
+  T1293
+  T1295
+  T1312
+  T1313
+-- T1373 history (blocked then stale unblock): 6 rows
+  6582 | 2026-12-31 22:26:55 | import | git 39e973116c
+  6583 | 2027-01-01 02:29:55 | set_state | git f514c5906d
+  8360 | 2027-01-01 08:32:54 | mirror | 
+  9031 | 2027-01-01 13:55:26 | keep | the switch: blocked, 等您回答：您的 Micro Focus 程序是动态加载，还是静态链接？
+  13136 | 2027-01-02 09:34:43 | set_state | waits for T1265, which is done (100%, delivered); the block is stale
+  13140 | 2027-01-02 09:36:46 | comment | 
+-- live flags with no target, newest first: 8 rows
+  T1397 | 调查要补：11.0 和 12.0 也有这种写法，手册还说同一语句里多个这样的调用 | 1798760209 | None
+  T1395 | 改法已验证可行；设计等 T1390 的代码（改同一处语法） | 1798760328 | None
+  T1379 | 代码按通过的设计改好；等机器跑测试（今天的机器额度用完） | 1798776331 | 1798832001
+  T1374 | 暂停：先做更急的，按优先级轮到时接着做 | 1798760094 | None
+  T1373 | 等您回答：您的 Micro Focus 程序是动态加载，还是静态链接？ | 1798738195 | 1798850083
+  T1351 | 代码已提交；等机器跑测试（今天的机器额度用完） | 1798776094 | 1798779991
+  T1350 | 代码已提交；等机器跑测试（今天的机器额度用完） | 1798776094 | 1798779754
+  T1340 | code, tests and docs committed; waits fo | 1798776637 | 1798795812
+# 2. rule model against every case (WF-001..WF-076)
+PASS WF-001 review 299s below
+PASS WF-002 review exactly 300s
+PASS WF-003 review 301s
+PASS WF-004 review nobody free
+PASS WF-005 review reviewer assigned
+PASS WF-006 reviewer-only task its turn
+PASS WF-007 reviewer-only task before turn
+PASS WF-008 review 26 h
+PASS WF-009 returned 599s
+PASS WF-010 returned 601s author
+PASS WF-011 returned 601s no author
+PASS WF-012 returned agent finished one line
+PASS WF-013 returned 599s agent finished none
+PASS WF-014 reopened 0 returns
+PASS WF-015 returned 2 h 5 min
+PASS WF-016 unlinked 600s
+PASS WF-017 unlinked 601s
+PASS WF-018 agent finished doing
+PASS WF-019 quiet 30 min
+PASS WF-020 quiet 121 min stale
+PASS WF-021 quiet 121 min with test run
+PASS WF-022 doing no author nobody
+PASS WF-023 blocked waits_for done
+PASS WF-024 blocked waits_for merge-queue
+PASS WF-025 blocked waits_for delivery pushed
+PASS WF-026 blocked waits_for delivery given up
+PASS WF-027 blocked waits_for dropped
+PASS WF-028 blocked waits_for open
+PASS WF-029 two links one open
+PASS WF-030 link waived after block
+PASS WF-031 link ended before block
+PASS WF-032 T0003-style flag no target
+PASS WF-033 blocked no link no flag
+PASS WF-034 task blocked 59 min
+PASS WF-035 task blocked 61 min author
+PASS WF-036 task blocked 61 min no author
+PASS WF-037 flag on_item open 61 min
+PASS WF-038 flag on_item done
+PASS WF-039 flag comment 61 min
+PASS WF-040 flag user human 61 min
+PASS WF-041 flag user pm 59 min
+PASS WF-042 flag user pm 61 min
+PASS WF-043 flag words 61 min task
+PASS WF-044 flag no target doing
+PASS WF-045 blocked child open
+PASS WF-046 T1373 one STALE-BLOCK
+PASS WF-047 open link and flag comment
+PASS WF-048 joined 59 min
+PASS WF-049 joined 61 min no delivery
+PASS WF-050 joined 61 min open delivery
+PASS WF-051 merge-queue not joined
+PASS WF-052 red not joined
+PASS WF-053 hard stop in 61 min
+PASS WF-054 hard stop in 60 min near
+PASS WF-055 hard stop passed
+PASS WF-056 no stop_at
+PASS WF-057 todo high 23h59m
+PASS WF-058 todo high exact 24h
+PASS WF-059 todo high 24h1s
+PASS WF-060 todo high 24h1m
+PASS WF-061 todo high waits_for open
+PASS WF-062 todo high waits_for done
+PASS WF-063 todo high after open
+PASS WF-064 todo medium 25h
+PASS WF-065 high doing 25h
+PASS WF-066 todo high missing claims
+PASS WF-067 todo high imported age
+PASS WF-068 todo high no next task
+PASS WF-069 todo high open child
+PASS WF-070 todo high unknown age
+PASS WF-071 KINDS order
+PASS WF-072 how_long values
+PASS WF-073 WATCH table in DESIGN
+PASS WF-074 KINDS list in DESIGN
+PASS WF-075 skills blocks and old lines
+PASS WF-076 CLI kind column 13
+PASS WF-077 returned task under blocked issue
+PASS WF-078 review task under blocked issue
+model_cases=78 passed=78 failed=0
+# 3. matrix rows against the model
+PASS matrix WF-001 a review | task | in review, no reviewer assigned | below 299s -> WF-001 review 299s below
+PASS matrix WF-002 a review | task | in review, no reviewer assigned | at 300s -> WF-002 review exactly 300s
+PASS matrix WF-003 a review | task | in review, no reviewer assigned, free bob | above 301s -> WF-003 review 301s
+PASS matrix WF-004 a review | task | in review, no reviewer, nobody free | above 301s -> WF-004 review nobody free
+PASS matrix WF-005 a review | task | in review, reviewer assigned | above 26 h -> WF-005 review reviewer assigned
+PASS matrix WF-006 a review | task | reviewer-only task (no author), its turn, since=pass time | above 301s -> WF-006 reviewer-only task its turn
+PASS matrix WF-007 a review | task | reviewer-only task before its turn | above 301s -> WF-007 reviewer-only task before turn
+PASS matrix WF-008 a review | task | in review, no reviewer | above 26 h -> WF-008 review 26 h
+PASS matrix WF-009 b returned | task | returned, author assigned | below 599s -> WF-009 returned 599s
+PASS matrix WF-010 b returned | task | returned, author assigned | above 601s -> WF-010 returned 601s author
+PASS matrix WF-011 b returned | task | returned, no author | above 601s -> WF-011 returned 601s no author
+PASS matrix WF-012 b returned | task | returned, author assigned, agent finished | above 601s -> WF-012 returned agent finished one line
+PASS matrix WF-013 b returned | task | returned, agent finished | below 599s -> WF-013 returned 599s agent finished none
+PASS matrix WF-014 b returned | task | reopened task (0 returns), no author | above 601s -> WF-014 reopened 0 returns
+PASS matrix WF-015 b returned | task | returned, author assigned | above 2 h 5 min -> WF-015 returned 2 h 5 min
+PASS matrix WF-016 c lost | task | doing, no agent linked | at 600s -> WF-016 unlinked 600s
+PASS matrix WF-017 c lost | task | doing, no agent linked | above 601s -> WF-017 unlinked 601s
+PASS matrix WF-018 c lost | task | doing, agent finished without hand-over | n/a immediate -> WF-018 agent finished doing
+PASS matrix WF-019 c lost | task | doing, agent active quiet 30 min | below 120 min -> WF-019 quiet 30 min
+PASS matrix WF-020 c stale | task | doing, quiet, no test run | above 121 min -> WF-020 quiet 121 min stale
+PASS matrix WF-021 c stale | task | doing, quiet, test run going on | above 121 min -> WF-021 quiet 121 min with test run
+PASS matrix WF-022 c nobody | task | doing, no author assignment | n/a -> WF-022 doing no author nobody
+PASS matrix WF-023 d blocked | issue | blocked, waits_for target done | n/a -> WF-023 blocked waits_for done
+PASS matrix WF-024 d blocked | issue | blocked, waits_for target merge-queue | n/a -> WF-024 blocked waits_for merge-queue
+PASS matrix WF-025 d blocked | issue | blocked, waits_for delivery pushed | n/a -> WF-025 blocked waits_for delivery pushed
+PASS matrix WF-026 d blocked | issue | blocked, waits_for delivery given up | n/a -> WF-026 blocked waits_for delivery given up
+PASS matrix WF-027 d blocked | issue | blocked, waits_for target dropped | n/a -> WF-027 blocked waits_for dropped
+PASS matrix WF-028 d blocked | issue | blocked, waits_for target doing | n/a -> WF-028 blocked waits_for open
+PASS matrix WF-029 d blocked | issue | blocked, two links one done one open | n/a -> WF-029 two links one open
+PASS matrix WF-030 d blocked | issue | blocked, link waived after block | n/a -> WF-030 link waived after block
+PASS matrix WF-031 d blocked | issue | blocked, link ended before block | n/a -> WF-031 link ended before block
+PASS matrix WF-032 d blocked | issue | T0003-style flag no target, no link | unknown 10 d -> WF-032 T0003-style flag no target
+PASS matrix WF-033 d blocked | issue | blocked no flag no link (decision) | unknown 10 d -> WF-033 blocked no link no flag
+PASS matrix WF-034 d blocked | task | task blocked, author | below 59 min -> WF-034 task blocked 59 min
+PASS matrix WF-035 d blocked | task | task blocked, author | above 61 min -> WF-035 task blocked 61 min author
+PASS matrix WF-036 d blocked | task | task blocked, no author | above 61 min -> WF-036 task blocked 61 min no author
+PASS matrix WF-037 d blocked | flag | flag on_item open on doing issue | above 61 min -> WF-037 flag on_item open 61 min
+PASS matrix WF-038 d blocked | flag | flag on_item over | n/a -> WF-038 flag on_item done
+PASS matrix WF-039 d blocked | flag | flag comment on doing issue | above 61 min -> WF-039 flag comment 61 min
+PASS matrix WF-040 d blocked | flag | flag user=human on doing issue | above 61 min -> WF-040 flag user human 61 min
+PASS matrix WF-041 d blocked | flag | flag user=pm on doing issue | below 59 min -> WF-041 flag user pm 59 min
+PASS matrix WF-042 d blocked | flag | flag user=pm on doing issue | above 61 min -> WF-042 flag user pm 61 min
+PASS matrix WF-043 d blocked | flag | flag words on task, author | above 61 min -> WF-043 flag words 61 min task
+PASS matrix WF-044 d blocked | flag | flag no target on doing issue | n/a -> WF-044 flag no target doing
+PASS matrix WF-045 d blocked | issue | blocked, child issue open | n/a -> WF-045 blocked child open
+PASS matrix WF-046 d blocked | issue | T1373 flag no target plus waits_for done: one line | n/a -> WF-046 T1373 one STALE-BLOCK
+PASS matrix WF-047 d blocked | issue | blocked, open link and flag comment (precedence) | n/a -> WF-047 open link and flag comment
+PASS matrix WF-048 e merge | issue | merge-queue joined | below 59 min -> WF-048 joined 59 min
+PASS matrix WF-049 e merge | issue | merge-queue joined, no open delivery | above 61 min -> WF-049 joined 61 min no delivery
+PASS matrix WF-050 e merge | issue | merge-queue joined, open delivery B315 | above 61 min -> WF-050 joined 61 min open delivery
+PASS matrix WF-051 e merge | issue | merge-queue not joined | above 61 min -> WF-051 merge-queue not joined
+PASS matrix WF-052 e merge | issue | merge-queue taken out (red), not joined | above 61 min -> WF-052 red not joined
+PASS matrix WF-053 e merge | delivery | delivery open, stop_at | below 61 min -> WF-053 hard stop in 61 min
+PASS matrix WF-054 e merge | delivery | delivery open, stop_at then | at 60 min -> WF-054 hard stop in 60 min near
+PASS matrix WF-055 e merge | delivery | delivery open, stop_at passed | at 0 -> WF-055 hard stop passed
+PASS matrix WF-056 e merge | delivery | delivery open, no stop_at | n/a -> WF-056 no stop_at
+PASS matrix WF-057 f todo | issue | high todo, no waits | below 23 h 59 min -> WF-057 todo high 23h59m
+PASS matrix WF-058 f todo | issue | high todo, no waits | at 24 h -> WF-058 todo high exact 24h
+PASS matrix WF-059 f todo | issue | high todo, no waits | above 24 h 1 s -> WF-059 todo high 24h1s
+PASS matrix WF-060 f todo | issue | high todo, no waits | above 24 h 1 min -> WF-060 todo high 24h1m
+PASS matrix WF-061 f todo | issue | high todo, waits_for open target | above 25 h -> WF-061 todo high waits_for open
+PASS matrix WF-062 f todo | issue | high todo, waits_for done target | above 25 h -> WF-062 todo high waits_for done
+PASS matrix WF-063 f todo | issue | high todo, after open target (not a wait) | above 25 h -> WF-063 todo high after open
+PASS matrix WF-064 f todo | issue | medium todo | above 25 h -> WF-064 todo medium 25h
+PASS matrix WF-065 f todo | issue | high, state doing (dispatched) | above 25 h -> WF-065 high doing 25h
+PASS matrix WF-066 f todo | issue | high todo, claims missing | above 25 h -> WF-066 todo high missing claims
+PASS matrix WF-067 f todo | issue | high todo, imported (age from import) | above 25 h -> WF-067 todo high imported age
+PASS matrix WF-068 f todo | issue | high todo, no next task | above 25 h -> WF-068 todo high no next task
+PASS matrix WF-069 f todo | issue | high todo, open child issue | above 25 h -> WF-069 todo high open child
+PASS matrix WF-070 f todo | issue | high todo, since unknown 0 | unknown -> WF-070 todo high unknown age
+PASS matrix WF-071 order | design | KINDS 40 order constraints | n/a -> WF-071 KINDS order
+PASS matrix WF-072 helper | design | how_long formatting | n/a -> WF-072 how_long values
+PASS matrix WF-073 helper | design | WATCH table read back from DESIGN 6.1a | n/a -> WF-073 WATCH table in DESIGN
+PASS matrix WF-074 helper | design | KINDS list read back from DESIGN 6.1a | n/a -> WF-074 KINDS list in DESIGN
+PASS matrix WF-075 skills | design | three skill blocks and old lines today | n/a -> WF-075 skills blocks and old lines
+PASS matrix WF-076 cli | design | show::wake kind column 13 (today 9) | n/a -> WF-076 CLI kind column 13
+PASS matrix WF-077 b returned | task | returned task under a blocked issue (T1168-2) | above 27 h -> WF-077 returned task under blocked issue
+PASS matrix WF-078 a review | task | review task under a blocked issue | above 301s -> WF-078 review task under blocked issue
+READ matrix today probe | wake | all | pm wake --all --json on the live service: no STALE-BLOCK, PUSH-WAIT, TODO-HIGH kind exists; T0918 BLOCKED with waits_for T0889 done; T1139 RESUME; T1406 merge-queue joined with no line; T1454-1 RETURNED immediate; 31 high todo with no open wait and no TODO-HIGH line -> none: today probe in rule-against-rows.log section 1; the change is the rule of 6.1a (answer rows WF
+READ matrix today probe | wake | incident | pm show T1373 / T1454-1 / T1405-1 / T1338-3 / T1406 and sqlite read-only queries of the live DB -> none: today probe in rule-against-rows.log section 1; grounding only, no new behaviour today
+READ matrix read code | server | route | /api/wake passes Reader::wake through (server/src/lib.rs:1385-1398); no server product change -> none: no server change; server tests that assert wake order/lines updated with the code (DESIGN 6.1a
+READ matrix read code | core | wake.rs | one place for the thresholds (WATCH), blocked_lines replaces flag_lines + blocked branches of owner_lines/task_lines; no second place answers the same question -> none: code task changes core/src/wake.rs only in core (claims); existing tests updated (DESIGN 6.1a 
+READ matrix read code | schema | tables | no table or column change: reads existing item/task/flag/issue_link/assignment/delivery/change -> none: no migration (migrations stay 0003..0009; 37 tables)
+READ matrix read code | SURFACE | notices | SURFACE derivation matches kinds RETURNED/REVIEW/NOBODY unchanged; SURFACE stays right after NOBODY -> none: unchanged; core/tests/notices.rs sn_097 advances the clock 301 s for REVIEW and SURFACE (DESIG
+READ matrix read code | refusal | none | Reader::wake only reads (no insert/update/set_item); the watchdog adds no refusal and no state change; hints name existing commands -> none: no refusal; nothing runs before a refusal because there is none (DESIGN 6.1a No refusal)
+READ matrix read code | cut | wake --all | default cut stays 40 lines; header counts all; tail names pm wake --all; skills say read --all in the same round -> none: DESIGN 6.1a Order and the cut; but the skill lines are WF-075
+READ matrix none: COBOL | run | program | no COBOL program is executed by tools/pm wake -> none: tool task (Rust PM service and CLI); COBOL dimensions do not apply (DESIGN 6.1a)
+READ matrix none: COBOL | compiled | program | no native compilation -> none: tool task; not applicable
+READ matrix none: COBOL | Java | program | no Java runtime or translation -> none: tool task; not applicable
+READ matrix none: COBOL | check | analysis | no cobaltite check/lint/graph; the 'check' here is pm check <delivery>, a PM command, in hints WF-023..WF-069 -> none: not applicable to tools/pm; the CLI test of the hint texts is in WF-023..WF-069 and commands.t
+READ matrix none: COBOL | dialect/level | program | no dialect, version or directive -> none: tool task; not applicable
+READ matrix none: COBOL | data kinds | program | elementary/group/table/redefined/LINKAGE do not apply; the data kinds here are issue/task/delivery/flag -> none: replaced by the item dimension above (issue/task/delivery/flag/design)
+matrix_rows=92 wf_rows=78 passed=78 failed=0
