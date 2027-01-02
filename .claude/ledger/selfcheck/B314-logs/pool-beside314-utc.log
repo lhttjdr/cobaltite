@@ -1,0 +1,95 @@
+pool-run: took i-0920d1852a6a7822b: asked for, and at most half full: load 0 of 96, 0 runs
+== working tree 702ca0e3a6 1f5b987f174ea89680b113d134e864fd0ce92e14
+PM_TESTS_RC=101
+test a_session_of_each_command ... FAILED
+thread 'a_session_of_each_command' (1915661) panicked at cli/tests/commands.rs:545:9:
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.79s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.80s
+test no_change_is_without_history ... FAILED
+test a_request_sent_twice_is_done_once ... FAILED
+thread 'no_change_is_without_history' (1926786) panicked at core/tests/changes.rs:674:9:
+thread 'a_request_sent_twice_is_done_once' (1926782) panicked at core/tests/changes.rs:958:33:
+test result: FAILED. 16 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
+test the_history_of_the_old_files_is_kept_once ... FAILED
+test the_frozen_takeover_point_is_the_same_for_all_and_high ... FAILED
+thread 'the_history_of_the_old_files_is_kept_once' (1927673) panicked at core/tests/charts.rs:852:5:
+thread 'the_frozen_takeover_point_is_the_same_for_all_and_high' (1927672) panicked at core/tests/charts.rs:1074:5:
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+test channels_and_their_ids ... FAILED
+test notice_inputs_and_no_notice ... FAILED
+test the_channel_list_orders_filters_and_caps ... FAILED
+test notices_of_every_kind_and_no_notice ... FAILED
+thread 'channels_and_their_ids' (1928588) panicked at core/tests/chat.rs:108:57:
+thread 'notice_inputs_and_no_notice' (1928598) panicked at core/tests/chat.rs:633:5:
+thread 'the_channel_list_orders_filters_and_caps' (1928608) panicked at core/tests/chat.rs:214:5:
+thread 'notices_of_every_kind_and_no_notice' (1928600) panicked at core/tests/chat.rs:843:5:
+test result: FAILED. 45 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.29s
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.67s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.53s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.32s
+test everything_is_taken_over ... FAILED
+test while_the_files_rule_only_the_team_and_the_goals_are_changed_here ... FAILED
+test a_backup_and_the_way_back_to_it ... FAILED
+thread 'everything_is_taken_over' (1935843) panicked at core/tests/ledger.rs:473:5:
+thread 'while_the_files_rule_only_the_team_and_the_goals_are_changed_here' (1935869) panicked at core/tests/ledger.rs:839:5:
+thread 'a_backup_and_the_way_back_to_it' (1935831) panicked at core/tests/ledger.rs:2424:5:
+test result: FAILED. 21 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.32s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.80s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.23s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.98s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.62s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.71s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.27s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.09s
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.11s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.75s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.17s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+PM_BUILD_RC=0
+   Compiling actix-ws v0.5.0
+   Compiling pm-server v0.1.0 (/home/ubuntu/src/tools/pm/server)
+    Finished `dev` profile [unoptimized] target(s) in 20.34s
+ODBC_RC=0
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.01s
+test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test result: ok. 99 passed; 0 failed; 0 ignored; 0 measured; 427 filtered out; finished in 6.31s
+ARCADEDB_RC=0
+test result_of_an_entry_sc27_8713_03_p_264 ... ok
+test result_of_what_is_not_entered_hrlhlhpdf601 ... ok
+test result_which_only_comes_back_sc27_8713_03_p_323 ... ok
+test result_which_is_one_storage_hrlhlhpdf804_hrlhlhdpf602_hhmxchmixl19 ... ok
+test result_of_ile_acu_and_tandem_with_micro_focus_rules_rif_091 ... ok
+test result_which_is_not_known_sc27_8713_03_p_323_acucobol_8_1_3_p_6_116 ... ok
+test result_which_is_an_argument_rm_cobol_12_p_283 ... ok
+test result: ok. 140 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.94s
+FROZEN_RC=1
+error: unable to read sha1 file of reference/README.md (43256a4edf2f5add6ec626de78a1510c15d9c9f2)
+error: unable to read sha1 file of reference/SHA256SUMS (66cab8490e104eb51395d51e9e7036e3baf70ac9)
+error: invalid object 100644 43256a4edf2f5add6ec626de78a1510c15d9c9f2 for 'reference/README.md'
+server /home/ubuntu/t/debug/pm-server
+Traceback (most recent call last):
+  File "/home/ubuntu/src/it314/frozen314.py", line 61, in <module>
+    subprocess.run(['git', '-C', repo, 'checkout', '-q', '-f', 'main'], check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['git', '-C', '/tmp/b314-frozen-re4wsm07/repo', 'checkout', '-q', '-f', 'main']' returned non-zero exit status 1.
+ALL_DONE
+pool-run: sccache: Compile requests 496 Cache hits 271 Cache misses 89 Non-cacheable calls 125 
+POOLRUN_RC=0
