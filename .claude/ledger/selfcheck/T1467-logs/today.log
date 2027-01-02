@@ -1,0 +1,20 @@
+== 45c5711b61 Design T1460 (incident: main went red)
+   changed files: .claude/ledger/selfcheck/T1460-design.tsv, .claude/ledger/selfcheck/T1460-logs/model_rows.py, .claude/ledger/selfcheck/T1460-logs/rule-against-rows.log, .claude/ledger/selfcheck/T1460-matrix.tsv, apps/cobaltite-cli/tests/strings_cases.txt, design/cases/strings-functions.tsv, design/strings-functions.md
+   ways.py on changed rows (the old gate): 0 errors, 0 notes
+   precheck cases plan: 8 lines; first: ('-', 'cobaltite-cli', 'strings_cases', 'the_table_has_the_cases')
+   text step would run the changed cases in its tests step: True
+== 70c5bf98d0 fix (main green)
+   changed files: apps/cobaltite-cli/tests/strings_cases.txt, design/cases/strings-functions.tsv
+   ways.py on changed rows (the old gate): 0 errors, 0 notes
+   precheck cases plan: 8 lines; first: ('-', 'cobaltite-cli', 'strings_cases', 'the_table_has_the_cases')
+   text step would run the changed cases in its tests step: True
+== 72de561c87 Design T1460 round 2
+   changed files: .claude/ledger/selfcheck/T1460-design.tsv, .claude/ledger/selfcheck/T1460-logs/docs.log, .claude/ledger/selfcheck/T1460-logs/model_rows.py, .claude/ledger/selfcheck/T1460-logs/row_states.py, .claude/ledger/selfcheck/T1460-logs/rule-against-rows.log, .claude/ledger/selfcheck/T1460-matrix.tsv, apps/cobaltite-cli/tests/strings_cases.txt, design/cases/strings-functions.tsv, design/strings-functions.md
+   ways.py on changed rows (the old gate): 0 errors, 0 notes
+   precheck cases plan: 8 lines; first: ('-', 'cobaltite-cli', 'strings_cases', 'the_table_has_the_cases')
+   text step would run the changed cases in its tests step: True
+== 5e0a50f8ee T1351 unit: fix case programs
+   changed files: apps/cobaltite-cli/tests/control_cases.txt, docs/ja/using/control-flow.md, docs/using/control-flow.md, docs/zh/using/control-flow.md
+   ways.py on changed rows (the old gate): 0 errors, 0 notes
+   precheck cases plan: 7 lines; first: ('CTL-415,CTL-417,CTL-419', 'cobaltite-cli', 'control_cases', 'control_cases')
+   text step would run the changed cases in its tests step: True

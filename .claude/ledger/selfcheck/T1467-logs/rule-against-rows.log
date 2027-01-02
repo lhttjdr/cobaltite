@@ -1,0 +1,44 @@
+PASS PCK-037 whole_tree_structure errors=0
+PASS PCK-001 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
+PASS PCK-002 expected_errors=3 got=3 first="design/cases/strings-functions.tsv: X-1: java yes, but its program says java refused in apps/cobaltite-cli/tes"
+PASS PCK-003 expected_errors=0 got=0
+PASS PCK-004 expected_errors=2 got=2 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
+PASS PCK-005 expected_errors=0 got=0
+PASS PCK-006 expected_errors=0 got=0
+PASS PCK-007 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
+PASS PCK-008 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: java is right, but this design change (no code under crates/ "
+PASS PCK-009 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/data_cases.txt: DAT-001: run is yes, but this design change (no code under crates/ or"
+PASS PCK-010 expected_errors=2 got=2 first="apps/cobaltite-cli/tests/data_cases.txt: DAT-001: run is yes, but this design change (no code under crates/ or"
+PASS PCK-011 expected_errors=0 got=0
+PASS PCK-012 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/source_cases.json: CPR-001: holds, but this design change (no code under crates/ or a"
+PASS PCK-013 expected_errors=0 got=0
+PASS PCK-014 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is refused, and no `--- not yet <words>` line says why"
+PASS PCK-015 expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is refused, and its `--- not yet` line has one word only"
+PASS PCK-016 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: a `--- not yet (run)` line is for a way which is not refusing"
+PASS PCK-017 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: java is maybe, not one of right wrong refused ?"
+PASS PCK-018 expected_errors=1 got=1 first="apps/cobaltite-cli/tests/source_cases.json: CPR-001: state ok is not holds or wrong"
+PASS PCK-019 expected_errors=1 got=1 first="design/cases/strings-functions.tsv: X-1: java yes, but its program says java refused in apps/cobaltite-cli/tes"
+PASS PCK-020 expected_errors=1 got=1 first="design/cases/strings-functions.tsv: x-1: java no, but its program says java right in apps/cobaltite-cli/tests/"
+PASS PCK-021 expected_errors=0 got=0
+PASS PCK-022 expected_errors=0 got=0
+PASS PCK-023 expected_errors=0 got=0
+PASS PCK-024 expected_errors=0 got=0
+PASS PCK-025 expected_errors=0 got=0
+PASS PCK-026 design_change=True
+PASS PCK-027 design_change=True
+PASS PCK-028 design_change=False
+PASS PCK-029 case-state design range errors=3
+PASS PCK-030 case-state errors=0 needs_run=True
+PASS PCK-031 case-state errors=0 code_in_range=True needs_run=False
+PASS PCK-032 case-state errors=0 changed_case_files=False
+PASS PCK-033 case_file_plan=True (plan lines emitted by the current mapped: see today.log)
+PASS PCK-034 case_file_plan=True (plan lines emitted by the current mapped: see today.log)
+PASS PCK-035 case_file_plan=True (plan lines emitted by the current mapped: see today.log)
+PASS PCK-036 case_file_plan=True (plan lines emitted by the current mapped: see today.log)
+MODEL: 37 passed, 0 failed
+
+-- real commits (the rule model against git) --
+45c5711b61 Design T1460 (the incident, main red): files=7 design_change=True model_errors=69 first="apps/cobaltite-cli/tests/strings_cases.txt: STF-441: run is right, but this design change (no code under crates/ or apps/) cannot "
+70c5bf98d0 fix: mark with main's Java state: files=2 design_change=False model_errors=0
+72de561c87 Design T1460 round 2: files=9 design_change=True model_errors=4 first="apps/cobaltite-cli/tests/strings_cases.txt: STF-464: run is right, but this design change (no code under crates/ or apps/) cannot "
+5e0a50f8ee T1351 unit: fix case programs: files=4 design_change=False model_errors=0
