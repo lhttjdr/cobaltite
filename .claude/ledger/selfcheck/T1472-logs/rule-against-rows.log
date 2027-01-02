@@ -1,0 +1,200 @@
+# T1472-1 rule against rows (tools/pm/DESIGN.md 9.16, 7.6, 8.1)
+# matrix rows: 96  cases: 95  model cases: 94
+# today probes: selfcheck/T1472-logs/today.log
+
+## cases (rule_model.py)
+PASS PG-001 no stand section, study done, design doing -> floor 10 step: {'percent': 10, 'source': 'step', 'by': None, 'at': None, 'steps': {'done': 1, 'total': 4, 'marks': ['done', 'current', 'todo', 'todo']}}
+PASS PG-002 old stand text without Progress line -> step floor: {'percent': 10, 'source': 'step', 'by': None, 'at': None, 'steps': {'done': 1, 'total': 4, 'marks': ['done', 'current', 'todo', 'todo']}}
+PASS PG-003 valid report Progress: 45% by assignee during doing: {'percent': 45, 'source': 'agent', 'by': '梁思', 'at': 300, 'steps': {'done': 1, 'total': 4, 'marks': ['done', 'current', 'todo', 'todo']}}
+PASS PG-004 reported 45 while floor is 10 -> 45 agent: 45
+PASS PG-005 reported 30 below floor 40 (study+design done, code doing) -> 30 agent (no max): {'percent': 30, 'source': 'agent', 'by': '周牧', 'at': 300, 'steps': {'done': 2, 'total': 4, 'marks': ['done', 'done', 'current', 'todo']}}
+PASS PG-006 reported 0 -> agent 0: 0
+PASS PG-007 reported 100 -> agent 100: 100
+PASS PG-008 report at 199 before cur.since 200 -> step floor: 'step'
+PASS PG-009 author report before submit, now design in review (since 250) -> step floor: 'step'
+PASS PG-010 report by PM (not the assignee) during doing -> step floor: 'step'
+PASS PG-011 report by reviewer during review -> agent, by reviewer: {'percent': 55, 'source': 'agent', 'by': '秦岳', 'at': 300, 'steps': {'done': 1, 'total': 4, 'marks': ['done', 'current', 'todo', 'todo']}}
+PASS PG-012 report while current task is todo (since null) -> step floor: 'step'
+PASS PG-013 issue done, old report 45 -> step 100, by/at null, next 已推送: (100, '已推送')
+PASS PG-014 mirror import: change user server (system) -> step floor: 'step'
+PASS PG-015 invalid first line 'Progress: 101%' -> step: 'step'
+PASS PG-016 invalid first line 'Progress: -5%' -> step: 'step'
+PASS PG-017 invalid first line 'Progress: 45.5%' -> step: 'step'
+PASS PG-018 invalid first line 'Progress:45%' -> step: 'step'
+PASS PG-019 invalid first line 'Progress: 45 %' -> step: 'step'
+PASS PG-020 invalid first line 'progress: 45%' -> step: 'step'
+PASS PG-021 invalid first line 'Progress: 45' -> step: 'step'
+PASS PG-022 invalid first line '进度：45%' -> step: 'step'
+PASS PG-023 invalid first line 'Progress: 45% done' -> step: 'step'
+PASS PG-024 leading spaces and tab before Progress line are trimmed: 45
+PASS PG-025 CRLF first line: 45
+PASS PG-026 Progress line only on the second line -> step: 'step'
+PASS PG-027 two Progress lines: the first wins: 45
+READ PG-028 Progress first line in a section named Result is not read (only Where it stands) [design 9.16: the first section named 'Where it stands' is read; a section of another name is ignored; core/tests/progress.rs]
+PASS PG-029 two sections named Where it stands: first in position order wins: 45
+PASS PG-030 same stand text rewritten: no new change, old time before cur.since -> step: 'step'
+PASS PG-031 unknown template -> floor 0, step: {'percent': 0, 'source': 'step', 'by': None, 'at': None, 'steps': {'done': 0, 'total': 1, 'marks': ['current']}}
+PASS PG-032 Progress: 045% -> 45: 45
+PASS PG-033 skipped study (out) not a step: done 1 total 3 marks done,current,todo: {'percent': 40, 'source': 'step', 'by': None, 'at': None, 'steps': {'done': 1, 'total': 3, 'marks': ['done', 'current', 'todo']}}
+PASS PG-034 delivery steps: 2/5 with it doing: {'percent': 60, 'source': 'step', 'by': None, 'at': None, 'steps': {'done': 2, 'total': 5, 'marks': ['done', 'done', 'current', 'todo', 'todo']}}
+PASS PG-035 out of order: task 1 todo, task 2 doing -> current task 2: ['todo', 'current', 'todo', 'todo']
+PASS PG-036 no tasks open issue -> 0/0, PM 处理: ({'percent': 0, 'source': 'step', 'by': None, 'at': None, 'steps': {'done': 0, 'total': 0, 'marks': []}}, 'PM 处理')
+PASS PG-037 closed old issue without tasks -> 100 step, 已完成: (100, '已完成')
+PASS PG-038 next doing author member -> 作者 梁思: '作者 梁思'
+PASS PG-039 next doing role-only holder (mirror) -> 作者 设计师: '作者 设计师'
+PASS PG-040 next doing without open author -> PM 派工: 'PM 派工'
+PASS PG-041 next review reviewer member -> 评审 秦岳: '评审 秦岳'
+PASS PG-042 next review without reviewer -> PM 派评审: 'PM 派评审'
+PASS PG-043 next todo task -> PM 派工: 'PM 派工'
+PASS PG-044 next issue todo first task todo -> PM 派工: 'PM 派工'
+PASS PG-045 next blocked for item T1125 -> 等 T1125: '等 T1125'
+PASS PG-046 next blocked for human -> 等 您: '等 您'
+PASS PG-047 next blocked for member zhou-mu -> 等 周牧: '等 周牧'
+PASS PG-048 next blocked for words -> 等 测试机: '等 测试机'
+PASS PG-049 next blocked for comment 5120 -> 等 评论 #5120: '等 评论 #5120'
+PASS PG-050 next blocked with empty for -> 受阻: '受阻'
+PASS PG-051 issue flag copied to open task -> 等 T1125: '等 T1125'
+PASS PG-052 done not pushed carried by open delivery B315 stop 18:23: '交付队列 B315 · 截止 18:23'
+PASS PG-053 done not pushed carried by open delivery B312 no stop: '交付队列 B312'
+PASS PG-054 done not pushed with planned link only -> PM 开交付: 'PM 开交付'
+PASS PG-055 done not pushed no delivery -> PM 开交付: 'PM 开交付'
+PASS PG-056 done pushed -> 已推送: '已推送'
+PASS PG-057 done closed without push -> 已完成: '已完成'
+PASS PG-058 open delivery B315 it doing + stop -> 作者 袁满 · 截止 18:23: '作者 袁满 · 截止 18:23'
+PASS PG-059 open delivery first task todo + stop -> PM 派工 · 截止 18:23: 'PM 派工 · 截止 18:23'
+PASS PG-060 open delivery push task todo + stop -> PM 推送 · 截止 18:23: 'PM 推送 · 截止 18:23'
+PASS PG-061 open delivery no stop -> 作者 袁满: '作者 袁满'
+PASS PG-062 delivery pushed -> 已推送: '已推送'
+PASS PG-063 open issue carried by open delivery with stop -> author + 截止: '作者 梁思 · 截止 18:23'
+PASS PG-064 open issue with planned link only -> author, no 截止: '作者 梁思'
+PASS PG-065 out issue -> 不做: '不做'
+PASS PG-066 open issue all tasks out -> PM 处理: 'PM 处理'
+PASS PG-067 blocked + carried stop -> 等 T1125 · 截止 18:23: '等 T1125 · 截止 18:23'
+PASS PG-068 delivery review without reviewer + stop -> PM 派评审 · 截止 18:23: 'PM 派评审 · 截止 18:23'
+PASS PG-069 pm stands --percent 45 prepends Progress: 45%: 'Progress: 45%\nDone: x'
+PASS PG-070 --percent 0, 100, 045 accepted: [None, None, None]
+PASS PG-071 invalid --percent refused with exact message: ['--percent must be a whole number from 0 to 100 (got "101")', '--percent must be a whole number from 0 to 100 (got "-1")', '--percent must be a whole number from 0 to 100 (got "45.5")', '--percent must be a whole number from 0 to 100 (got "abc")', '--percent must be a whole number from 0 to 100 (got "")', '--percent must be a whole number from 0 to 100 (got "+45")', '--percent must be a whole number from 0 to 100 (got "1000")']
+PASS PG-072 without --percent text is stored as given: 'All done.'
+PASS PG-073 --percent prepends before a body that already names a Progress line: ('Progress: 50%\nProgress: 40%\nDone: x', 50)
+PASS PG-074 --percent 50 - prepends after reading stdin (same function): 'Progress: 50%\nstdin text'
+READ PG-075 skills name --percent and the Progress line [task-work SKILL.md and pm-service SKILL.md edits named in DESIGN 9.16; test cli/tests/commands.rs::skills_tell_the_stand_report; .claude/skills/pm-service/SKILL.md:23; .claude/skills/task-work/SKILL.md:19]
+READ PG-076 pm-api ts-rs writes Progress, ProgressSource, Steps, StepMark; Card/IssueRow/Issue gain progress, next [cargo test -p pm-api writes web/src/api/types.ts; tools/pm/api/src/board.rs; api/tests]
+READ PG-077 GET /api/board show=issues and show=tasks carry progress/next [design 7.6; core/src/screens.rs card_of_issue/card_of_task; core/tests/progress.rs; server/tests/http.rs]
+READ PG-078 GET /api/backlog rows (sprints, backlog, not_pushed) carry progress/next [design 7.6; core/src/screens.rs row_of; core/tests/progress.rs; server/tests/http.rs]
+READ PG-079 GET /api/issues/{id} carries progress/next (issue and delivery) [design 7.6; core/src/screens.rs issue; core/tests/progress.rs; server/tests/http.rs]
+READ PG-080 pm show/list and /api/items progress stay the step floor [read core/src/read.rs:190-214, templates.rs:289-301: unchanged; cli/tests/commands.rs]
+READ PG-081 charts, points and hours left unchanged (templates::progress untouched) [read core/src/points.rs:135,170; core/src/charts.rs:320-342; core/src/work.rs:150-156; existing tests unchanged]
+READ PG-082 ProgressBlock DOM: progressbar role 进度, aria 0/100/now, percent text, 自评 · 梁思 01-02 14:20, 按步骤, ticks done/current/todo, 2/4, next [design 9.16; rendered by ProgressBlock in web/src/ui.tsx; web/src/test/progress.test.tsx]
+READ PG-083 board lane head shows block always (also folded); old 完成 n / N removed from .count [design 9.1/9.16; web/src/board.tsx LaneRow; web/src/test/progress.test.tsx; e2e/progress.spec.ts]
+READ PG-084 board task cards keep their fields and add no duplicate bar [design 9.1/9.16; web/src/board.tsx TaskCard unchanged; web/src/test/progress.test.tsx; screens.test.tsx]
+READ PG-085 issue page 任务 section has block above table; heading has no 完成 n/N; delivery 2/5 [design 9.3; web/src/issue.tsx IssueView; web/src/test/progress.test.tsx]
+READ PG-086 backlog row has block after title; expanded sub-rows unchanged [design 9.2; web/src/backlog.tsx Row; web/src/test/progress.test.tsx]
+READ PG-087 no new fetch: reporter is plain text; pages ask the same GETs as today [design 9.16; C23 of 9.15; web/src/test/progress.test.tsx; web/src/test/progress.test.tsx]
+READ PG-088 reporter shown as plain name, 您 for human, no link and no role badge [design 9.16; ProgressBlock; web/src/test/progress.test.tsx; roles.test.tsx C6 unchanged]
+READ PG-089 Playwright layout: bar fill proportional; 720px wraps inside lane/row, no overflow, 移动 button not overlapped [design 9.16; styles.css; web/e2e/progress.spec.ts]
+READ PG-090 trial.py sample carries progress/next; e2e progress.spec.ts passes [design 9.16; web/dev/trial.py sample(); web/e2e/progress.spec.ts]
+READ PG-091 existing web fixtures/tests updated: fixture.ts row/lane/delivery; types.ts regenerated; C6 badge query unchanged [read fixture.ts row()/lane()/delivery; roles.test.tsx C6; web/src/test/screens.test.tsx; roles.test.tsx]
+READ PG-092 live refresh: 5 s poll shows a new report without reload [read web/src/api/client.ts live(); design 7.5; web/src/test/progress.test.tsx (refetch)]
+READ PG-093 task page unchanged (no progress block) [design 9.16: progress is issue-level shown on lane head, issue page, backlog row; none: out of scope by design]
+READ PG-094 home unchanged (deliveries already show 完成 n / N) [read web/src/home.tsx Delivery; not in scope of 9.16; none: out of scope by design]
+cases summary: 73 PASS, 21 READ, 0 FAIL
+
+## matrix rows -> cases
+MODEL row 'no stand section' -> PG-001
+MODEL row 'old stand text (no Progress line)' -> PG-002
+MODEL row 'valid report by current author during doing' -> PG-003
+MODEL row 'reported above floor' -> PG-004
+MODEL row 'reported below floor' -> PG-005
+MODEL row 'reported = 0' -> PG-006
+MODEL row 'reported = 100' -> PG-007
+MODEL row 'report before current step began' -> PG-008
+MODEL row 'author report before submit; design in review (reviewer assignee)' -> PG-009
+MODEL row 'report by non-assignee (PM) during doing' -> PG-010
+MODEL row 'reviewer report during review' -> PG-011
+MODEL row 'report while current task todo' -> PG-012
+MODEL row 'issue done with old report' -> PG-013
+MODEL row 'mirror import (change user server, system)' -> PG-014
+MODEL row 'invalid first line' -> PG-015
+MODEL row 'invalid first line' -> PG-016
+MODEL row 'invalid first line' -> PG-017
+MODEL row 'invalid first line' -> PG-018
+MODEL row 'invalid first line' -> PG-019
+MODEL row 'invalid first line' -> PG-020
+MODEL row 'invalid first line' -> PG-021
+MODEL row 'invalid first line' -> PG-022
+MODEL row 'invalid first line' -> PG-023
+MODEL row 'leading spaces/tab before line' -> PG-024
+MODEL row 'CRLF first line' -> PG-025
+MODEL row 'Progress line on a later line only' -> PG-026
+MODEL row 'two Progress lines' -> PG-027
+READ row 'Progress line in another section' -> PG-028 [design 9.16: the first section named 'Where it stands' is read; a section of another name is ignored; core/tests/progress.rs]
+MODEL row 'two sections named Where it stands' -> PG-029
+MODEL row 'same text written again (no change)' -> PG-030
+MODEL row 'unknown template' -> PG-031
+MODEL row 'percent with leading zeros' -> PG-032
+READ row 'human reporter' -> PG-088 [design 9.16; ProgressBlock; web/src/test/progress.test.tsx; roles.test.tsx C6 unchanged]
+MODEL row 'skipped/out task not a step' -> PG-033
+MODEL row 'delivery steps' -> PG-034
+MODEL row 'out-of-order tasks' -> PG-035
+MODEL row 'no tasks, open issue' -> PG-036
+MODEL row 'closed old issue without tasks' -> PG-037
+MODEL row 'current task doing, author member' -> PG-038
+MODEL row 'current task doing, role-only holder (mirror)' -> PG-039
+MODEL row 'current task doing, no open author' -> PG-040
+MODEL row 'current task review, reviewer member' -> PG-041
+MODEL row 'current task review, no reviewer' -> PG-042
+MODEL row 'current task todo' -> PG-043
+MODEL row 'issue todo' -> PG-044
+MODEL row 'blocked for item' -> PG-045
+MODEL row 'blocked for human' -> PG-046
+MODEL row 'blocked for member' -> PG-047
+MODEL row 'blocked for words' -> PG-048
+MODEL row 'blocked for comment' -> PG-049
+MODEL row 'blocked without for' -> PG-050
+MODEL row 'flag at the issue copied to open task' -> PG-051
+MODEL row 'done not pushed, open delivery B315 with stop 18:23' -> PG-052
+MODEL row 'done not pushed, open delivery B312 without stop' -> PG-053
+MODEL row 'done not pushed, planned link only' -> PG-054
+MODEL row 'done not pushed, no delivery' -> PG-055
+MODEL row 'done pushed' -> PG-056
+MODEL row 'done closed without push' -> PG-057
+MODEL row 'open delivery B315, it doing, stop 18:23' -> PG-058
+MODEL row 'open delivery, first task todo, stop' -> PG-059
+MODEL row 'open delivery, push task todo, stop' -> PG-060
+MODEL row 'open delivery without stop' -> PG-061
+MODEL row 'delivery pushed' -> PG-062
+MODEL row 'open issue carried by open delivery with stop' -> PG-063
+MODEL row 'open issue with planned link only' -> PG-064
+MODEL row 'out issue' -> PG-065
+MODEL row 'open issue, every task out' -> PG-066
+MODEL row 'blocked + open delivery hard stop' -> PG-067
+MODEL row 'delivery review without reviewer + stop' -> PG-068
+MODEL row 'pm stands --percent 45 TEXT' -> PG-069
+MODEL row '--percent 0, 100, 045' -> PG-070
+MODEL row '--percent 101, -1, 45.5, abc, empty, +45, 1000' -> PG-071
+MODEL row 'pm stands TEXT without --percent' -> PG-072
+MODEL row '--percent with body that already has a Progress line' -> PG-073
+MODEL row '--percent 50 - (stdin)' -> PG-074
+READ row 'skills name --percent and Progress line' -> PG-075 [task-work SKILL.md and pm-service SKILL.md edits named in DESIGN 9.16; test cli/tests/commands.rs::skills_tell_the_stand_report; .claude/skills/pm-service/SKILL.md:23; .claude/skills/task-work/SKILL.md:19]
+READ row 'pm-api types' -> PG-076 [cargo test -p pm-api writes web/src/api/types.ts; tools/pm/api/src/board.rs; api/tests]
+READ row 'GET /api/board show=issues and show=tasks' -> PG-077 [design 7.6; core/src/screens.rs card_of_issue/card_of_task; core/tests/progress.rs; server/tests/http.rs]
+READ row 'GET /api/backlog' -> PG-078 [design 7.6; core/src/screens.rs row_of; core/tests/progress.rs; server/tests/http.rs]
+READ row 'GET /api/issues/{id}' -> PG-079 [design 7.6; core/src/screens.rs issue; core/tests/progress.rs; server/tests/http.rs]
+READ row 'pm show/list and /api/items progress' -> PG-080 [read core/src/read.rs:190-214, templates.rs:289-301: unchanged; cli/tests/commands.rs]
+READ row 'charts, points, hours left' -> PG-081 [read core/src/points.rs:135,170; core/src/charts.rs:320-342; core/src/work.rs:150-156; existing tests unchanged]
+READ row 'ProgressBlock DOM (agent report)' -> PG-082 [design 9.16; rendered by ProgressBlock in web/src/ui.tsx; web/src/test/progress.test.tsx]
+READ row 'ProgressBlock DOM (step floor)' -> PG-082 [design 9.16; rendered by ProgressBlock in web/src/ui.tsx; web/src/test/progress.test.tsx]
+READ row 'board lane head open and folded' -> PG-083 [design 9.1/9.16; web/src/board.tsx LaneRow; web/src/test/progress.test.tsx; e2e/progress.spec.ts]
+READ row 'board task card' -> PG-084 [design 9.1/9.16; web/src/board.tsx TaskCard unchanged; web/src/test/progress.test.tsx; screens.test.tsx]
+READ row 'issue page 任务 section' -> PG-085 [design 9.3; web/src/issue.tsx IssueView; web/src/test/progress.test.tsx]
+READ row 'backlog row' -> PG-086 [design 9.2; web/src/backlog.tsx Row; web/src/test/progress.test.tsx]
+READ row 'no new fetch' -> PG-087 [design 9.16; C23 of 9.15; web/src/test/progress.test.tsx; web/src/test/progress.test.tsx]
+READ row 'reporter rendering' -> PG-088 [design 9.16; ProgressBlock; web/src/test/progress.test.tsx; roles.test.tsx C6 unchanged]
+READ row 'Playwright layout 1440 and 720' -> PG-089 [design 9.16; styles.css; web/e2e/progress.spec.ts]
+READ row 'trial.py sample + e2e progress.spec.ts' -> PG-090 [design 9.16; web/dev/trial.py sample(); web/e2e/progress.spec.ts]
+READ row 'existing fixtures and tests' -> PG-091 [read fixture.ts row()/lane()/delivery; roles.test.tsx C6; web/src/test/screens.test.tsx; roles.test.tsx]
+READ row 'live refresh 5 s' -> PG-092 [read web/src/api/client.ts live(); design 7.5; web/src/test/progress.test.tsx (refetch)]
+READ row 'task page' -> PG-093 [design 9.16: progress is issue-level shown on lane head, issue page, backlog row; none: out of scope by design]
+READ row 'home' -> PG-094 [read web/src/home.tsx Delivery; not in scope of 9.16; none: out of scope by design]
+
+matrix summary: 96 rows, 0 missing answers, 0 FAIL
