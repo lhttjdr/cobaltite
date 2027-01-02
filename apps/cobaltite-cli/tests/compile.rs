@@ -2086,8 +2086,9 @@ fn a_block_which_gives_back_null_without_an_indicator_and_more() {
 }
 
 /// FETCH of OpenESQL which gets a NULL for a host variable without an indicator gives SQLCODE 0, 22002 and SQLWARN2, and no page tells what the
-/// host variable has then (wyi1742952484157 of Visual COBOL 12.0). `run` marks it as not known; a compiled program, which cannot, refuses the
-/// FETCH (docs/using/input/openesql.md, "Errors of cursors, NULL and EXECUTE IMMEDIATE").
+/// host variable has then (wyi1742952484157 of Visual COBOL 12.0). A compiled program goes on as `run` does, and ends where it uses the host
+/// variable; also one which looks at SQLCODE only, or not at SQLWARN2 (docs/using/input/openesql.md, "Errors of cursors, NULL and EXECUTE
+/// IMMEDIATE"). The other uses: openesql_null.rs.
 #[test]
 fn a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157() {
     let options = match native::options() {
@@ -2096,19 +2097,26 @@ fn a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157() 
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("null-fetch-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    let source = work.join("nullf.cbl");
-    let program_text = "      $SET SQL(GEN-SQLCA)\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NULLF.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 D PIC X(5).\n       PROCEDURE DIVISION.\n           EXEC SQL DECLARE C1 CURSOR FOR SELECT A FROM T END-EXEC\n           EXEC SQL OPEN C1 END-EXEC\n           EXEC SQL FETCH C1 INTO :D END-EXEC\n           IF SQLCODE = 0 AND SQLSTATE = '22002' AND SQLWARN2 = 'W'\n               DISPLAY 'NULL'\n           END-IF\n           STOP RUN.\n";
-    fs::write(&source, program_text).unwrap();
     let input = work.join("nullf.toml");
     fs::write(&input, "format = 1\n[[sql]]\nstatement = \"SELECT A FROM T\"\nrows = [[{ null = true }]]\n").unwrap();
-    let o = cobaltite().args(["run", "--dialect", "MF", "--input"]).arg(&input).arg(&source).output().unwrap();
-    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).contains("NULL"), "{}", shown(&o));
-    let program = work.join("nullf");
-    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
-    assert!(o.status.success(), "{}", shown(&o));
-    let o = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).output().unwrap();
-    let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(!o.status.success() && errors.contains("not supported in a compiled program: ") && errors.contains("a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has"), "{}", shown(&o));
+    let all = "SQLCODE = 0 AND SQLSTATE = '22002' AND SQLWARN2 = 'W'";
+    let why = "D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)";
+    for (name, look, then, status) in [("unused", all, "CONTINUE", 0), ("code", "SQLCODE = 0", "CONTINUE", 0), ("used", all, "DISPLAY D", 3), ("coded", "SQLCODE = 0", "DISPLAY D", 3)] {
+        let source = work.join(format!("{name}.cbl"));
+        let program_text = format!(
+            "      $SET SQL(GEN-SQLCA)\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NULLF.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 D PIC X(5) VALUE 'old'.\n       PROCEDURE DIVISION.\n           EXEC SQL DECLARE C1 CURSOR FOR SELECT A FROM T END-EXEC\n           EXEC SQL OPEN C1 END-EXEC\n           EXEC SQL FETCH C1 INTO :D END-EXEC\n           IF {look}\n               DISPLAY 'NULL'\n           END-IF\n           {then}\n           STOP RUN.\n"
+        );
+        fs::write(&source, program_text).unwrap();
+        let ran = cobaltite().args(["run", "--dialect", "MF", "--input"]).arg(&input).arg(&source).output().unwrap();
+        let program = work.join(name);
+        let made = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", executed)] {
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n")), (Some(status), "NULL\n".into()), "{name} {way}: {}", shown(&o));
+            assert_eq!(String::from_utf8_lossy(&o.stderr).contains(why), status == 3, "{name} {way}: {}", shown(&o));
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

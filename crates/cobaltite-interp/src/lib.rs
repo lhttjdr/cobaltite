@@ -865,6 +865,8 @@ impl<'a> Machine<'a> {
                 program.return_code.clone()
             }
         };
+        // The system reads it now, behind the checks of the last statement: an item which a NULL left not known, or RETURN-CODE.
+        self.check_known(&[&area]).map_err(|p| p.at(id, &ended_at))?;
         let code = self.number(&area).map_err(|p| p.at(id, &ended_at))?;
         Ok(code.value as i32)
     }
@@ -2189,7 +2191,7 @@ impl<'a> Machine<'a> {
             None if is_area || is_other_number => {
                 let return_code = &self.programs[self.current.program].return_code;
                 let range = self.range(return_code)?;
-                self.undefined.defines(range.clone());
+                self.defines(&range);
                 let operand = Operand::Item(from.clone());
                 self.current.has_given_code = true;
                 self.comp_fits(return_code, &range, Source::Item(&from.kind, &given))?;
@@ -2200,7 +2202,7 @@ impl<'a> Machine<'a> {
             }
             None => {
                 let to = self.range(&self.programs[self.current.program].return_code)?;
-                self.undefined.defines(to.clone());
+                self.defines(&to);
                 self.memory[to].copy_from_slice(&given);
                 self.current.has_given_code = true;
             }
@@ -2254,6 +2256,7 @@ impl<'a> Machine<'a> {
             self.check_known(&[given])?;
             return Ok((given.clone(), self.memory[self.range(given)?].to_vec()));
         }
+        self.check_known(&[return_code])?;
         let (size, number) = cobaltite_ir::system_area(program).map_err(Problem::Text)?;
         let area = Place { kind: std::rc::Rc::new(Kind::Number(number)), size, ..return_code.clone() };
         let (code, mut bytes) = (&self.memory[self.range(return_code)?], vec![0; area.size]);

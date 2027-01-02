@@ -1073,6 +1073,13 @@ impl<P> Sql<P> {
         self.substituted.as_deref().unwrap_or(&self.text)
     }
 
+    /// Whether this statement of OpenESQL goes on after a NULL for a host variable without an indicator, and leaves in it what is not known:
+    /// FETCH, whose page gives SQLCODE, SQLSTATE and SQLWARN2, not the contents (wyi1742952484157 of Visual COBOL 12.0). A compiled program looks
+    /// for such items where one of its statements does (`cobaltite_ir::unknown::can_arise`).
+    pub fn goes_on_after_null(&self) -> bool {
+        self.open_esql.is_some() && matches!(self.action, SqlAction::Fetch { .. })
+    }
+
     /// Whether the host variables which are not after INTO can be set: not those of a plain statement of SQL, nor of OPEN.
     fn can_set_what_it_uses(&self) -> bool {
         const PLAIN: [&str; 13] = ["SELECT", "WITH", "VALUES", "INSERT", "UPDATE", "DELETE", "MERGE", "SET", "LOCK", "CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT"];

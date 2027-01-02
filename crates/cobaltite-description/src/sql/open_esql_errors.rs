@@ -54,7 +54,8 @@ impl<M: Memory> Executing<'_, '_, M> {
                 state: Some("22002".into()),
                 warnings: vec![2],
                 rows_not_known: why("SQLERRD(3)"),
-                message_not_known: why("SQLERRMC"),
+                // The column Message of the SQLCODE table in dbdata.htm of Server Express 2.0 and 4.0 SP2; that of 12.0 has no line for it.
+                message: Some("NULL value returned but no indicator variable supplied".into()),
                 from_database,
                 ..Ending::default()
             };

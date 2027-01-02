@@ -113,6 +113,8 @@ SQLCA 全体を転記するプログラム（`MOVE SQLCA TO SAVED`）や、ほ�
 | Pro*COBOL | `SQLWARN`、`SQLSTATE` | `USQ115` の場合。WHERE のない UPDATE と DELETE など（[警告](sqlca.md#警告と切り詰めたテキスト)） |
 | ODBC 経由の OpenESQL | `SQLSTATE` | -19701 など、OpenESQL 自身のエラーの後（hqm1742952528237）と、動的な文が行を破棄した +1 の後（ezh1742952515167） |
 | ODBC 経由の OpenESQL | `SQLERRMC`、`SQLERRML` | -19701 と -19702 の後（`USQ059`）と、値を切り詰めた後（`USQ083`） |
+| OpenESQL | `SQLERRD(3)` | -19425 の後。`ANSI92ENTRY` のある `FETCH` が標識変数なしに NULL を受け取ったとき（[カーソルのエラー](openesql.md#カーソルのエラーnullexecute-immediate)） |
+| OpenESQL | `SQLERRMC`、`SQLERRML` | -19519 の後。`ANSI92ENTRY` があり、開いていないカーソルを `FETCH` したとき |
 
 **コンパイルしたプログラム。** `run` と同じところで終わります。`SQLERRD(3)` 以外のフィールドについて、この規則のない版では動作が違いました：
 

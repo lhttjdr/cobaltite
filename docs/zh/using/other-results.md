@@ -77,6 +77,7 @@
 | 使用 COMP5=YES 的 Pro\*COBOL：[`WHENEVER ... DO CALL "SUB" USING SQLCA`](input/procobol-options.md#procobol-comp5-sqlca)，或 Oracle 写入的其他区域 | 可以运行 | 运行前拒绝（`UDT053`），与 `CALL "SUB" USING SQLCA` 相同 | 包含 `SQLCA5`，或用 `--unspecified UDT053=unguaranteed` 接受 COMP-5 |
 | Pro\*COBOL：[`WHENEVER ... DO CALL "SUB" USING P`](input/procobol-options.md#procobol-host-partly-in-copy)，而 `COPY` 副本文件中另有一个 P | 传递程序中的那一个 | 运行前拒绝，因为 P 对 COBOL 有歧义 | 给该项起一个唯一的名字，或用 `MOVE` 传送到这样的项并写那个项的名字 |
 | Pro\*COBOL 8.0.5 至 11.2（`--sql oracle:8.0.5` 至 `oracle:11.2`）：[带 `JUSTIFIED` 的宿主变量](input/sqlca.md#justified-host-variables) | 可以运行，文本靠左 | 运行前拒绝（PCB-00214） | 在 SQL 中使用不带该子句的数据项，再移动文本；或写明预编译器的版本（12.1 或更新） |
+| 退出状态、RETURN-CODE 或屏幕的数字取自[没有指示变量而取到 NULL](input/openesql.md#null-without-an-indicator) 的数据项：OpenESQL 的 `FETCH`，或 [UNSAFE_NULL=YES](input/sqlca.md#数字和文本结果有变化的程序) 的 Pro\*COBOL | 用 `run` 时，第一个程序以该项的 `GOBACK RETURNING` 或 `GIVING` 或 RETURN-CODE 得到的退出状态，以及有系统区（Micro Focus）的方言中被调用程序的 RETURN-CODE，是旧值，没有任何提示；`STOP RUN GIVING` 或 `RETURNING`、被调用程序的 RETURNING 项和没有系统区的方言中被调用的程序已经以该消息停止。编译后：有 `UNSAFE_NULL=YES` 时，被调用程序的 RETURN-CODE 和屏幕的数字是旧值，没有任何提示，而第一个程序的退出状态已经以该消息停止；OpenESQL 的 `FETCH` 在 `FETCH` 处结束："not supported in a compiled program" | 运行在那里结束并给出消息，状态为 3 | 取到 NULL 时给该项赋值，或使用指示变量 |
 | 使用 COMP5=YES 的 Pro\*COBOL：[条目中有 `COPY`，或 `PICTURE` 需要副本文件中 78 级的 `COMP`、`COMP-4`、`BINARY` 或 `VARYING` 项](input/procobol-options.md#procobol-comp5)，如 `01 N COMP COPY P9.` | `COMP-5` | 运行前拒绝（`USQ141`） | 写出整个条目，或声明为 `COMP-5`；`--unspecified USQ141=unguaranteed` 保持 `COMP-5` |
 | Java：Micro Focus 的 [`INIT-BY-TYPE` 下的索引名](#索引名的初始值) | 其他值 | 1 | 重新翻译 |
 | Java，Micro Focus：[`CALL` 或 `INVOKE` 的 `RETURNING` 或 `GIVING` 之后的数据项没有地址](returning.md#the-item-has-no-address-in-java) | 被调用的程序先运行，然后运行结束；没有存入任何值时继续运行 | 运行在该语句处结束，与 `run` 相同 | 在 `CALL` 之前给记录一个地址，并重新翻译 |
@@ -2267,7 +2268,7 @@ FD G EXTERNAL.
 - 读入较短记录之后记录区的其余部分（IBM 大型机的方言，以及使用 `HOSTFD` 的 Micro Focus）；
 - 变量不存在时 `ACCEPT ... FROM ENVIRONMENT` 的数据项（Micro Focus）；
 - [输入描述](input/README.md)中带有 `rest = "unknown"` 的参数；
-- SQLCA 的副本、以异常结束的 PL/SQL 块的目标，以及 `UNSAFE_NULL=YES` 时的 NULL。
+- SQLCA 的副本、以异常结束的 PL/SQL 块的目标，`UNSAFE_NULL=YES` 时的 NULL，以及 OpenESQL 的 `FETCH` 取到的没有指示变量的 NULL。
 
 在这样的运行中，`run` 和编译后的程序以前在语句开始之前，就按原来的下标检查它的每个数据项。现在，位置会被前一个接收项改变的接收项，轮到它时才检查，但 IBM 的 `SET` 中指针的下标除外，它们是语句执行前的下标（[详情](move-subscripts.md#set)）；找不到的数据项只在语句执行到它时才报告。除 `SET ADDRESS OF` 之外，Java 以前就是这样。对于找不到的数据项，以前只有这些情况会停止：新内存、输入描述或 SQL 来源时的任何数据项；较短记录之后和 `ACCEPT` 之后，只有本身位于该存储中的数据项（记录区，或 `ACCEPT` 的数据项及重定义它的项）。
 

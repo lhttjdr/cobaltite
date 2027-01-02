@@ -31,7 +31,7 @@ A sixth question is not one of bytes but of time: with HOSTFD, whether the file 
 | `crates/cobaltite-native/src/undefined.rs`, `crates/cobaltite-llvm/src/emit/undefined.rs` | The same for compiled programs | compiled |
 | `crates/cobaltite-java/src/undefined.rs`, `unknown.rs`, `looks.rs`; `Cobol.java` | The same for translated programs. An unknown character is a character of its own (`Cobol.unknownChar`) and moves with the string | Java |
 
-Compiled programs follow `Unknown` for the fields of the SQLCA and the ORACA (`area_not_known`), for the host variables a block of PL/SQL leaves undefined (`undefined_by_block`) or does not give after ORA-01405 (`USQ034`), and for those which get a NULL with UNSAFE_NULL=YES (`host_not_known`).
+Compiled programs follow `Unknown` for the fields of the SQLCA and the ORACA (`area_not_known`), for the host variables a block of PL/SQL leaves undefined (`undefined_by_block`) or does not give after ORA-01405 (`USQ034`), for those which get a NULL with UNSAFE_NULL=YES, and for those of a `FETCH` of OpenESQL which get one without an indicator (`host_not_known`; [openesql-null.md](openesql-null.md)).
 
 - `can_arise` tells from all programs of the run whether a statement can leave such bytes. Only then the checks are in the code (`follows_not_known` of `Gen` and `Meta`). Arithmetic in the code itself is checked before it as every operation is, and calls `knows` after each store.
 - Each check first asks the flag `cbl_some_not_known`, so a run in which nothing is unknown only tests it.
@@ -78,7 +78,7 @@ Nothing is changed or displayed by a statement that is stopped. Java works by st
 
 ### Statements that send or receive an area
 
-EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check their names and numbers first. The area itself is checked where its bytes are taken, as only then the number of bytes is known: with LENGTH exactly that many count. What they receive is defined byte by byte, so what a shorter answer leaves keeps its marks.
+EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check their names and numbers first; what else the runtime reads by itself, as the exit status, is in [openesql-null.md](openesql-null.md#where-the-runtime-reads-an-item-by-itself). The area itself is checked where its bytes are taken, as only then the number of bytes is known: with LENGTH exactly that many count. What they receive is defined byte by byte, so what a shorter answer leaves keeps its marks.
 
 ### CALL
 
@@ -340,7 +340,7 @@ What helps, for the first two: describe the parameter with the length of the arg
 - A program called again before it came back can read a shorter record into storage which another program still has as its parameter; that program is not stopped where it uses those bytes.
 - A MOVE of the number from a copy of the SQLCA, or of SQLERRD with a subscript which is no literal, is a look: only the field itself is told apart before the run.
 - In Java STRING, UNSTRING, INSPECT and the functions read an area which EXEC SQL marked as a whole: the program ends at the statement, and not at the look at what it gives.
-- Compiled programs do not follow host variables that a statement other than a block leaves unknown: they stop at that statement. A byte that is not known in the text of a dynamic statement ends them there, where `run` keeps the part and goes on.
+- Compiled programs do not follow the rest of a VARRAW, which a statement leaves unknown: they stop at that statement. A byte that is not known in the text of a dynamic statement ends them there, where `run` keeps the part and goes on.
 - Java does not translate screens, CICS, DL/I and the message control system, so the rules for these are only in `run`, and for CICS and `Marks` in compiled programs.
 - A program with STRING, UNSTRING, INSPECT, a report or another statement of that list anywhere carries no marks, so a MOVE of marked bytes stops there though the target is perhaps never read.
 - A MOVE of a group that has a `RELATIVE KEY` in doubt stops, though the copy of the key is perhaps never read.

@@ -101,7 +101,7 @@ When the statement ends with an error, no host variable gets a value and the SQL
 | --- | --- |
 | A result of the database becomes an `Answer` | One path for host variables and SQLCA, tested without a database |
 | What is not known is marked, and ends the run where it is looked at | Most programs copy or pass the SQLCA without looking at the field; refusing at once would stop them |
-| A compiled program marks the fields of the SQLCA and the ORACA and the host variables of a block, as `run`; other host variables that would not be known stop it at the statement | A program which handles an error must run, and a copy must not have an old value without a word; following every host variable would put the checks into each program with SQL |
+| A compiled program marks the fields of the SQLCA and the ORACA, the host variables of a block, and those which get a NULL with UNSAFE_NULL=YES, as `run`; the rest of a VARRAW, which would not be known, stops it at the statement | A program which handles an error must run, and a copy must not have an old value without a word; following a VARRAW too would put the checks into nearly each program with SQL |
 | No statement cache in ODPI-C | A text prepared once with and once without locators would get the statement of the other (ORA-03106, measured) |
 | Language and territory come from the description, not from this machine | OCI and the JVM would each take them from their own environment |
 | The bytes of a text are sent, not its characters | Pro*COBOL sends the bytes of the item in the set of NLS_LANG (12.2, 4-33) |

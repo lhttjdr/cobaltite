@@ -12566,10 +12566,13 @@ fn null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf174295251
         let indicated = "SQL{DECLARE C1 CURSOR FOR SELECT A, B, C FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :N, :NAME:I, :PRICE} DISPLAY SQLCODE SQLSTATE SQLWARN2 I PRICE.";
         assert_eq!(with_sql_directive(directive, &toml, indicated), ("+000000000000000 -0001+00001.50\n".into(), Ok(0)), "{directive}");
     }
-    for (field, why) in [("SQLERRMC", "SQLERRMC after SQLCODE -19425"), ("SQLERRD(3)", "SQLERRD(3) after SQLCODE -19425")] {
-        let (_, result) = with_sql_directive("SQL(ANSI92ENTRY)", &toml, &shown(&format!("DISPLAY {field}.")));
-        assert!(result.as_ref().unwrap_err().contains(why), "{field}: {result:?}");
-    }
+    let (_, result) = with_sql_directive("SQL(ANSI92ENTRY)", &toml, &shown("DISPLAY SQLERRD(3)."));
+    assert!(result.as_ref().unwrap_err().contains("SQLERRD(3) after SQLCODE -19425"), "{result:?}");
+    // The text of -19425 is in the SQLCODE table of dbdata.htm of Server Express 2.0 and 4.0 SP2; SQLERRML is its length.
+    let message = "NULL value returned but no indicator variable supplied";
+    let (out, result) = with_sql_directive("SQL(ANSI92ENTRY)", &toml, &shown("DISPLAY '[' SQLERRMC ']' SQLERRML."));
+    let expected = format!("-000001942522002WW +0001+00007.00\n[{message:<70}]+00054\n");
+    assert_eq!((out, result), (expected, Ok(0)));
     // Into tables: the other rows are there too without ANSI92ENTRY.
     let rows = answer("SELECT A FROM T", "rows = [[\"A1\"], [{ null = true }], [\"A3\"]]");
     let tables = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NAMES} DISPLAY SQLCODE SQLSTATE SQLWARN2 NAMES(1) NAMES(3).";
@@ -15808,7 +15811,10 @@ fn null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157() {
     };
     let null = fetch("SELECT 'AB', CAST(NULL AS INTEGER)");
     assert_eq!(with_sql_directive("SQL", &toml, &null), ("+000000000022002WW\n".into(), Ok(0)));
-    assert_eq!(with_sql_directive("SQL(ANSI92ENTRY)", &toml, &null), ("-000001942522002WW\n".into(), Ok(0)));
+    // With the text of -19425 (dbdata.htm of Server Express 2.0 and 4.0 SP2). ONI-031.
+    let told = null.replace("SQLWARN2. SQL{CLOSE", "SQLWARN2 '[' SQLERRMC ']'. SQL{CLOSE");
+    let expected = format!("-000001942522002WW[{:<70}]\n", "NULL value returned but no indicator variable supplied");
+    assert_eq!(with_sql_directive("SQL(ANSI92ENTRY)", &toml, &told), (expected, Ok(0)));
     let (out, result) = with_sql_directive("SQL", &toml, &fetch("SELECT 'ABCDEFGH', CAST(NULL AS INTEGER)"));
     let failed = result.unwrap_err();
     assert!(out.is_empty() && failed.contains("a FETCH which gives SQLCODE 1, SQLSTATE 01004 and also a NULL without an indicator") && failed.contains("USQ084"), "{out}{failed}");

@@ -510,6 +510,7 @@ const REFUSED_ALSO_IN_JAVA: &[&str] = &[
     "text-number-type",
     "twocodes",
     "twocodes2",
+    "unsafe-null-exit",
     "unsafe-null-picx",
     "varraw-rest",
 ];

@@ -113,6 +113,8 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 | Pro*COBOL | `SQLWARN`、`SQLSTATE` | `USQ115` 的各种情况，如没有 WHERE 的 UPDATE 和 DELETE（[警告](sqlca.md#警告与截断的文本)） |
 | 经 ODBC 的 OpenESQL | `SQLSTATE` | OpenESQL 自身的错误，如 -19701（hqm1742952528237），以及动态语句丢弃了行之后的 +1（ezh1742952515167） |
 | 经 ODBC 的 OpenESQL | `SQLERRMC`、`SQLERRML` | -19701 和 -19702（`USQ059`），以及值被截断（`USQ083`） |
+| OpenESQL | `SQLERRD(3)` | -19425，即带 `ANSI92ENTRY` 的 `FETCH` 取到没有指示变量的 NULL（[游标的错误](openesql.md#游标的错误null-和-execute-immediate)） |
+| OpenESQL | `SQLERRMC`、`SQLERRML` | -19519，即带 `ANSI92ENTRY` 对未打开的游标执行 `FETCH` |
 
 **编译后的程序。** 它们与 `run` 在同一处结束。对 `SQLERRD(3)` 以外的字段，没有这条规则的版本做法不同：
 

@@ -337,6 +337,10 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 | 把 DATE、TIMESTAMP、INTERVAL、RAW、BLOB、CLOB、NCLOB 或 BFILE 取到数字项 | 以同一消息停止；值为 NULL 时指示变量为 -1 或 SQLCODE 为 -1405，没有行时 SQLCODE 为 1403 | 这些情况下 SQLCODE 都为 -932，每次 `FETCH` 都如此；23 之前的版本则停止 | 在查询中转换该列，例如 `TO_NUMBER(TO_CHAR(D, 'YYYYMMDD'))` |
 | 把 ROWID、UROWID 或 LONG 取到数字项 | 有值时以同一消息停止；为 NULL 或没有行时继续运行 | 在该语句处停止 | 取到 `PIC X` 项 |
 | 编译后运行，在 UNSAFE_NULL=YES 时不带指示变量得到 NULL，或由块得到 ORA-01405 | 在该语句处停止 | 继续运行，在查看该项或块的其他宿主变量处停止 | 使用指示变量，或在查询中使用 `NVL` |
+| 用 `run` 时，第一个程序以 `GOBACK RETURNING` 或 `GIVING` 结束，而该项在 UNSAFE_NULL=YES 时取到了没有指示变量的 NULL | 退出状态是该项之前的值 | 运行在那里结束并给出消息，状态为 3 | 使用指示变量，或在查询中使用 `NVL`，或给该项赋值 |
+| 用带 RETURNING 的 CALL 把 RETURN-CODE 传给把这样的 NULL 取入其中的程序，然后不带数据项结束或返回 | 用 `run` 时，在第一个程序和有系统区（Micro Focus）的方言中被调用的程序中，返回 RETURN-CODE 之前的值；没有系统区的方言中被调用的程序已经在那里以该消息停止。编译后：第一个程序已经在那里以该消息停止；被调用的程序返回旧值，没有任何提示 | 运行在那里结束并给出消息，状态为 3；Java 更早停止，在被调用的程序返回时 | 在 CALL 之后给 RETURN-CODE 赋值 |
+| 已编译，并把这样的项或内容未知的 SQLERRD 用作屏幕的 LINE、COLUMN、SIZE、颜色或 TIME-OUT | 使用了旧值 | 在那里结束 | 同上 |
+| 用 `run` 时或编译后，把 RETURN-CODE 按引用传给一个把这样的 NULL 取入其中的程序，然后查看 RETURN-CODE 或结束 | 运行停止 | RETURN-CODE 是被调用程序的返回码，因为它在 CALL 之后返回 | 无 |
 | 发送 COMP-1 | 能还原它的最短数字 .1 | 它的二进制值 .100000001490116，与 Oracle 相同：`WHERE V = :C1` 找不到 NUMBER 为 .1 的行 | 使用 COMP-3 或 COMP-2，或与 `ROUND(:C1, 6)` 比较 |
 | 发送超过 15 位的 COMP-2 | 全部位数 | 15 位，与 Oracle 相同 | 需要更多位数时使用 COMP-3 |
 | 把小于 1.18E-38 的数字（例如 1E-38）取到 COMP-1 | 位数较少的数字或 0 | SQLCODE 为 -1426 | 把该项声明为 COMP-2 |

@@ -300,8 +300,8 @@ What the pages of Visual COBOL and Enterprise Developer 12.0 give for these stat
 - A cursor is not open before its `OPEN`, after `CLOSE`, and after a statement which closed it for certain. After autocommit mode that is not certain: the `FETCH` needs an answer.
 - A second `OPEN` which fails leaves the cursor closed, as `OPEN` closes it first (ssm1742952490517). `FETCH`, `CLOSE` and `DESCRIBE CURSOR` after it stop the run and ask for an answer; through ODBC they are refused, as for any cursor which is not open. Another `OPEN` opens it.
 - An answer of its own with `sqlcode` for the `FETCH` keeps that SQLCODE, also 0 with `ANSI92ENTRY`; the other columns are put then.
-- `SQLERRMC` after -19516 is "Cursor is duplicated" (hqm1742952528237). No page has a text for -19519 and -19425: a program which looks at it is refused, and so is `SQLERRD(3)` after -19425.
-- No page tells what the host variable has after such a NULL. `run` and Java stop where the program looks at it; a compiled program, which cannot mark it, refuses the `FETCH`. `SELECT INTO` of such a NULL is refused, as its page does not tell of it.
+- `SQLERRMC` after -19516 is "Cursor is duplicated" (hqm1742952528237), and after -19425 "NULL value returned but no indicator variable supplied" (`dbdata.htm` of Server Express 2.0 and 4.0 SP2; the table of 12.0 has no line for it). No page has a text for -19519: a program which looks at it is refused, and so is `SQLERRD(3)` after -19425.
+- No page tells what the host variable has after such a NULL. The run goes on after the `FETCH`, and ends where a program of the run uses the item before it has another value: `D is used, but what is in it is not known, as it comes from a NULL without an indicator`. With `run` and compiled this is also so for an item to which it was moved, and in a program which got it. Java ends earlier, not yet otherwise: at a `MOVE` or `STRING` of the item, at a `CALL` which passes it to a program that uses it, when a program which got the NULL into its parameter comes back, and where a known part of the item is used. `SELECT INTO` of such a NULL is refused, as its page does not tell of it.
 - `SQLSTATE` after the +1 of `EXECUTE IMMEDIATE` is on no page: a program which looks at it needs `sqlstate` in the answer.
 - A row with another number of values than host variables, and a text longer than its host variable, are mistakes of the answer: the run stops. The database would set `SQLWARN3` and `SQLWARN1`; give the row as the program gets it, with `sqlwarn = [3]`.
 
@@ -311,11 +311,17 @@ What the pages of Visual COBOL and Enterprise Developer 12.0 give for these stat
 | --- | --- | --- | --- |
 | Opens an open cursor again with `ANSI92ENTRY` | The run stops: "is open already" | -19516 and `07005` | Nothing |
 | Fetches from a cursor which is not open, with `ANSI92ENTRY` | The run stops: "is not open" or "is still open after" | -19519 and `24000` | Nothing |
-| Fetches a NULL without an indicator, interpreted or in Java | The run stops: "has NULL for" | The values of the table | Add an indicator if the program uses the value |
+| Fetches a NULL without an indicator, compiled | The run ends at the `FETCH`: "not supported in a compiled program" | The values of the table; the run ends where the item is used, and what the program displayed and wrote before that stays | Look at `SQLSTATE` before the item, or add an indicator |
+| Reads `SQLERRMC` or `MFSQLMESSAGETEXT` after -19425, or has an `ERRORMAP` which looks for a text of it | The run ends at the look; the record does not fit | The text above; the record fits if the text has what it looks for | Look at the records of the error map which are for any SQLCODE |
+| Ends the first program with `GOBACK RETURNING` or `GIVING` of an item which got such a NULL, with `run` | The value which the item had before was the exit status, without a word | The run ends there with "is used, but what is in it is not known", and the status 3 | Move a value to the item where `SQLSTATE` is `22002`, or add an indicator |
+| Passes RETURN-CODE to a program which gets such a NULL into it, by a `CALL` with `RETURNING`, and then ends or comes back without an item, with `run` | The value which RETURN-CODE had before was the exit status, without a word, in the first program and in a called program with a system area (Micro Focus); a called program without a system area already ended with the message | The run ends there with the same message, and the status 3 | Move a value to RETURN-CODE after the `CALL` |
+| The same, compiled | The run ended at the `FETCH`: "not supported in a compiled program" | The run ends where RETURN-CODE is given back, with the same message and the status 3, in every dialect | Move a value to RETURN-CODE after the `CALL` |
 | Executes a query by `EXECUTE IMMEDIATE`, with answers | The run stops: "has rows" | +1 | Nothing |
 | Reads `SQLERRMC` after -19516 of `CHECKDUPCURSOR` | Spaces | "Cursor is duplicated" | Nothing |
 | Reads or closes a cursor after a second `OPEN` of it failed, with answers | The rows of the first `OPEN`, and 0 | The run stops: "the failed OPEN closed the cursor" | Look at SQLCODE after `OPEN`, or give the `FETCH` or `CLOSE` an answer |
 | Closes a cursor after a second `OPEN` of it failed, through ODBC | 0 | The run stops: "which is not open" | Look at SQLCODE after `OPEN` |
+
+A compiled run looks before each use of an item whether it is known, in all of its programs, when a statement or a use of one of them can leave an item or a field of the SQLCA not known (for instance a `FETCH` of OpenESQL with a host variable without an indicator or with a descriptor, `UNSAFE_NULL=YES`, or a look at a field of the SQLCA other than `SQLCODE`, as `SQLSTATE` or `SQLWARN2`). With a `FETCH` of OpenESQL whose host variables each have an indicator, and no such other statement or use in the run, there is no such look. Measured with programs without a screen, this took 0 to 3 % of the time while no NULL had come; the condition is of the whole run, so a program with an indicator on each host variable still gets the look where another statement or program of the run makes it arise.
 
 With this answer a `FETCH` into `:N, :NAME, :PRICE` without indicators gives 0, `22002` and `SQLWARN2`, and `:N` and `:PRICE` get 1 and 1.5. With `ANSI92ENTRY` it gives -19425, and `:PRICE` stays as it was:
 
@@ -323,6 +329,56 @@ With this answer a `FETCH` into `:N, :NAME, :PRICE` without indicators gives 0, 
 [[sql]]
 statement = "SELECT A, B, C FROM T"
 rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
+```
+
+<a id="null-without-an-indicator"></a>
+This program tests `SQLSTATE` before it uses the price, so it runs to its end in each way:
+
+```cobol
+      $SET SQL
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCODE PIC S9(9) COMP-5.
+       01 SQLSTATE PIC X(5).
+       01 ITEM-NAME PIC X(10).
+       01 ITEM-PRICE PIC S9(5)V99 COMP-3.
+       01 SHOWN PIC ZZZZ9.99.
+       PROCEDURE DIVISION.
+           EXEC SQL DECLARE C1 CURSOR FOR
+               SELECT NAME, PRICE FROM ITEMS
+           END-EXEC
+           EXEC SQL OPEN C1 END-EXEC
+           EXEC SQL FETCH C1 INTO :ITEM-NAME, :ITEM-PRICE END-EXEC
+           PERFORM UNTIL SQLCODE NOT = 0
+               IF SQLSTATE = "22002"
+                   DISPLAY ITEM-NAME "NO PRICE"
+               ELSE
+                   MOVE ITEM-PRICE TO SHOWN
+                   DISPLAY ITEM-NAME SHOWN
+               END-IF
+               EXEC SQL FETCH C1 INTO :ITEM-NAME, :ITEM-PRICE END-EXEC
+           END-PERFORM
+           STOP RUN.
+```
+
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM ITEMS"
+rows = [["PENCIL", 1.5], ["PAPER", { null = true }], ["INK", 12]]
+```
+
+```
+cobaltite run --dialect MF --input answers.toml PRICE.cbl
+```
+
+```
+PENCIL        1.50
+PAPER     NO PRICE
+INK          12.00
 ```
 
 With these answers the second `OPEN` gives -10000, and the `FETCH` after it -501:
@@ -341,7 +397,7 @@ statement = "FETCH C1 INTO :NAME"
 sqlcode = -501
 ```
 
-Tests: `checkdupcursor_of_open_esql`, `open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`, `fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`, `null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`, `execute_immediate_which_returns_rows_ezh1742952515167`, `rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`, `cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`; through ODBC: `cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`, `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`, `null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`; compiled: `sql-ansi92-mf.cbl`, `sql-immediate-mf.cbl`, `a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`.
+Tests: `checkdupcursor_of_open_esql`, `open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`, `fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`, `null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`, `null_without_an_indicator_wyi1742952484157`, `example_of_the_guide`, `execute_immediate_which_returns_rows_ezh1742952515167`, `rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`, `cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`; through ODBC: `cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`, `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`, `null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`; compiled: `sql-ansi92-mf.cbl`, `sql-immediate-mf.cbl`, `a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`.
 
 ## Dates and times
 

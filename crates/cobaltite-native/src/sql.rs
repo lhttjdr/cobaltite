@@ -207,8 +207,8 @@ impl Memory for Storage<'_> {
     }
 
     fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
-        // Host variables: the code follows only what `cobaltite_ir::unknown::can_arise` tells, and could not tell the program
-        // which looks at one.
+        // What `cobaltite_ir::unknown::can_arise` does not tell, as the rest of a VARRAW (USQ078): the code could not tell the
+        // program which looks at it.
         Err(Wrong::Text(format!("not supported in a compiled program: {} would not be known, as it comes from {why}", self.name(p))))
     }
 
