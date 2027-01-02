@@ -167,7 +167,7 @@ pub fn first_at_turn(operation: &Operation) -> usize
 | INVOKE | a method of the class library finds its arguments one by one. The item of RETURNING is held: Micro Focus evaluates its subscripts before the method runs (`held_subscripts`, CHK-126) |
 | EXEC CICS, EXEC DLI | the runtime finds each option when it needs it, behind what it put into others |
 
-**This keeps what is loud today; it does not cure what is silent.** Where the look finds the place of before and the statement then moves it, nobody asks for the bytes at the new place, and the statement goes on with them: `EXEC CICS RECEIVE INTO(R) LENGTH(L(TN(K) + 1))` with K in R (CHK-132). These are defects of today, in section 9.
+**This keeps what is loud today; it does not cure what is silent.** Where the look finds the place of before and the statement then moves it, `run` asks for nothing at the new place and goes on with the bytes there: `EXEC CICS RECEIVE INTO(R) LENGTH(L(TN(K) + 1))` with K in R (CHK-132), and the same for `EXEC DLI` (CHK-133). Compiled programs check that the subscripts and numbers of each option are known when they find the option; the item itself is checked where it is used. The defects which remain are in section 9.
 
 All others are `true`: they store one place, or their receivers are above, or they have found all before they store. **A CALL is `true`, but `run` finds the arguments of a CALL of the MQI or of OpenTP1 one by one.** So these two CALLs keep the look of today as well, in `call_mq` and `call_opentp1` before the call is executed:
 
@@ -504,6 +504,6 @@ Each with the old and the new TN given a value or not: 8 x 4 for each dialect, `
 - A program with a report, STRING, UNSTRING, INSPECT, ACCEPT from outside or at a position, JSON or XML carries no marks: a MOVE of undefined bytes stops there, though the copy is perhaps never read.
 - ACCEPT at a position shows the undefined bytes of its item on the screen (section 5, "DISPLAY at a position").
 - Two faults at one turn: Java can name the other one (section 5, "Java").
-- **An operand which the statement moves after the look found it is used without a look.** Defects of today, in statements which keep the look: EXEC CICS (CHK-132), EXEC DLI (CHK-133), a CALL of the MQI or of OpenTP1 in `run` (CHK-134, 135), COUNT IN of XML and JSON GENERATE (CHK-127).
+- **An operand which the statement moves after the look found it is used without a look.** Defects of today, in statements which keep the look: `run` at EXEC CICS (CHK-132) and EXEC DLI (CHK-133); compiled programs check that the subscripts and numbers of each option are known when they find it, not the item itself, and check nothing of undefined bytes there; a CALL of the MQI or of OpenTP1 in `run` (CHK-134, 135), COUNT IN of XML and JSON GENERATE (CHK-127).
 - STRING, UNSTRING and INSPECT of GnuCOBOL, which finds their operands in turn: the look stands before the statement, with the subscripts of before. So `run` and compiled programs stop for a place which is not there then, and use one which was moved without a look; Java passes over the first too, and goes on.
 - Not looked at: the cells with `?` of `Allocate`, `Free`, `Outside`, `Cancel`, `Pause` and `Markup`. They are for checks which are not in the list yet.

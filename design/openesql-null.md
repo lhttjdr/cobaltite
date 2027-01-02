@@ -53,7 +53,7 @@ Most uses are in the list of the checks of an operation ([checks-of-operations.m
 | What a called program gives back: the item of `RETURNING` in its header | `given_back` | before the end of the block | `ONI-041`, `ONI-061` |
 | The same: RETURN-CODE, without an item and without `RETURNING` in the header, in every dialect | `check_known` of RETURN-CODE in `given_back`: for Micro Focus before the area is made; without a system area it is the item `from` | `check_known` of RETURN-CODE at `End::Leave` without an item, in the path where the program leaves: where it fills `@sa` (Micro Focus), and before the program returns in every dialect without a system area (IBM as-described, GnuCOBOL integers, RM giving-by-reference, Hitachi as-described), not behind `has_area`; a program with `RETURNING` in the header gives back that item and does not look at RETURN-CODE (`ONI-068`); a first program whose `EXIT PROGRAM` goes on does not look | `ONI-042`, `ONI-044`, `ONI-064`, `ONI-065`, `ONI-066`, `ONI-068` |
 | RETURN-CODE of the calling program, which gets that of the called one | `defines` in both arms without RETURNING, in place of `undefined.defines`: it is known then | by `cbl_move_to`; for the dialects whose RETURN-CODE is copied: `knows` behind the copy, which is right as the called program looked at its RETURN-CODE at `End::Leave` first (row above) | `ONI-043`, `ONI-044` |
-| LINE, COLUMN, AT, SIZE, colours and TIME-OUT of the screen, counts in JSON and XML | `number` of `screens.rs`, `markup.rs` | `check_known` of `expression_uses` before `Entry::Number` is evaluated (`cics_locator`, `llvm/src/emit/cics.rs`); EXEC CICS and EXEC DLI have looked before | `ONI-052` |
+| LINE, COLUMN, AT, SIZE, colours and TIME-OUT of the screen, counts in JSON and XML | `number` of `screens.rs`, `markup.rs` | `check_known` of `expression_uses` before `Entry::Number` is evaluated, and of the uses of an `Entry::Place` but the place itself, in `cics_locator` (`llvm/src/emit/cics.rs`), for the screen as for EXEC CICS and EXEC DLI; the item of a place where it is used | `ONI-052` |
 | The subscripts of an item on the screen | `known_range_at` | the same for the uses of an `Entry::Place` but the place itself, where the function has no numbers of occurrences | `ONI-053` |
 | Keys, record lengths, LINAGE and its next page, ASSIGN | the list, `page_places` | the same | `ONI-046`, `ONI-047` |
 | The name of CALL and CANCEL, the arguments of a program which only an answer gives | the list; where it is called | the same | `ONI-048`, `ONI-060` |
@@ -63,7 +63,7 @@ Most uses are in the list of the checks of an operation ([checks-of-operations.m
 
 Special registers and FILE STATUS are receivers: a MOVE of the item to one ends the run, and what the runtime puts there is known.
 
-Not tried: messages of a CD (`SEND`, `RECEIVE`), INVOKE, and EXEC CICS and EXEC DLI in a program with OpenESQL. By reading, they look at their names, numbers and areas (`known_range_at`, `end_places`).
+Not tried: messages of a CD (`SEND`, `RECEIVE`), INVOKE, and EXEC CICS and EXEC DLI in a program with OpenESQL. By reading, they look at their names, numbers and areas (`known_range_at`, `end_places`), and compiled programs check the subscripts and numbers of each option in `cics_locator`.
 
 ## Decisions
 
