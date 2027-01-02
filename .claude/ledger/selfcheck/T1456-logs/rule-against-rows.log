@@ -2,7 +2,7 @@
 # model cases: 128 (selfcheck/T1456-cases.tsv); design read back: /home/demo/Workspaces/koopa-rs/.claude/ledger
 # 1. today probes of the installed pm binary (read-only, no token) and the live database
 -- pm wake --all --json (read-only, no token): rc=0
-lines=51 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 2, 'MACHINE': 1, 'NO-REPORT': 3, 'NOBODY': 14, 'PAUSED': 2, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 7, 'TAKEOVER': 1}
+lines=50 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 2, 'MACHINE': 1, 'NO-REPORT': 3, 'NOBODY': 14, 'PAUSED': 2, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 6, 'TAKEOVER': 1}
 new kinds present today: none
   BLOCKED T0918 []: 暂停：先做更急的，按优先级轮到时接着做
   RESUME T1139 []: T1262 is done, T1268 is done: pm state T1139 doing (309 已推送；排在 T1285、T1262 之后，由同一人写代码)
@@ -12,8 +12,8 @@ new kinds present today: none
   RESUME T1320 []: T1317 is done: pm state T1320 doing (等 T1317 的代码)
   RESUME T1395 []: T1306 is done, T1390 is done: pm state T1395 doing (改法已验证可行；设计等 T1390 的代码（改同一处语法）)
 -- pm wake (default cut): rc=0
-printed 41 lines; last: … 14 more lines: pm wake --all
--- read-only queries at 2027-01-02 20:18:15 (unix 1798888695)
+printed 41 lines; last: … 12 more lines: pm wake --all
+-- read-only queries at 2027-01-02 20:25:02 (unix 1798889102)
 -- tasks in review with no open reviewer assignment: 0 rows
 -- returned tasks with open author assignment: 3 rows
   T1168-2 | {"round":[3,4775],"state":[3,4775],"submitted_by":[2,4774]} | None
@@ -32,7 +32,7 @@ printed 41 lines; last: … 14 more lines: pm wake --all
   T1395 | T1306 | done
   T1395 | T1390 | done
   T1397 | T1339 | done
--- merge-queue joined issues, join change time: 8 rows
+-- merge-queue joined issues, join change time: 9 rows
   T1198 | ac37c057b3 | 1798873308
   T1460 | f8f9d7be0d | 1798884060
   T1461 | 5b75c7a7c0 | 1798884175
@@ -41,6 +41,7 @@ printed 41 lines; last: … 14 more lines: pm wake --all
   T1467 | 1c32b3f0af | 1798872468
   T1468 | ca7f82a6c6 | 1798870162
   T1470 | 1a12835662 | 1798884447
+  T1472 | 5bfc033bc3 | 1798888701
 -- open deliveries and stop_at: 3 rows
   B312 | None | None
   B316 | 1798902058 | 2027-01-03 00:00:58

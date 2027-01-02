@@ -1274,6 +1274,9 @@ def c105():
     issue_row = next((l for l in text.splitlines() if l.startswith("| `issue` | item, epic")), "")
     stale_row = next((l for l in text.splitlines() if l.startswith("| `STALE-BLOCK` |")), "")
     block_41 = next((l for l in text.splitlines() if l.startswith("- A flagged task keeps its state.")), "")
+    todo_row = next((l for l in text.splitlines() if l.startswith("| `TODO-HIGH` |")), "")
+    todo_prose = next((l for l in text.splitlines() if l.startswith("A task in `todo` of a high issue")), "")
+    resume_row = next((l for l in text.splitlines() if l.startswith("| `RESUME` |")), "")
     return {
         "issue_owner_field": "owner (member id; null: the PM; 6.1a)" in issue_row
                              and "adds `owner`" in issue_row and "next free number" in issue_row,
@@ -1325,12 +1328,24 @@ def c105():
                             and "a `waits_for` link that is open to a target over" in stale_row
                             and "ended or waived at or after the block" in block_41
                             and "ended or waived at or after the block" in stale_row
-                            and "no open `waits_for` link to a target not over and no open cut issue" in block_41
+                            and "no open `waits_for` link to a target not over and no open issue cut from it" in block_41
+                            and "no open `waits_for` link to a target not over and no open issue cut from it" in stale_row
                             and "at or after the block" in block_41 and "WF-031, WF-126" in block_41
-                            and "at or after the block" in stale_row
-                            and "no open link to a target not over and no open cut issue" in stale_row
+                            and "at or after the block" in stale_row and "WF-031, WF-126" in stale_row
                             and "delivered" not in stale_row
                             and "skipped" in stale_row and "cancelled" in stale_row),
+        "rulef_summaries": ("no open `waits_for` link to a target not over" in todo_row
+                            and "with an open `waits_for` link to a target not over is not `TODO-HIGH`" in todo_prose
+                            and "no open `waits_for` target" not in todo_row
+                            and "with an open `waits_for` target" not in todo_prose),
+        "stale_row_wording": ("rule 1 (blocked issue, waits over) carries only" in stale_row
+                              and "with no age and no why" in stale_row
+                              and "rules 5 and 6" in stale_row and "which carries its age and why" in stale_row
+                              and "with its age, why, and" not in stale_row),
+        "resume_row": ("An issue blocked with at least one counting wait and no open wait is `STALE-BLOCK` (6.1a), not `RESUME`" in resume_row
+                       and "An issue blocked with `waits_for` links over is `STALE-BLOCK`" not in resume_row),
+        "no_dropped_qualifier": ("waits_for` target" not in text and "waits_for target" not in text
+                                 and "waits_for` links over" not in text),
     }
 
 
@@ -1836,6 +1851,8 @@ CASES = [
         "roles_source": True, "since_lost_stale": True,
         "rule3_through": True, "rule6_refusal": True, "last_fields": True,
         "owners_owner_role": True, "rule1_summaries": True,
+        "rulef_summaries": True, "stale_row_wording": True,
+        "resume_row": True, "no_dropped_qualifier": True,
     }),
     ("WF-106", "review both author and reviewer open assignee reviewer", c106, [
         f"LOST T0001-1 code owner=PM assignee=bob: bob: no agent has taken it up since {hhmm(T0)}: start it, or pm resume bob --new"]),
