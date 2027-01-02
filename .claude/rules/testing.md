@@ -14,6 +14,8 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 - No one-off checks by eye: write them as specs or cases that run with `cargo test`.
 - Docs that cite a page ID: run `cargo test -p cobaltite-rules --test manual_pages`; `cited_pages_are_tested` fails if no test names the page.
 
+- Design commits touch only `design/` pages and the brief; executable case files (`apps/*/tests/*_cases.txt` and any row tied to a test that runs) belong to the code task, or carry `not-yet(<way>)` on every way the tree does not satisfy today. A design never lands a row marked `yes` for code that is not in the tree yet (2027-01-02, T1460).
+
 ## Detailed design
 
 - `design/` holds the detailed design (詳細設計): a page and a case table for each area, format in `design/README.md`. A change of behaviour changes them in the same commit; each row of a table names its test.
