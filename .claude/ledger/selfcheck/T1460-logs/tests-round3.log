@@ -1,0 +1,8 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.18s
+     Running tests/gnucobol.rs (target/debug/build/cobaltite-java/99dd0116294a026b/out/gnucobol-99dd0116294a026b)
+
+running 1 test
+test combined_datetime_in_gnucobol_and_ibm_pbd1742952181635_trl1742953050894 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 10.35s
+
