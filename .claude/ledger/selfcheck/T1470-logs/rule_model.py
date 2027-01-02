@@ -184,16 +184,23 @@ def _():
     j = q.submit(s, req(n=900), NOW)[0]
     return f"refused: {w}; remedy a valid name -> J{j.id} queued"
 
-@case("PQ-010", "log file that cannot be written refused before queueing; remedy logs=<path>")
+@case("PQ-010", "log file that cannot be written refused before queueing (code logs_unwritable); API remedy logs=<path>")
 def _():
     s = fresh()
     s.unwritable.add("/proc/nope/poolq-1.log")
-    w = refuses(lambda: q.submit(s, req(logs="/proc/nope/poolq-1.log"), NOW),
-                "the log file /proc/nope/poolq-1.log cannot be written: Permission denied (os error 13); give another with logs=<path>.")
+    r0 = None
+    try:
+        q.submit(s, req(logs="/proc/nope/poolq-1.log"), NOW)
+    except q.Refusal as e:
+        r0 = e
+    ok(r0 is not None and r0.status == 422 and r0.code == "logs_unwritable", r0 and (r0.status, r0.code))
+    w = r0.words
+    ok(w == "the log file /proc/nope/poolq-1.log cannot be written: Permission denied (os error 13); give another with logs=<path>.", w)
     ok(s.jobs == [], "queued after refusal")
+    # remedy exactly as printed for the API: the body field logs=<writable>
     r = q.submit(s, req(logs="/home/demo/.cobaltite/logs/poolq/1-t1470.log", n=2), NOW)[0]
-    ok(r.logs.endswith(".log"), "logs")
-    return f"refused: {w}; remedy logs= -> J{r.id} logs {r.logs}"
+    ok(r.logs == "/home/demo/.cobaltite/logs/poolq/1-t1470.log", r.logs)
+    return f"refused (code logs_unwritable): {w}; remedy logs= -> J{r.id} logs {r.logs}"
 
 
 @case("PQ-011", "second open job of one worktree refused; after end or another name accepted")
@@ -250,7 +257,8 @@ def _():
 @case("PQ-016", "pool-run.sh prints the refusal and exits 2; nothing runs")
 def _():
     return ("READ: not modelled (shell+HTTP): design step 5 of pool-run.sh; today pool-run.sh:149-165 asks /api/tests and prints pool-run: error: ...; "
-            "the code task's tools/dev/pool_run_test.py drives a 422 answer and checks exit 2, no ssh call, no spool file")
+            "the code task's tools/dev/pool_run_test.py drives a 422 answer and checks exit 2, no ssh call, no spool file; the words of the 422 "
+            "and the --logs rewrite are modelled in PQ-072")
 
 @case("PQ-017", "pool-run.sh with the service away goes its own way (direct), exit code kept, spool record")
 def _():
@@ -694,18 +702,24 @@ def _():
 @case("PQ-044", "fair share is per class: usage in 8 cores does not order 16-core jobs")
 def _():
     s = fresh()
+    # alice ran 90 min on 8 cores earlier today; score 270 (with the role r half: 90 + 90/2)
     a0 = q.submit(s, req(n=1, name="t1001", member="alice", role="r", size=8), NOW - 7200)[0]
     a0.attempt_log = [{"n": 1, "machine": "x", "assigned_at": NOW - 7200, "began_at": NOW - 7100,
                        "ended_at": NOW - 7100 + 90 * MIN, "exit_code": 0, "lost": False, "usd": 0.4}]
     a0.state, a0.began_at, a0.ended_at, a0.exit_code = "done", NOW - 7100, NOW - 7100 + 90 * MIN, 0
-    # in 8 cores: bob's 8 job before alice's 8 job (score). in 16 cores: only alice has one
-    b8 = q.submit(s, req(n=2, name="t1466", member="bob", role="r", size=8), NOW)[0]
-    a8 = q.submit(s, req(n=3, name="t1467", member="alice", role="r", size=8), NOW + 1)[0]
-    a16 = q.submit(s, req(n=4, name="t1468", member="alice", role="r", size=16), NOW + 2)[0]
-    w8 = [j.id for j in q.ordered_waiting(s, NOW + 3) if j.size == 8]
-    w16 = [j.id for j in q.ordered_waiting(s, NOW + 3) if j.size == 16]
-    ok(w8 == [b8.id, a8.id] and w16 == [a16.id], (w8, w16))
-    return "8-core queue J2 before J3; 16-core queue only J4 (independent class queues)"
+    # two 16-core jobs: alice queued first, bob second. Both 16-core scores are 0, so FIFO puts
+    # alice first; a global score would put bob first (0 vs 135).
+    a16 = q.submit(s, req(n=2, name="t1468", member="alice", role="r", size=16), NOW)[0]
+    b16 = q.submit(s, req(n=3, name="t1469", member="bob", role="r", size=16), NOW + 1)[0]
+    # in 8 cores the same 90 min do order: bob's 8-core job before alice's
+    b8 = q.submit(s, req(n=4, name="t1466", member="bob", role="r", size=8), NOW + 2)[0]
+    a8 = q.submit(s, req(n=5, name="t1467", member="alice", role="r", size=8), NOW + 3)[0]
+    w16 = [j.id for j in q.ordered_waiting(s, NOW + 4) if j.size == 16]
+    w8 = [j.id for j in q.ordered_waiting(s, NOW + 4) if j.size == 8]
+    ok(w16 == [a16.id, b16.id], w16)
+    ok(w8 == [b8.id, a8.id], w8)
+    return (f"16-core queue J{a16.id} (alice, FIFO) before J{b16.id} (bob): alice's 90 min in 8 cores do not score; "
+            f"8-core queue J{b8.id} before J{a8.id}")
 
 
 # ===== budget, cap, spot ==================================================
@@ -1066,6 +1080,120 @@ def _():
 def _():
     return ("READ: today.log (today probes): pm jobs exit 2 unrecognized subcommand; GET /api/jobs 404; no stop_usd in machines.toml; "
             "python3 tools/dev/pool_run_test.py 19 tests OK; grep /api/jobs in tools/pm: none; pool-run.sh has /api/tests only; pm wake 60 lines, no POOL")
+
+@case("PQ-071", "two run-16 jobs, 6 full 16-core machines (1 slot): first starts the 7th, second rides it (one start, no cap wasted)")
+def _():
+    s = fresh()
+    for i in range(6):
+        sample_up(s, f"i-{i}", 16, NOW, since=NOW - 10 * MIN)
+        for k in range(3):
+            s.direct_runs.append({"machine": f"i-{i}", "began": NOW - 60, "name": f"x{k}", "command": "c"})
+    a = q.submit(s, req(n=1, name="t1466", member="alice", role="r", size=16), NOW)[0]
+    b = q.submit(s, req(n=2, name="t1467", member="bob", role="r", size=16), NOW + 1)[0]
+    acts = q.tick(s, NOW + 5)
+    starts = [x for x in acts if x["action"] == "start_machine"]
+    ok(len(starts) == 1 and starts[0]["cores"] == 16 and starts[0]["job"] == a.id, starts)
+    ok(b.state == "queued" and b.reason == "the 16-core machine is starting", (b.state, b.reason))
+    wait_reason = b.reason
+    ok(b.promised is not None and b.promised > NOW, b.promised)
+    # the 7th machine becomes ready: both jobs take its places (3), no second machine, no cap
+    q.start_result(s, 16, 0, NOW + 10, "i-new")
+    q.ready_sample(s, "i-new", NOW + 20, cores=16, since=NOW + 10)
+    heartbeat(s, NOW + 21)
+    acts = q.tick(s, NOW + 22)
+    ok(not any(x["action"] == "start_machine" for x in acts), acts)
+    ok(a.machine == "i-new" and b.machine == "i-new", (a.machine, b.machine))
+    return (f"J{a.id} starts the 7th 16 (6 full machines + 1 slot); J{b.id} waits: {wait_reason}, then both assigned to i-new "
+            f"(one start, places shared)")
+
+
+@case("PQ-072", "pool-run.sh forms: --size 32 forwarded and refused 422 with the service words; unwritable log prints --logs <path>; --logs <writable> accepted")
+def _():
+    s = fresh()
+    base = {"request": "cli-1", "command": "cargo test", "worktree": "/home/demo/Workspaces/koopa-rs-t1470"}
+    rq = q.script_run_request(base, ["--size", "32"])
+    line32 = None
+    try:
+        q.submit(s, rq, NOW)
+        raise Fail("size 32 accepted from pool-run.sh")
+    except q.Refusal as e:
+        ok(e.status == 422 and e.code == "check_failed", (e.status, e.code))
+        line32 = q.script_error(e.code, e.words)
+        ok(line32 == "pool-run: error: a 32-core machine is for a full-test (delivery) job only; submit size 8 or 16.", line32)
+    ok(s.jobs == [], "queued after the refusal")
+    s.unwritable.add("/proc/nope/poolq-1.log")
+    rq2 = q.script_run_request(base, ["--logs", "/proc/nope/poolq-1.log"])
+    line = None
+    try:
+        q.submit(s, rq2, NOW)
+        raise Fail("unwritable log accepted")
+    except q.Refusal as e:
+        ok(e.status == 422 and e.code == "logs_unwritable", (e.status, e.code))
+        line = q.script_error(e.code, e.words)
+        ok(line == "pool-run: error: the log file /proc/nope/poolq-1.log cannot be written: Permission denied (os error 13); "
+                   "give another with --logs <path>.", line)
+        ok("logs=<path>" not in line, "the script printed the API form")
+    # the remedy exactly as printed for pool-run.sh: --logs <writable>
+    rq3 = q.script_run_request(base, ["--logs", "/home/demo/.cobaltite/logs/poolq/1-t1470.log"])
+    j = q.submit(s, rq3, NOW)[0]
+    ok(j.logs == "/home/demo/.cobaltite/logs/poolq/1-t1470.log", j.logs)
+    return f"--size 32 -> {line32}; logs -> {line}; remedy --logs <writable> -> J{j.id} queued logs {j.logs}"
+
+
+@case("PQ-073", "pool.sh up exit 1, 2, 255 or 0/5 without a machine id: failed start, backoff 60 s, reason names the exit")
+def _():
+    out = []
+    for code, want in [(1, "exit 1"), (2, "exit 2"), (255, "exit 255"), (0, "exit 0, no machine id")]:
+        s = fresh()
+        j = q.submit(s, req(), NOW)[0]
+        q.tick(s, NOW + 5)
+        q.start_result(s, 16, code, NOW + 10, None)
+        acts = q.tick(s, NOW + 15)
+        ok(acts == [], (code, acts))
+        ok(j.reason == f"the last start of 16 cores failed ({want}); retry in 55 s", (code, j.reason))
+        why = j.reason
+        heartbeat(s, NOW + 71)
+        acts = q.tick(s, NOW + 71)
+        ok([a["action"] for a in acts] == ["start_machine"], (code, acts))
+        out.append(f"exit {code} -> {why}; retry at +71 s -> start_machine")
+    return "; ".join(out)
+
+
+@case("PQ-074", "pool.sh down fails: lease kept, End asked again after 60 s; down_at when it ends")
+def _():
+    s = fresh()
+    a = q.submit(s, req(), NOW)[0]
+    mid = lease_up(s, 16, NOW)
+    q.tick(s, NOW + 65)
+    q.began(s, a, mid, NOW + 70)
+    q.ended(s, a, 0, NOW + 130)
+    acts = q.tick(s, NOW + 131)
+    ok([x["action"] for x in acts] == ["end_machine"], acts)
+    q.down_failed(s, mid, NOW + 135)
+    acts = q.tick(s, NOW + 140)
+    ok(acts == [], acts)
+    acts = q.tick(s, NOW + 135 + 60)
+    ok([x["action"] for x in acts] == ["end_machine"] and acts[0]["machine"] == mid, acts)
+    q.down_done(s, mid, NOW + 200)
+    l = [x for x in s.leases if x.id == mid][0]
+    ok(l.down_at == NOW + 200 and not l.open, l.down_at)
+    return "down_failed at +135 -> no End at +140, End again at +195; down_done +200 sets down_at; lease closed"
+
+
+@case("PQ-075", "kind omitted defaults to run (max_minutes 30); attempts is the current attempt number the worker reads")
+def _():
+    s = fresh()
+    r = {"request": "nokind", "size": 16, "command": "cargo test", "worktree": "/home/demo/Workspaces/koopa-rs-t1470"}
+    j = q.submit(s, r, NOW)[0]
+    ok(j.kind == "run" and j.max_minutes == 30 and j.name == "t1470", (j.kind, j.max_minutes, j.name))
+    ok(j.attempts == 0, j.attempts)
+    mid = lease_up(s, 16, NOW)
+    q.tick(s, NOW + 65)
+    ok(j.attempts == 1 and j.attempt_log[-1]["n"] == 1, j.attempts)
+    q.began(s, j, mid, NOW + 70)
+    q.ended(s, j, 1, NOW + 100)
+    return f"kind omitted -> {j.kind} max_minutes {j.max_minutes}; attempts 0 queued, 1 on first assignment (began attempt = attempts = 1)"
+
 
 def main():
     passed = failed = 0

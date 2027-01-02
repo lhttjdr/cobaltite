@@ -28,7 +28,8 @@ LIMITS = {
     "long_wait": 15 * MIN,
 }
 
-# cores: (places, usd per hour)
+# cores: (places, usd per hour). places(32) = 5 is machines.toml for the old direct /api/tests path
+# (test_run rows and choice.rs); queue jobs on 32 cores are delivery-only and take the machine alone (1 place).
 SIZES = {32: (5, 0.80), 16: (3, 0.45), 8: (2, 0.26)}
 
 KINDS = ("run", "seed", "delivery")
@@ -38,10 +39,11 @@ REQ_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 
 class Refusal(Exception):
-    def __init__(self, words, status=422):
+    def __init__(self, words, status=422, code="check_failed"):
         super().__init__(words)
         self.words = words
         self.status = status
+        self.code = code
 
 
 def day_of(t, offset=0):
@@ -106,6 +108,7 @@ class Lease:
         self.up_at = None
         self.ready_at = None
         self.down_asked_at = None
+        self.down_fail_at = None
         self.down_at = None
         self.gone = False
 
@@ -297,8 +300,8 @@ def submit(state, req, now, assignments=None):
         else:
             logs = f"{state.home}/.cobaltite/logs/poolq/{new_id}-{name}.log"
     if logs in state.unwritable:
-        status = 422
-        raise Refusal(f"the log file {logs} cannot be written: Permission denied (os error 13); give another with logs=<path>.", status)
+        raise Refusal(f"the log file {logs} cannot be written: Permission denied (os error 13); give another with logs=<path>.",
+                      422, "logs_unwritable")
     req2 = dict(req)
     req2["member"], req2["role"] = member, role
     job = Job(new_id, req2, now)
@@ -313,11 +316,16 @@ def submit(state, req, now, assignments=None):
 
 # ---- usage and order ----------------------------------------------------
 
-def usage(state, t):
-    """Member and role usage in machine-minutes: running elapsed + attempts ended in the last 24 h."""
+def usage(state, t, cores=None):
+    """Member and role usage in machine-minutes within one class (cores), or all classes when None:
+    running elapsed + attempts ended in the last 24 h. Fair share asks usage(state, t, job.size):
+    machine-minutes on machines of another class do not score (8-core work does not order 16-core jobs).
+    The metrics (total usage per member) pass cores=None."""
     member, role = {}, {}
     since = t - 24 * HOUR
     for j in state.jobs:
+        if cores is not None and j.size != cores:
+            continue
         mins = 0.0
         for a in j.attempt_log:
             if a["began_at"] is None:
@@ -335,7 +343,8 @@ def usage(state, t):
 
 
 def score(state, job, t):
-    member, role = usage(state, t)
+    # per class: the job's own core count only (design 6 step 2)
+    member, role = usage(state, t, job.size)
     return member.get(job.member, 0.0) + role.get(job.role, 0.0) / 2.0
 
 
@@ -441,6 +450,7 @@ def start_allowed_reason(state, job, t, extra=None):
     if state.backoff_until.get(job.size, 0) > t:
         code, why = state.last_fail.get(job.size, (4, "no Spot capacity"))
         return f"the last start of {job.size} cores failed ({why}); retry in {state.backoff_until[job.size] - t} s"
+    # (reasons in order: last start failed with <why>; spend not known; stop line; cap 7; backfill)
     sp = state.spent(t)
     if sp is None:
         if state.report_day != str(day_of(t)):
@@ -696,8 +706,9 @@ def tick(state, t):
     # end machines with no job on them: same tick as the last job ended
     for l in state.leases:
         if l.open and l.id is not None and l.up_at is not None and l.ready_at is not None and not state.open_jobs_on(l.id):
-            if l.down_asked_at is None:
+            if down_due(l, t):
                 l.down_asked_at = t
+                l.down_fail_at = None
                 acts.append({"action": "end_machine", "machine": l.id, "lease": l.seq})
     state.actions = acts
     return acts
@@ -772,24 +783,27 @@ def sweep_workers(state, t):
 
 
 def start_result(state, cores, code, t, machine_id=None):
-    """pool.sh up ended with code 0, 3, 4 or 5 (or 5 with an id, ssh unreachable)."""
+    """pool.sh up ended. 0 or 5 with a machine id: lease gets id and up_at (assignable on the first
+    ready sample; 5 also waits for it, ended after 10 min). 3: the pool limit refused it; 4: no
+    Spot capacity; any other code (1, 2, 255 ...) or 0/5 without an id: failed start named by its exit."""
     lease = next((l for l in state.leases if l.cores == cores and l.id is None and l.open), None)
     if lease is None:
         return
-    if code == 0:
+    if code in (0, 5) and machine_id:
         lease.id = machine_id
-        lease.up_at = t
-        # the machine becomes assignable when the reporter's first ready sample arrives
-    elif code == 5:
-        lease.id = machine_id
-        lease.up_at = t            # machine runs; if it never becomes ready (10 min) it is ended
+        lease.up_at = t            # the machine becomes assignable when the reporter's first ready sample arrives
     else:
         lease.gone = True
         state.backoff_until[cores] = t + LIMITS["start_backoff"]
         if code == 4:
-            state.last_fail[cores] = (4, "no Spot capacity")
+            why = "no Spot capacity"
+        elif code == 3:
+            why = "the pool limit refused it (exit 3)"
+        elif code in (0, 5):
+            why = f"exit {code}, no machine id"
         else:
-            state.last_fail[cores] = (3, "the pool limit refused it (exit 3)")
+            why = f"exit {code}"
+        state.last_fail[cores] = (code, why)
 
 
 def ready_sample(state, machine, t, cores=None, since=None, **kw):
@@ -813,20 +827,36 @@ def machine_start_lost(state, machine, t):
     return acts
 
 
+def down_due(l, t):
+    """Ask End now: never asked yet, or asked and pool.sh down failed at least start_backoff (60 s) ago."""
+    if l.down_asked_at is None:
+        return True
+    return l.down_fail_at is not None and t - l.down_fail_at >= LIMITS["start_backoff"]
+
+
 def down_done(state, machine, t):
     l = state.lease_of(machine)
     if l is not None:
         l.down_at = t
 
 
+def down_failed(state, machine, t):
+    """pool.sh down ended nonzero: the lease stays open (the machine is still up); End is asked
+    again after start_backoff (60 s). A machine absent from the report is gone (machine_start_lost)."""
+    l = state.lease_of(machine)
+    if l is not None and l.down_at is None:
+        l.down_fail_at = t
+
+
 def starting_timeout(state, t):
-    """A lease whose machine never became ready within 10 minutes: down it."""
+    """A lease whose machine never became ready within 10 minutes: down it (again after a failed down)."""
     acts = []
     for l in state.leases:
         if l.open and l.id is not None and l.ready_at is None and l.up_at is not None:
             if t - l.up_at > LIMITS["starting"]:
-                if l.down_asked_at is None:
+                if down_due(l, t):
                     l.down_asked_at = t
+                    l.down_fail_at = None
                     acts.append({"action": "end_machine", "machine": l.id, "lease": l.seq, "why": "not ready in 10 min"})
     return acts
 
@@ -885,3 +915,32 @@ def wake_lines(state, t):
         lines.append(("POOL", f"STOP today's spend {sp:.2f} USD reached the 40 USD stop line; "
                               f"{len(waiting)} job{'s' if len(waiting) != 1 else ''} wait"))
     return lines
+
+
+# ---- pool-run.sh client (design 8) --------------------------------------
+
+def script_run_request(base, argv):
+    """The request pool-run.sh submits for a run: its options forwarded unchanged to POST /api/jobs.
+    --size N (default 16; forwarded as sent, so --size 32 reaches the service's refusal),
+    --max-minutes N, --logs PATH."""
+    req = dict(base)
+    i = 0
+    while i + 1 < len(argv):
+        opt, val = argv[i], argv[i + 1]
+        if opt == "--size":
+            req["size"] = int(val)
+        elif opt == "--max-minutes":
+            req["max_minutes"] = int(val)
+        elif opt == "--logs":
+            req["logs"] = val
+        i += 2
+    req.setdefault("size", 16)
+    return req
+
+
+def script_error(code, words):
+    """The stderr line pool-run.sh prints for a 422 (and exits 2, nothing run). Every refusal keeps
+    the service's words, except the unwritable log whose remedy is the script's own --logs <path>."""
+    if code == "logs_unwritable":
+        words = words.replace("; give another with logs=<path>.", "; give another with --logs <path>.")
+    return f"pool-run: error: {words}"

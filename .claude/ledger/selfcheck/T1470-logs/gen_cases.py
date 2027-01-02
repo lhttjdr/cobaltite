@@ -66,6 +66,11 @@ T = {
     "old_tests_path_counts_jobs": [67],
     "direct_runs_share_places": [68],
     "clean_and_direct_unchanged": [69],
+    "second_run16_rides_start": [71],
+    "script_refusal_forms": [72],
+    "start_other_exits_backoff": [73],
+    "down_failed_retry": [74],
+    "kind_default_and_attempts": [75],
 }
 
 
@@ -74,8 +79,8 @@ def evidence(n):
         return CLI + [k for k, v in T.items() if n in v][0]
     if n in (14, 15, 67):
         return SRV + [k for k, v in T.items() if n in v][0]
-    if n in (16, 17, 69):
-        return SH + {"16": "refusal_exit_2", "17": "service_away_direct", "69": "Records"}[str(n)]
+    if n in (16, 17, 69, 72):
+        return SH + {"16": "refusal_exit_2", "17": "service_away_direct", "69": "Records", "72": "script_refusal_forms"}[str(n)]
     if n == 70:
         return "selfcheck/T1470-logs/today.log"
     if n == 15:
@@ -99,7 +104,7 @@ def main():
         note = "model" if not result.startswith("READ: ") else "read"
         expected = result[6:] if result.startswith("READ: ") else result
         rows.append((cid, desc, f"model case {cid}", expected, f"{note}; {evidence(n)}"))
-    missing = [n for n in range(1, 71) if n not in seen]
+    missing = [n for n in range(1, 76) if n not in seen]
     if missing:
         raise SystemExit(f"no case for {missing}")
     with open(OUT, "w") as f:
