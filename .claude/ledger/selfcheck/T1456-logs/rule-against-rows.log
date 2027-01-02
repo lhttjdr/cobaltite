@@ -1,8 +1,8 @@
 # T1456-1 rule against rows (tools/pm/DESIGN.md 6.1a, the wake watchdog)
-# model cases: 105 (selfcheck/T1456-cases.tsv); design read back: /home/demo/Workspaces/koopa-rs/.claude/ledger
+# model cases: 111 (selfcheck/T1456-cases.tsv); design read back: /home/demo/Workspaces/koopa-rs/.claude/ledger
 # 1. today probes of the installed pm binary (read-only, no token) and the live database
 -- pm wake --all --json (read-only, no token): rc=0
-lines=57 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 5, 'MACHINE': 1, 'NO-REPORT': 10, 'NOBODY': 12, 'PAUSED': 4, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 3, 'TAKEOVER': 1}
+lines=58 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 5, 'MACHINE': 2, 'NO-REPORT': 10, 'NOBODY': 12, 'PAUSED': 4, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 3, 'TAKEOVER': 1}
 new kinds present today: none
   BLOCKED T0918 []: 暂停：先做更急的，按优先级轮到时接着做
   RESUME T1139 []: T1262 is done, T1268 is done: pm state T1139 doing (309 已推送；排在 T1285、T1262 之后，由同一人写代码)
@@ -12,8 +12,8 @@ new kinds present today: none
   RESUME T1320 []: T1317 is done: pm state T1320 doing (等 T1317 的代码)
   RESUME T1395 []: T1306 is done, T1390 is done: pm state T1395 doing (改法已验证可行；设计等 T1390 的代码（改同一处语法）)
 -- pm wake (default cut): rc=0
-printed 41 lines; last: … 19 more lines: pm wake --all
--- read-only queries at 2027-01-02 16:53:53 (unix 1798876433)
+printed 41 lines; last: … 20 more lines: pm wake --all
+-- read-only queries at 2027-01-02 17:05:05 (unix 1798877105)
 -- tasks in review with no open reviewer assignment: 0 rows
 -- returned tasks with open author assignment: 3 rows
   T1168-2 | {"round":[3,4775],"state":[3,4775],"submitted_by":[2,4774]} | None
@@ -76,7 +76,7 @@ printed 41 lines; last: … 19 more lines: pm wake --all
   T1351 | 代码已提交；等机器跑测试（今天的机器额度用完） | 1798776094 | 1798779991
   T1350 | 代码已提交；等机器跑测试（今天的机器额度用完） | 1798776094 | 1798779754
   T1340 | code, tests and docs committed; waits fo | 1798776637 | 1798795812
-# 2. rule model against every case (WF-001..WF-105)
+# 2. rule model against every case (WF-001..WF-111)
 PASS WF-001 review 299s below
 PASS WF-002 review exactly 300s
 PASS WF-003 review 301s
@@ -182,7 +182,13 @@ PASS WF-102 owner set pm, member and refusals
 PASS WF-103 example of 8 readback
 PASS WF-104 order sentence readback
 PASS WF-105 two roles readback in DESIGN
-model_cases=105 passed=105 failed=0
+PASS WF-106 review both author and reviewer open assignee reviewer
+PASS WF-107 review only author open assignee author
+PASS WF-108 unlinked 599s below
+PASS WF-109 quiet 119 min below
+PASS WF-110 quiet 120 min at
+PASS WF-111 blocked task both author and reviewer bound assignee author
+model_cases=111 passed=111 failed=0
 # 3. matrix rows against the model
 PASS matrix WF-001 a review | task | in review, no reviewer assigned | below 299s -> WF-001 review 299s below
 PASS matrix WF-002 a review | task | in review, no reviewer assigned | at 300s -> WF-002 review exactly 300s
@@ -202,7 +208,7 @@ PASS matrix WF-015 b returned | task | returned, author assigned | above 2 h 5 m
 PASS matrix WF-016 c lost | task | doing, no agent linked | at 600s -> WF-016 unlinked 600s
 PASS matrix WF-017 c lost | task | doing, no agent linked | above 601s -> WF-017 unlinked 601s
 PASS matrix WF-018 c lost | task | doing, agent finished without hand-over | n/a immediate -> WF-018 agent finished doing
-PASS matrix WF-019 c lost | task | doing, agent active quiet 30 min | below 120 min -> WF-019 quiet 30 min
+PASS matrix WF-019 c stale | task | doing, agent active quiet 30 min | below 120 min -> WF-019 quiet 30 min
 PASS matrix WF-020 c stale | task | doing, quiet, no test run | above 121 min -> WF-020 quiet 121 min stale
 PASS matrix WF-021 c stale | task | doing, quiet, test run going on | above 121 min -> WF-021 quiet 121 min with test run
 PASS matrix WF-022 c nobody | task | doing, no author assignment | n/a -> WF-022 doing no author nobody
@@ -258,7 +264,7 @@ PASS matrix WF-071 order | design | KINDS 40 order constraints | n/a -> WF-071 K
 PASS matrix WF-072 helper | design | how_long formatting | n/a -> WF-072 how_long values
 PASS matrix WF-073 helper | design | WATCH table read back from DESIGN 6.1a | n/a -> WF-073 WATCH table in DESIGN
 PASS matrix WF-074 helper | design | KINDS list read back from DESIGN 6.1a | n/a -> WF-074 KINDS list in DESIGN
-PASS matrix WF-075 skills | design | six skill blocks and old lines today | n/a -> WF-075 skills blocks and old lines
+PASS matrix WF-075 skills | design | seven skill blocks and old lines today | n/a -> WF-075 skills blocks and old lines
 PASS matrix WF-076 cli | design | show::wake kind column 13 (today 9) | n/a -> WF-076 CLI kind and owner/assignee columns
 PASS matrix WF-077 b returned | task | returned task under a blocked issue (T1168-2) | above 27 h -> WF-077 returned task under blocked issue
 PASS matrix WF-078 a review | task | review task under a blocked issue | above 301s -> WF-078 review task under blocked issue
@@ -289,21 +295,27 @@ PASS matrix WF-102 g owner | design | owner set pm/member and refusals | n/a -> 
 PASS matrix WF-103 helper | design | example of 8 readback | n/a -> WF-103 example of 8 readback
 PASS matrix WF-104 helper | design | order sentence readback | n/a -> WF-104 order sentence readback
 PASS matrix WF-105 helper | design | two roles readback in DESIGN | n/a -> WF-105 two roles readback in DESIGN
+PASS matrix WF-106 g owner/assignee | task | in review, author and reviewer both open, reviewer unlinked | above 601s -> WF-106 review both author and reviewer open assignee reviewer
+PASS matrix WF-107 g owner/assignee | task | in review, only the bound author open, no reviewer | above 301s -> WF-107 review only author open assignee author
+PASS matrix WF-108 c lost | task | doing, no agent linked | below 599s -> WF-108 unlinked 599s below
+PASS matrix WF-109 c stale | task | doing, quiet, no test run | below 119 min -> WF-109 quiet 119 min below
+PASS matrix WF-110 c stale | task | doing, quiet, no test run | at 120 min -> WF-110 quiet 120 min at
+PASS matrix WF-111 g owner/assignee | task | blocked task, author and reviewer both bound | below 59 min -> WF-111 blocked task both author and reviewer bound assignee author
 READ matrix today probe | wake | all | pm wake --all --json on the live service: no STALE-BLOCK, PUSH-WAIT, TODO-HIGH kind exists; T0918 BLOCKED with waits_for T0889 done; T1139 RESUME; T1406 merge-queue joined with no line; T1454-1 RETURNED immediate; 31 high todo with no open wait and no TODO-HIGH line -> none: today probe in rule-against-rows.log section 1; the change is the rule of 6.1a (answer rows WF
 READ matrix today probe | wake | incident | pm show T1373 / T1454-1 / T1405-1 / T1338-3 / T1406 and sqlite read-only queries of the live DB -> none: today probe in rule-against-rows.log section 1; grounding only, no new behaviour today
 READ matrix read code | server | route | /api/wake passes Reader::wake through (server/src/lib.rs:1385-1398); no server product change -> none: no server change; server tests that assert wake order/lines updated with the code (DESIGN 6.1a
-READ matrix row -> WF-079..WF-082, WF-096..WF-101; DESIGN 6.1a; code task changes core/src/wake.rs, requests.rs (Form::Member), read.rs/show issue owner, a migration at the next free number
-READ matrix row -> WF-096..WF-099, WF-105, WF-102; DESIGN 3.3, 6.1a two roles
-READ matrix row -> WF-102; DESIGN 6.1a two roles and No refusal; code members.rs:661, work.rs:862, requests.rs set_fields
+READ matrix row -> WF-079..WF-082, WF-096..WF-101, WF-106, WF-107, WF-111; DESIGN 6.1a; code task changes core/src/wake.rs, requests.rs (Form::Member), read.rs/show issue owner, a migration at the next free number
+READ matrix row -> WF-096..WF-099, WF-105, WF-106, WF-107, WF-111, WF-102; DESIGN 3.3, 6.1a two roles
+READ matrix row -> WF-102; DESIGN 6.1a two roles and No refusal; code people.rs:661 (the_member), members.rs:150 (Reader::person), work.rs:862 (named), requests.rs set_fields
 READ matrix read code | SURFACE | notices | SURFACE derivation matches kinds RETURNED/REVIEW/NOBODY unchanged; SURFACE stays right after NOBODY -> none: unchanged; core/tests/notices.rs sn_097 advances the clock 301 s for REVIEW and SURFACE (DESIG
 READ matrix read code | refusal | wake | Reader::wake only reads (no insert/update/set_item); the watchdog adds no refusal and no state change; hints name existing commands -> none: wake has no refusal; the only new refusal is set owner (row above, WF-102)
 READ matrix read code | cut | wake --all | default cut stays 40 lines; header counts all; tail names pm wake --all; skills say read --all in the same round -> none: DESIGN 6.1a Order and the cut; but the skill lines are WF-075
 READ matrix row -> WF-076, WF-103; today show.rs:567 has {:<9}; commands.txt regenerated in the code task
-READ matrix row -> WF-075; DESIGN 6.1a The skills; daily-scrum SKILL.md 约束
+READ matrix row -> WF-075; DESIGN 6.1a The skills; daily-scrum SKILL.md 约束; schedule SKILL.md 51-72
 READ matrix none: COBOL | run | program | no COBOL program is executed by tools/pm wake -> none: tool task (Rust PM service and CLI); COBOL dimensions do not apply (DESIGN 6.1a)
 READ matrix none: COBOL | compiled | program | no native compilation -> none: tool task; not applicable
 READ matrix none: COBOL | Java | program | no Java runtime or translation -> none: tool task; not applicable
 READ matrix none: COBOL | check | analysis | no cobaltite check/lint/graph; the 'check' here is pm check <delivery>, a PM command, in hints WF-023..WF-069 -> none: not applicable to tools/pm; the CLI test of the hint texts is in WF-023..WF-069 and commands.t
 READ matrix none: COBOL | dialect/level | program | no dialect, version or directive -> none: tool task; not applicable
 READ matrix none: COBOL | data kinds | program | elementary/group/table/redefined/LINKAGE do not apply; the data kinds here are issue/task/delivery/flag -> none: replaced by the item dimension above (issue/task/delivery/flag/design)
-matrix_rows=122 wf_rows=105 passed=105 failed=0
+matrix_rows=128 wf_rows=111 passed=111 failed=0
