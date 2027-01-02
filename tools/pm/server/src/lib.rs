@@ -4,7 +4,9 @@ mod board;
 mod change;
 mod files;
 mod chat;
+mod code;
 mod leads;
+mod lsp;
 mod load;
 mod machines;
 mod reports;
@@ -65,6 +67,27 @@ pub struct Service {
     loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
     _lock: Arc<std::fs::File>,
+    /// `--lsp` and `--cobaltite`.
+    tools: Tools,
+    /// At most 4 language sessions and 2 graph runs at once.
+    lsp_slots: Arc<tokio::sync::Semaphore>,
+    graph_slots: Arc<tokio::sync::Semaphore>,
+}
+
+/// The programs the code screen runs: `--lsp` (default `cobaltite-lsp`) and `--cobaltite` (default `cobaltite`).
+#[derive(Clone, Debug)]
+pub struct Tools {
+    pub lsp: PathBuf,
+    pub cobaltite: PathBuf,
+}
+
+impl Default for Tools {
+    fn default() -> Tools {
+        Tools {
+            lsp: PathBuf::from("cobaltite-lsp"),
+            cobaltite: PathBuf::from("cobaltite"),
+        }
+    }
 }
 
 /// Where the service finds its files.
@@ -87,6 +110,10 @@ pub struct Paths {
 
 impl Service {
     pub fn start(paths: Paths) -> pm_core::Result<Service> {
+        Service::start_with(paths, Tools::default())
+    }
+
+    pub fn start_with(paths: Paths, tools: Tools) -> pm_core::Result<Service> {
         let lock = Arc::new(backup::lock(&paths.database)?);
         if let Some(renewed) = pm_core::renew(&paths.database, &|| {
             load::types_are_there(&paths.repository, &paths.revision)
@@ -156,6 +183,9 @@ impl Service {
             started: SystemTime::now(),
             loaded: Arc::default(),
             _lock: lock,
+            tools,
+            lsp_slots: Arc::new(tokio::sync::Semaphore::new(4)),
+            graph_slots: Arc::new(tokio::sync::Semaphore::new(2)),
         };
         // Takes up SendMessage mirror files at the start and every 500 ms (16.4).
         let _ = service.take_chat_hook();
@@ -1558,6 +1588,8 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .configure(board::routes)
             .configure(search::routes)
             .configure(leads::routes)
+            .configure(code::routes)
+            .configure(lsp::routes)
             .configure(reports::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))

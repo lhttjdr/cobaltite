@@ -21,3 +21,7 @@ test("each stands at its place, also twice", () => {
   const text = "T0001 和 a.rs, T0001";
   expect(candidates(text).map((c) => text.slice(c.index, c.index + c.word.length))).toEqual(["T0001", "a.rs", "T0001"]);
 });
+
+test("the six COBOL extensions are candidates", () => {
+  expect(words("a.cbl b.cob c.cobol d.pco e.cpy f.copy")).toEqual(["a.cbl", "b.cob", "c.cobol", "d.pco", "e.cpy", "f.copy"]);
+});

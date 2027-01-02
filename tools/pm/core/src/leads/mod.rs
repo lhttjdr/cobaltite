@@ -4,8 +4,13 @@
 //! A path is never opened as it was asked for. It is looked up in lists: what git tracks on `main` or in the branch of an issue,
 //! what lies in the ledger or in a worktree and is not ignored, and those logs of the pool which one of our texts names.
 
+mod code;
+mod graph;
 mod show;
 mod tree;
+
+pub use code::{PlaceKind, PlaceRoot};
+pub use graph::{GraphAsked, GraphTool};
 
 use crate::names::{owner_of, parts_of};
 use crate::rows::query;

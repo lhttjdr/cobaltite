@@ -58,9 +58,9 @@ const ALL = "/api/board?sprint=all&show=issues";
 export const useWholeBoard = () => useQuery(live(ALL, () => get<Board>(ALL)));
 export const useBacklog = () => useQuery(live("/api/backlog", wholeBacklog));
 export const useWorkflow = () => useQuery(live("/api/workflow", () => get<WorkflowAnswer>("/api/workflow")));
-export const useIssue = (id: string) => {
+export const useIssue = (id: string, enabled = true) => {
   const path = `/api/issues/${encodeURIComponent(id)}`;
-  return useQuery(live(path, () => get<Issue>(path)));
+  return useQuery({ ...live(path, () => get<Issue>(path)), enabled });
 };
 
 /** GET /api/users. The types of the server do not have it yet. */

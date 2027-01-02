@@ -5,7 +5,7 @@ export interface Candidate {
   index: number;
 }
 
-const ENDS = "rs|java|py|md|tsv|toml|kg|sh|cbl|cob|cpy|log|txt|tsx?|mjs|js|json|jsonl|sql|css|html?|c|h|yml|yaml|svg|png|xml|jcl|pco|dat|lock|service|timer|patch|diff|args";
+const ENDS = "rs|java|py|md|tsv|toml|kg|sh|cbl|cob|cobol|copy|cpy|pco|log|txt|tsx?|mjs|js|json|jsonl|sql|css|html?|c|h|yml|yaml|svg|png|xml|jcl|dat|lock|service|timer|patch|diff|args";
 const LINES = String.raw`(?::\d+(?:\s?[-–]\s?\d+|(?:,\d+)+)?)?`;
 const PATTERN = new RegExp(
   [

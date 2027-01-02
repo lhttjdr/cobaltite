@@ -1,4 +1,4 @@
-//! `pm-server [<command>] [--db <file>] [--port <number>] [--repository <folder>] [--revision <name>] [--pool <folder>] [--spool <folder>]`
+//! `pm-server [<command>] [--db <file>] [--port <number>] [--repository <folder>] [--revision <name>] [--pool <folder>] [--spool <folder>] [--lsp <path>] [--cobaltite <path>]`
 //!
 //! Without a command it serves. The others work on the database while no server does:
 //!   mirror    takes the ledger over into an empty database, or follows it once; with `--notices all` each thing it met
@@ -18,7 +18,7 @@
 
 use actix_web::{App, HttpServer};
 use pm_core::Pass;
-use pm_server::{Paths, Service, routes, server};
+use pm_server::{Paths, Service, Tools, routes, server};
 use std::io::{Error, Result};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -63,6 +63,7 @@ async fn run() -> Result<()> {
     let mut next = "next".to_owned();
     let mut anew = false;
     let (mut to, mut from, mut away) = (None, None, Vec::new());
+    let mut tools = Tools::default();
     let mut words = std::env::args().skip(1).peekable();
     let command = words
         .next_if(|w| !w.starts_with("--"))
@@ -79,6 +80,8 @@ async fn run() -> Result<()> {
             "--db" => paths.database = PathBuf::from(value),
             "--repository" => paths.repository = PathBuf::from(value),
             "--revision" => paths.revision = value,
+            "--lsp" => tools.lsp = PathBuf::from(value),
+            "--cobaltite" => tools.cobaltite = PathBuf::from(value),
             "--pool" => paths.pool = PathBuf::from(value),
             "--spool" => paths.spool = PathBuf::from(value),
             "--chat" => paths.chat = PathBuf::from(value),
@@ -141,7 +144,7 @@ async fn run() -> Result<()> {
         return Ok(());
     }
     let database = paths.database.clone();
-    let service = Service::start(paths).map_err(refused)?;
+    let service = Service::start_with(paths, tools).map_err(refused)?;
     // With a fault in a file on main the service goes on with what it has.
     match service.load(&server()) {
         Ok(loaded) => eprintln!("pm-server: loaded: {}", loaded.join(", ")),

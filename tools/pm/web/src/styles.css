@@ -501,3 +501,62 @@ i.stroke { display: inline-block; width: 14px; height: 2px; background: var(--c)
   .chat-main, .chat-thread { width: auto; border-left: 0; }
   .chat-back { display: inline-block; }
 }
+/* The code screen (DESIGN.md 9.14) */
+.code-page .code-layout { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.code-tree { border: 1px solid var(--line); border-radius: 5px; background: var(--card); padding: 6px; max-height: calc(100vh - 160px); overflow: auto; }
+.tree-dir { list-style: none; margin: 0; padding-left: 0; }
+.tree-dir .tree-dir { padding-left: 14px; }
+.tree-row { display: flex; align-items: center; gap: 2px; }
+.tree-row .fold { padding: 3px; }
+.tree-space { width: 18px; flex: none; }
+.tree-name { border: 0; background: none; padding: 3px 4px; cursor: pointer; color: inherit; text-align: left; border-radius: 3px; font: inherit; overflow-wrap: anywhere; }
+.tree-name:hover, .tree-name:focus-visible { background: var(--hover); }
+.tree-name.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
+.tree-name:focus-visible, .fold:focus-visible, .problem:focus-visible, .graph-statement:focus-visible, .diff-file:focus-visible, .def-item:focus-visible, .graph-tabs button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.code-main { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.code-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.code-spacer { flex: 1; }
+.code-editor { height: min(62vh, 640px); min-height: 260px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.diff-editor { height: min(58vh, 560px); }
+.code-panel { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; background: var(--card); }
+.problems { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.problem { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; border: 0; background: none; padding: 4px 6px; border-radius: 3px; cursor: pointer; color: inherit; text-align: left; font: inherit; width: 100%; }
+.problem:hover, .problem:focus-visible { background: var(--hover); }
+.sev { font-weight: 600; }
+.sev-1 { color: var(--bad); }
+.sev-2 { color: var(--warn); }
+.sev-3, .sev-4 { color: var(--mute); }
+.pos { font-variant-numeric: tabular-nums; color: var(--mute); }
+.graph-panel { display: flex; flex-direction: column; gap: 8px; }
+.graph-programs { display: flex; flex-wrap: wrap; gap: 6px; }
+.graph-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.graph-tabs button { border: 0; background: none; padding: 6px 10px; cursor: pointer; color: inherit; border-bottom: 2px solid transparent; }
+.graph-tabs button.on { border-bottom-color: var(--acc); color: var(--acc); font-weight: 600; }
+.graph-group h4, .graph-view h4 { margin: 8px 0 4px; font-size: 13px; }
+.graph-block { border-left: 2px solid var(--line); padding: 2px 0 2px 8px; margin-bottom: 6px; }
+.graph-statement { display: inline-flex; gap: 6px; border: 0; background: none; padding: 2px 4px; cursor: pointer; color: inherit; font: 12.5px ui-monospace, "Noto Sans Mono", monospace; text-align: left; border-radius: 3px; }
+.graph-statement:hover, .graph-statement:focus-visible { background: var(--hover); }
+.graph-edge { font-size: 12px; color: var(--mute); }
+.graph-uses { list-style: none; margin: 0; padding: 0; }
+.graph-raw { max-height: 360px; overflow: auto; font: 12px ui-monospace, monospace; background: var(--sunk); padding: 8px; border-radius: 4px; }
+.composer { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: var(--card); }
+.def-menu { position: fixed; z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.18); padding: 4px; min-width: 220px; max-height: 60vh; overflow: auto; }
+.def-title { font-size: 12px; color: var(--mute); padding: 4px 8px; }
+.def-item { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; padding: 5px 8px; cursor: pointer; border-radius: 3px; }
+.def-item:hover, .def-item:focus-visible { background: var(--hover); }
+.comment-off { display: inline-flex; }
+.diff-inputs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.diff-inputs input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: inherit; min-width: 240px; }
+.diff-layout { display: grid; grid-template-columns: minmax(180px, 320px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.diff-files ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.diff-file { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; text-align: left; border: 0; background: none; color: inherit; padding: 4px 6px; border-radius: 3px; cursor: pointer; font: inherit; }
+.diff-file:hover, .diff-file:focus-visible { background: var(--hover); }
+.diff-file.on { background: var(--accbg); color: var(--acc); }
+.diff-body { min-width: 0; }
+.code-line-on { background: color-mix(in srgb, #f5c518 24%, transparent) !important; }
+@media (max-width: 900px) {
+  .code-layout, .diff-layout { grid-template-columns: 1fr; }
+  .code-tree { max-height: 240px; }
+  .code-editor { height: 52vh; min-height: 220px; }
+  .diff-inputs input { min-width: 0; width: 100%; }
+}

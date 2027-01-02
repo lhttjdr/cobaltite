@@ -5,6 +5,7 @@ import type { Target, Where } from "./api/links";
 import { useTargets } from "./api/resolve";
 import { useLabels, when } from "./ui";
 import { candidates } from "./names";
+import { isCobol } from "./code/language";
 
 /** The issue or task in whose text the words stand: its branch and its logs are looked at first. */
 export const Of = createContext("");
@@ -16,8 +17,17 @@ const searchOf = (query: string | undefined) => Object.fromEntries([...new URLSe
 function linkTo(target: Target) {
   const [address = "", hash] = target.to.split("#");
   const [path, query] = address.split("?");
+  const q = searchOf(query);
+  if (target.kind === "file" && isCobol(target.path) && ["main", "disk", "branch", "worktree"].includes(target.where)) {
+    const line = target.line == null ? undefined : target.last_line ? `${target.line}-${target.last_line}` : target.line;
+    const search: Record<string, unknown> = { path: target.path, ...(line != null ? { line } : {}) };
+    if (q.of != null) search.of = q.of;
+    if (target.where === "branch") search.rev = target.rev ?? q.rev;
+    else search.place = q.tree ?? "main";
+    return { to: "/code" as "/", search: search as never, hash: undefined };
+  }
   const lines = target.kind === "file" && target.last_line ? { line: `${target.line}-${target.last_line}` } : {};
-  return { to: path as "/", search: { ...searchOf(query), ...lines } as never, hash: hash && decodeURIComponent(hash) };
+  return { to: path as "/", search: { ...q, ...lines } as never, hash: hash && decodeURIComponent(hash) };
 }
 
 /** Of several files of one name the one of this issue is meant, such as its own log. */
@@ -28,7 +38,7 @@ export function meant(targets: Target[], of: string): Target[] {
 }
 
 /** A word which names something leads there; several of one name are offered; one which names nothing stays as it is. */
-const PLACE: Record<Where, string> = { main: "main", disk: "台账", branch: "事项的分支", worktree: "工作树，还没有提交", log: "日志", reference: "手册" };
+const PLACE: Record<Where, string> = { main: "main", disk: "台账", working: "main 里的文件（磁盘上的内容）", branch: "事项的分支", worktree: "工作树，还没有提交", log: "日志", reference: "手册" };
 
 export function Name({ word, children }: { word: string; children?: ReactNode }) {
   const of = useContext(Of);

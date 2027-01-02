@@ -4,7 +4,7 @@
 Everything is in memory and gone with the program; no file of the ledger and no service is changed. Without --from it has three issues of its
 own (the tests use them), with it a copy of what a server shows. The rules are those of workflow.toml as far as a screen meets them; the real
 ones are in the core of the service. Tests of the screens never write to the real service: that would be an act of the user (DESIGN.md 2.4)."""
-import argparse, copy, json, os, re, threading, time, urllib.error, urllib.request
+import argparse, copy, json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
 from urllib.parse import unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -407,6 +407,106 @@ def chat_change(path, b):
             elif b["thread_only"]: CHAT["thread_only"][ch] = True
             else: CHAT["thread_only"].pop(ch, None)
         return dict(channel=ch, thread_only=ch in CHAT["thread_only"], slow_seconds=0 if b.get("slow_seconds") is None else b.get("slow_seconds"), change=CHANGE[0] + 1)
+
+# The code screen's fixture (DESIGN.md 9.14, case C76): one main checkout and one worktree t0001.
+CODE_MAIN = "4ce95ca0f60a612891d089ccd7ae799bed5e26c8"
+CODE_WORK = "9a1b2c3d4e5f60718293a4b5c6d7e8f901234567"
+CODE_PAYROLL_MAIN = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PAYROLL.\n       PROCEDURE DIVISION.\n       MAIN.\n       DISPLAY \"OLD\".\n       STOP RUN.\n"
+CODE_PAYROLL_WORK = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PAYROLL.\n       PROCEDURE DIVISION.\n       MAIN.\n       DISPLAY \"HELLO\".\n       STOP RUN.\n"
+CODE_FILES = {
+    "src/payroll.cbl": CODE_PAYROLL_WORK,
+    "src/copybook.cpy": "       01 WS-A PIC X(10) VALUE \"X\".\n",
+    "src/notes.md": "# Notes\n\nSome notes.\n",
+    "src/masked.cbl": "       DISPLAY \"▇▇▇\".\n",
+    "src/cut.cbl": "       DISPLAY \"FIRST\".\n",
+}
+CODE_TREE = {
+    "": [dict(name="src", path="src", kind="dir"), dict(name="README.md", path="README.md", kind="file")],
+    "src": [
+        dict(name="cut.cbl", path="src/cut.cbl", kind="file"),
+        dict(name="masked.cbl", path="src/masked.cbl", kind="file"),
+        dict(name="notes.md", path="src/notes.md", kind="file"),
+        dict(name="payroll.cbl", path="src/payroll.cbl", kind="file"),
+    ],
+}
+CODE_GRAPH = {
+    "path": "src/payroll.cbl", "place": "main", "program": "PAYROLL", "project": "/repo", "more": False, "notice": None,
+    "nodes": [
+        {"type": "node", "id": "program:PAYROLL", "labels": ["Program"], "properties": {"name": "PAYROLL"}},
+        {"type": "node", "id": "paragraph:PAYROLL/MAIN", "labels": ["Paragraph"], "properties": {"name": "MAIN"}},
+        {"type": "node", "id": "block:1", "labels": ["BasicBlock"], "properties": {"statements": ["statement:1", "statement:2"]}},
+        {"type": "node", "id": "statement:1", "labels": ["Statement"], "properties": {"verb": "MOVE", "text": "MOVE 1 TO A", "line": 5}},
+        {"type": "node", "id": "statement:2", "labels": ["Statement"], "properties": {"verb": "DISPLAY", "text": "DISPLAY \"HELLO\"", "line": 6}},
+        {"type": "node", "id": "item:A", "labels": ["DataItem"], "properties": {"name": "A", "line": 5}},
+        {"type": "node", "id": "definitions:1", "labels": ["Definitions"], "properties": {"item": "item:A"}},
+    ],
+    "edges": [
+        {"type": "relationship", "label": "HAS_BLOCK", "start": {"id": "paragraph:PAYROLL/MAIN"}, "end": {"id": "block:1"}},
+        {"type": "relationship", "label": "FLOWS_TO", "start": {"id": "block:1"}, "end": {"id": "block:1"}, "properties": {"case": "next"}},
+        {"type": "relationship", "label": "USES", "start": {"id": "statement:1"}, "end": {"id": "item:A"}, "properties": {"access": "write"}},
+        {"type": "relationship", "label": "DEFINES_INTO", "start": {"id": "statement:1"}, "end": {"id": "definitions:1"}},
+        {"type": "relationship", "label": "REACHES", "start": {"id": "definitions:1"}, "end": {"id": "statement:2"}},
+    ],
+    "counts": {"nodes": 7, "edges": 5},
+}
+
+
+def code_answer(raw):
+    """The reads of the code screen (DESIGN.md 7.9), in memory."""
+    parsed = urllib.parse.urlparse(raw)
+    path = parsed.path
+    q = {k: v[-1] for k, v in urllib.parse.parse_qs(parsed.query).items()}
+    if path == "/api/code/places":
+        return dict(places=[
+            dict(id="main", kind="main", label="main", root="/home/demo/Workspaces/koopa-rs", branch="main", commit=CODE_MAIN, issue=None),
+            dict(id="t0001", kind="worktree", label="t0001", root="/home/demo/Workspaces/koopa-rs-t0001", branch="t0001", commit=CODE_WORK, issue="T0001"),
+        ])
+    if path == "/api/code/tree":
+        place = q.get("place", "")
+        if place not in ("main", "t0001"): raise Refused(404, "not_found", f"没有这个位置：{place}。")
+        d = q.get("dir", "")
+        if d not in CODE_TREE: raise Refused(404, "not_found", "没有这个目录。")
+        return dict(place=place, dir=d, entries=CODE_TREE[d])
+    if path == "/api/code/refs":
+        return dict(refs=[
+            dict(name="t0001", commit=CODE_WORK, short=CODE_WORK[:10], at=now(), subject="work of t0001"),
+            dict(name="main", commit=CODE_MAIN, short=CODE_MAIN[:10], at=now() - 60, subject="initial"),
+        ])
+    if path == "/api/code/diff":
+        frm, to = q.get("from", ""), q.get("to", "")
+        side = lambda c: dict(id=c, short=c[:10], at=now(), subject="trial")
+        files = [] if frm == to else [
+            dict(path="src/payroll.cbl", was=None, change="changed", added=1, deleted=1),
+            dict(path="src/cut.cbl", was=None, change="changed", added=10, deleted=2),
+        ]
+        answer = dict(**{"from": side(frm), "to": side(to)}, files=files, more=False)
+        if "path" in q:
+            answer["path"] = q["path"]
+            if q["path"] == "src/cut.cbl":
+                answer["diff"] = "@@ -1 +1 @@\n-       DISPLAY \"OLD\".\n+       DISPLAY \"FIRST\".\n"
+                answer["more"] = True
+            else:
+                answer["diff"] = "@@ -4,2 +4,2 @@\n-       DISPLAY \"OLD\".\n+       DISPLAY \"HELLO\".\n"
+        return answer
+    if path == "/api/code/graph":
+        if q.get("program") != "PAYROLL": raise Refused(400, "bad_request", "cobaltite analyze 失败：no such program")
+        return dict(CODE_GRAPH, path=q.get("path", ""), place=q.get("tree", ""), program=q.get("program", ""))
+    if path == "/api/file":
+        p = q.get("path", "")
+        rev = q.get("rev")
+        tree = q.get("tree")
+        if p not in CODE_FILES: raise Refused(404, "not_found", "没有这个文件。")
+        if p == "src/cut.cbl":
+            return dict(path=p, where="branch" if rev else ("worktree" if tree == "t0001" else "working"), rev=rev[:10] if rev else None, commit=rev,
+                        size=100, lines=2500, **{"from": 1}, to=2000, text=CODE_FILES[p], more=True, binary=False, masked=False, page=None,
+                        change=None, note=None)
+        text = CODE_FILES[p]
+        if p == "src/payroll.cbl" and rev:
+            text = CODE_PAYROLL_MAIN if rev == CODE_MAIN else CODE_PAYROLL_WORK
+        lines = text.count("\n")
+        return dict(path=p, where="branch" if rev else ("worktree" if tree == "t0001" else "working"), rev=rev[:10] if rev else None, commit=rev,
+                    size=len(text), lines=lines, **{"from": 1}, to=lines, text=text, more=False, binary=False, masked=(p == "src/masked.cbl"),
+                    page=None, change=None, note=None)
     raise Refused(404, "not_found", f"没有 {path}。")
 
 OWN = ("/api/workflow", "/api/users", "/api/people", "/api/board", "/api/backlog", "/api/issues/")
@@ -436,6 +536,8 @@ class Handler(BaseHTTPRequestHandler):
             try: a = urllib.request.urlopen(A.source + self.path, timeout=60)
             except urllib.error.HTTPError as e: a = e
             return self.send(a.status, a.read(), "application/json; charset=utf-8")
+        if path.startswith("/api/code/") or path == "/api/file":
+            return self.answer(lambda: code_answer(self.path))
         if path.startswith("/api/"): return self.answer(lambda: read(path))
         dist = os.path.join(os.path.dirname(HERE), "dist")
         f = os.path.realpath(dist + path)

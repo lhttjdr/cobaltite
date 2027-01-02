@@ -11,7 +11,7 @@ const commitRoute = getRouteApi("/commit/$sha");
 /** `line`: 120 or "120-130". */
 export type FileSearch = FileAt & { line?: string | number };
 
-const WHERE: Record<string, string> = { main: "main", disk: "台账里现在的内容", worktree: "工作目录里还没有提交的内容", log: "日志", reference: "手册" };
+export const WHERE: Record<string, string> = { main: "main", disk: "台账里现在的内容", working: "main 里的文件（磁盘上的内容）", worktree: "工作树里的文件（磁盘上的内容）", log: "日志", reference: "手册" };
 
 /** `120`, `120-130` */
 export function linesOf(line: string | number | undefined): [number, number] | null {
@@ -55,7 +55,7 @@ function Lines({ file, marked, search }: { file: FileText; marked: [number, numb
 
 export function FilePage() {
   const search = fileRoute.useSearch();
-  const { path = "", rev, tree, line } = search;
+  const { path = "", rev, tree, line, of } = search;
   const marked = linesOf(line);
   // The part in which the line is; `from` once the user went on.
   const [part, setPart] = useState<{ of: string; from: number } | null>(null);
@@ -69,6 +69,21 @@ export function FilePage() {
     <main className="page">
       <Head path={file.path}>
         {file.page && <Link to="/pages/$" params={{ _splat: file.path }}>在知识里打开</Link>}
+        {["main", "disk", "working", "branch", "worktree"].includes(file.where) && (
+          <Link
+            to="/code"
+            search={{
+              path: file.path,
+              line,
+              of,
+              ...(file.where === "branch"
+                ? { rev: file.rev ?? undefined }
+                : { place: tree ?? (file.where === "worktree" ? undefined : "main") }),
+            }}
+          >
+            在代码画面打开
+          </Link>
+        )}
       </Head>
       <p className="muted">
         {file.where === "branch" ? `提交 ${file.rev} 里的内容` : WHERE[file.where]}

@@ -27,6 +27,7 @@ const MENU = [
   { to: "/pool", label: "测试机", icon: "M3 4h18v12H3zM8 20h8M12 16v4", under: true },
   { to: "/people", label: "成员", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7M18.5 14.5A6 6 0 0 1 22 20v1", under: false },
   { to: "/pages", label: "知识", icon: "M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6", under: false },
+  { to: "/code", label: "代码", icon: "M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16", under: false },
   { to: "/workflow", label: "工作流", icon: "M4 4h7v5H4zM13 15h7v5h-7zM7.5 9v8.5H13", under: false },
 ] as const;
 
