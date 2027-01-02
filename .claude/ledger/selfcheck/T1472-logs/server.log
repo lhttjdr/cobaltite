@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/http.rs (target/debug/build/pm-server/e1c5521c64551a7f/out/http-e1c5521c64551a7f)
+
+running 1 test
+test progress_and_next_actor_on_the_screens_and_items ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.19s
+

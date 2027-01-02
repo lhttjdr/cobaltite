@@ -1,0 +1,56 @@
+Row-vs-tree run on the changed cases FILES-1571..1580 with target/debug/cobaltite (built Dec 31), run way only on the development machine (compiled/java not built here): the cases are in file_cases.txt in the not-yet shape (wrong where today differs, read where today holds)
+===== FILES-1571 W2.cbl --dialect IBM
+W2.cbl:25:1: S does not have a valid number in it, but X"35362020"
+exit=3
+===== FILES-1572 w2c.cbl --dialect IBM
+    56  .
+exit=0
+===== FILES-1573 w2fixed.cbl --dialect IBM
+w2fixed.cbl:22:1: S does not have a valid number in it, but X"00000019"
+exit=3
+===== FILES-1574a W1.cbl --dialect IBM
+089273961600
+98
+exit=0
+===== FILES-1574b W1.cbl --dialect ISO:1985
+0892739616.00
+98
+exit=0
+===== FILES-1575a W3.cbl --dialect IBM
+2 089273961600   
+4 096005151300
+exit=0
+===== FILES-1575b W3.cbl --dialect ISO:1985
+2 0892739616.00   
+4 0960051513.00
+exit=0
+===== FILES-1576a W8.cbl --dialect IBM
+2 089273961600
+4 zz zz
+exit=0
+===== FILES-1576b W8.cbl --dialect ISO:1985
+2 0892739616.00
+4 zz zz
+exit=0
+===== FILES-1577a callret.cbl --dialect IBM
+56    .
+exit=0
+===== FILES-1577b callret.cbl --dialect ISO:1985
+56    .
+exit=0
+===== FILES-1577c callret.cbl --dialect MF
+What the program does may depend on rules which are only assumed: run.program-names
+56    .
+exit=0
+===== FILES-1579a cut46s.cbl --dialect IBM
+  0025.
+exit=0
+===== FILES-1579b cut46s.cbl --dialect ISO:1985
+0025  .
+exit=0
+===== FILES-1579c cut46s.cbl --dialect MF
+0025  .
+exit=0
+===== FILES-1580 w2fixed3.cbl --dialect IBM
+w2fixed3.cbl:22:1: S does not have a valid number in it, but X"61626364"
+exit=3

@@ -1,0 +1,37 @@
+pool-run: waiting, place 1: 1 machine full
+pool-run: waiting, place 1: 1 machine without a free place
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-029b28331ff73261e (2 other runs there)
+commit   ok        0 s
+text     FAILED    5 s
+  design/interfaces.tsv:55: surface docs.evidence: path reference/README.md matches no file of the tree
+
+precheck of 9ad0f8edc against bf8a686a4: FAILED: text (7 s)
+  commit ok, text FAILED
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+pool-run: waiting, place 2: 1 machine full; before it: t1263
+pool-run: waiting, place 1: 1 machine full
+pool-run: waiting, place 1: 1 machine without a free place
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-029b28331ff73261e (2 other runs there)
+bash: line 1: reference/README.md: No such file or directory
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+pool-run: waiting, place 2: 1 machine without a free place; before it: t1456
+pool-run: waiting, place 1: 1 machine without a free place
+pool-run: waiting, place 1: 1 machine full
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-029b28331ff73261e (2 other runs there)
+commit   ok        1 s
+text     ok       14 s
+check    ok        8 s
+clippy   ok       59 s
+rules    ok       99 s
+tests    ok        3 s
+
+precheck of 9ad0f8edc against bf8a686a4: ok (187 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 

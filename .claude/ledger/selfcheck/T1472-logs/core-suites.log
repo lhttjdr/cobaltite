@@ -1,0 +1,182 @@
+   Compiling pm-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1472/tools/pm/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
+     Running tests/board.rs (target/debug/build/pm-core/d6387d7b4061d132/out/board-d6387d7b4061d132)
+
+running 14 tests
+test an_epic_which_is_none ... ok
+test an_issue_which_is_done_and_not_pushed ... ok
+test a_delivery_is_an_issue ... ok
+test one_issue_with_its_events_and_what_can_be_done ... ok
+test a_blocked_issue_shows_it_on_its_open_tasks ... ok
+test the_labels_and_the_file_in_force ... ok
+test the_backlog ... ok
+test issues_of_other_types ... ok
+test what_cannot_be_read_is_told ... ok
+test the_word_of_the_pm_holds_when_this_service_rules ... ok
+test what_stands_on_the_board ... ok
+test who_is_at_it_and_since_when ... ok
+test what_waits_for_its_push_stays ... ok
+test the_state_of_each_task ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.58s
+
+     Running tests/change.rs (target/debug/build/pm-core/71153a8d628f101e/out/change-71153a8d628f101e)
+
+running 28 tests
+test a_flag_which_waited_for_an_issue_is_told_and_stays ... ok
+test a_delivery_without_its_push_is_given_up ... ok
+test a_blocked_issue_makes_the_integration_test_due_again ... ok
+test a_blocked_task_and_a_blocked_issue_stop_the_work ... ok
+test a_return_has_its_reason_and_the_author_goes_on ... ok
+test a_sprint_which_was_ended_meanwhile_takes_nothing ... ok
+test a_push_needs_its_confirmations_and_no_blocked_issue ... ok
+test a_sprint_is_started_and_ended_by_hand ... ok
+test a_task_is_given_only_to_who_is_free_and_does_such_work ... ok
+test a_task_keeps_its_exact_state ... ok
+test a_verb_does_not_jump_over_a_state ... ok
+test a_verdict_is_that_of_the_reviewer_who_was_given_it ... ok
+test an_agent_does_what_its_role_may_with_its_own_task ... ok
+test an_issue_stands_in_one_sprint_and_a_running_one_asks_why ... ok
+test an_issue_which_somebody_moved_meanwhile_stays_there ... ok
+test a_task_taken_back_puts_its_issue_into_work_again ... ok
+test the_first_sprint_begun_and_ended_before_its_day_brings_no_other ... ok
+test only_the_transitions_of_the_file_and_only_from_their_state ... ok
+test back_to_the_beginning_left_out_and_opened_again ... ok
+test the_page_says_what_stops_each_button ... ok
+test a_whole_delivery_by_the_numbers_of_the_board ... ok
+test the_later_of_two_changes_is_refused ... ok
+test the_user_brings_a_task_from_one_column_to_the_next ... ok
+test what_is_done_and_not_pushed_stays_in_the_sprint_which_ends ... ok
+test the_parts_of_what_is_pushed ... ok
+test what_the_ledger_called_blocked_can_be_taken_away ... ok
+test the_tasks_of_a_pushed_delivery_stay_as_they_are ... ok
+test the_push_takes_the_commit_or_the_tip_of_main ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.49s
+
+     Running tests/changes.rs (target/debug/build/pm-core/637333bffce6de17/out/changes-637333bffce6de17)
+
+running 18 tests
+test a_change_tells_what_was_before_and_why ... ok
+test a_key_is_for_one_request_of_one_user_and_for_a_day ... ok
+test a_field_conflicts_only_with_itself ... ok
+test a_reader_cannot_write ... ok
+test a_refusal_is_not_kept_for_its_key ... ok
+test a_repeated_request_which_changed_nothing_still_changes_nothing ... ok
+test a_text_is_changed_with_its_version_and_added_to_without ... ok
+test issues_and_tasks_have_numbers_and_places ... ok
+test a_long_history_says_that_there_is_more ... ok
+test many_at_once_lose_nothing ... ok
+test opened_again_it_is_the_same ... ok
+test a_long_list_comes_in_parts ... ok
+test the_list_of_tables_is_that_of_the_database ... ok
+test the_history_of_an_issue_has_that_of_its_tasks_and_no_other ... ok
+test what_is_so_already_is_no_change ... ok
+test what_is_not_well_formed_changes_nothing ... ok
+test no_change_is_without_history ... ok
+test a_request_sent_twice_is_done_once ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.24s
+
+     Running tests/charts.rs (target/debug/build/pm-core/573fc480058815c6/out/charts-573fc480058815c6)
+
+running 19 tests
+test a_history_which_cannot_be_read_is_told ... ok
+test an_issue_which_has_passed_waits_for_the_push_on_the_path ... ok
+test another_priority_is_added_or_goes_and_what_is_opened_again_is_new ... ok
+test changes_after_the_last_export_are_replayed_by_the_backfill ... ok
+test a_sprint_begins_at_nine_with_what_was_chosen_for_it ... ok
+test estimates_need_both_figures ... ok
+test left_is_what_was_added_less_what_is_over ... ok
+test how_long_an_issue_stands_and_what_the_finished_ones_took ... ok
+test no_git_history_of_old_task_files_records_without_git ... ok
+test missing_old_files_or_git_refuse_rather_than_change_the_figures ... ok
+test the_frozen_takeover_point_is_the_same_for_all_and_high ... ok
+test the_issues_of_a_sprint_of_the_service_go_before_those_of_the_files ... ok
+test the_critical_path ... ok
+test the_history_of_the_old_files_is_kept_once ... ok
+test the_tree_of_the_work ... ok
+test too_few_finished_issues_say_nothing ... ok
+test verdicts_and_what_the_returns_speak_of ... ok
+test where_the_issues_wait_and_for_whom ... ok
+test without_a_history_the_path_and_the_tree_are_there ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+     Running tests/ledger.rs (target/debug/build/pm-core/1013d9e50b0fb573/out/ledger-1013d9e50b0fb573)
+
+running 24 tests
+test a_backup_of_another_form ... ok
+test a_damaged_copy_is_no_backup ... ok
+test a_file_which_is_just_being_written_is_left_for_the_next_pass ... ok
+test a_ledger_is_taken_over_only_into_an_empty_database ... ok
+test a_file_which_somebody_else_changed_is_not_written_over ... ok
+test a_move_on_the_board_stands_in_the_files ... ok
+test a_number_which_is_taken_is_given_anew ... ok
+test a_restore_finds_ids_of_deleted_task_files_in_git_history ... ok
+test a_pass_writes_only_what_differs ... ok
+test an_export_into_the_ledger_itself_is_refused ... ok
+test everything_is_taken_over ... ok
+test files_which_change_all_the_time ... ok
+test files_which_were_changed_after_the_way_back_rule ... ok
+test headings_and_lists_within_a_text_stay_within_it ... ok
+test the_export_is_committed_on_main_and_not_during_a_delivery ... ok
+test a_backup_and_the_way_back_to_it ... ok
+test the_progress_follows_each_pass ... ok
+test every_column_comes_back_from_the_files ... ok
+test what_was_done_here_stands_in_the_files ... ok
+test the_versions_of_the_templates_come_back ... ok
+test what_was_not_changed_is_written_back_byte_for_byte ... ok
+test who_stands_in_the_old_files ... ok
+test while_the_files_rule_only_the_team_and_the_goals_are_changed_here ... ok
+test what_would_break_the_form_of_a_file_is_refused ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.73s
+
+     Running tests/rules.rs (target/debug/build/pm-core/8e1f3ca9f882f13c/out/rules-8e1f3ca9f882f13c)
+
+running 5 tests
+test an_exemption_is_for_one_rule_and_one_issue ... ok
+test a_check_counts_only_for_the_task_as_it_was ... ok
+test duties_which_the_template_keeps_apart ... ok
+test nobody_reviews_the_own_work ... ok
+test each_rule_refuses_and_does_not_beside_it ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.47s
+
+     Running tests/steps.rs (target/debug/build/pm-core/4bc98e58ed7230e9/out/steps-4bc98e58ed7230e9)
+
+running 30 tests
+test a_pm_who_is_quiet_is_replaced ... ok
+test a_faulty_workflow_leaves_the_one_before_in_force ... ok
+test a_blocked_issue_frees_its_users_and_goes_on ... ok
+test a_return_brings_a_waiting_issue_back_to_work ... ok
+test a_session_which_nobody_ended_is_over_with_the_last_sign_of_life ... ok
+test a_task_which_is_submitted_again_opens_the_later_ones ... ok
+test a_return_goes_to_the_task_at_fault ... ok
+test a_template_with_a_fault_is_refused_with_its_line ... ok
+test a_token_is_void_when_its_run_is_over_and_stands_nowhere ... ok
+test an_issue_keeps_the_template_with_which_it_began ... ok
+test an_issue_from_the_first_task_to_the_last ... ok
+test each_template_goes_from_start_to_end ... ok
+test only_the_human_leaves_out_what_was_begun ... ok
+test many_at_once_with_random_requests_break_no_rule ... ok
+test roles_which_cannot_be_read_lock_nobody_out ... ok
+test roles_which_do_not_fit_are_refused ... ok
+test the_brief_is_the_brief_with_a_space_too ... ok
+test the_history_of_a_task_has_all_that_was_done_with_it ... ok
+test the_human_hands_over_what_an_author_has ... ok
+test the_permissions_are_those_of_the_design ... ok
+test the_pm_hands_over_for_an_agent_which_has_ended ... ok
+test random_requests_get_far_and_break_no_rule ... ok
+test the_pm_leaves_out_only_the_study_of_a_small_issue ... ok
+test the_user_who_knows_it_is_taken_first ... ok
+test what_has_no_template_says_so ... ok
+test the_pm_opens_a_passed_task_again ... ok
+test what_may_not_be_returned ... ok
+test withdrawing_asks_whom_when_there_are_two ... ok
+test each_state_of_an_issue_and_what_follows ... ok
+test each_state_of_a_task_and_what_follows ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.04s
+

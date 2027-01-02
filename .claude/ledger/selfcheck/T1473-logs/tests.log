@@ -1,0 +1,277 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/changes.rs (target/debug/build/pm-core/637333bffce6de17/out/changes-637333bffce6de17)
+
+running 18 tests
+test a_change_tells_what_was_before_and_why ... ok
+test a_key_is_for_one_request_of_one_user_and_for_a_day ... ok
+test a_field_conflicts_only_with_itself ... ok
+test a_reader_cannot_write ... ok
+test a_refusal_is_not_kept_for_its_key ... ok
+test a_repeated_request_which_changed_nothing_still_changes_nothing ... ok
+test a_text_is_changed_with_its_version_and_added_to_without ... ok
+test issues_and_tasks_have_numbers_and_places ... ok
+test a_long_history_says_that_there_is_more ... ok
+test a_long_list_comes_in_parts ... ok
+test opened_again_it_is_the_same ... ok
+test many_at_once_lose_nothing ... ok
+test the_list_of_tables_is_that_of_the_database ... ok
+test the_history_of_an_issue_has_that_of_its_tasks_and_no_other ... ok
+test what_is_so_already_is_no_change ... ok
+test what_is_not_well_formed_changes_nothing ... ok
+test no_change_is_without_history ... ok
+test a_request_sent_twice_is_done_once ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.92s
+
+     Running tests/chat.rs (target/debug/build/pm-core/6ee72eb35d53f174/out/chat-6ee72eb35d53f174)
+
+running 58 tests
+test a_mirror_names_loosely ... ok
+test a_mirror_is_not_a_message_of_chat ... ok
+test a_message_is_posted_and_threads ... ok
+test a_message_is_posted ... ok
+test a_role_mention_goes_through_the_pm ... ok
+test an_ask_and_a_decision_and_give ... ok
+test an_ask_waits_for_the_pm ... ok
+test an_ask_and_a_decision ... ok
+test after_poll_stops_at_the_last_returned ... ok
+test channels_start_at_a_fence ... ok
+test chat_never_leaves_the_database ... ok
+test changing_and_withdrawing_a_message ... ok
+test channels_and_their_ids ... ok
+test conductor_user_and_old_hello ... ok
+test chat_settings_absent_null_and_value ... ok
+test direct_channels_and_their_two_people ... ok
+test entries_are_shown_and_not_copied ... ok
+test entry_roots_in_deliveries_and_sprints ... ok
+test issue_thread_replies_gather_entries_and_task_messages ... ok
+test issue_entries_carry_no_replies_in_other_views ... ok
+test mentions_give_deliveries ... ok
+test mentions_name_as_in_a_comment ... ok
+test flood_of_each_kind_and_mirrors ... ok
+test issue_thread_unread_mentions_mute_and_thread_only ... ok
+test notices_of_changes ... ok
+test moving_a_mirror_to_a_thread_is_refused ... ok
+test outbox_digest_and_wake ... ok
+test permissions_and_directs ... ok
+test pm_skips_entries_in_a_channel_owed_a_delivery ... ok
+test notice_inputs_and_no_notice ... ok
+test private_words_and_secrets ... ok
+test issue_threads_are_attached_to_announcements ... ok
+test retire_and_deliveries ... ok
+test take_hook_mirror_and_move ... ok
+test reads_work_in_mirror_mode_and_writes_do_not ... ok
+test public_and_archive_channels ... ok
+test the_conductor_delivery_acts_in_process ... ok
+test the_length_and_the_limits_of_text ... ok
+test the_0010_migration_keeps_channels ... ok
+test notices_of_every_kind_and_no_notice ... ok
+test the_outbox_and_its_delivery ... ok
+test the_channel_list_orders_filters_and_caps ... ok
+test the_tables_and_their_migration ... ok
+test the_rows_look_alike ... ok
+test the_permissions_of_chat ... ok
+test thread_view_and_withdraw_edit ... ok
+test thread_only_channels ... ok
+test the_user_word_in_wake ... ok
+test threads_and_their_roots ... ok
+test the_limits_of_delivery_and_task_and_the_wait_formula ... ok
+test told_from_a_message_of_the_user ... ok
+test too_fast_and_slow_seconds ... ok
+test unread_and_read_and_fence ... ok
+test who_the_user_reaches ... ok
+test who_an_agent_reaches ... ok
+test unread_and_read ... ok
+test words_for_the_user_through_the_pm ... ok
+test threads_of_mine ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.54s
+
+     Running tests/ledger.rs (target/debug/build/pm-core/1013d9e50b0fb573/out/ledger-1013d9e50b0fb573)
+
+running 24 tests
+test a_backup_of_another_form ... ok
+test a_damaged_copy_is_no_backup ... ok
+test a_file_which_is_just_being_written_is_left_for_the_next_pass ... ok
+test a_ledger_is_taken_over_only_into_an_empty_database ... ok
+test a_file_which_somebody_else_changed_is_not_written_over ... ok
+test a_move_on_the_board_stands_in_the_files ... ok
+test a_number_which_is_taken_is_given_anew ... ok
+test a_restore_finds_ids_of_deleted_task_files_in_git_history ... ok
+test a_pass_writes_only_what_differs ... ok
+test an_export_into_the_ledger_itself_is_refused ... ok
+test everything_is_taken_over ... ok
+test files_which_change_all_the_time ... ok
+test a_backup_and_the_way_back_to_it ... ok
+test files_which_were_changed_after_the_way_back_rule ... ok
+test headings_and_lists_within_a_text_stay_within_it ... ok
+test the_export_is_committed_on_main_and_not_during_a_delivery ... ok
+test the_progress_follows_each_pass ... ok
+test what_was_done_here_stands_in_the_files ... ok
+test what_was_not_changed_is_written_back_byte_for_byte ... ok
+test the_versions_of_the_templates_come_back ... ok
+test every_column_comes_back_from_the_files ... ok
+test who_stands_in_the_old_files ... ok
+test while_the_files_rule_only_the_team_and_the_goals_are_changed_here ... ok
+test what_would_break_the_form_of_a_file_is_refused ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.23s
+
+     Running tests/mentions.rs (target/debug/build/pm-core/8f075a38a5344e10/out/mentions-8f075a38a5344e10)
+
+running 4 tests
+test strict_names_and_refusals ... ok
+test longest_word_and_boundaries ... ok
+test loose_keeps_unknown ... ok
+test code_and_quotes_are_silent ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/notices.rs (target/debug/build/pm-core/2ae7b7c94b9d36b5/out/notices-2ae7b7c94b9d36b5)
+
+running 57 tests
+test sn_001_none_hand_over_makes_no_notice_but_one_submit ... ok
+test set_item_of_another_field_keeps_the_pending_submit ... ok
+test sn_002_missing_block_is_refused_with_nothing_written ... ok
+test sn_004_files_only_all_fronts_all_dialects ... ok
+test sn_003_surface_catalog_files_consumers_and_fields ... ok
+test sn_005_sn_046_surface_and_explicit_files_union_without_repeat ... ok
+test fault_order_is_that_of_the_design_table ... ok
+test sn_010_none_pair_codes_none_and_ir_place_size ... ok
+test sn_006_sn_007_sn_008_sn_009_sn_013_normalisation_and_order ... ok
+test sn_018_to_sn_020_no_catalog_and_catalog_in_force ... ok
+test sn_026_path_norm ... ok
+test sn_028_sn_032_sn_044_all_faults_listed_in_item_order ... ok
+test sn_045_no_result_is_refused_missing ... ok
+test sn_047_dialect_version ... ok
+test sn_051_sn_062_sn_063_return_supersedes_and_new_block_accepted ... ok
+test sn_033_sn_034_sn_154_sn_155_sn_156_limits ... ok
+test sn_052_sn_070_no_reviewer_accepts_at_once_and_still_checks_the_block ... ok
+test sn_056_to_sn_058_non_written_tasks_are_never_read ... ok
+test sn_035_to_sn_043_block_boundaries_and_top_level ... ok
+test sn_059_sn_060_sn_153_reuse_of_another_tasks_block ... ok
+test sn_061_resubmit_same ... ok
+test sn_064_pass_own_only ... ok
+test sn_062_sn_068_sn_069_skip_drop_reopen_and_accept ... ok
+test sn_070_sn_119_a_notice_never_refuses ... ok
+test sn_065_sn_066_author_and_commits ... ok
+test sn_071_to_sn_085_sn_123_to_sn_125_sn_148_to_sn_150_query ... ok
+test sn_082_sn_148_order_by_number_and_paging ... ok
+test sn_087_to_sn_092_sn_095_relevance_and_cap ... ok
+test sn_091_no_claims ... ok
+test sn_095_duty ... ok
+test sn_090_not_accepted_excluded ... ok
+test sn_096_sn_146_dispatch_cap_and_term ... ok
+test sn_097_to_sn_105_wake_lines_and_kinds ... ok
+test sn_098_not_pending ... ok
+test sn_099_no_match ... ok
+test sn_101_pending_not_woken ... ok
+test sn_100_wake_many ... ok
+test sn_102_own_not_woken ... ok
+test sn_108_catalog_id ... ok
+test sn_109_catalog_all_faults ... ok
+test sn_117_migration_and_counts ... ok
+test sn_103_wake_order ... ok
+test sn_115_no_work_export ... ok
+test sn_128_move_handover_done ... ok
+test sn_132_skip_supersedes ... ok
+test sn_133_open_after ... ok
+test sn_135_blocked_keeps ... ok
+test sn_136_setmode_done ... ok
+test sn_138_same_round_resubmit ... ok
+test sn_137_give_up ... ok
+test sn_141_sn_142_catalog_load_and_removal_keeps_the_one_before ... ok
+test sn_162_catalog_extra_columns ... ok
+test sn_144_wake_returned_not_told ... ok
+test sn_166_expected_field ... ok
+test sn_145_wake_returned_nobody ... ok
+test sn_167_bad_dialect ... ok
+test sn_011_to_sn_050_each_fault_line_with_its_remedy ... ok
+
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.23s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running tests/chat.rs (target/debug/build/pm-server/c73628a3d507be2b/out/chat-c73628a3d507be2b)
+
+running 11 tests
+test show_messages_and_hook ... ok
+test taking_up_the_mirror_files ... ok
+test privacy_and_unread_are_consistent ... ok
+test send_to_a_member_and_the_outbox ... ok
+test the_pm_delivers_by_hand ... ok
+test the_conductor_path ... ok
+test too_fast_says_wait_and_the_header ... ok
+test unplaced_thread_and_wake_and_next_chat_unread ... ok
+test who_asks ... ok
+test the_addresses_and_the_order ... ok
+test whose_mirror_and_to_whom ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+
+     Running tests/notices.rs (target/debug/build/pm-server/4a28552bcd87009f/out/notices-4a28552bcd87009f)
+
+running 8 tests
+test brief_dispatch_and_relevance ... ok
+test move_submit_refused_and_pass ... ok
+test item_notices_kinds ... ok
+test catalog_rides_main_and_surfaces_line ... ok
+test test_data_serves_health ... ok
+test notices_query_filters_and_errors ... ok
+test try_invalid ... ok
+test try_submit_and_submit_lines ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/main.rs (target/debug/build/pm-cli/d964052699a6dcd8/out/pm-d964052699a6dcd8)
+
+running 6 tests
+test show::tests::long_texts_are_cut_with_a_sign ... ok
+test client::tests::parts_and_answers ... ok
+test show::chat_tests::history_prints_the_words_of_the_user_from_chat ... ok
+test show::tests::times_of_the_machine ... ok
+test show::tests::what_can_be_begun_is_not_pushed_out_by_what_is_in_work ... ok
+test show::tests::no_text_is_cut_without_the_way_to_the_rest ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/commands.rs (target/debug/build/pm-cli/4094254ccb1454ee/out/commands-4094254ccb1454ee)
+
+running 11 tests
+test a_check_refuses_what_a_push_would_and_only_that ... ok
+test a_lost_answer_is_told_and_nothing_is_done_twice ... ok
+test a_service_which_says_nothing_is_away ... ok
+test chat_inbox_read_marked_and_brief_json ... ok
+test person_show_prints_the_agent_type ... ok
+test a_file_there_and_back ... ok
+test few_lines_of_many_hits ... ok
+test wrong_use_ends_with_2 ... ok
+test template_load_prints_a_roles_drift_and_succeeds_after ... ok
+test without_an_answer_it_ends_with_3 ... ok
+test a_session_of_each_command ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.80s
+
+     Running tests/notices.rs (target/debug/build/pm-cli/5216de5055a082c5/out/notices-5216de5055a082c5)
+
+running 7 tests
+test empty_messages_of_notices ... ok
+test brief_no_task ... ok
+test empty_messages_and_fields ... ok
+test dispatch_lines ... ok
+test notices_paging_keeps_after_in_place ... ok
+test notices_lines_show_brief_dispatch_and_paging ... ok
+test show_delivery_block ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.73s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/build/pm-api/fec9c59ac2a66cdd/out/pm_api-fec9c59ac2a66cdd)
+
+running 3 tests
+test charts::tests::the_types_of_the_charts ... ok
+test reports::tests::the_types_of_the_reports ... ok
+test board::tests::the_types_of_the_screens ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

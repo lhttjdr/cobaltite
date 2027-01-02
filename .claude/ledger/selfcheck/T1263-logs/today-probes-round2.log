@@ -1,0 +1,80 @@
+Basis: /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (built Dec 31)
+===== gap.cbl --dialect IBM
+gap.cbl:27:1: S does not have a valid number in it, but X"35362020"
+exit=3
+===== gap.cbl --dialect ISO:1985
+gap.cbl:27:1: S does not have a valid number in it, but X"35362020"
+exit=3
+===== gap.cbl --dialect MF
+gap.cbl:27:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+exit=3
+===== gapfull.cbl --dialect IBM
+000000123400
+exit=0
+===== gapx.cbl --dialect IBM
+    56  
+exit=0
+===== gapx.cbl --dialect ISO:1985
+    56  
+exit=0
+===== atend.cbl --dialect IBM
+089273961600
+exit=0
+===== atend.cbl --dialect ISO:1985
+0892739616.00
+exit=0
+===== atend.cbl --dialect MF
+089273961600
+exit=0
+===== second.cbl --dialect IBM
+99
+4
+exit=0
+===== second.cbl --dialect ISO:1985
+99
+4
+exit=0
+===== second.cbl --dialect MF
+99
+4
+exit=0
+===== cases/init.cbl --dialect IBM
+    .
+exit=0
+===== cases/init.cbl --dialect ISO:1985
+    .
+exit=0
+===== cases/init.cbl --dialect MF
+    .
+exit=0
+===== cases/callret.cbl --dialect IBM
+56    .
+exit=0
+===== cases/callret.cbl --dialect ISO:1985
+56    .
+exit=0
+===== cases/callret.cbl --dialect MF
+What the program does may depend on rules which are only assumed: run.program-names
+56    .
+exit=0
+===== cases/cut46s.cbl --dialect IBM
+  0025.
+exit=0
+===== cases/cut46s.cbl --dialect ISO:1985
+0025  .
+exit=0
+===== cases/cut46s.cbl --dialect MF
+0025  .
+exit=0
+===== cases/w2fixed.cbl --dialect IBM
+cases/w2fixed.cbl:22:1: S does not have a valid number in it, but X"00000019"
+exit=3
+===== cases/w2fixed3.cbl --dialect IBM
+cases/w2fixed3.cbl:22:1: S does not have a valid number in it, but X"61626364"
+exit=3
+===== cases/w2c.cbl --dialect IBM
+    56  .
+exit=0
+===== needs mechanism today: W4.cbl with user.toml lacking run.files.into-with-varying
+W4.cbl:9:6: it is not known how user executes this: there is no rule for run.files.into-with-varying
+exit=1

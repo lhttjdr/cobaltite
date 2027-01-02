@@ -1,0 +1,11 @@
+Remedy of FILES-1590 (D8): change T from 9(10)V99 to an elementary alphanumeric item (PIC X(8) JUSTIFIED RIGHT)
+===== gapx.cbl --dialect IBM (today)
+    56  
+exit=0
+===== gapx.cbl --dialect ISO:1985 (today)
+    56  
+exit=0
+After slice 1, clause 1 moves the 2-byte current record (56) justified right:       56. (probe of cut46s IBM shows the cut path:   0025. today)
+===== FILES-1580 remedy (existing): MOVE X(4) to numeric, w4-like MOVE probe
+000000123400
+exit=0
