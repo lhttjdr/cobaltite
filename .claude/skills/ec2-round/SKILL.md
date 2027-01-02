@@ -43,3 +43,9 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 ## Never
 
 - Never change or delete files of a build folder (`strip`, `sweep`, `rm` in `~/t-*`) while a run uses it: programs and compilers which have them loaded crash. Free disk only with `pool-run.sh --clean` of finished tasks, or by moving a task.
+
+## Machine size and idling (user 2027-01-02)
+
+- Single-task test steps (precheck, unit, it cases of one task) use a small machine: `pool.sh up 8` or `up 16`. A 32-core machine is for a delivery's full merge test only and is started just in time by `pool-merge.sh`.
+- No machine is kept between runs: end a machine as soon as its last run finishes (do not wait for the 3 h expiry). With no full test or integration run in progress, 0 machines is the normal state; test steps of several tasks queue onto one small machine or wait for the next batch.
+- The low-utilisation alternative is worse: a 32-core machine at 10 % load costs the full hour. Measure `pool.sh spend` before each `up`.

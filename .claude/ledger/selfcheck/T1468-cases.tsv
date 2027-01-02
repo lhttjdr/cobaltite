@@ -1,0 +1,45 @@
+# T1468-1 cases: the six fixed sections of a task brief (tools/pm/DESIGN.md 5.1). Format: id, case, input, expected, evidence (rule / test).
+# Task kind: tool (tools/pm/cli, Rust). Not applicable: COBOL statements, dialects, run/compiled/Java/check/lint/graph; see matrix none lines.
+BR-001	valid six sections	VERBATIM order ### 背景 ### 作业内容 ### 参考资料·输入 ### 完成·交付条件 ### 成果物·输出 ### 边界, one content line each	pm new exit 0, T0009 Title, no warning, Brief stored as sent	DESIGN 5.1 check; commands.rs brief test
+BR-002	valid with 不适用 lines	section content line 不适用：无 COBOL 页面 is content	accepted (content is any non-blank non-comment line)	DESIGN 5.1 content rule
+BR-003	CRLF and trailing spaces on a heading	heading line ### 背景  \r	heading recognized after trim_end (spaces, \r)	DESIGN 5.1 fixed heading
+BR-004	a #### heading in content	work then #### note inside 作业内容	accepted; only column-0 ## / ### are headings	DESIGN 5.1 rule 2
+BR-005	raw template unfilled	pm template brief output as the brief	six empty sections refused: empty 背景..empty 边界 + remedy; exit 1, nothing sent	DESIGN 5.1 comment line is not content
+BR-006	free text 'a'	pm new --brief a	refused: text before 背景: line 1, missing all six, remedy; exit 1	DESIGN 5.1 check; commands.txt
+BR-007	empty brief	pm new --brief ""	refused: missing all six, remedy; exit 1	DESIGN 5.1
+BR-008	one section missing	no ### 边界	refused: missing 边界, remedy; exit 1	DESIGN 5.1 rule 5
+BR-009	one section empty	### 作业内容 followed by blank	refused: empty 作业内容, remedy; exit 1	DESIGN 5.1 rule 5
+BR-010	section only a comment	### 作业内容 with only <!-- todo -->	refused: empty 作业内容	DESIGN 5.1 comment line
+BR-011	heading twice	### 作业内容 twice	refused: twice 作业内容, once for the name	DESIGN 5.1 rule 3
+BR-012	two headings swapped	### 作业内容 before ### 背景	refused: out of order 背景 (the late heading)	DESIGN 5.1 rule 4
+BR-013	unknown ### heading	### 计划 after the six	refused: unknown heading ### 计划	DESIGN 5.1 rule 2
+BR-014	unknown ## heading in content	## 备注 inside 作业内容	refused: unknown heading ## 备注 (a ## line would split the issue on export)	DESIGN 5.1 rule 2; ledger parse.rs:86
+BR-015	text before the first heading	前言 line 1 before ### 背景	refused: text before 背景: line 1	DESIGN 5.1 rule 1
+BR-016	blank lines before the first heading	\n\n before ### 背景	accepted	DESIGN 5.1 rule 1 (non-blank only)
+BR-017	several problems at once	text before + unknown + five missing	details in order: text before 背景: line 1, unknown heading ## x, missing 作业内容.., remedy	DESIGN 5.1 problem order
+BR-018	pm new without --brief	pm new Title	issue made exit 0; line ! no brief: pm result --item T0009 --section Brief - (pm template brief)	DESIGN 5.1 flag; commands.txt
+BR-019	pm template brief plain	no token, no server	prints the 17 lines of brief-template.md; exit 0	DESIGN 5.1 template brief
+BR-020	pm template brief --json	--json	{"sections": six names in order, "template": text}	DESIGN 5.1 template brief
+BR-021	pm result --section Brief valid by PM	pm result --item T0001 --section Brief <valid>	exit 0, Brief of T0001: version 2	DESIGN 5.1 write path
+BR-022	pm result --section Brief malformed by PM	text 'a'	exit 1 refusal at the CLI, nothing sent, version unchanged	DESIGN 5.1 write path
+BR-023	pm result --section Brief valid by author	well-formed text, author token	CLI passes; service refuses by permission (may not create issues ... brief)	DESIGN 5.1 order note; commands.txt permission case
+BR-024	pm result --append --section Brief	--append --section Brief x	wrong use exit 2: The brief is written whole: pm result --item T0001 --section Brief -; nothing read or sent	DESIGN 5.1 append refusal
+BR-025	pm brief of a valid short fixed brief	6 sections, 1 line each	## Brief (version N); ### headings at col 0; content two spaces; no cut	DESIGN 5.1 rendering
+BR-026	pm brief of a fixed brief over 16 lines	6 sections x 3 lines	whole, 18 lines, no … N more lines	DESIGN 5.1 brief stands whole (2.3)
+BR-027	pm brief of an old brief over 16 lines	19 plain lines, no fixed heading	unchanged: 16 indented lines + … 3 more lines; no flag	DESIGN 5.1 old brief
+BR-028	pm brief of an old brief with ## Notes	plain lines plus ## Notes	old format (no fixed heading): indented, no flag	DESIGN 5.1 old brief
+BR-029	pm brief flags an incomplete fixed brief	written by the page: ### 作业内容 empty	first line ! brief: empty 作业内容, then sections rendered	DESIGN 5.1 flags
+BR-030	pm brief flags an unknown heading of a fixed brief	### 计划 inside	! brief: unknown heading ### 计划, then headings at col 0	DESIGN 5.1 flags
+BR-031	pm show renders as pm brief does	pm show T0001	## Brief (version N), same flags and headings as pm brief	DESIGN 5.1 shared renderer
+BR-032	ledger export/import of a fixed brief	export body with ### headings, import	Brief body unchanged (### is not a section heading)	DESIGN 5.1 level 3; ledger parse.rs:86, export.rs:142
+BR-033	ledger export of a ## heading in the body	contrast case	escaped to ### on export and changed: why headings are ###	DESIGN 5.1 level 3; export.rs:142
+BR-034	internal blank line in a section	why, blank, more	rendered  ### 背景 /   why / "  " /   more; edge blank lines trimmed	DESIGN 5.1 rendering (inside)
+BR-035	## line inside a code fence	``` fence with ## 备注 inside 作业内容	refused: unknown heading ## 备注 (fence not exempt)	DESIGN 5.1 rule 2
+
+BR-036	indented ## line in content	  ## indented inside 作业内容	accepted: only column-0 ## / ### are headings	DESIGN 5.1 rule 2
+BR-037	pm new without --brief, unknown template	pm new Title --template nothing -> server refusal "There is no template nothing. There are: audit, delivery, docs, ops, software, sprint, tool."; exit 1, no warning line, nothing made	DESIGN 5.1 flag (no brief: the server's answer stands); commands.txt:39
+BR-038	pm result --section Brief malformed, no --item	pm result --section Brief a (no --item): order read text -> refuse format; exit 1, no GET /api/me	DESIGN 5.1 write path order; main.rs Command::Result
+BR-039	pm result --append --section Brief, no --item	pm result --append --section Brief x (no --item): order refuse append only; exit 2, text not read, no GET /api/me	DESIGN 5.1 append refusal
+BR-040	task-work skill block names the template	DESIGN 5.1 block `## The brief`: six sections in order and `pm template brief`; today's task-work SKILL.md lacks it	DESIGN 5.1 The skills; test skills_point_at_the_brief_template (cli/tests/skills.rs)
+BR-041	pm-service skill row names the template	DESIGN 5.1 replacement for SKILL.md:46: one `| An issue |` row with `--brief -`, six sections in order and `pm template brief`; today's line 46 lacks the template	DESIGN 5.1 The skills; test skills_point_at_the_brief_template
+BR-042	task-flow skill lines name the template	DESIGN 5.1 replacements for SKILL.md:16 and :49: each names the six sections in order and `pm template brief`; today's lines 16, 49 lack the template	DESIGN 5.1 The skills; test skills_point_at_the_brief_template
