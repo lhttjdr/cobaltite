@@ -1,0 +1,9 @@
+Remedy of FILES-1580: change the first 01 from PIC A(4) to PIC X(4) (a record with PICTURE X is moved as an integer).
+movex.cbl: A PIC X(4) VALUE '0025' MOVE A TO T PIC 9(10)V99
+-- IBM
+000000002500.
+-- ISO:1985
+0000000025.00.
+-- MF
+000000002500.
+Remedy of RETURN message uses only bytes within length: W5/W7/W2b (today-probes.log) and the guide program asked (docs/using/read-into.md) run with the two descriptions; rule 2 with fixed W2-like IBM sends the first description; no program stops in MF/GC.

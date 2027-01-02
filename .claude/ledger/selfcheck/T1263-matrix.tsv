@@ -1,0 +1,210 @@
+# dimensions: what is used | where it goes | dialect and level | size or state | way (run / compiled / Java / check / lint / graph / ir) | answer (row id, probe, or none: reason)
+what	where	dialect and level	size or state	way	answer
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	IBM 6.5	2 of 4, slice 1	run	FILES-1332
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	IBM 6.5	2 of 4, slice 1	compiled	FILES-1332
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	IBM 6.5	2 of 4, slice 1	Java	FILES-1332
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	IBM 6.5	2 of 4, slice 1	ir	FILES-1332; describe_files/got_record/return_record/cbl_return_record/CobolSort.whole (design/files.md slice 1)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	IBM 6.5	2 of 4, slice 1	check	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	IBM 6.5	2 of 4, slice 1	lint	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	IBM 6.5	2 of 4, slice 1	graph	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	ISO:1985	2 of 4, slice 1	run	FILES-1332
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	ISO:1985	2 of 4, slice 1	compiled	FILES-1332
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	ISO:1985	2 of 4, slice 1	Java	FILES-1332
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	ISO:1985	2 of 4, slice 1	ir	FILES-1332; describe_files/got_record/return_record/cbl_return_record/CobolSort.whole (design/files.md slice 1)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	ISO:1985	2 of 4, slice 1	check	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	ISO:1985	2 of 4, slice 1	lint	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	ISO:1985	2 of 4, slice 1	graph	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF	2 of 4, slice 1	run	FILES-1332
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF	2 of 4, slice 1	compiled	FILES-1332
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF	2 of 4, slice 1	Java	FILES-1332; MF Java refuses only W1-like two 01s without VARYING (java/src/lib.rs:606); FILES-1332a has VARYING, runs
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF	2 of 4, slice 1	ir	FILES-1332; describe_files/got_record/return_record/cbl_return_record/CobolSort.whole (design/files.md slice 1)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF	2 of 4, slice 1	check	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF	2 of 4, slice 1	lint	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF	2 of 4, slice 1	graph	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF HOSTFD	2 of 4, slice 1	run	FILES-1332 (same as MF; HRCDRHCDIR8S no effect on SORT; today-probes.log)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF HOSTFD	2 of 4, slice 1	compiled	FILES-1332 (same as MF)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF HOSTFD	2 of 4, slice 1	Java	FILES-1332 (same as MF)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF HOSTFD	2 of 4, slice 1	ir	FILES-1332; describe_files/got_record/return_record/cbl_return_record/CobolSort.whole (design/files.md slice 1)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF HOSTFD	2 of 4, slice 1	check	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF HOSTFD	2 of 4, slice 1	lint	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	MF HOSTFD	2 of 4, slice 1	graph	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	GC	2 of 4, slice 1	run	FILES-1582 (look-alike, unchanged 12.)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	GC	2 of 4, slice 1	compiled	FILES-1582 (look-alike, unchanged 12.)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	GC	2 of 4, slice 1	Java	none: Java not tested for GC W4; GC has whole area (cobc 3.2, probe w4 GC)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	GC	2 of 4, slice 1	ir	FILES-1332; describe_files/got_record/return_record/cbl_return_record/CobolSort.whole (design/files.md slice 1)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	GC	2 of 4, slice 1	check	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	GC	2 of 4, slice 1	lint	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO X(8) JUSTIFIED of 2 of 4 (RECORD VARYING)	files	GC	2 of 4, slice 1	graph	none: no new diagnostic; check/lint/graph read no record length (design/files.md)
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	run	FILES-1571
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	compiled	FILES-1571
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	Java	FILES-1571
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	ir	FILES-1571; is_group_move rule 1, length_read slice 2, got_record sends cut characters, ReturnMarks
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	check	none: rule 1 group move has no MOVE table check; no diagnostic (design/files.md)
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	lint	none: rule 1 group move has no MOVE table check; no diagnostic (design/files.md)
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	graph	none: rule 1 group move has no MOVE table check; no diagnostic (design/files.md)
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	run	FILES-1572
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	compiled	FILES-1572
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	Java	FILES-1572
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	ir	FILES-1572; is_group_move rule 1, length_read slice 2, got_record sends cut characters, ReturnMarks
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	check	none: rule 1 group move has no MOVE table check; no diagnostic (design/files.md)
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	lint	none: rule 1 group move has no MOVE table check; no diagnostic (design/files.md)
+RETURN INTO 9(10)V99 / X(8) RIGHT of W2-like IBM variable-length	files	IBM 6.5	2 of 4, slice 2	graph	none: rule 1 group move has no MOVE table check; no diagnostic (design/files.md)
+rule 2 MOVE of R 9(9) COMP after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	run	FILES-1573
+rule 2 MOVE of R 9(9) COMP after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	compiled	FILES-1573
+rule 2 MOVE of R 9(9) COMP after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	Java	FILES-1573
+rule 2 MOVE of R 9(9) COMP after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	check	FILES-1573 (no error, MOVE allowed)
+rule 2 MOVE of R 9(9) COMP after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	lint	none: lint/graph read no INTO kinds or selected record; no diagnostic
+rule 2 MOVE of R 9(9) COMP after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	graph	none: lint/graph read no INTO kinds or selected record; no diagnostic
+rule 2 MOVE of R 9(9) COMP after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	ir	FILES-1573; fixed_return_record/largest_record, got_record one, types.rs MOVE check
+rule 2 MOVE of A PIC A(4) refused after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	run	FILES-1580
+rule 2 MOVE of A PIC A(4) refused after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	compiled	FILES-1580
+rule 2 MOVE of A PIC A(4) refused after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	Java	FILES-1580
+rule 2 MOVE of A PIC A(4) refused after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	check	FILES-1580 (check tells the same MOVE table error)
+rule 2 MOVE of A PIC A(4) refused after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	lint	none: lint/graph read no INTO kinds or selected record; no diagnostic
+rule 2 MOVE of A PIC A(4) refused after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	graph	none: lint/graph read no INTO kinds or selected record; no diagnostic
+rule 2 MOVE of A PIC A(4) refused after RETURN of fixed W2-like IBM SD (two 01s, 4 bytes)	files	IBM 6.5	4 of 4, slice 2	ir	FILES-1580; fixed_return_record/largest_record, got_record one, types.rs MOVE check
+W2 INTO 9(10)V99 stops as number	files	ISO:1985	2 of 4, slices 1-2	run	FILES-1581a
+W2 INTO 9(10)V99 stops as number	files	ISO:1985	2 of 4, slices 1-2	compiled	FILES-1581a
+W2 INTO 9(10)V99 stops as number	files	ISO:1985	2 of 4, slices 1-2	Java	FILES-1581a (ISO Java: '56  ' is not a number)
+W2 INTO 9(10)V99 stops as number	files	ISO:1985	2 of 4, slices 1-2	check	none: no new diagnostic; behavior unchanged
+W2 INTO 9(10)V99 stops as number	files	ISO:1985	2 of 4, slices 1-2	lint	none: no new diagnostic; behavior unchanged
+W2 INTO 9(10)V99 stops as number	files	ISO:1985	2 of 4, slices 1-2	graph	none: no new diagnostic; behavior unchanged
+W2c INTO X(8) RIGHT gives spaces	files	ISO:1985	2 of 4, slices 1-2	run	FILES-1581b
+W2c INTO X(8) RIGHT gives spaces	files	ISO:1985	2 of 4, slices 1-2	compiled	FILES-1581b
+W2c INTO X(8) RIGHT gives spaces	files	ISO:1985	2 of 4, slices 1-2	Java	FILES-1581b (ISO Java: '56  ' is not a number)
+W2c INTO X(8) RIGHT gives spaces	files	ISO:1985	2 of 4, slices 1-2	check	none: no new diagnostic; behavior unchanged
+W2c INTO X(8) RIGHT gives spaces	files	ISO:1985	2 of 4, slices 1-2	lint	none: no new diagnostic; behavior unchanged
+W2c INTO X(8) RIGHT gives spaces	files	ISO:1985	2 of 4, slices 1-2	graph	none: no new diagnostic; behavior unchanged
+W2 INTO 9(10)V99 stops error 163	files	MF	2 of 4, slices 1-2	run	FILES-1581c
+W2 INTO 9(10)V99 stops error 163	files	MF	2 of 4, slices 1-2	compiled	FILES-1581c
+W2 INTO 9(10)V99 stops error 163	files	MF	2 of 4, slices 1-2	Java	FILES-1581c (Java MF refuses records with fewer characters than RECORD CONTAINS has in S)
+W2 INTO 9(10)V99 stops error 163	files	MF	2 of 4, slices 1-2	check	none: no new diagnostic; behavior unchanged
+W2 INTO 9(10)V99 stops error 163	files	MF	2 of 4, slices 1-2	lint	none: no new diagnostic; behavior unchanged
+W2 INTO 9(10)V99 stops error 163	files	MF	2 of 4, slices 1-2	graph	none: no new diagnostic; behavior unchanged
+W2 INTO 9(10)V99 stops error 163	files	MF HOSTFD	2 of 4, slices 1-2	run	FILES-1581e
+W2 INTO 9(10)V99 stops error 163	files	MF HOSTFD	2 of 4, slices 1-2	compiled	FILES-1581e
+W2 INTO 9(10)V99 stops error 163	files	MF HOSTFD	2 of 4, slices 1-2	Java	FILES-1581e (Java MF refuses records with fewer characters than RECORD CONTAINS has in S)
+W2 INTO 9(10)V99 stops error 163	files	MF HOSTFD	2 of 4, slices 1-2	check	none: no new diagnostic; behavior unchanged
+W2 INTO 9(10)V99 stops error 163	files	MF HOSTFD	2 of 4, slices 1-2	lint	none: no new diagnostic; behavior unchanged
+W2 INTO 9(10)V99 stops error 163	files	MF HOSTFD	2 of 4, slices 1-2	graph	none: no new diagnostic; behavior unchanged
+W2c INTO X(8) RIGHT gives spaces	files	MF	2 of 4, slices 1-2	run	FILES-1581d
+W2c INTO X(8) RIGHT gives spaces	files	MF	2 of 4, slices 1-2	compiled	FILES-1581d
+W2c INTO X(8) RIGHT gives spaces	files	MF	2 of 4, slices 1-2	Java	FILES-1581d (Java MF refuses records with fewer characters than RECORD CONTAINS has in S)
+W2c INTO X(8) RIGHT gives spaces	files	MF	2 of 4, slices 1-2	check	none: no new diagnostic; behavior unchanged
+W2c INTO X(8) RIGHT gives spaces	files	MF	2 of 4, slices 1-2	lint	none: no new diagnostic; behavior unchanged
+W2c INTO X(8) RIGHT gives spaces	files	MF	2 of 4, slices 1-2	graph	none: no new diagnostic; behavior unchanged
+W1 SD two 01s RETURN then MOVE R	files	IBM, ISO:1985, MF	2 of 4, slice 2	run	FILES-1574a (IBM), FILES-1574b (ISO:1985), FILES-1585a (MF unchanged)
+W1 SD two 01s RETURN then MOVE R	files	IBM, ISO:1985, MF	2 of 4, slice 2	compiled	FILES-1574a (IBM), FILES-1574b (ISO:1985), FILES-1585a (MF unchanged)
+W1 SD two 01s RETURN then MOVE R	files	IBM, ISO:1985, MF	2 of 4, slice 2	Java	FILES-1574a (IBM), FILES-1574b (ISO:1985), FILES-1585a (Java MF W1 refuses as before; W3/W8 run)
+W1 SD two 01s RETURN then MOVE R	files	IBM, ISO:1985, MF	2 of 4, slice 2	ir	FILES-1574a/FILES-1574b/FILES-1585a; return_marks, ReturnMarks after Return, left_by, watches
+W1 SD two 01s RETURN then MOVE R	files	IBM, ISO:1985, MF	2 of 4, slice 2	check	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+W1 SD two 01s RETURN then MOVE R	files	IBM, ISO:1985, MF	2 of 4, slice 2	lint	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+W1 SD two 01s RETURN then MOVE R	files	IBM, ISO:1985, MF	2 of 4, slice 2	graph	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+W3 RECORD VARYING RETURN then MOVE RN	files	IBM, ISO:1985, MF	2 of 4, slice 2	run	FILES-1575a (IBM), FILES-1575b (ISO:1985), FILES-1585b (MF unchanged)
+W3 RECORD VARYING RETURN then MOVE RN	files	IBM, ISO:1985, MF	2 of 4, slice 2	compiled	FILES-1575a (IBM), FILES-1575b (ISO:1985), FILES-1585b (MF unchanged)
+W3 RECORD VARYING RETURN then MOVE RN	files	IBM, ISO:1985, MF	2 of 4, slice 2	Java	FILES-1575a (IBM), FILES-1575b (ISO:1985), FILES-1585b (Java MF W1 refuses as before; W3/W8 run)
+W3 RECORD VARYING RETURN then MOVE RN	files	IBM, ISO:1985, MF	2 of 4, slice 2	ir	FILES-1575a/FILES-1575b/FILES-1585b; return_marks, ReturnMarks after Return, left_by, watches
+W3 RECORD VARYING RETURN then MOVE RN	files	IBM, ISO:1985, MF	2 of 4, slice 2	check	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+W3 RECORD VARYING RETURN then MOVE RN	files	IBM, ISO:1985, MF	2 of 4, slice 2	lint	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+W3 RECORD VARYING RETURN then MOVE RN	files	IBM, ISO:1985, MF	2 of 4, slice 2	graph	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+W8 MERGE VARYING RETURN then MOVE RB	files	IBM, ISO:1985, MF	2 of 4, slice 2	run	FILES-1576a (IBM), FILES-1576b (ISO:1985), FILES-1585c (MF unchanged)
+W8 MERGE VARYING RETURN then MOVE RB	files	IBM, ISO:1985, MF	2 of 4, slice 2	compiled	FILES-1576a (IBM), FILES-1576b (ISO:1985), FILES-1585c (MF unchanged)
+W8 MERGE VARYING RETURN then MOVE RB	files	IBM, ISO:1985, MF	2 of 4, slice 2	Java	FILES-1576a (IBM), FILES-1576b (ISO:1985), FILES-1585c (Java MF W1 refuses as before; W3/W8 run)
+W8 MERGE VARYING RETURN then MOVE RB	files	IBM, ISO:1985, MF	2 of 4, slice 2	ir	FILES-1576a/FILES-1576b/FILES-1585c; return_marks, ReturnMarks after Return, left_by, watches
+W8 MERGE VARYING RETURN then MOVE RB	files	IBM, ISO:1985, MF	2 of 4, slice 2	check	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+W8 MERGE VARYING RETURN then MOVE RB	files	IBM, ISO:1985, MF	2 of 4, slice 2	lint	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+W8 MERGE VARYING RETURN then MOVE RB	files	IBM, ISO:1985, MF	2 of 4, slice 2	graph	none: no pre-run diagnostic; the run stops at the use (design/unknown-contents.md)
+CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	run	FILES-1577a/b/c
+CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	compiled	FILES-1577a/b/c
+CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	Java	none: Java refuses at translation: not supported in Java: CALL with R, which is shorter than A (existing limit, FILES-1577 note)
+CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	ir	FILES-1577; return_marks union in reach/check_behind, left_by cause, text_behind
+CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	check	none: no pre-run diagnostic (Java refuses by its existing shorter-argument rule)
+CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	lint	none: no pre-run diagnostic (Java refuses by its existing shorter-argument rule)
+CALL SUB USING R(1:2) with 6-byte parameter after RETURN of 3-byte record	files/CALL	IBM, ISO:1985, MF	3 of 6, slice 2	graph	none: no pre-run diagnostic (Java refuses by its existing shorter-argument rule)
+EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	run	FILES-1578 (planned cics.rs::return_undefined_bytes_passed_by_link; compile.rs program)
+EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	compiled	FILES-1578 (planned cics.rs::return_undefined_bytes_passed_by_link; compile.rs program)
+EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	Java	n/a: Java does not translate CICS
+EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	check	none: CICS is not checked for marks before the run
+EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	lint	none: CICS is not checked for marks before the run
+EXEC CICS LINK PROGRAM(Q) COMMAREA(R) after RETURN of 3 of 6	files/CICS	IBM 6.5	3 of 6, slice 2	graph	none: CICS is not checked for marks before the run
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	IBM 6.5	4 of 6, slice 1	run	FILES-1579 (IBM already 0025.)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	IBM 6.5	4 of 6, slice 1	compiled	FILES-1579 (IBM already 0025.)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	IBM 6.5	4 of 6, slice 1	Java	none: Java refuses RECORD CONTAINS with more characters than in the records of S (existing FILES-264 limit)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	IBM 6.5	4 of 6, slice 1	check	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	IBM 6.5	4 of 6, slice 1	lint	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	IBM 6.5	4 of 6, slice 1	graph	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	ISO:1985	4 of 6, slice 1	run	FILES-1579 (slice 1 cuts 4 of 6)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	ISO:1985	4 of 6, slice 1	compiled	FILES-1579 (slice 1 cuts 4 of 6)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	ISO:1985	4 of 6, slice 1	Java	none: Java refuses RECORD CONTAINS with more characters than in the records of S (existing FILES-264 limit)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	ISO:1985	4 of 6, slice 1	check	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	ISO:1985	4 of 6, slice 1	lint	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	ISO:1985	4 of 6, slice 1	graph	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	MF	4 of 6, slice 1	run	FILES-1579 (slice 1 cuts 4 of 6)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	MF	4 of 6, slice 1	compiled	FILES-1579 (slice 1 cuts 4 of 6)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	MF	4 of 6, slice 1	Java	none: Java refuses RECORD CONTAINS with more characters than in the records of S (existing FILES-264 limit)
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	MF	4 of 6, slice 1	check	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	MF	4 of 6, slice 1	lint	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO X(6) JUSTIFIED RIGHT of 4 of 6	files	MF	4 of 6, slice 1	graph	none: no diagnostic; behavior changes at run in ISO/MF
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	IBM 6.5	2 of 4 and 4 of 4, slices 1-2	run	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	IBM 6.5	2 of 4 and 4 of 4, slices 1-2	compiled	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	IBM 6.5	2 of 4 and 4 of 4, slices 1-2	Java	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	IBM 6.5	2 of 4 and 4 of 4, slices 1-2	check	none: no diagnostic
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	IBM 6.5	2 of 4 and 4 of 4, slices 1-2	lint	none: no diagnostic
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	IBM 6.5	2 of 4 and 4 of 4, slices 1-2	graph	none: no diagnostic
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	ISO:1985	2 of 4 and 4 of 4, slices 1-2	run	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	ISO:1985	2 of 4 and 4 of 4, slices 1-2	compiled	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	ISO:1985	2 of 4 and 4 of 4, slices 1-2	Java	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	ISO:1985	2 of 4 and 4 of 4, slices 1-2	check	none: no diagnostic
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	ISO:1985	2 of 4 and 4 of 4, slices 1-2	lint	none: no diagnostic
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	ISO:1985	2 of 4 and 4 of 4, slices 1-2	graph	none: no diagnostic
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	MF	2 of 4 and 4 of 4, slices 1-2	run	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	MF	2 of 4 and 4 of 4, slices 1-2	compiled	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	MF	2 of 4 and 4 of 4, slices 1-2	Java	FILES-1583
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	MF	2 of 4 and 4 of 4, slices 1-2	check	none: no diagnostic
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	MF	2 of 4 and 4 of 4, slices 1-2	lint	none: no diagnostic
+RETURN INTO 9(10)V99 of W2b (RECORD VARYING group move)	files	MF	2 of 4 and 4 of 4, slices 1-2	graph	none: no diagnostic
+one-length SD RETURN AT END and full return	files	IBM 6.5	4 of 4 or 6 of 6 (one length), slices 1-2	run	CHK-174, CHK-175, CHK-176
+one-length SD RETURN AT END and full return	files	IBM 6.5	4 of 4 or 6 of 6 (one length), slices 1-2	compiled	CHK-174, CHK-175, CHK-176
+one-length SD RETURN AT END and full return	files	IBM 6.5	4 of 4 or 6 of 6 (one length), slices 1-2	Java	CHK-174, CHK-175, CHK-176
+one-length SD RETURN AT END and full return	files	IBM 6.5	4 of 4 or 6 of 6 (one length), slices 1-2	check	none: no diagnostic change
+one-length SD RETURN AT END and full return	files	IBM 6.5	4 of 4 or 6 of 6 (one length), slices 1-2	lint	none: no diagnostic change
+one-length SD RETURN AT END and full return	files	IBM 6.5	4 of 4 or 6 of 6 (one length), slices 1-2	graph	none: no diagnostic change
+SORT fills one-length SD with spaces (RETURN INTO)	files	IBM, ISO:1985, MF	full record (one length), slices 1-2	run	FILES-1113, FILES-1290, FILES-1093, FILES-305, FILES-1272a/b/c
+SORT fills one-length SD with spaces (RETURN INTO)	files	IBM, ISO:1985, MF	full record (one length), slices 1-2	compiled	FILES-1113, FILES-1290, FILES-1093, FILES-305, FILES-1272a/b/c
+SORT fills one-length SD with spaces (RETURN INTO)	files	IBM, ISO:1985, MF	full record (one length), slices 1-2	Java	FILES-1113, FILES-1290, FILES-1093, FILES-305, FILES-1272a/b/c
+SORT fills one-length SD with spaces (RETURN INTO)	files	IBM, ISO:1985, MF	full record (one length), slices 1-2	check	none: no diagnostic change
+SORT fills one-length SD with spaces (RETURN INTO)	files	IBM, ISO:1985, MF	full record (one length), slices 1-2	lint	none: no diagnostic change
+SORT fills one-length SD with spaces (RETURN INTO)	files	IBM, ISO:1985, MF	full record (one length), slices 1-2	graph	none: no diagnostic change
+RETURN INTO of an item in the record (URR061 unguaranteed)	files	IBM 6.5	8 of 8, slices 1-2	run	FILES-546
+RETURN INTO of an item in the record (URR061 unguaranteed)	files	IBM 6.5	8 of 8, slices 1-2	compiled	FILES-546
+RETURN INTO of an item in the record (URR061 unguaranteed)	files	IBM 6.5	8 of 8, slices 1-2	Java	FILES-546
+RETURN INTO of an item in the record (URR061 unguaranteed)	files	IBM 6.5	8 of 8, slices 1-2	check	none: no diagnostic change
+RETURN INTO of an item in the record (URR061 unguaranteed)	files	IBM 6.5	8 of 8, slices 1-2	lint	none: no diagnostic change
+RETURN INTO of an item in the record (URR061 unguaranteed)	files	IBM 6.5	8 of 8, slices 1-2	graph	none: no diagnostic change
+RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	run	FILES-1586 (W5/W7/W6)
+RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	compiled	FILES-1586 (W5/W7/W6)
+RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	Java	FILES-1586 (W5/W7/W6)
+RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	check	none: no diagnostic change
+RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	lint	none: no diagnostic change
+RETURN then use only bytes within length	files	IBM, ISO:1985, MF	2 of 4 / 4 of 4, slices 1-2	graph	none: no diagnostic change
+run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	run	FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)
+run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	compiled	FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)
+run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	Java	FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)
+run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	check	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only
+run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	lint	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only
+run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	graph	none: no rule/diagnostic surfaces in check/lint/graph; the rule changes run behavior only
+run.files.return-rest-of-area marks/none	rules	IBM, ISO1985, MF, GC; user rule file default none	rule value	ir	FILES-1571..1580; rules.return-rest-of-area values IBM/ISO marks, MF/GC none (design/files.md, semantic-rules)
+READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	run	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
+READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	compiled	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
+READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	Java	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
+READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	check	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
+READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	lint	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
+READ of a shorter record (unchanged boundary)	files	IBM, ISO:1985 kept, GC kept, MF HOSTFD	read of 2 of 6	graph	none: READ marks keep files.rest-of-area = undefined and tracks (design/files.md); existing READ rows stay
+RETURN of a non-Own sort SD (GLOBAL/EXTERNAL)	files	IBM 6.5, ISO:1985, MF, GC	none: no program can describe it	run	none: SD has no EXTERNAL/GLOBAL clause (Cobol.kg:2567), 01 EXTERNAL refused (EXTERNAL here), GLOBAL FD not for SORT (today-probes.log D7); D7 unreachable
+RETURN of a non-Own sort SD (GLOBAL/EXTERNAL)	files	IBM 6.5, ISO:1985, MF, GC	none: no program can describe it	compiled	none: SD has no EXTERNAL/GLOBAL clause (Cobol.kg:2567), 01 EXTERNAL refused (EXTERNAL here), GLOBAL FD not for SORT (today-probes.log D7); D7 unreachable
+RETURN of a non-Own sort SD (GLOBAL/EXTERNAL)	files	IBM 6.5, ISO:1985, MF, GC	none: no program can describe it	Java	none: SD has no EXTERNAL/GLOBAL clause (Cobol.kg:2567), 01 EXTERNAL refused (EXTERNAL here), GLOBAL FD not for SORT (today-probes.log D7); D7 unreachable
+RETURN of a non-Own sort SD (GLOBAL/EXTERNAL)	files	IBM 6.5, ISO:1985, MF, GC	none: no program can describe it	ir	none: SD has no EXTERNAL/GLOBAL clause (Cobol.kg:2567), 01 EXTERNAL refused (EXTERNAL here), GLOBAL FD not for SORT (today-probes.log D7); D7 unreachable
+RETURN of a non-Own sort SD (GLOBAL/EXTERNAL)	files	IBM 6.5, ISO:1985, MF, GC	none: no program can describe it	check	none: SD has no EXTERNAL/GLOBAL clause (Cobol.kg:2567), 01 EXTERNAL refused (EXTERNAL here), GLOBAL FD not for SORT (today-probes.log D7); D7 unreachable
+Java tracks_file/find_areas/storage_behind/returnTo after INTO	java.areas/java.runtime	IBM, ISO:1985	several lengths	run	n/a for Java files; see Java rows
+Java tracks_file/find_areas/storage_behind/returnTo after INTO	java.areas/java.runtime	IBM, ISO:1985	several lengths	compiled	n/a for Java files; see Java rows
+Java tracks_file/find_areas/storage_behind/returnTo after INTO	java.areas/java.runtime	IBM, ISO:1985	several lengths	Java	FILES-1574a/b, FILES-1575a/b, FILES-1576a/b, FILES-1571/1572

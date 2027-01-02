@@ -7,6 +7,7 @@ A program can use bytes of which no page, no description and no measurement tell
 | Kind | Where it comes from | Dialects | Kept in |
 | --- | --- | --- | --- |
 | Undefined by a page | READ of a record shorter than the record area ("READ statement notes", Language Reference 6.4); ACCEPT ... FROM ENVIRONMENT without the variable (HRLHLHPDF801) | IBM; Micro Focus | `Marks` |
+| Undefined by a page after RETURN | RETURN of an SD whose records have several lengths (Enterprise COBOL 6.5 Language Reference, p. 444; X3.23-1985 XI-14); Micro Focus keeps spaces (HRLHLHPDFB04; HRCDRHCDIR8S: HOSTFD has no effect on SORT files) and GnuCOBOL keeps the rest | IBM; ISO:1985 | `Marks` |
 | Without a value since the call began | LOCAL-STORAGE without VALUE (HRLHLHCPRO01U052): a use is told and goes on, see [mf-local-storage.md](mf-local-storage.md) | Micro Focus | `Marks` |
 | Not filled since OPEN | HOSTFD: the record area is there only while the file is open (HRCDRHCDIR8S), UFI040 | Micro Focus | `Marks` |
 | One of two numbers | The `RELATIVE KEY` after READ NEXT or PREVIOUS came to a locked record with another number, 9/068 (HRLHLHPDFB03 of Visual COBOL 2.3 Update 2 ja), UFI037 | Micro Focus | `Marks` |
@@ -15,7 +16,7 @@ A program can use bytes of which no page, no description and no measurement tell
 
 A sixth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
 
-- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` (DL/I and the calls of the MQI ask only for the bytes they use: [dli.md](dli.md#the-bytes-which-a-call-uses), [mqi.md](mqi.md)), and that the item of RETURNING stays undefined when ON EXCEPTION is done; in Java not yet where a parameter which the program called uses is longer than its argument.
+- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM (and ISO:1985 for RETURN) [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` (DL/I and the calls of the MQI ask only for the bytes they use: [dli.md](dli.md#the-bytes-which-a-call-uses), [mqi.md](mqi.md)), and that the item of RETURNING stays undefined when ON EXCEPTION is done; in Java not yet where a parameter which the program called uses is longer than its argument.
 - Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv), and for LOCAL-STORAGE without a value [cases/mf-local-storage.tsv](cases/mf-local-storage.tsv).
 
 ## Parts
@@ -48,6 +49,7 @@ A byte of storage has no mark, or one or more marks with a cause.
 | --- | --- | --- |
 | A call of a program of Micro Focus with LOCAL-STORAGE begins | the bytes without VALUE which a statement can read are unset; told once, then taken as given | - |
 | READ gives a shorter record | the bytes behind it, up to the end of the area, get `Read(file)` | - |
+| RETURN of an SD with several record lengths gives a shorter record, in IBM and ISO:1985 (`return_marks`) | at the completion of `RETURN`, after the INTO move (`Operation::ReturnMarks`), the bytes behind the current record, up to the end of the area, get `Return { file, citation }`; at the end nothing is stored | - |
 | READ gives a shorter record of a file with HOSTFD (`rest_in_doubt`) | the bytes behind it get `Rest(file)`; not for lines, which are followed by spaces | - |
 | OPEN of a file with HOSTFD | the whole record area gets `Opened(file)` | - |
 | READ NEXT or PREVIOUS has 9/068, and the `RELATIVE KEY` has another number than the locked record | the item gets `Locked(file)`; an equal number changes nothing | - |
@@ -82,7 +84,7 @@ EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check the
 
 ### CALL
 
-A CALL uses the bytes of its arguments, and what is after an argument in its record only if what is called can reach it. All of this is for `Marks` of READ (`files.rest-of-area = undefined`, the dialects of the IBM mainframe). A program of Micro Focus has none of them, and nothing changes for it.
+A CALL uses the bytes of its arguments, and what is after an argument in its record only if what is called can reach it. All of this is for `Marks` of READ (`files.rest-of-area = undefined`, the dialects of the IBM mainframe) and for `Marks` of RETURN (`files.return-rest-of-area = marks`, IBM and ISO:1985; [files.md](files.md#return-from-an-sd-with-records-of-several-lengths)); the message names READ or RETURN as the mark does. A program of Micro Focus has none of them, and nothing changes for it.
 
 **Run, compiled programs and Java do what this section says.** Where Java differs, and what it cannot do yet, is in [In Java](#in-java).
 
@@ -304,7 +306,7 @@ The READ goes on with 9/068, and the item is marked; the next use of it is stopp
 - **A parameter passed on is asked for where it is passed on.** Ruled out: how far each parameter reaches through all programs, worked out in advance. For a name in an item it would take the longest parameter of every program of the run, and for a CALL behind an IF the program which is not called, and so stop programs which use no undefined byte.
 - **ENTRY needs no question**: ENTRY with parameters is refused for IBM before the run.
 - **It costs compiled programs nothing where lengths agree.** Code is made only in a run with such a file, and there only for an argument which is shorter than its parameter, or whose length only the run tells. Inlined arithmetic stays as it is: `has_tracked` does not change.
-- **No value is guessed.** No IBM manual from 1983 to 6.4 tells what the rest of the area holds ([the search](../docs/evidence/README.md#ibm-rest-of-area)), and the vendors' compilers are not measured.
+- **No value is guessed.** No IBM manual from 1983 to 6.5 tells what the rest of the area holds ([the search](../docs/evidence/README.md#ibm-rest-of-area)), and the vendors' compilers are not measured. After `RETURN` of an `SD` with several lengths, IBM (p. 444) and ISO:1985 (XI-14) call the rest undefined and stop its use; Micro Focus keeps spaces (D1(a); HRCDRHCDIR8S says HOSTFD has no effect on SORT files); GnuCOBOL keeps the rest (cobc 3.2, measured).
 - **HOSTFD is a point for each question.** HRCDRHCDIR8S says that the area is allocated at OPEN. The errors COBRT203 and COBRT114 (HRERRHRERR4D, HRERRHRERR2B) name a missing record area only as a possible cause. So neither the error outside OPEN (UFI039) nor the content after OPEN (UFI040) is settled, nor what is after a shorter record (UFI041). Micro Focus may not be measured, so there is no level `measured`.
 - **What HOSTFD cannot follow is refused before the program runs**, and only if one of the three points is not accepted. With all accepted there is nothing to follow.
 - **`Opened` and `Rest` marks stay when a statement that is not followed runs**: they say what nothing has filled, and forgetting them would let the bytes be read in silence.
@@ -319,11 +321,12 @@ The READ goes on with 9/068, and the item is marked; the next use of it is stopp
 | Use of the `RELATIVE KEY` after a locked record; the READ itself where the uses are not followed | the statement, end or condition; the READ | UFI037 |
 | HOSTFD: use of what is after a shorter record | the same | UFI041 |
 | Use of the rest of a shorter record, or of the item of ACCEPT ... FROM ENVIRONMENT | the same | none, an error of the program |
+| Use of the rest of a shorter record after `RETURN` of an SD with several lengths (IBM and ISO:1985) | the same | none, an error of the program: `{used}, but RETURN left it undefined, as the record of F was shorter (Enterprise COBOL 6.5 Language Reference, p. 444; …)` or `(X3.23-1985 XI-14)`; Micro Focus (also HOSTFD) and GnuCOBOL make no mark |
 | Use of bytes that are not known | the same | none; the point of the field, where it has one (USQ035, USQ076, USQ078, USQ118, USQ119) |
 | HOSTFD: ADDRESS OF, UNSTRING into the area, CALL BY REFERENCE, screen, CICS, DLI, INVOKE, XML, JSON, a GLOBAL file used in an inner program, items of SELECT and FD, host variables of DECLARE CURSOR | when the program is lowered | none, unless UFI039, UFI040 and UFI041 are accepted |
 | READ of a GLOBAL file of an outer program or of an EXTERNAL file gives a shorter record | the READ | none (not yet: only the program's own storage is followed) |
-| CALL: a program called has a longer parameter, and the rest of the record is undefined | the CALL, before the program is entered: `what is after R3 in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter (…)` | none, an error of the program |
-| CALL: something else than a program answers | the CALL: `what is after R3 in its record can be used by SUB, which is no program of the run, but READ left it undefined, as the record of F was shorter (…)` | the same |
+| CALL: a program called has a longer parameter, and the rest of the record is undefined | the CALL, before the program is entered: `what is after R3 in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter (…)`; with a mark of `RETURN`, `RETURN` in place of `READ` and the page of the RETURN rule | none, an error of the program |
+| CALL: something else than a program answers | the CALL: `what is after R3 in its record can be used by SUB, which is no program of the run, but READ left it undefined, as the record of F was shorter (…)`; with a mark of `RETURN`, `RETURN` and its page | the same |
 | CALL that passes a record that can be shorter BY REFERENCE, when a program of the run takes the address of a LINKAGE item | before the run | none (not yet) |
 
 `(…)` is the source which the text of a use has too: `cobaltite_runtime::undefined` makes the two texts beside `text`, for run and compiled programs. `SUB` is `Program::name`, or for an answer the name as `no_program` shows it; `A` is `Program::parameters[n]`. DL/I where it is executed is no such answer: it is a routine which asks for the bytes it uses ([dli.md](dli.md#the-bytes-which-a-call-uses)), and ends with its own refusal when an argument is not what its page requires.

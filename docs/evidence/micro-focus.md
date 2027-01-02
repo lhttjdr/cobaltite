@@ -1651,6 +1651,7 @@ Searched without result:
 
 - The sentence is in READ of Enterprise Developer 2.1 in English (HRLHLHPDFB02) and of Visual COBOL 2.3 Update 2 in Japanese (HRLHLHPDFB03, rule 3).
 - With `HOSTFD` its use is the point [UFI041](../unspecified-behaviour.md#registered-points). Without `HOSTFD` the rest is spaces (`run.files.rest-of-area`, evidence `open`).
+- HRCDRHCDIR8S (Enterprise Developer 10.0 ja): "HOSTFD を指定しても、EXTERNAL または SORT ファイルへの影響はありません" — no effect on EXTERNAL or SORT files. `RETURN` of an `SD` with several record lengths is undefined at completion as with IBM and ISO:1985 (HRLHLHPDFB04 general rule 1), and Micro Focus keeps spaces there too: `run.files.return-rest-of-area = "none"` ([README](README.md#ibm-iso-return-rest-of-area)).
 - What the area holds there is told by no page:
   - READ of Net Express 6.0 (lhpdfb02, microfocus.com) has the same sentence; its RECORD clause (lhpdf40i) says nothing on it.
   - fhorgs of Server Express tells spaces only for line sequential files.
