@@ -1,0 +1,346 @@
+== T1464 rule model: COMBINED-DATETIME seconds 86400 refused unless rules.is_exact() ==
+model: calls.rs:784-793 seconds first; 86400 accepted iff exact; written(calls.rs:409-416); day 1..=3067671 (functions.rs:129,151-157); Decimal i128 (exact.rs:230-239)
+
+-- new rows STF-466..472, Micro Focus default (ARITHMETIC"MF", Precision::Forty, exact=False): after the change --
+MATCH   STF-466 MF (151069 86400) -> '86400 is not a valid argument of the function' 
+MATCH   STF-467 MF literal 86400.00 -> '86400.00 is not a valid argument of the function' 
+MATCH   STF-468 MF item PIC 9(5)V9(2) 86400.00 -> '86400.00 is not a valid argument of the function' 
+MATCH   STF-469 MF computed 86399 + 1 -> '86400 is not a valid argument of the function' 
+MATCH   STF-470 MF (0 86400) seconds first -> '86400 is not a valid argument of the function' 
+MATCH   STF-471 MF 86399.9999999 accepted -> ('ok', '015106986399') 
+MATCH   STF-472 MF -0.00 accepted -> ('ok', '015106900000') 
+
+-- STF-473/474 ARITHMETIC"VSC2"/"OSVS": is_limited() true and is_exact() false before and after --
+MATCH   STF-473 MF VSC2 86400 refused -> '86400 is not a valid argument of the function' 
+MATCH   STF-474 MF OSVS 86400 refused -> '86400 is not a valid argument of the function' 
+
+-- existing rows unchanged by the model (after the change) --
+MATCH   STF-452 86401 -> '86401 is not a valid argument of the function' 
+MATCH   STF-453 day 0 -> '0 is not a valid argument of the function' 
+MATCH   STF-454 day -1 -> '-1 is not a valid argument of the function' 
+MATCH   STF-455 day 3067672 -> '3067672 is not a valid argument of the function' 
+MATCH   STF-456 (0 -1) seconds first -> '-1 is not a valid argument of the function' 
+MATCH   STF-457 -0.0000001 plain -> '-0.0000001 is not a valid argument of the function' 
+MATCH   STF-458 86400.0000001 -> '86400.0000001 is not a valid argument of the function' 
+MATCH   STF-459 seconds A+A no Decimal generic -> 'an argument of the function is not valid' 
+MATCH   STF-460 day 38 nines told whole (MF only) -> '99999999999999999999999999999999999999 is not a valid argument of the function' 
+MATCH   STF-461 day 3067671 ok -> 'ok' 
+MATCH   STF-462 day 1 second 0 / day 3067671 86399 -> '000000100000 / 306767186399' 
+MATCH   STF-464 computed A/B day 1.500.. told -> '1.50000000000000000000000000000000000000 is not a valid argument of the function' 
+MATCH   STF-465 day A+A generic -> 'an argument of the function is not valid' 
+
+-- dialect table: 86400 accepted iff is_exact (GC); today !is_limited accepts for MF and GC, refuses IBM --
+MATCH   GC 86400 accepted (exact) -> ('ok', '000151069.86400') 
+MATCH   GC 86400.00 accepted (exact) -> ('ok', '000151069.86400') 
+MATCH   GC (0 86400) tells day 0 (seconds accepted) -> '0 is not a valid argument of the function' 
+MATCH   GC 86399.9999999 accepted -> ('ok', '000151069.86399') 
+MATCH   GC -0.00 accepted -> ('ok', '000151069.00000') 
+MATCH   IBM 86400 refused (exact False) -> '86400 is not a valid argument of the function' 
+MATCH   IBM 86400.00 refused -> '86400.00 is not a valid argument of the function' 
+MATCH   IBM (0 86400) seconds first -> '86400 is not a valid argument of the function' 
+MATCH   IBM 86399.9999999 accepted -> ('ok', '015106986399') 
+MATCH   GC (1 86400) measured cobc 3.2 string -> '000001.864' 
+rule sets: only GC-run.toml has arithmetic = "exact" (line 7); GC+IBM.toml, GC+MF.toml, GC+MVS.toml, GC+RM.toml, GC+BS2000.toml, GC-LP64.toml, GC-LLP64.toml set none (grep arithmetic GC*.toml); MF-run.toml:57 "40-digits"; IBM-run.toml:7 "limited".
+ISO:2014 --rules GC exact=True accepts; --rules MF exact=False refuses after (accepts today by !is_limited); --rules IBM exact=False refuses today and after.
+
+-- lowering rows: ir/functions.rs:656-658 (shape decimals > 0), :659-661 (has_lilian_dates) --
+MATCH   STF-475 literal day 1.5 -> 'COMBINED-DATETIME needs an integer for the date' 
+MATCH   STF-476 INTDATE LILIAN -> 'not supported: COMBINED-DATETIME with INTDATE(LILIAN)' 
+MATCH   STF-464 A/B day passes lowering (shape decimals 0) and fails at statement -> '1.50000000000000000000000000000000000000 is not a valid argument of the function' 
+
+== controls: drop each condition alone ==
+control 1: line 787 stays !rules.is_limited() (today's code) -> MF (Forty, not limited) accepts 86400
+MATCH   control 1 MF STF-466 accepted today = 015106986400 -> '86400 is not a valid argument of the function' 
+MATCH   control 1 with the old condition !is_limited() MF shows -> '015106986400' 
+control 1: tests STF-466, 467, 468, 469, 470 turn red in run and compiled; program just outside: STF-471 (86399.9999999) and STF-458 (86400.0000001) unchanged; GC gnucobol.rs:1139 stays green
+control 2: is_exact() replaced by always-true accept -> MF STF-466..470 stay red (not a control of the change but of the other side)
+control 3: is_exact() replaced by always-false (or IBM Limited) -> GC 86400 refused
+MATCH   control 3 GC (1 86400) becomes -> '86400 is not a valid argument of the function' 
+control 3: tests crates/cobaltite-interp/tests/gnucobol.rs::displaying_more_functions and crates/cobaltite-java/tests/gnucobol.rs::combined_datetime_in_gnucobol_and_ibm_pbd1742952181635_trl1742953050894 turn red; program just outside: STF-466 (MF refuses, unchanged)
+control 4: ir/functions.rs:656 shape check dropped -> STF-475 literal 1.5 reaches the statement
+MATCH   control 4 STF-475 becomes -> '1.5 is not a valid argument of the function' 
+control 4: test STF-475 red; program just outside: STF-464 (A/B day) still refused at the statement with its 38 decimals
+control 5: ir/functions.rs:659 has_lilian_dates check dropped -> STF-476 runs as Gregorian (no Lilian conversion)
+MATCH   control 5 STF-476 becomes -> '000000000000151069' 
+control 5: test STF-476 red; program just outside: STF-462 (day 3067671 with 86399) unchanged
+
+== today's probes with the existing binary (Dec 31, main 4946b0e681; change not in it) ==
+-- MF default: STF-466..470 must show the defect today (accepts 86400 or tells 0); STF-471/472 accepted; STF-473/474 refused; STF-475/476 lowering --
+--- run --dialect mf --free-format stf-466.cbl -> rc=0
+BEFORE
+015106986400
+
+MATCH   today MF STF-466 -> (0, 'BEFORE\n015106986400') 
+--- run --dialect mf --free-format stf-467.cbl -> rc=0
+BEFORE
+000000000000151069
+
+MATCH   today MF STF-467 -> (0, 'BEFORE\n000000000000151069') 
+--- run --dialect mf --free-format stf-468.cbl -> rc=0
+BEFORE
+015106986400
+
+MATCH   today MF STF-468 -> (0, 'BEFORE\n015106986400') 
+--- run --dialect mf --free-format stf-469.cbl -> rc=0
+BEFORE
+015106986400
+
+MATCH   today MF STF-469 -> (0, 'BEFORE\n015106986400') 
+--- run --dialect mf --free-format stf-470.cbl -> rc=3
+BEFORE
+stf-470.cbl:8:12: 0 is not a valid argument of the function
+
+MATCH   today MF STF-470 -> (True, True, True) 
+--- run --dialect mf --free-format stf-471.cbl -> rc=0
+BEFORE
+015106986399
+
+MATCH   today MF STF-471 -> (0, 'BEFORE\n015106986399') 
+--- run --dialect mf --free-format stf-472.cbl -> rc=0
+BEFORE
+015106900000
+
+MATCH   today MF STF-472 -> (0, 'BEFORE\n015106900000') 
+--- run --dialect mf --free-format stf-473.cbl -> rc=3
+BEFORE
+stf-473.cbl:9:12: 86400 is not a valid argument of the function
+
+MATCH   today MF STF-473 -> (True, True, True) 
+--- run --dialect mf --free-format stf-474.cbl -> rc=3
+BEFORE
+stf-474.cbl:9:12: 86400 is not a valid argument of the function
+
+MATCH   today MF STF-474 -> (True, True, True) 
+--- run --dialect mf --free-format stf-475.cbl -> rc=1
+stf-475.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+
+MATCH   today MF STF-475 -> (True, True) 
+--- run --dialect mf --free-format stf-476.cbl -> rc=1
+stf-476.cbl:9:24: not supported: COMBINED-DATETIME with INTDATE(LILIAN)
+
+MATCH   today MF STF-476 -> (True, True) 
+-- GC: 86400 accepted today (and after, exact); (0 86400) tells 0; 1.5 lowering --
+--- run --dialect gc --free-format stf-466.cbl -> rc=0
+BEFORE
+0151069.86400
+
+--- run --dialect gc --free-format stf-467.cbl -> rc=0
+BEFORE
+000000000000151069
+
+--- run --dialect gc --free-format stf-468.cbl -> rc=0
+BEFORE
+0151069.86400
+
+--- run --dialect gc --free-format stf-469.cbl -> rc=0
+BEFORE
+0151069.86400
+
+--- run --dialect gc --free-format stf-470.cbl -> rc=3
+BEFORE
+stf-470.cbl:8:12: 0 is not a valid argument of the function
+
+--- run --dialect gc --free-format stf-471.cbl -> rc=0
+BEFORE
+0151069.86399
+
+--- run --dialect gc --free-format stf-472.cbl -> rc=0
+BEFORE
+0151069.00000
+
+--- run --dialect gc --free-format stf-475.cbl -> rc=1
+stf-475.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+
+-- IBM: 86400 and 86400.00 refused today (and after); (0 86400) tells 86400; 1.5 lowering --
+--- run --dialect ibm --free-format stf-466.cbl -> rc=3
+BEFORE
+stf-466.cbl:8:12: 86400 is not a valid argument of the function
+
+--- run --dialect ibm --free-format stf-467.cbl -> rc=3
+BEFORE
+stf-467.cbl:8:12: 86400.00 is not a valid argument of the function
+
+--- run --dialect ibm --free-format stf-468.cbl -> rc=3
+BEFORE
+stf-468.cbl:9:12: 86400.00 is not a valid argument of the function
+
+--- run --dialect ibm --free-format stf-469.cbl -> rc=3
+BEFORE
+stf-469.cbl:8:12: 86400 is not a valid argument of the function
+
+--- run --dialect ibm --free-format stf-470.cbl -> rc=3
+BEFORE
+stf-470.cbl:8:12: 86400 is not a valid argument of the function
+
+--- run --dialect ibm --free-format stf-471.cbl -> rc=0
+BEFORE
+015106986399
+
+--- run --dialect ibm --free-format stf-472.cbl -> rc=0
+BEFORE
+015106900000
+
+--- run --dialect ibm --free-format stf-475.cbl -> rc=1
+stf-475.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+
+-- other probes (study): ISO:2014 --rules, GC+* rule sets, VSC2/OSVS, LILIAN GC/IBM, arity, day 38 nines GC/IBM --
+--- iso:2014 --rules GC 86400 (accepts today and after) -> rc=0
+BEFORE
+0151069.86400
+
+--- iso:2014 --rules MF 86400 (accepts today, defect; refuses after) -> rc=0
+BEFORE
+015106986400
+
+--- iso:2014 --rules IBM 86400 (refuses today and after) -> rc=3
+BEFORE
+stf-466.cbl:8:12: 86400 is not a valid argument of the function
+
+--- GC,GC+IBM 86400 (accepts) -> rc=0
+BEFORE
+015106986400
+
+--- GC,GC+MF 86400 (accepts) -> rc=0
+BEFORE
+0151069.86400
+
+--- GC,GC+MVS 86400 (accepts) -> rc=0
+BEFORE
+015106986400
+
+--- GC,GC+RM 86400 (accepts) -> rc=0
+BEFORE
+015106986400
+
+--- GC,GC+BS2000 86400 (accepts) -> rc=0
+BEFORE
+015106986400
+
+--- GC,GC-LP64 86400 (accepts) -> rc=0
+BEFORE
+0151069.86400
+
+--- GC,GC-LLP64 86400 (accepts) -> rc=0
+BEFORE
+0151069.86400
+
+--- GC $SET INTDATE"LILIAN" (runs 151069) -> rc=0
+BEFORE
+000000000000151069
+
+--- IBM $SET INTDATE"LILIAN" (option refused) -> rc=1
+p_lilian_lower.cbl:1:2: not supported: the option intdate"lilian", as the compiler has no SET directive
+
+--- MF COMBINED-DATETIME(1) arity -> rc=1
+larity.cbl:7:24: COMBINED-DATETIME needs 2 arguments
+
+-- day-38-nines row is MF only: sday38.cbl in the three dialects (same probe program as the study) --
+--- run --dialect mf --free-format sday38.cbl -> rc=3
+BEFORE
+sday38.cbl:10:12: 99999999999999999999999999999999999999 is not a valid argument of the function
+
+--- run --dialect gc --free-format sday38.cbl -> rc=1
+sday38.cbl:8:28: A is a number, which cannot receive this constant
+
+--- run --dialect ibm --free-format sday38.cbl -> rc=1
+sday38.cbl:5:8: not supported: A has more than 18 digits
+
+MATCH   MF sday38 tells the whole 38-digit day -> (True, True) 
+MATCH   GC sday38 refuses earlier at MOVE ALL -> (True, True) 
+MATCH   IBM sday38 refuses earlier at 18 digits -> (True, True) 
+-- other unchanged limits: day 0, -1, 3067671, 3067672, A+A day, A/B day, 86400.0000001, -0.0000001, ARITHMETIC"MF" explicit --
+--- run --dialect mf --free-format sday0.cbl -> rc=3
+BEFORE
+sday0.cbl:8:12: 0 is not a valid argument of the function
+
+MATCH   mf sday0.cbl -> True 
+--- run --dialect mf --free-format sdayneg1.cbl -> rc=3
+BEFORE
+sdayneg1.cbl:9:12: -1 is not a valid argument of the function
+
+MATCH   mf sdayneg1.cbl -> True 
+--- run --dialect mf --free-format sday3067672.cbl -> rc=3
+BEFORE
+sday3067672.cbl:8:12: 3067672 is not a valid argument of the function
+
+MATCH   mf sday3067672.cbl -> True 
+--- run --dialect mf --free-format sdayaa.cbl -> rc=3
+BEFORE
+sdayaa.cbl:9:12: an argument of the function is not valid
+
+MATCH   mf sdayaa.cbl -> True 
+--- run --dialect gc --free-format sdayaa.cbl -> rc=3
+BEFORE
+sdayaa.cbl:9:12: an argument of the function is not valid
+
+MATCH   gc sdayaa.cbl -> True 
+--- run --dialect ibm --free-format sdayaa.cbl -> rc=1
+sdayaa.cbl:5:8: not supported: A has more than 18 digits
+
+MATCH   ibm sdayaa.cbl -> True 
+--- run --dialect mf --free-format sfracday.cbl -> rc=3
+BEFORE
+sfracday.cbl:10:12: 1.50000000000000000000000000000000000000 is not a valid argument of the function
+
+MATCH   mf sfracday.cbl -> True 
+--- run --dialect gc --free-format sfracday.cbl -> rc=3
+BEFORE
+sfracday.cbl:10:12: 1.50000000000000000000000000000000000000 is not a valid argument of the function
+
+MATCH   gc sfracday.cbl -> True 
+--- run --dialect mf --free-format s86400dot0000001.cbl -> rc=3
+BEFORE
+s86400dot0000001.cbl:9:12: 86400.0000001 is not a valid argument of the function
+
+MATCH   mf s86400dot0000001.cbl -> True 
+--- run --dialect mf --free-format snegdec.cbl -> rc=3
+BEFORE
+snegdec.cbl:9:12: -0.0000001 is not a valid argument of the function
+
+MATCH   mf snegdec.cbl -> True 
+--- run --dialect mf --free-format s86400mf.cbl -> rc=0
+BEFORE
+015106986400
+
+MATCH   mf s86400mf.cbl -> True 
+--- run --dialect mf --free-format sday3067671.cbl -> rc=0
+000000000003067671
+
+MATCH   MF day 3067671 accepted -> (0, '000000000003067671') 
+--- run --dialect ibm --free-format sfracday.cbl -> rc=0
+BEFORE
+000000000000000001
+
+MATCH   IBM A/B computed day is integer 1 and runs -> (0, 'BEFORE\n000000000000000001') 
+-- other dialects: function not there (unchanged) --
+--- run --dialect hitachi --free-format s86400.cbl -> rc=3
+No such file or folder: s86400.cbl
+
+--- run --dialect hitachi64 --free-format s86400.cbl -> rc=3
+No such file or folder: s86400.cbl
+
+--- run --dialect rm --free-format s86400.cbl -> rc=3
+No such file or folder: s86400.cbl
+
+--- run --dialect iso:1985 --free-format s86400.cbl -> rc=3
+No such file or folder: s86400.cbl
+
+
+-- guide blocks (docs/using/strings-functions.md, anchor combined-datetime-86400): today MF --
+--- run --dialect mf --free-format guide-86400.cbl -> rc=0
+BEFORE
+015106986400
+
+MATCH   today MF guide refusal block COMB86400 accepts before (defect) -> (0, 'BEFORE\n015106986400') 
+--- run --dialect mf --free-format guide-86399.cbl -> rc=0
+015106986399
+
+MATCH   today MF guide remedy block COMB86399 shows 015106986399 -> (0, '015106986399') 
+after the change: guide-86400 stops after BEFORE with 86400 is not a valid argument of the function (model STF-466); guide-86399 unchanged (model STF-471 family: 151069.86399 cut to 9(7)V9(5) = 015106986399)
+
+== rows not run at design time ==
+STF-466..476 Java way: T1460-3 code (branch t1460, commits 86e90978de dc29c7d13d) is in review and not in main; T1464-3 branch is cut from the t1460 tip after T1460-3 passes review. Read: t1460 Functions.java:239-247 combinedDateTime(day, seconds, accepts86400) with accepts_86400_seconds()=is_exact() (rules.rs:34-40), conditions and words as the model above; t1460 micro_focus.rs:4767-4775 already pins 86400 and 86400.00 for MF Java; gnucobol.rs:967-969 and :1027-1029 pin GC accepted and IBM refused.
+STF-466..476 compiled way: uses the same runtime calls::number_function (crates/cobaltite-native/src/calls.rs:362-373; llvm emit.rs:282,3151-3198); the study compiled probes s86400, s86400dot00, sboth86400 on MF show acceptance today; after the change the strings_cases row runs compile and the binary.
+STF-466..476 Java and compiled inside the guide test and strings_cases: run on the pool by T1464-3 unit task; not at design time (code not in tree).
+check/lint/graph: T1460 check_for.rs test on comb86400.cbl (0 diagnostics, complete in 3 ways) read in t1460; lint/graph/semantics have no argument rule; not run at design time.
+docs rows and guide section: written by T1464-3 with the code; tests the_guide_on_other_results, docs_contents, manual_pages, design_cases run then.
