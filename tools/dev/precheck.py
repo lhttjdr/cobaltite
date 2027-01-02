@@ -1,5 +1,6 @@
 """The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates|cases <base> [--batch] [--old-branches] [--base-results <file>]
 and of what the selected cases printed: python3 tools/dev/precheck.py selected; to look at again is on the standard error
+python3 tools/dev/precheck.py tables   the three-way tables (not_yet, messages, differences) and reads/not-lowered.tsv
 
 --batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown. --base-results: what
 results_of_run wrote on the base, for programs which only an earlier commit tells, by their dialect alone.
@@ -556,6 +557,151 @@ def sources_without_tests(change):
     return [f"{tests_for.TABLE}: {w}" for w in [*own.wrong(tree, newest), *tests_for.unread_tables(tree)]] if tree.read(tests_for.TABLE) else []
 
 
+# ---- the three-way and reads tables (design/tests-for.md, "The tables check") ----
+
+NOT_YET = "apps/cobaltite-cli/tests/three_ways/not_yet.tsv"
+MESSAGES = "apps/cobaltite-cli/tests/three_ways/messages.tsv"
+DIFFERENCES = "apps/cobaltite-cli/tests/three_ways/differences.tsv"
+NOT_LOWERED = "apps/cobaltite-cli/tests/reads/not-lowered.tsv"
+NOT_LOWERED_FOLDERS = ("gc", "ibm", "mf", "mf-inside", "rm")
+
+
+def table_rows(text):
+    """(line number, cells) of the rows of a table: blank lines, # lines and a header line are skipped."""
+    out = []
+    for n, line in enumerate(text.replace("\r", "").split("\n"), 1):
+        if not line or line.startswith("#"):
+            continue
+        cells = line.split("\t")
+        if cells[0] in ("program", "way", "what differs"):
+            continue
+        out.append((n, cells))
+    return out
+
+
+def program_fault(program, tree):
+    """Why a program of differences.tsv is no program which the test can take (is_of, Pattern::of), or None."""
+    tf = ways.tests_for
+    if program.startswith("generated::"):
+        return None
+    bad = f"the program {program} is not generated::…, path::test#hash, path::test* or path.cbl#hash"
+    if program.endswith("*"):
+        start = program[:-1]
+        if "::" not in start:
+            return bad
+        name, _, prefix = start.partition("::")
+        bins = tf.test_binaries(tree, name)
+        if not bins:
+            return f"the program {program} is in no test: {name} does not exist"
+        fns = set().union(*(tf.test_functions(tree, root) for root, _ in bins))
+        if not fns:
+            return f"the program {program} is in no test: {name} has no test"
+        if prefix and not any(fn.startswith(prefix) for fn in fns):
+            return f"the program {program} is in no test: {name} has no test beginning {prefix}"
+        return None
+    if "#" in program:
+        place, _, digest = program.rpartition("#")
+        if not re.fullmatch(r"[0-9a-f]{8}", digest):
+            return bad
+        if ".txt::" in place:
+            cases, _, case = place.partition(".txt::")
+            file = cases + ".txt"
+            tables = [f for f in tree.files if "/tests/" in f and (f == file or f.endswith("/" + file))]
+            if not tables:
+                return f"the program {program} is in no test: {file} does not exist"
+            if not any(case in {i for i in tf.blocks(tree.read(f)) if i} for f in tables):
+                return f"the program {program} is in no test: {file} is no cases table"
+            return None
+        if place.endswith(".cbl"):
+            if place in tree.files or any(f.endswith("/" + place) for f in tree.files):
+                return None
+            return f"the program {program} is in no test: {place} does not exist"
+        if "::" in place:
+            name, _, test = place.partition("::")
+            bins = tf.test_binaries(tree, name)
+            if not bins:
+                return f"the program {program} is in no test: {name} does not exist"
+            fns = set().union(*(tf.test_functions(tree, root) for root, _ in bins))
+            if test not in fns:
+                return f"the program {program} is in no test: {name} has no test {test}"
+            return None
+        return bad
+    return bad
+
+
+def not_lowered_fault(program, tree):
+    """Why a program of reads/not-lowered.tsv is in no folder of the reads test (reads.rs), or None."""
+    if "/" in program:
+        folder, _, name = program.partition("/")
+        ok = folder in NOT_LOWERED_FOLDERS and f"apps/cobaltite-cli/tests/graph/cases/{folder}/src/{name}.cbl" in tree.files
+    else:
+        ok = any(f in tree.files for f in (f"apps/cobaltite-cli/tests/compile/{program}.cbl",
+                                            f"apps/cobaltite-cli/tests/flow/programs/{program}.cbl"))
+    return None if ok else f"the program {program} is in no tests/compile, tests/flow/programs or tests/graph/cases folder"
+
+
+def table_checks(tree, read=None):
+    """The faults of the three-way tables and reads/not-lowered.tsv; [] when they are consistent."""
+    read = read or tree.read
+    out, seen = [], {}
+    for path in (NOT_YET, MESSAGES, DIFFERENCES, NOT_LOWERED):
+        if path not in tree.files:
+            out.append(f"{path}: the table file is missing")
+
+    def empty(cells):
+        return any(not c.strip() for c in cells)
+
+    def duplicate(name, n, cells):
+        key = (name, tuple(cells))
+        if key in seen:
+            out.append(f"{name}:{n}: the row is there twice (at {seen[key]})")
+        else:
+            seen[key] = n
+
+    for n, c in table_rows(read(NOT_YET)):
+        if len(c) not in (3, 4):
+            out.append(f"{NOT_YET}:{n}: {len(c)} columns, not 3 or 4")
+            continue
+        if empty(c):
+            out.append(f"{NOT_YET}:{n}: a cell is empty")
+        if c[0].strip() not in ("compiled", "java"):
+            out.append(f"{NOT_YET}:{n}: way '{c[0]}' is not compiled or java")
+        if len(c) == 4 and not re.fullmatch(r"[1-9][0-9]*", c[3].strip()):
+            out.append(f"{NOT_YET}:{n}: the count '{c[3]}' is not a positive whole number")
+        duplicate(NOT_YET, n, c)
+    for n, c in table_rows(read(MESSAGES)):
+        if len(c) != 4:
+            out.append(f"{MESSAGES}:{n}: {len(c)} columns, not 4")
+            continue
+        if empty(c):
+            out.append(f"{MESSAGES}:{n}: a cell is empty")
+        way = c[0][:-len(" (not MF)")] if c[0].endswith(" (not MF)") else c[0]
+        if way not in ("compiled", "java"):
+            out.append(f"{MESSAGES}:{n}: way '{c[0]}' is not compiled or java (with (not MF))")
+        duplicate(MESSAGES, n, c)
+    for n, c in table_rows(read(DIFFERENCES)):
+        if len(c) != 3:
+            out.append(f"{DIFFERENCES}:{n}: {len(c)} columns, not 3")
+            continue
+        if empty(c):
+            out.append(f"{DIFFERENCES}:{n}: a cell is empty")
+            continue
+        why = program_fault(c[1].strip(), tree)
+        if why:
+            out.append(f"{DIFFERENCES}:{n}: {why}")
+        duplicate(DIFFERENCES, n, c)
+    for n, c in table_rows(read(NOT_LOWERED)):
+        if len(c) != 2:
+            out.append(f"{NOT_LOWERED}:{n}: {len(c)} columns, not 2")
+            continue
+        if empty(c):
+            out.append(f"{NOT_LOWERED}:{n}: a cell is empty")
+        why = not_lowered_fault(c[0].strip(), tree)
+        if why:
+            out.append(f"{NOT_LOWERED}:{n}: {why}")
+    return out
+
+
 # ---- all of the text ----
 
 
@@ -922,6 +1068,10 @@ def main():
         found, silent = not_run(sys.stdin)
         print(*silent, sep="\n", end="\n" if silent else "", file=sys.stderr)
         print("\n".join(found), end="\n" if found else "")
+        sys.exit(1 if found else 0)
+    if sys.argv[1:] == ["tables"]:
+        found = table_checks(ways.tests_for.Tree())
+        print("\n".join(found) if found else "the three-way and reads tables are consistent")
         sys.exit(1 if found else 0)
     what, base, *options = sys.argv[1:]
     of_base = None
