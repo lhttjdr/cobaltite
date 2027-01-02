@@ -1,0 +1,1048 @@
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs-t1474/tools/pm/web
+
+stderr | src/test/roles.test.tsx > C3 a member's label stays Member.role.label while /api/workflow lacks, names wrongly, fails or pends for the role
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > linesOf and menu and route
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > each task is a card in the column of its state, in the lane of its issue
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C1 RoleBadge: span with tone and data-role, dot aria-hidden, label or id, nothing for an empty id, no title 33ms
+ ✓ src/test/roles.test.tsx > C2 toneOf: the table of the 21 roles, all eight tones, a stable tone for an unknown id 2ms
+stderr | src/test/roles.test.tsx > C3 a member's label stays Member.role.label while /api/workflow lacks, names wrongly, fails or pends for the role
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C3 a member's label stays Member.role.label while /api/workflow lacks, names wrongly, fails or pends for the role
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C3 Mention in a comment takes the role label from /api/people, not /api/workflow; an empty label reads as its id
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C3 a member's label stays Member.role.label while /api/workflow lacks, names wrongly, fails or pends for the role 419ms
+stderr | src/test/code.test.tsx > open a COBOL file from the tree: where label, read-only editor, path in the address
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > what is at work comes first, then what is blocked, and what is finished last
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > linesOf and menu and route 515ms
+stderr | src/test/roles.test.tsx > C3 Mention in a comment takes the role label from /api/people, not /api/workflow; an empty label reads as its id
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > a line in the address highlights and reveals it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > each task is a card in the column of its state, in the lane of its issue 564ms
+ ✓ src/test/code.test.tsx > open a COBOL file from the tree: where label, read-only editor, path in the address 182ms
+stderr | src/test/roles.test.tsx > C4 MemberName: link named by the name to the member page, badge as sibling after it, title with the role and 已离开
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > file refusal shows an alert with no editor and no socket
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > a long text of the history is cut to two lines and opens on a click
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > masked, big, binary and manual files open no socket
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > a line in the address highlights and reveals it 81ms
+ ✓ src/test/code.test.tsx > file refusal shows an alert with no editor and no socket 73ms
+stderr | src/test/roles.test.tsx > C5 MemberName outside the members: an old word, nobody, server, pool or human is plain text with no link and no badge
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > what is at work comes first, then what is blocked, and what is finished last 208ms
+ ✓ src/test/screens.test.tsx > a blocked issue stays behind also while a task of it waits for its review 1ms
+ ✓ src/test/screens.test.tsx > 首页 has the deliveries under way, and of the pushed ones the last with its time 1ms
+ ✓ src/test/screens.test.tsx > a flag without a reason says so 0ms
+ ✓ src/test/roles.test.tsx > C3 Mention in a comment takes the role label from /api/people, not /api/workflow; an empty label reads as its id 334ms
+ ✓ src/test/roles.test.tsx > C4 MemberName: link named by the name to the member page, badge as sibling after it, title with the role and 已离开 97ms
+stderr | src/test/screens.test.tsx > a blocked task is marked and its lane says for what it waits; a finished one is not
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > masked, big, binary and manual files open no socket
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C6 a board card of a member found by name shows his present role, not the holder's differing step role
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > masked, big, binary and manual files open no socket
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > a long text of the history is cut to two lines and opens on a click 134ms
+stderr | src/test/screens.test.tsx > a lane whose tasks are all done is folded, and opens on a click
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C5 MemberName outside the members: an old word, nobody, server, pool or human is plain text with no link and no badge 82ms
+stderr | src/test/code.test.tsx > masked, big, binary and manual files open no socket
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C7 a mirror holder with only a role and a role-only handed_over_by are RoleName links with no badge
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > place select switches to a worktree and shows its issue
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > a blocked task is marked and its lane says for what it waits; a finished one is not 146ms
+stderr | src/test/screens.test.tsx > the filter stands in the address
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > masked, big, binary and manual files open no socket 347ms
+ ✓ src/test/roles.test.tsx > C6 a board card of a member found by name shows his present role, not the holder's differing step role 202ms
+stderr | src/test/roles.test.tsx > C8 a member holder carries the badge in 首页 正在做, 待办 an opened issue, the issue task table and the task 详情
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > of chooses the worktree of its issue when no place is in the address
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > a lane whose tasks are all done is folded, and opens on a click 205ms
+stderr | src/test/roles.test.tsx > C8 a member holder carries the badge in 首页 正在做, 待办 an opened issue, the issue task table and the task 详情
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > the backlog shows an empty sprint, unfolds an issue and filters by words
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > places refusal keeps main and its tree working
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > place select switches to a worktree and shows its issue 173ms
+ ✓ src/test/code.test.tsx > of chooses the worktree of its issue when no place is in the address 35ms
+stderr | src/test/code.test.tsx > tree refusal shows an alert in the tree and the tree stays usable
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C7 a mirror holder with only a role and a role-only handed_over_by are RoleName links with no badge 175ms
+ ✓ src/test/screens.test.tsx > the filter stands in the address 128ms
+stderr | src/test/roles.test.tsx > C8 a member holder carries the badge in 首页 正在做, 待办 an opened issue, the issue task table and the task 详情
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > places refusal keeps main and its tree working 39ms
+stderr | src/test/code.test.tsx > commit view: rev in the address, crumb, no socket, no graph, /file link, tree keeps rev
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > a delivery is an issue: its tasks, and what it contains
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > tree refusal shows an alert in the tree and the tree stays usable 126ms
+stderr | src/test/roles.test.tsx > C8 a member holder carries the badge in 首页 正在做, 待办 an opened issue, the issue task table and the task 详情
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > the backlog shows an empty sprint, unfolds an issue and filters by words 186ms
+stderr | src/test/screens.test.tsx > texts bring no HTML, no script link and no picture into the page
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > a non-COBOL file opens as plaintext with no socket, closing a COBOL session
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > commit view: rev in the address, crumb, no socket, no graph, /file link, tree keeps rev 92ms
+stderr | src/test/roles.test.tsx > C9 history By: a member stands as name link + badge with no second copy of the role; role-only stays RoleName
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > LSP banner, retry, diagnostics panel and definition navigation
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > while the files rule every transition is shown and none can be done
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > a delivery is an issue: its tasks, and what it contains 81ms
+ ✓ src/test/screens.test.tsx > texts bring no HTML, no script link and no picture into the page 76ms
+ ✓ src/test/roles.test.tsx > C8 a member holder carries the badge in 首页 正在做, 待办 an opened issue, the issue task table and the task 详情 444ms
+ ✓ src/test/code.test.tsx > a non-COBOL file opens as plaintext with no socket, closing a COBOL session 118ms
+stderr | src/test/roles.test.tsx > C10 comments and logs: member author link + badge, 您 no badge, old word text; @member and @role in the text
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > an unknown issue says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > several definitions offer a menu; a location outside the place root is told and not opened
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > the menu folds: the toggle sets folded, keeps the labels in the DOM, stores it and asks nothing
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > LSP banner, retry, diagnostics panel and definition navigation 214ms
+ ✓ src/test/roles.test.tsx > C9 history By: a member stands as name link + badge with no second copy of the role; role-only stays RoleName 177ms
+stderr | src/test/code.test.tsx > several definitions menu stays inside the window by its measured size
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > while the files rule every transition is shown and none can be done 249ms
+ ✓ src/test/screens.test.tsx > an unknown issue says so 45ms
+stderr | src/test/code.test.tsx > one definition outside the root shows an alert
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > several definitions offer a menu; a location outside the place root is told and not opened 63ms
+ ✓ src/test/code.test.tsx > several definitions menu stays inside the window by its measured size 90ms
+stderr | src/test/roles.test.tsx > C11 mention dropdown: member 林舟 · badge from /api/people though /api/workflow lacks the role; role plain; human 用户 + 您; Enter sends @lin-zhou
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > the menu unfolds: open removes folded, stores open and clears the titles of links, group and brand
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > graph panel: programs from documentSymbol, control flow, data flow, raw JSON, line click and notice
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > the menu folds: the toggle sets folded, keeps the labels in the DOM, stores it and asks nothing 153ms
+ ✓ src/test/roles.test.tsx > C10 comments and logs: member author link + badge, 您 no badge, old word text; @member and @role in the text 229ms
+ ✓ src/test/code.test.tsx > one definition outside the root shows an alert 69ms
+stderr | src/test/screens.test.tsx > the folded choice holds across views
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C11 a member whose role has an empty label reads name · id in the mention dropdown
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > the menu unfolds: open removes folded, stores open and clears the titles of links, group and brand 140ms
+stderr | src/test/code.test.tsx > graph panel: no live LSP, live LSP without a program, and a refusal
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C11 mention dropdown: member 林舟 · badge from /api/people though /api/workflow lacks the role; role plain; human 用户 + 您; Enter sends @lin-zhou 226ms
+stderr | src/test/code.test.tsx > graph panel: no live LSP, live LSP without a program, and a refusal
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C12 交给谁: option text and badge from /api/users role_label, empty label reads the id, input shows the label, the sent user is the id
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > graph panel: programs from documentSymbol, control flow, data flow, raw JSON, line click and notice 232ms
+stderr | src/test/code.test.tsx > graph panel: no live LSP, live LSP without a program, and a refusal
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > a fresh mount starts from the stored value: folded or open
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > a fresh mount starts from the stored value: folded or open
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > without a key, with another value or with storage which throws the menu starts open; a failed write still flips it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C12 交给谁: option text and badge from /api/users role_label, empty label reads the id, input shows the label, the sent user is the id
+In HTML, <div> cannot be a descendant of <p>.
+This will cause a hydration error.
+
+  ...
+    <@mantine/core/ModalContent radius={undefined} __hidden={false}>
+      <@mantine/core/ModalBaseContent className="m_54c44539..." style={{}} innerProps={{...}} ...>
+        <@mantine/core/Transition mounted={true} transition="fade-down" duration={200} keepMounted={false} ...>
+          <div className="m_60c222c7..." style={{}}>
+            <@mantine/core/FocusTrap active={true} innerRef={undefined}>
+              <@mantine/core/Paper data-full-screen={undefined} data-modal-content={true} data-hidden={undefined} ...>
+                <@mantine/core/Box mod={[...]} className="m_fd1ab0aa..." style={{}} variant={undefined} ...>
+                  <section ref={function} style={{}} className="m_fd1ab0aa..." data-variant={undefined} ...>
+                    <NativeScrollArea style={{...}}>
+                      <@mantine/core/ModalHeader>
+                      <@mantine/core/ModalBody>
+                        <@mantine/core/ModalBaseBody className="mantine-Mo..." style={{}}>
+                          <@mantine/core/Box id="mantine-_r..." className="m_5df29311..." style={{}}>
+                            <div ref={undefined} style={{}} className="m_5df29311..." data-variant={undefined} ...>
+                              <form onSubmit={function submit}>
+>                               <p>
+                                  <State id="todo" category="todo">
+                                    <span className="states">
+                                      <@mantine/core/Badge color="gray" variant="light" radius="sm" className="state">
+                                        <@mantine/core/Box variant="light" mod={[...]} className="state m_34..." ...>
+>                                         <div
+>                                           ref={undefined}
+>                                           style={{--badge-radius:"var(--mant...",--badge-bg:"var(--mant...",--badge-color:"va...", ...}}
+>                                           className="state m_347db0ec mantine-Badge-root"
+>                                           data-variant="light"
+>                                           data-size={undefined}
+>                                           size={undefined}
+>                                         >
+                                  ...
+                                ...
+                                ...
+
+<p> cannot contain a nested <div>.
+See this log for the ancestor stack trace.
+
+stderr | src/test/code.test.tsx > diff view: defaults, equal, list, whole diff, masked, binary, cut, empty, invalid
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > the folded choice holds across views 278ms
+ ✓ src/test/screens.test.tsx > a fresh mount starts from the stored value: folded or open 47ms
+stderr | src/test/code.test.tsx > diff view: defaults, equal, list, whole diff, masked, binary, cut, empty, invalid
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > without a key, with another value or with storage which throws the menu starts open; a failed write still flips it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C11 a member whose role has an empty label reads name · id in the mention dropdown 138ms
+ ✓ src/test/code.test.tsx > graph panel: no live LSP, live LSP without a program, and a refusal 244ms
+stderr | src/test/screens.test.tsx > without a key, with another value or with storage which throws the menu starts open; a failed write still flips it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C13 board 成员 filter: options with badge, role-only plain, ?person=zhou-mu resolves to 周牧 and filters, choosing stores the name
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > without a key, with another value or with storage which throws the menu starts open; a failed write still flips it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C12 交给谁: option text and badge from /api/users role_label, empty label reads the id, input shows the label, the sent user is the id 310ms
+stderr | src/test/code.test.tsx > diff view: defaults, equal, list, whole diff, masked, binary, cut, empty, invalid
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > diff view: defaults, equal, list, whole diff, masked, binary, cut, empty, invalid
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > diff view: defaults, equal, list, whole diff, masked, binary, cut, empty, invalid
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > the toggle is a button for the main menu; folded, every label stays as DOM text in its span and every icon is aria-hidden
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > diff view: defaults, equal, list, whole diff, masked, binary, cut, empty, invalid
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > diff view on a worktree defaults to the main commit and the place commit
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C13 board 成员 filter: options with badge, role-only plain, ?person=zhou-mu resolves to 周牧 and filters, choosing stores the name
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > comment on a line: no item, worktree issue, send, success link, retry same key, mirror mode
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C13 while /api/people is away the filter options are plain values; ?person=周牧 still filters, ?person=zhou-mu matches no card
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > without a key, with another value or with storage which throws the menu starts open; a failed write still flips it 454ms
+stderr | src/test/code.test.tsx > comment on a line: no item, worktree issue, send, success link, retry same key, mirror mode
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > diff view: defaults, equal, list, whole diff, masked, binary, cut, empty, invalid 477ms
+ ✓ src/test/code.test.tsx > diff view on a worktree defaults to the main commit and the place commit 40ms
+stderr | src/test/screens.test.tsx > folded every link and parent carries its label as title; open none does
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C13 board 成员 filter: options with badge, role-only plain, ?person=zhou-mu resolves to 周牧 and filters, choosing stores the name 369ms
+stderr | src/test/roles.test.tsx > C13 while /api/people is away the filter options are plain values; ?person=周牧 still filters, ?person=zhou-mu matches no card
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > the toggle is a button for the main menu; folded, every label stays as DOM text in its span and every icon is aria-hidden 168ms
+stderr | src/test/code.test.tsx > comment on a line: no item, worktree issue, send, success link, retry same key, mirror mode
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C14 成员 rows carry badges; RoleLegend lists data.roles in order with the same badges, drops human and empty ids, none when empty; mirror too
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C14 成员 rows carry badges; RoleLegend lists data.roles in order with the same badges, drops human and empty ids, none when empty; mirror too
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C14 成员 rows carry badges; RoleLegend lists data.roles in order with the same badges, drops human and empty ids, none when empty; mirror too
+Generated path "/role/" for route "/role/$role" matched route "undefined" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+Generated path "/role/" for route "/role/$role" matched route "undefined" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C13 while /api/people is away the filter options are plain values; ?person=周牧 still filters, ?person=zhou-mu matches no card 264ms
+stderr | src/test/roles.test.tsx > C14 成员 rows carry badges; RoleLegend lists data.roles in order with the same badges, drops human and empty ids, none when empty; mirror too
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > comment on a line: no item, worktree issue, send, success link, retry same key, mirror mode
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C14 成员 rows carry badges; RoleLegend lists data.roles in order with the same badges, drops human and empty ids, none when empty; mirror too
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > one definition in another file keeps the address of the new file only
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C15 member page: h1 holds name and badge without a link; 名单的改动 badge by a member and 您 by the human; crumb and 角色 row unchanged
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > the diff button opens the diff view from the main commit to the place commit
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > folding and unfolding asks the server nothing
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C14 成员 rows carry badges; RoleLegend lists data.roles in order with the same badges, drops human and empty ids, none when empty; mirror too 205ms
+stderr | src/test/roles.test.tsx > C16 the 改成员, 离开 and 回来 dialog titles carry the badge after the name; buttons keep their names; 添加成员 stays plain
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > comment on a line: no item, worktree issue, send, success link, retry same key, mirror mode 445ms
+ ✓ src/test/code.test.tsx > one definition in another file keeps the address of the new file only 44ms
+ ✓ src/test/screens.test.tsx > folded every link and parent carries its label as title; open none does 439ms
+stderr | src/test/code.test.tsx > commit view allows a line comment only when the item is given with of
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/screens.test.tsx > the 报表 parent is a button, its label in a span in the DOM, its title only folded
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > diagnostics are cleared when another file opens
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C15 member page: h1 holds name and badge without a link; 名单的改动 badge by a member and 您 by the human; crumb and 角色 row unchanged 54ms
+ ✓ src/test/code.test.tsx > the diff button opens the diff view from the main commit to the place commit 97ms
+ ✓ src/test/code.test.tsx > commit view allows a line comment only when the item is given with of 56ms
+stderr | src/test/code.test.tsx > opening another COBOL file keeps one LSP session and switches the document (didClose then didOpen)
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > folding and unfolding asks the server nothing 128ms
+stderr | src/test/screens.test.tsx > the brand is a link home with the mark out of its name and its title only folded; the toggle is in the side head with it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > diagnostics are cleared when another file opens 70ms
+stderr | src/test/roles.test.tsx > C17 the role page rows are a name link with the badge; title and counts unchanged
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/code.test.tsx > refresh of an open file with changed text reopens the document in the same LSP session
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C19 a flag waiting for a member: card, lane, issue and 解除受阻 show 等 周牧 + badge, never zhou-mu; the title names him
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/screens.test.tsx > the 报表 parent is a button, its label in a span in the DOM, its title only folded 145ms
+stderr | src/test/code.test.tsx > problems: empty text 没有问题。, severity labels, click reveals, cleared on COBOL file switch (C68)
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > opening another COBOL file keeps one LSP session and switches the document (didClose then didOpen) 103ms
+ ✓ src/test/code.test.tsx > refresh of an open file with changed text reopens the document in the same LSP session 71ms
+ ✓ src/test/roles.test.tsx > C16 the 改成员, 离开 and 回来 dialog titles carry the badge after the name; buttons keep their names; 添加成员 stays plain 281ms
+ ✓ src/test/roles.test.tsx > C17 the role page rows are a name link with the badge; title and counts unchanged 46ms
+stderr | src/test/roles.test.tsx > C19 a flag waiting for a member: card, lane, issue and 解除受阻 show 等 周牧 + badge, never zhou-mu; the title names him
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/code.test.tsx > problems: empty text 没有问题。, severity labels, click reveals, cleared on COBOL file switch (C68) 131ms
+ ✓ src/test/screens.test.tsx > the brand is a link home with the mark out of its name and its title only folded; the toggle is in the side head with it 305ms
+stderr | src/test/roles.test.tsx > C20 /api/people fails: board names and waits plain without badges, filter options plain, /people error and no legend, mention list says 读不到成员
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C19 a flag waiting for a member: card, lane, issue and 解除受阻 show 等 周牧 + badge, never zhou-mu; the title names him 203ms
+ ✓ src/test/roles.test.tsx > C19 Waits: human 等 您, server/pool raw words, for.words and items and comments through Names plain; reason drops its raw value; why(flag) unchanged 28ms
+ ✓ src/test/roles.test.tsx > C19 a member wait with /api/people loading or failed shows the raw id, no badge; a reason carrying the id drops the wait and asks nothing 54ms
+stderr | src/test/roles.test.tsx > C20 /api/people fails: board names and waits plain without badges, filter options plain, /people error and no legend, mention list says 读不到成员
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C20 /api/people fails: board names and waits plain without badges, filter options plain, /people error and no legend, mention list says 读不到成员
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C20 /api/people fails: board names and waits plain without badges, filter options plain, /people error and no legend, mention list says 读不到成员
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/roles.test.tsx > C20 /api/people fails but MoveDialog 交给谁 still has its labels from /api/users
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C20 /api/people fails: board names and waits plain without badges, filter options plain, /people error and no legend, mention list says 读不到成员 385ms
+stderr | src/test/roles.test.tsx > C21 a new role in data.roles and on a member gets a badge with its label and hash tone and stands in the legend
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C20 /api/people fails but MoveDialog 交给谁 still has its labels from /api/users 226ms
+stderr | src/test/roles.test.tsx > C23 the badge and legend fetch nothing; a flag with only text waits asks no /api/people; a user wait asks it once; pages make only GETs
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C21 a new role in data.roles and on a member gets a badge with its label and hash tone and stands in the legend 62ms
+ ✓ src/test/roles.test.tsx > C22 styles.css: both colour schemes' tones, badge in ink, wrapping .member-name and .person, wider .team column and the legend 2ms
+stderr | src/test/roles.test.tsx > C23 the badge and legend fetch nothing; a flag with only text waits asks no /api/people; a user wait asks it once; pages make only GETs
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/roles.test.tsx > C23 the badge and legend fetch nothing; a flag with only text waits asks no /api/people; a user wait asks it once; pages make only GETs 291ms
+stderr | src/test/menu.test.tsx > the menu groups: four parents, their children, all open with no stored value
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > the menu has 首页 then 聊天 before the 工作 group with the unread mark beside it, and channels open at ?c=
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > a parent folds and unfolds: aria-expanded, hidden children, caret, focus
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > the menu groups: four parents, their children, all open with no stored value 508ms
+stderr | src/test/chat.test.tsx > messages show authors with the role badge of the answer, entries link to the item, and a message is posted from the composer
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > the menu has 首页 then 聊天 before the 工作 group with the unread mark beside it, and channels open at ?c= 477ms
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > a parent folds and unfolds: aria-expanded, hidden children, caret, focus 274ms
+stderr | src/test/chat.test.tsx > a refusal stands below the field with the words of the server and the text stays
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > messages show authors with the role badge of the answer, entries link to the item, and a message is posted from the composer 225ms
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > an ask is answered with an option or words and the decision is sent
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > a refusal stands below the field with the words of the server and the text stays 159ms
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > a thread opens by 回复 and ?t=, replies are posted with thread, and 关闭线程 clears it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > an ask is answered with an option or words and the decision is sent 154ms
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > the thread-only mark stands at the channel and the composer says why
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > a thread opens by 回复 and ?t=, replies are posted with thread, and 关闭线程 clears it 178ms
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > the members stand by role with state, work and since when; a role without one says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > links on an issue and a task lead to /chat?c=
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > a day separator stands above the messages, and an own chat message has edit and withdraw; others and notices neither
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > the thread-only mark stands at the channel and the composer says why 83ms
+ ✓ src/test/chat.test.tsx > links on an issue and a task lead to /chat?c= 93ms
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > the thread has a back button at narrow width and the styles show one pane at a time
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > who has a task cannot leave, and the button says which
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > parents fold independently and closed ids are stored in menu order
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/people.test.tsx > the members stand by role with state, work and since when; a role without one says so 358ms
+stderr | src/test/people.test.tsx > where the ledger rules nothing can be changed, and work is told by role
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > a day separator stands above the messages, and an own chat message has edit and withdraw; others and notices neither 134ms
+stderr | src/test/chat.test.tsx > the authors of a message: member with badge while /api/people loads, human 您, server 服务, agent plain, and raw HTML stays text
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > the parent of the active route is marked and its child carries aria-current 943ms
+ ✓ src/test/people.test.tsx > who has a task cannot leave, and the button says which 123ms
+stderr | src/test/people.test.tsx > the roles stand as in the list of the members, those without one last
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > the thread has a back button at narrow width and the styles show one pane at a time 166ms
+ ✓ src/test/chat.test.tsx > a chat message of the actor carries version from the answer 0ms
+stderr | src/test/people.test.tsx > a change by the file has its commit once
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > parents fold independently and closed ids are stored in menu order
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > muted and closed channels: no plain mark when muted, @ kept, closed says thread-only
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > the authors of a message: member with badge while /api/people loads, human 您, server 服务, agent plain, and raw HTML stays text 109ms
+ ✓ src/test/people.test.tsx > where the ledger rules nothing can be changed, and work is told by role 92ms
+ ✓ src/test/people.test.tsx > the roles stand as in the list of the members, those without one last 58ms
+stderr | src/test/people.test.tsx > the page of a member: tasks, reviews, record, runs and the changes of the entry
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > the thread closes with Esc and the follow toggle posts following
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > a list which the server does not have says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/people.test.tsx > a change by the file has its commit once 130ms
+ ✓ src/test/people.test.tsx > the page of a member: tasks, reviews, record, runs and the changes of the entry 78ms
+stderr | src/test/people.test.tsx > a name leads to the page of the member, a role to its members
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > muted and closed channels: no plain mark when muted, @ kept, closed says thread-only 104ms
+stderr | src/test/chat.test.tsx > the channel settings menu sends only the changed field
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > parents fold independently and closed ids are stored in menu order 416ms
+ ✓ src/test/people.test.tsx > a list which the server does not have says so 41ms
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > the thread closes with Esc and the follow toggle posts following 196ms
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > the channel settings menu sends only the changed field
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > the history tells the role once where the ledger gave no name, not the name of an agent
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/people.test.tsx > a name leads to the page of the member, a role to its members 186ms
+ ✓ src/test/people.test.tsx > the id is proposed in pinyin, with the reading of a surname 49ms
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > the group fold holds across views, reload and a new mount, apart from pm.menu 256ms
+stderr | src/test/people.test.tsx > each role shows its agent type, counts and the first line of its description; a built-in says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > mirror mode sends no read and shows the grey reason
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > each role shows its agent type, counts and the first line of its description; a built-in says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > the channel settings menu sends only the changed field 250ms
+ ✓ src/test/people.test.tsx > the history tells the role once where the ledger gave no name, not the name of an agent 79ms
+stderr | src/test/menu.test.tsx > a closed parent with an active child stays closed and marked
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > a hidden tab holds the read mark until it is visible
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > the page of a role shows the agent metadata read-only, the file link and the members, free first
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > a built-in role has no agent file
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > mirror mode sends no read and shows the grey reason 119ms
+stderr | src/test/menu.test.tsx > a closed parent with an active child stays closed and marked
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/people.test.tsx > each role shows its agent type, counts and the first line of its description; a built-in says so 133ms
+ ✓ src/test/people.test.tsx > the page of a role shows the agent metadata read-only, the file link and the members, free first 45ms
+ ✓ src/test/menu.test.tsx > bad or unavailable storage opens every parent; a failed write still flips in the tab 196ms
+stderr | src/test/people.test.tsx > a role without a member still shows its agent
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > a closed parent with an active child stays closed and marked
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > every 2 s the open channel polls, every 10 s the list and unread, and leaving stops it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > the page of a member links the role page and has the agent type and its model
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/people.test.tsx > a built-in role has no agent file 61ms
+ ✓ src/test/people.test.tsx > a role without a member still shows its agent 47ms
+stderr | src/test/people.test.tsx > a drift of roles.toml or .claude/agents is shown on top of every screen
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > folded sidebar: parents and links keep their names and titles; icons and carets stay
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/people.test.tsx > while the files rule the role page shows no state, no counts, and its add button is grey with the reason
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/people.test.tsx > the page of a member links the role page and has the agent type and its model 47ms
+ ✓ src/test/people.test.tsx > a drift of roles.toml or .claude/agents is shown on top of every screen 45ms
+ ✓ src/test/chat.test.tsx > a hidden tab holds the read mark until it is visible 138ms
+stderr | src/test/people.test.tsx > the role select of 添加 and 改 shows the label, the agent type and a built-in mark
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > a closed parent with an active child stays closed and marked 237ms
+stderr | src/test/chat.test.tsx > new direct lists the active members and opens the direct channel at ?c=
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/people.test.tsx > while the files rule the role page shows no state, no counts, and its add button is grey with the reason 57ms
+ ✓ src/test/chat.test.tsx > every 2 s the open channel polls, every 10 s the list and unread, and leaving stops it 308ms
+stderr | src/test/menu.test.tsx > the 报表 parent folds its twelve report links
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/chat.test.tsx > marks, hidden count and the ask states of a message
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > new direct lists the active members and opens the direct channel at ?c= 104ms
+stderr | src/test/people.test.tsx > 添加成员 on a role page opens the dialog with that role chosen
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/chat.test.tsx > marks, hidden count and the ask states of a message 110ms
+stderr | src/test/people.test.tsx > 添加成员 on a role page opens the dialog with that role chosen
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > folded sidebar: parents and links keep their names and titles; icons and carets stay 330ms
+ ✓ src/test/people.test.tsx > the role select of 添加 and 改 shows the label, the agent type and a built-in mark 326ms
+stderr | src/test/menu.test.tsx > folding and unfolding a parent asks the server nothing
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/people.test.tsx > 添加成员 on a role page opens the dialog with that role chosen 195ms
+ ✓ src/test/menu.test.tsx > the 报表 parent folds its twelve report links 222ms
+stderr | src/test/menu.test.tsx > 首页 is the first top-level link above the groups and closing 知识 never hides it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > folding and unfolding a parent asks the server nothing 217ms
+stderr | src/test/menu.test.tsx > 首页 active marks no parent; icons mode keeps it first
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > 首页 active marks no parent; icons mode keeps it first
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/menu.test.tsx > 首页 active marks no parent; icons mode keeps it first
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/menu.test.tsx > 首页 is the first top-level link above the groups and closing 知识 never hides it 160ms
+ ✓ src/test/menu.test.tsx > 首页 active marks no parent; icons mode keeps it first 162ms
+stderr | src/test/links.test.tsx > what a text names is a link, also in inline code; what names nothing and fenced code stay as they are
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/charts.test.tsx > the burn chart says in words how it goes and when it ends
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/charts.test.tsx > clean steps on the axis 3ms
+stderr | src/test/links.test.tsx > the words of a page are asked for together, with the issue in which they stand
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/charts.test.tsx > the burn-up has the whole and what is done; what lies between them is left
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/links.test.tsx > what a text names is a link, also in inline code; what names nothing and fenced code stay as they are 567ms
+ ✓ src/test/charts.test.tsx > the burn chart says in words how it goes and when it ends 522ms
+stderr | src/test/charts.test.tsx > a sprint shows its ideal and its real line, or why there is none
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/links.test.tsx > several files of one name are offered
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/links.test.tsx > the words of a page are asked for together, with the issue in which they stand 202ms
+stderr | src/test/charts.test.tsx > no line for a sprint 0
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/charts.test.tsx > the burn-up has the whole and what is done; what lies between them is left 102ms
+ ✓ src/test/charts.test.tsx > a sprint shows its ideal and its real line, or why there is none 96ms
+stderr | src/test/links.test.tsx > several files of one name are offered
+In HTML, <div> cannot be a descendant of <p>.
+This will cause a hydration error.
+
+  ...
+    <Suspense fallback={null}>
+      <MatchInnerImpl match={{id:"/issue...", ...}}>
+        <IssuePage>
+          <Loaded query={{status:"su...", ...}}>
+            <IssueView data={{id:"T0001", ...}}>
+              <main className="page">
+                <p>
+                <div>
+                <div className="two">
+                  <div>
+                    <section>
+                      <h2>
+                      <Text>
+                        <div className="text">
+                          <Markdown remarkPlugins={[...]} rehypePlugins={[...]} urlTransform={function urlTransform} ...>
+>                           <p>
+                              <code>
+                              <a>
+                              ...
+                                <@mantine/core/MenuLabel>
+                                  <@mantine/core/Box className="m_9bfac126..." style={{}}>
+>                                   <div
+>                                     ref={undefined}
+>                                     style={{}}
+>                                     className="m_9bfac126 mantine-Menu-label"
+>                                     data-variant={undefined}
+>                                     data-size={undefined}
+>                                     size={undefined}
+>                                   >
+                                ...
+                              ...
+                            ...
+                    ...
+                  ...
+
+<p> cannot contain a nested <div>.
+See this log for the ancestor stack trace.
+
+stderr | src/test/charts.test.tsx > no line for a sprint 1
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/links.test.tsx > the same file on main and in the branch of the issue: each says where it is
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/charts.test.tsx > each day has what came and what was finished; the table has it all
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/charts.test.tsx > no line for a sprint 0 64ms
+ ✓ src/test/charts.test.tsx > no line for a sprint 1 60ms
+stderr | src/test/charts.test.tsx > the flow names the state in which the work piles up
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/links.test.tsx > several files of one name are offered 188ms
+stderr | src/test/links.test.tsx > a file is shown with its line numbers, and the named lines are marked
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/more.test.tsx > the menu has every page
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/charts.test.tsx > returns: who passes at the first review, and of what the returns speak; a row narrows the rest
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/charts.test.tsx > each day has what came and what was finished; the table has it all 76ms
+ ✓ src/test/charts.test.tsx > the flow names the state in which the work piles up 64ms
+ ✓ src/test/links.test.tsx > the same file on main and in the branch of the issue: each says where it is 135ms
+ ✓ src/test/links.test.tsx > of several logs that of the issue is meant 0ms
+stderr | src/test/links.test.tsx > the /file head opens the code screen only for files of the repository
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/charts.test.tsx > what takes longer than 85 % of the others did is named, and what is blocked with its reason
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/more.test.tsx > the workflow of the file stands beside its text: states, who may do what, and what it needs
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/charts.test.tsx > returns: who passes at the first review, and of what the returns speak; a row narrows the rest 102ms
+stderr | src/test/charts.test.tsx > estimates: the middle of real and estimated hours, by role and size; what is missing is counted
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/links.test.tsx > a file is shown with its line numbers, and the named lines are marked 127ms
+stderr | src/test/links.test.tsx > a log or a manual has no button to the code screen
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/more.test.tsx > the menu has every page 257ms
+stderr | src/test/charts.test.tsx > load: where the issues waited longest, who is at work, and the queue before the reviewers
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/charts.test.tsx > what takes longer than 85 % of the others did is named, and what is blocked with its reason 85ms
+ ✓ src/test/charts.test.tsx > estimates: the middle of real and estimated hours, by role and size; what is missing is counted 83ms
+stderr | src/test/more.test.tsx > a test machine shows its load, what runs on it and until when; what is not known stays empty
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/charts.test.tsx > the critical path says how long it takes at least, what decides it, and what waits for what
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/links.test.tsx > the /file head opens the code screen only for files of the repository 155ms
+stderr | src/test/links.test.tsx > a file which is not there says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/more.test.tsx > the workflow of the file stands beside its text: states, who may do what, and what it needs 169ms
+stderr | src/test/charts.test.tsx > issues which wait for one another are named
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/more.test.tsx > an old report is told, not shown as the state of now
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/charts.test.tsx > load: where the issues waited longest, who is at work, and the queue before the reviewers 41ms
+ ✓ src/test/charts.test.tsx > a chain stands in one row, and what leaves it in the next 1ms
+ ✓ src/test/charts.test.tsx > the critical path says how long it takes at least, what decides it, and what waits for what 76ms
+stderr | src/test/charts.test.tsx > the tree of the work: system, area, issue with its tasks and what was cut from it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/more.test.tsx > the cost of a day stands by issue; what is not recorded is no zero
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/links.test.tsx > a log or a manual has no button to the code screen 117ms
+ ✓ src/test/charts.test.tsx > issues which wait for one another are named 34ms
+ ✓ src/test/charts.test.tsx > the tree of the work: system, area, issue with its tasks and what was cut from it 58ms
+stderr | src/test/more.test.tsx > the timeline draws what is recorded: work, reviews, returns; what did not move is counted
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/more.test.tsx > a test machine shows its load, what runs on it and until when; what is not known stays empty 117ms
+ ✓ src/test/more.test.tsx > an old report is told, not shown as the state of now 38ms
+ ✓ src/test/more.test.tsx > the cost of a day stands by issue; what is not recorded is no zero 54ms
+stderr | src/test/more.test.tsx > the forecast says that it is the shortest time, and which issues decide it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/more.test.tsx > the first page says who works at what, what waits for the user, and the money of today
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/more.test.tsx > the timeline draws what is recorded: work, reviews, returns; what did not move is counted 76ms
+ ✓ src/test/more.test.tsx > the forecast says that it is the shortest time, and which issues decide it 38ms
+ ✓ src/test/more.test.tsx > the first page says who works at what, what waits for the user, and the money of today 53ms
+ ✓ src/test/links.test.tsx > a file which is not there says so 1031ms
+ ✓ src/test/links.test.tsx > lines and diffs 1ms
+stderr | src/test/knowledge.test.tsx > a page: its place in the tree, its links, its headings
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/knowledge.test.tsx > the names of headings and the targets of links are those of GitHub 10ms
+stderr | src/test/knowledge.test.tsx > the English doc stands at the place of the Chinese one, and leads back to it
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/knowledge.test.tsx > a page: its place in the tree, its links, its headings 391ms
+stderr | src/test/knowledge.test.tsx > a table of cases has its rows with their ids, as text
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/mention.test.tsx > the project manager comes first, the user last, then the roles; systems and former members are not named 3ms
+ ✓ src/test/mention.test.tsx > who worked at the issue stands before the others; where only a role is known, its members come next and the role tells it 1ms
+ ✓ src/test/mention.test.tsx > found by name, pinyin, initials and role 2ms
+ ✓ src/test/mention.test.tsx > where an @ asks, and what the server gets 1ms
+ ✓ src/test/mention.test.tsx > the names come from the list of the members: also who left, and the user himself 0ms
+stderr | src/test/knowledge.test.tsx > editing is not possible before the switch and says why
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/knowledge.test.tsx > the English doc stands at the place of the Chinese one, and leads back to it 123ms
+ ✓ src/test/knowledge.test.tsx > a table of cases has its rows with their ids, as text 88ms
+stderr | src/test/knowledge.test.tsx > without a page the last changes are shown; an unknown one says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/knowledge.test.tsx > without a page the last changes are shown; an unknown one says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/knowledge.test.tsx > without a page the last changes are shown; an unknown one says so
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/knowledge.test.tsx > editing is not possible before the switch and says why 148ms
+ ✓ src/test/knowledge.test.tsx > without a page the last changes are shown; an unknown one says so 107ms
+ ✓ src/test/mention.test.tsx > @ opens the list; arrows and Enter choose; the server gets the id 557ms
+ ✓ src/test/mention.test.tsx > a comment names members and roles by their names; an unknown one stays 74ms
+ ✓ src/test/mention.test.tsx > while the members are read, or cannot be, the list says so 33ms
+stderr | src/test/search.test.tsx > / leads into the field, but not out of another one
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/search.test.tsx > Enter: a number leads to its issue or task, words to the results, nothing to nothing
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/search.test.tsx > Enter: a number leads to its issue or task, words to the results, nothing to nothing
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/search.test.tsx > / leads into the field, but not out of another one 286ms
+ ✓ src/test/lsp.test.ts > initialize, initialized and didOpen/didClose on switch 11ms
+ ✓ src/test/lsp.test.ts > the same file with another text after a refresh sends didClose then didOpen; the same text sends nothing 2ms
+ ✓ src/test/lsp.test.ts > publishDiagnostics becomes cobaltite markers; other URIs are ignored 3ms
+ ✓ src/test/lsp.test.ts > definition, hover and documentSymbol requests 4ms
+ ✓ src/test/lsp.test.ts > server requests are answered null, configuration as [] 1ms
+ ✓ src/test/lsp.test.ts > a close or error clears markers and gives the reason; manual close gives no banner 1ms
+ ✓ src/test/lsp.test.ts > file URIs 0ms
+stderr | src/test/search.test.tsx > the results stand in groups, each leads to its place
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/search.test.tsx > Enter: a number leads to its issue or task, words to the results, nothing to nothing 168ms
+ ✓ src/test/search.test.tsx > the results stand in groups, each leads to its place 76ms
+ ✓ src/test/search.test.tsx > signs in a question are signs 3ms
+ ✓ src/test/names.test.ts > 见studies/T1390.md，和 `it/B309.md`。 4ms
+ ✓ src/test/names.test.ts > selfcheck/T1331-points.md tasks/T1297-…md 0ms
+ ✓ src/test/names.test.ts > emit.rs:120, (crates/…/lib.rs:399); design/copy-replace.md:12. 0ms
+ ✓ src/test/names.test.ts > lib.rs:1786-1789 uses.rs:2419,2450 a.rs:5–7 0ms
+ ✓ src/test/names.test.ts > /home/demo/Workspaces/koopa-rs-t1/crates/a.rs:1937 ~/.cobaltite/logs/b308-full.log 1ms
+ ✓ src/test/names.test.ts > fbc33ad993 on t1297-7a2 (0ba2047200b1b536ebac9091d2dcc4d865cc2bdb) 0ms
+ ✓ src/test/names.test.ts > T1268-2和T1268.2、B309：FILES-1278, CHK-143a 0ms
+ ✓ src/test/names.test.ts > **design/x.md:43,** 1ms
+ ✓ src/test/names.test.ts > .claude/rules/docs.md ../koopa-rs-t1/a.rs 0ms
+ ✓ src/test/names.test.ts > https://a.b/docs/a.md 20261231 1234567 e.g. 3.5 koopa-rs-t1297 XT1268 a.b 0ms
+ ✓ src/test/names.test.ts > each stands at its place, also twice 0ms
+ ✓ src/test/names.test.ts > the six COBOL extensions are candidates 0ms
+ ✓ src/test/graph.test.ts > programs are the Module symbols; nested programs are joined with / 6ms
+ ✓ src/test/graph.test.ts > control flow groups blocks by paragraph with its statements in order and FLOWS_TO cases 1ms
+ ✓ src/test/graph.test.ts > data flow lists USES edges and Definitions with writes and reads 8ms
+stderr | src/test/notices.test.tsx > 公共面公告 shows the three states, the front and dialect labels, and opens a notice
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+stderr | src/test/notices.test.tsx > 相关公告 on the issue page lists relevant_notices, and is hidden when empty
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/notices.test.tsx > 公共面公告 shows the three states, the front and dialect labels, and opens a notice 500ms
+stderr | src/test/notices.test.tsx > a task page shows its own notices and the related ones, and no block when nothing matches
+Generated path "/pages" for route "/pages" matched route "/pages/$" instead. This can happen when multiple route templates resolve to the same URL. Use the route template that matches the intended route, or adjust params.stringify if it changed the target path.
+
+ ✓ src/test/notices.test.tsx > 相关公告 on the issue page lists relevant_notices, and is hidden when empty 182ms
+ ✓ src/test/notices.test.tsx > 相关公告 of a task page takes the accepted notices of siblings and relevant_notices, newest first, without repeats 1ms
+ ✓ src/test/notices.test.tsx > a task page shows its own notices and the related ones, and no block when nothing matches 243ms
+ ✓ src/test/backlog.test.tsx > the backlog comes in one answer, and in more only when the server cuts it 8ms
+ ✓ src/test/cobol.test.ts > keywords, identifiers, strings and numbers 7ms
+ ✓ src/test/cobol.test.ts > comment from *> anywhere 1ms
+ ✓ src/test/cobol.test.ts > fixed-format comment at column 7 when columns 1 to 6 are digits or spaces 1ms
+ ✓ src/test/cobol.test.ts > free-format * in an expression is an operator, not a comment 1ms
+ ✓ src/test/cobol.test.ts > strings with doubled quotes and both quote signs 0ms
+ ✓ src/test/cobol.test.ts > the six extensions are cobol, case-insensitive; others are plaintext 1ms
+
+ Test Files  18 passed (18)
+      Tests  214 passed (214)
+   Start at  20:48:05
+   Duration  23.54s (tests 52%, environment 20%, import 19%, transform 6%, setup 3%)
+
+    Isolate  18 workers spawned · ~808ms startup each (spawn + environment, per file)
+             at least ~4.04s faster with isolate: false — reuses workers across files instead of one per file
+
