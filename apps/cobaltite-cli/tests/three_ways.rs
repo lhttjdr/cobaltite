@@ -1060,7 +1060,9 @@ fn no_other_program_of_the_tests_has_text_before_it() {
     let address = "apps/cobaltite-cli/tests/program_address.rs::addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101";
     // A debugging line with REPLACE before the first statement, which the reader of the tests takes for the start of a program (HRLHLHCOMP03).
     let debugging = "apps/cobaltite-cli/tests/debugging_lines.rs::replace_and_include_in_column_8_hrlhlhcomp03";
-    assert_eq!(found, rows.chain([address, debugging].map(String::from)).collect());
+    // The prose of docs/using/other-results.md before a program, which the reader of the tests takes for text before a program.
+    let two_names = "apps/cobaltite-cli/tests/user_function_cases.rs::same_area_beside_a_function_as_the_guide_tells_hrlhlhpdf20a";
+    assert_eq!(found, rows.chain([address, debugging, two_names].map(String::from)).collect());
 }
 
 /// A program of a test whose text is one line of more than 256 bytes (HRLHLHINTR01U008) runs, with the name of that text; one of a test about

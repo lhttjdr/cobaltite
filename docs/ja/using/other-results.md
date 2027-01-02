@@ -2664,6 +2664,136 @@ not supported: moving to K and to what is in the same record, as with TRUNC"ACU"
     MOVE 5 TO N.
 ```
 
+## Java での FROM が式の AFTER
+
+**Java では、`FROM` が演算子のある式でも、`AFTER` の項目は自分の `BY` だけ増えます。** 以前の Cobaltite は `FROM` の値をもう一度項目に入れていたため、中の文がループを抜けるか `FROM` の項目を変えない限り、ループは終わりませんでした。
+
+- 影響あり：すべての方言の Java。`WITH TEST BEFORE` と `AFTER` の両方で、`BY` が何であっても同じです。
+- 影響なし：`FROM` が定数、項目、表の要素、関数のどれか一つだけの場合、`VARYING` 自体の項目、`run` とコンパイルしたプログラム。
+
+`M` と `O` が 1 で、段落 `P` が `I`、`J`、`K` を表示する場合：
+
+```cobol
+PERFORM P VARYING I FROM M + 1 BY O + 1 UNTIL I > 4
+AFTER J FROM M + O BY O + 1 UNTIL J > 3
+AFTER K FROM J + 1 BY O + 2 UNTIL K > 6
+```
+
+```text
+223 226 423 426
+```
+
+以前の Java は `223` を繰り返し表示しました。マニュアルでは、`AFTER` の項目は `FROM` の値を得て、条件が真になるまで `BY` だけ増えます（HRLHLHPDFB01）。
+
+## Java でのファイル名の末尾の空白
+
+**`ASSIGN TO "o.dat "` は Java でも `o.dat` を開きます。`run` やコンパイルしたプログラムと同じで、名前の末尾の空白と `X"00"` は数えません。** 以前の Java への変換では、Hitachi を除いて、これらも名前の一部でした。
+
+影響を受けるのは、`ASSIGN` または `VALUE OF FILE-ID` にこのような定数があり、Java に変換したプログラムです。`HITACHI` と `HITACHI64` 以外のどの方言でも同じです。Hitachi は変わりません。名前は Java でも[最初の空白または `X'00'`](hitachi.md) で終わり、空白だけの名前は `its name is empty` で止まります。データ項目にある名前には、この違いはありませんでした。
+
+| 定数 | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| `"o.dat "` | 空白の付いた名前のファイル `o.dat ` | `o.dat` |
+| `"o.dat" & X"00"`、Micro Focus では `Z"o.dat"` も | `OPEN` で状態 30 | `o.dat` |
+| Micro Focus：`"stdout "` | その名前のファイル | 標準出力 |
+| `"myf "` で、変数 `DD_myf` がある | ファイル `myf ` | 変数が示すファイル |
+| 空白だけ | 名前が空白のファイル。それがなければ `OPEN INPUT` で状態 35 | Micro Focus、IBM、ISO 1985：実行が `its name is only spaces` で止まる。GnuCOBOL では状態 31 |
+
+以前の変換が書いたファイルの名前には、空白が付いたままです。変換し直した後の `OPEN INPUT` は、状態 35 になるか、そこにある別の `o.dat` を開きます。古いファイルの名前を一度変えてください。
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` は、すでにある `o.dat` を上書きしません。実行後も `o.dat ` がフォルダーに残っていれば、ファイルが二つあります。プログラムに必要なデータがどちらにあるかを確かめ、もう一方を先に移してください。
+
+一つの EXTERNAL ファイルを使う二つのプログラムでは、名前を同じに書く必要があります。一方が `"o.dat"`、もう一方が `"o.dat "` だと拒否されます。
+
+## EXEC SQL INCLUDE が取り込むファイル
+
+**`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキストは、それ自身の文の位置を持ちます。同じファイルを 2 回取り込むときも同じです**（「Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement」、Pro\*COBOL Programmer's Guide 26、p. 54）。次のプログラムは二つのファイルを 2 回ずつ取り込みます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`：
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+Java に変換して起動します：
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+`run` と同じく次のように表示し、プログラム `NOWHERE` がないので `CALL` で止まります：
+
+```text
+-----
+-----
+W IS A
+```
+
+- 以前の Java への変換は、`LINE1` を `two statements at the same place of the source` というメッセージで拒否しました。`LINE1` がなければ変換できましたが、2 番目の `WHEN` が `W` を調べたため、`V IS A` も表示しました。このようなプログラムは変換し直してください。
+- `cobaltite run --json --project . CHOICES.cbl` は `CALL` のメッセージに次の `copy` を付けます。以前は空でした：
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` の `copy` も同じです。以前の版がこのようなプログラムについて書いたファイルの数はそのまま残り、新しい数はその横に並びます（[カバレッジのファイル](../execution/coverage.md#ファイル)）。
+- グラフ：いつもどおり `analyze` を実行してください。版が変わると、上の層（`--base`）にはすべての単位が改めて入るので、新しい `copy` も入ります。`kept` に挙がったプログラム、つまりソースを今は読めないものだけは、下の層の `copy` のままです。ソースを直してから、もう一度 `analyze` を実行してください（[単位](../ai/graph-export/units.md#単位キーマニフェスト)）。
+- 全体を `REPLACE` が書き、一つのテキストに 2 回現れる文は、Java では今も拒否されます。その文を直接書くか、`COPY` を使ってください。
+- **二つの `EVALUATE` の中で全体を `REPLACE` が書く `WHEN` は、Java では今も誤った分岐に進みます**。メッセージは出ません。その `WHEN` を直接書いてください。
+
 ## SORT、CANCEL、INITIALIZE などの文の後の未定義のバイト
 
 **文が定義済みにするのは、その文が値を入れるバイトだけです。** 短いレコードや `ACCEPT` が未定義のまま残したバイトは、何かが入れられるまで未定義のままで、使うと実行が止まります。以前の Cobaltite は、一部の文の後でプログラムのすべてのバイトに値があるものとみなし、その中身のまま続きました。

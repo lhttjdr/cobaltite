@@ -2664,6 +2664,136 @@ not supported: moving to K and to what is in the same record, as with TRUNC"ACU"
     MOVE 5 TO N.
 ```
 
+## Java 中 FROM 为表达式的 AFTER
+
+**在 Java 中，即使 `FROM` 是带运算符的表达式，`AFTER` 的数据项也按自己的 `BY` 增加。** 以前的 Cobaltite 会再次把 `FROM` 的值赋给该数据项，因此循环不会结束，除非循环中的语句离开循环或改变 `FROM` 的数据项。
+
+- 受影响：所有方言的 Java，`WITH TEST BEFORE` 和 `AFTER`，无论 `BY` 是什么。
+- 不受影响：`FROM` 中只有一个字面量、数据项、表元素或函数；`VARYING` 本身的数据项；`run` 和编译后的程序。
+
+`M` 和 `O` 为 1，段落 `P` 显示 `I`、`J` 和 `K`：
+
+```cobol
+PERFORM P VARYING I FROM M + 1 BY O + 1 UNTIL I > 4
+AFTER J FROM M + O BY O + 1 UNTIL J > 3
+AFTER K FROM J + 1 BY O + 2 UNTIL K > 6
+```
+
+```text
+223 226 423 426
+```
+
+以前 Java 反复显示 `223`。按手册，`AFTER` 的数据项先取 `FROM` 的值，然后按 `BY` 增加，直到其条件为真（HRLHLHPDFB01）。
+
+## Java 中文件名末尾的空格
+
+**`ASSIGN TO "o.dat "` 在 Java 中打开 `o.dat`，与 `run` 和编译后的程序相同：文件名末尾的空格和 `X"00"` 不算在内。** 早期的 Java 翻译把它们当作文件名的一部分，Hitachi 除外。
+
+受影响的是在 `ASSIGN` 或 `VALUE OF FILE-ID` 中写了这种字面量、并翻译为 Java 的程序，`HITACHI` 和 `HITACHI64` 以外的方言都一样。Hitachi 没有变化：文件名到[第一个空格或 `X'00'`](hitachi.md) 为止，Java 也是如此；名字只有空格时以 `its name is empty` 停止。写在数据项中的文件名没有这个差别。
+
+| 字面量 | 早期的 Cobaltite | 现在 |
+| --- | --- | --- |
+| `"o.dat "` | 名字带空格的文件 `o.dat ` | `o.dat` |
+| `"o.dat" & X"00"`；Micro Focus：`Z"o.dat"` | `OPEN` 得到状态 30 | `o.dat` |
+| Micro Focus：`"stdout "` | 叫这个名字的文件 | 标准输出 |
+| `"myf "`，并设置了变量 `DD_myf` | 文件 `myf ` | 变量指定的文件 |
+| 只有空格 | 名字全是空格的文件；没有这个文件时，`OPEN INPUT` 得到状态 35 | Micro Focus、IBM 和 ISO 1985：运行以 `its name is only spaces` 停止；GnuCOBOL 得到状态 31 |
+
+早期翻译写出的文件，名字里仍带有空格。重新翻译之后，`OPEN INPUT` 会得到状态 35，或者打开已有的另一个 `o.dat`。请把旧文件改名一次：
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` 不会覆盖已有的 `o.dat`。如果执行后目录中仍有 `o.dat `，说明两个文件都存在：请先确认程序需要的是哪一个的数据，并把另一个移走。
+
+两个程序共用一个 EXTERNAL 文件时，文件名的写法必须一致：一个写 `"o.dat"`、另一个写 `"o.dat "` 会被拒绝。
+
+## 由 EXEC SQL INCLUDE 复制进来的文件
+
+**由 `EXEC SQL INCLUDE`、`-INC` 或 `++INCLUDE` 复制进来的文本，位置是它自己那条语句的，同一文件复制两次时也是如此**（“Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement”，Pro\*COBOL Programmer's Guide 26，p. 54）。这个程序把两个文件各取入两次：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`：
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+翻译成 Java 并启动：
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+它显示以下内容，与 `run` 相同，然后停在 `CALL` 处，因为没有程序 `NOWHERE`：
+
+```text
+-----
+-----
+W IS A
+```
+
+- 早期翻译 Java 时，`LINE1` 会被拒绝，消息是 `two statements at the same place of the source`。没有 `LINE1` 时程序能翻译，但还会显示 `V IS A`，因为第二个 `WHEN` 判断的是 `W`。请重新翻译这样的程序。
+- `cobaltite run --json --project . CHOICES.cbl` 对 `CALL` 的消息给出以下 `copy`，以前是空的：
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` 的 `copy` 相同。早期版本为这样的程序写的文件保留其计数，新的计数放在旁边（[覆盖率文件](../execution/coverage.md#文件)）。
+- 图：照常运行 `analyze`。版本改变后，上层（`--base`）会重新包含所有单元，因此带有新的 `copy`。只有列在 `kept` 中、源程序现在无法读取的程序仍保留底层的 `copy`：请改正其源程序，再运行一次 `analyze`（[单元](../ai/graph-export/units.md#单元键与清单)）。
+- 整条由 `REPLACE` 写出、并在同一文本中出现两次的语句，Java 仍然拒绝。请直接写出该语句，或用 `COPY`。
+- **整个由 `REPLACE` 写在两个 `EVALUATE` 中的 `WHEN`，在 Java 中仍会走错分支**，而且没有消息。请直接写出该 `WHEN`。
+
 ## SORT、CANCEL、INITIALIZE 等语句之后的未定义字节
 
 **语句只会让它写入的字节变成已定义。** 较短的记录或 `ACCEPT` 留下的未定义字节，在被写入内容之前一直是未定义的，使用它们会使运行停止。以前的 Cobaltite 在某些语句之后把程序的所有字节当作已有值，并按其中的内容继续运行。

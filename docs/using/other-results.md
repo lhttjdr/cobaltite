@@ -2660,6 +2660,136 @@ Write two statements, the `COMP-5` item in a `MOVE` of its own, and it shows `05
     MOVE 5 TO N.
 ```
 
+## AFTER with an expression in FROM in Java
+
+**In Java the item of `AFTER` takes the step of its own `BY`, also where its `FROM` is an expression with an operator.** An earlier Cobaltite set the item to a value of `FROM` again instead, so the loop never ended, unless its statements left it or changed the items of `FROM`.
+
+- Affected: Java with every dialect, `WITH TEST BEFORE` and `AFTER`, whatever the `BY`.
+- Not affected: a literal, an item, an element of a table or a function alone in `FROM`; the item of `VARYING` itself; `run` and compiled programs.
+
+With 1 in `M` and `O`, and a paragraph `P` which shows `I`, `J` and `K`:
+
+```cobol
+PERFORM P VARYING I FROM M + 1 BY O + 1 UNTIL I > 4
+AFTER J FROM M + O BY O + 1 UNTIL J > 3
+AFTER K FROM J + 1 BY O + 2 UNTIL K > 6
+```
+
+```text
+223 226 423 426
+```
+
+Java showed `223` again and again. By the page, the item of `AFTER` gets the value of `FROM` and is then augmented by `BY` until its condition is true (HRLHLHPDFB01).
+
+## Spaces at the end of a file name in Java
+
+**`ASSIGN TO "o.dat "` opens `o.dat` in Java, as with `run` and compiled programs: spaces and `X"00"` at the end of the name do not count.** An earlier Java translation took them as a part of the name, but for Hitachi.
+
+Affected are translated programs of every dialect but `HITACHI` and `HITACHI64` with such a literal in `ASSIGN` or `VALUE OF FILE-ID`. For Hitachi nothing changes: the name ends [at the first space or `X'00'`](hitachi.md), in Java too, and a name of only spaces stops with `its name is empty`. A name in a data item had no such difference.
+
+| Literal | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| `"o.dat "` | The file `o.dat ` with a space | `o.dat` |
+| `"o.dat" & X"00"`; Micro Focus: `Z"o.dat"` | Status 30 at `OPEN` | `o.dat` |
+| Micro Focus: `"stdout "` | A file of that name | The standard output |
+| `"myf "` with the variable `DD_myf` | The file `myf ` | The file which the variable names |
+| Only spaces | A file whose name is spaces; status 35 at `OPEN INPUT` if there was none | Micro Focus, IBM and ISO 1985: the run stops with `its name is only spaces`; GnuCOBOL: status 31 |
+
+The files which the older translation wrote still have the space in their names. After you translate again, `OPEN INPUT` gives status 35, or opens another file `o.dat` which is there. Rename them once:
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` keeps an `o.dat` which is there. If `o.dat ` is still in the folder afterwards, there are two files: look which one has the data your programs need, and move the other one away first.
+
+Two programs with one EXTERNAL file have to write its name alike: `"o.dat"` in one and `"o.dat "` in the other are refused.
+
+## A file which EXEC SQL INCLUDE copies in
+
+**The text of a file which `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` copies in has the place of its own statement, also when the same file is copied in twice** ("Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement", Pro\*COBOL Programmer's Guide 26, p. 54). This program takes in two files twice:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`:
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+Translate it to Java and start it:
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+It shows this, as with `run`, and stops at the `CALL`, as there is no program `NOWHERE`:
+
+```text
+-----
+-----
+W IS A
+```
+
+- An earlier Java translation of `LINE1` was refused with `two statements at the same place of the source`. Without `LINE1` the program was translated and showed `V IS A` too, as the second `WHEN` asked for `W`. Translate such programs again.
+- `cobaltite run --json --project . CHOICES.cbl` tells of the `CALL` with this `copy`, which was empty before:
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` has the same `copy`. A file which an earlier version wrote for such a program keeps its counts, and the new ones stand beside them ([the file of coverage](../execution/coverage.md#the-file)).
+- The graph: run `analyze` as before. An upper layer (`--base`) has every unit again after a change of version, so the new `copy` is in it. Only a program listed in `kept`, whose source cannot be read now, still has the `copy` of the base layer: correct its source and run `analyze` again ([units](../ai/graph-export/units.md#units-keys-and-the-manifest)).
+- A statement which `REPLACE` writes as a whole, and which stands twice in one text, is still refused in Java. Write the statement itself there, or `COPY` it.
+- **A `WHEN` which `REPLACE` writes as a whole in two `EVALUATE` still takes the wrong branch in Java**, without a message. Write the `WHEN` itself there.
+
 ## Undefined bytes after SORT, CANCEL, INITIALIZE and other statements
 
 **A statement makes only those bytes defined which it stores.** Bytes which a shorter record or an `ACCEPT` left undefined stay so until something is put there, and their use stops the run. An earlier Cobaltite took all bytes of the program as given after some statements, and went on with what was in them.
