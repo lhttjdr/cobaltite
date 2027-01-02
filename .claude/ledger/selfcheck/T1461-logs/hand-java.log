@@ -1,0 +1,49 @@
+# T1461 slice 1 Java rule against the rows: today's generated Java with Functions.mfFactorial inserted and the call
+# replaced as the planned translator writes it (max u128::MAX adds Cobol.undefined/Cobol.truncate where noted).
+--- f29: rc=0
+  00000008841761993739701954543616000000
+--- f34d: rc=0
+  29523279903960414084761860964352000000
+--- f34comp: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/f34comp.cbl:8:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 202; COBOL 85: VI-68)
+--- f34eq: rc=0
+  yes
+--- f35: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/f35.cbl:8:1: 35 is not a valid argument of the function
+--- neg: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/neg.cbl:9:1: -1 is not a valid argument of the function
+--- frac: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/frac.cbl:10:1: 3.5 is not a valid argument of the function
+--- tiny: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/tiny.cbl:10:1: 0.0000001 is not a valid argument of the function
+--- arg38: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/arg38.cbl:9:1: 99999999999999999999999999999999999999 is not a valid argument of the function
+--- arg19: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/arg19.cbl:9:1: 1234567890123456789 is not a valid argument of the function
+--- arg1e38: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/arg1e38.cbl:9:1: 100000000000000000000000000000000000000 is not a valid argument of the function
+--- nested: rc=3
+  BEFORE
+  /tmp/T1461-2/progs/nested.cbl:8:1: an argument of the function is not valid
+--- sub34: rc=3
+  BEFORE
+  a subscript of T is 295232799039604140847618609643520000000, and has to be from 1 to 3
+--- onsize: rc=0
+  SIZE ERROR
+  00000000000000000000000000000000000007
+--- f34move: rc=0
+  95232799039604140847618609643520000000
+--- sf498: rc=0
+  00000008841761993739701954543616000000
+  00000008841761993739701954543616000000
+  00000008841761993739701954543616000000
+  00000265252859812191058636308480000000
+  00000265252859812191058636308480000000
