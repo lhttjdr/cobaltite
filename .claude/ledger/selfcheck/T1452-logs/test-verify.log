@@ -1,0 +1,86 @@
+== pool.sh spend (measured 2027-01-02 12:14 JST) ==
+{"day": "2027-01-02", "usd": 13.536} rc=0
+today day.usd < 40 -> state '<40' rows apply; R6 read; R11 resets at Tokyo midnight
+
+== pool.sh up path (read, not launched) ==
+    22	  # 三组合计不超过上限（上限取 32 核组的 MaxSize；花费到限时它是 0）
+    23	  read -r live total max < <(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names $G $G-16 $G-8 --output json | python3 -c '
+    24	import json, sys
+    25	g = {x["AutoScalingGroupName"]: x for x in json.load(sys.stdin)["AutoScalingGroups"]}
+    26	n = {k: sum(i["LifecycleState"] == "InService" or i["LifecycleState"].startswith("Pending") for i in x["Instances"]) for k, x in g.items()}
+    27	print(n[sys.argv[1]], sum(n.values()), g[sys.argv[2]]["MaxSize"])' "$A" "$G")
+    28	  [ "$total" -lt "$max" ] || { echo "没有申请到：现有 $total 台，上限 $max 台（0 = 当天花费到限）" >&2; exit 3; }
+    29	  aws autoscaling set-desired-capacity --auto-scaling-group-name $A --desired-capacity $((live + 1)) >&2 ||
+    30	    { echo "没有申请到：已到台数上限，或当天花费到限" >&2; exit 3; }
+    35	  if [ -z "${new:-}" ]; then
+    36	    aws autoscaling describe-scaling-activities --auto-scaling-group-name $A --max-items 1 --query 'Activities[0].StatusMessage' --output text >&2
+    37	    aws autoscaling set-desired-capacity --auto-scaling-group-name $A --desired-capacity "$live" >&2 || true
+    38	    echo "2 分钟没拿到机器（多半是 Spot 没容量）" >&2; exit 4
+    39	  fi
+    40	  flock -u 9
+    41	  for _ in $(seq 40); do sh_ "$new" -n true 2>/dev/null && { echo "$new"; exit 0; }; sleep 3; done
+    42	  echo "$new 开了但 SSH 连不上" >&2; echo "$new"; exit 5 ;;
+POOL.md:29 '5 = 开了但连不上' (no duration); POOL.md:88 limit 45 USD ends all machines mid-run; up exit 3 at max=0
+
+== round 3: ec2-round exit 4 / exit 5 wording against pool.sh ==
+OK R10b .claude/skills/ec2-round/SKILL.md  4 (no Spot capacity)
+OK R10b .claude/skills/ec2-round/SKILL.md  5 (machine started but SSH unreachable after 40 tries, its ID printed)
+OK R10b_old .claude/skills/ec2-round/SKILL.md  (absent) SSH unreachable in 2 minutes
+pool.sh:41: for _ in $(seq 40); do sh_ "$new" -n true 2>/dev/null && { echo "$new"; exit 0; }; sleep 3; done
+pool.sh:42: echo "$new 开了但 SSH 连不上" >&2; echo "$new"; exit 5 ;;
+pool.sh:38:   echo "2 分钟没拿到机器（多半是 Spot 没容量）" >&2; exit 4
+
+== rows: rule line found in the claimed file(s) ==
+OK R1 .claude/rules/build-ec2.md  Stop line at 40 USD a day
+OK R2 .claude/rules/build-ec2.md  day's spend at the 40 USD stop line
+OK R3 .claude/skills/ec2-round/SKILL.md  Stop at 40 USD a day
+OK R4 .claude/skills/schedule/SKILL.md  `usd >= 40` (Tokyo day): no new machine
+OK R5 .claude/skills/schedule/SKILL.md  At 40 USD of the day's spend
+OK R6 .claude/rules/build-ec2.md  before every `pool.sh up` the PM reads `pool.sh spend`
+OK R6 .claude/skills/ec2-round/SKILL.md  before every `pool.sh up` the PM reads `pool.sh spend`
+OK R6s .claude/skills/schedule/SKILL.md  the PM reads `pool.sh spend` before every `pool.sh up`
+OK R7 .claude/skills/schedule/SKILL.md  decline the `MACHINE` proposal of `wake`
+OK R8 .claude/rules/build-ec2.md  Machines already running finish and go `down` as soon as idle
+OK R8b .claude/skills/ec2-round/SKILL.md  Running machines finish and go `down` as soon as idle
+OK R8c .claude/skills/schedule/SKILL.md  running ones end as idle
+OK R9 .claude/rules/build-ec2.md  no whole-workspace builds
+OK R9b .claude/skills/ec2-round/SKILL.md  no whole-workspace build
+OK R9s .claude/skills/schedule/SKILL.md  small targeted checks
+OK R10 .claude/rules/build-ec2.md  exits 3
+OK R10 .claude/skills/ec2-round/SKILL.md  exits 3
+OK R10b .claude/skills/ec2-round/SKILL.md  the machine-count cap, or at 45 USD the spend limit; a failed `set-desired-capacity` also exits 3
+OK R11 .claude/rules/build-ec2.md  Tokyo midnight
+OK R11 .claude/skills/ec2-round/SKILL.md  Tokyo midnight
+OK R11 .claude/skills/schedule/SKILL.md  Tokyo midnight
+OK R12 .claude/skills/ec2-round/SKILL.md  the report says what waits for the pool
+OK R12b .claude/skills/schedule/SKILL.md  say it in the report
+OK R13 .claude/ledger/README.md  At 40 USD of the day's spend (`pool.sh spend`, `usd >= 40`) no new machine is started until Tokyo midnight
+OK R14 .claude/ledger/README.md  running machines finish and go down as idle
+OK R14 .claude/ledger/README.md  small targeted checks (`.claude/rules/build-ec2.md`, skills `ec2-round` and `schedule`)
+
+== corrected lines read back ==
+11: - Stop at 40 USD a day: before every `pool.sh up` the PM reads `pool.sh spend` (JSON `{"day": "YYYY-MM-DD", "usd": N}`, estimate of the Tokyo day). At `usd >= 40` no new machine is started; `pool.sh` itself has no 40 USD check, and its 45 USD spend limit is one of the causes of `up` exiting 3 beside the machine-count cap and a failed `set-desired-capacity` (at 45 USD AWS sets the group limit to 0, `up` exits 3, and running machines are ended mid-run). The 5 USD kept back is for machines already running and a small rerun. Running machines finish and go `down` as soon as idle; with no machine, tasks continue on the development machine with the small targeted checks of `.claude/rules/build-ec2.md` (one crate, `-j 2`, no whole-workspace build), and the report says what waits for the pool. The same read is made when the `MACHINE` proposal of `wake` is answered; below 40 after Tokyo midnight starts are allowed again.
+19: - `up` ends with 3 (limit: the machine-count cap, or at 45 USD the spend limit; a failed `set-desired-capacity` also exits 3; at 40 USD the stop line above has already stopped starts), 4 (no Spot capacity) or 5 (machine started but SSH unreachable after 40 tries, its ID printed): wait or put tasks together; no retry loop.
+136: - Skill `ec2-round` and `~/.cobaltite/ec2/POOL.md`: at most 7 machines, 3 hours each, 45 USD a day without asking. Only the PM starts and ends them.
+137: - At 40 USD of the day's spend (`pool.sh spend`, `usd >= 40`) no new machine is started until Tokyo midnight; running machines finish and go down as idle, and work continues with the development machine's small targeted checks (`.claude/rules/build-ec2.md`, skills `ec2-round` and `schedule`).
+
+== repo-wide search: 2-minute / SSH wording in rules, skills, agents, ledger README, docs ==
+.claude/skills/ec2/SKILL.md:24:- Fetch what you need (logs, regenerated files, `Cargo.lock`) before the machine ends: after about 7 minutes without cargo or an SSH connection, at 3 hours, or when Spot takes it. Then the disk is gone.
+(only ec2-round:19 constrains the duration: exit 4 'no Spot capacity' has none in ec2-round; exit 4 2-minute message lives in pool.sh:38, not in the rules)
+
+== repo-wide search: 45 USD figure (hidden .claude included; excludes .git/target/reference/web and ledger task/selfcheck/history) ==
+.claude/rules/build-ec2.md:6:- No machine free, or the day's spend at the 40 USD stop line (or the 45 USD limit spent): work does not stop (user, 2027-01-01). Authors continue on the 4-core development machine with what is small: targeted `cargo check --locked -p <crates> --tests` and `cargo test --locked -p <crate> --test <file> <name>` with `-j 2`, one build at a time; no whole-workspace builds, no `three_ways` or golden there. Commit what is verified there and say what still needs a pool machine; full runs and `three_ways` stay in the pool.
+.claude/rules/build-ec2.md:9:- Only the PM starts and ends machines, only with `pool.sh`. Within 7 machines of all sizes, 3 hours each and the daily limit of the user (45 USD, 2026-12-30) no approval is needed; as few as the work needs. Sizes (user, 2026-12-30): `up 8` or `up 16` for a small change which tests one or two crates; `up` (32 cores) for full tests, the whole Oracle suite, `pool-merge.sh`, and where several tasks share a machine; anything beyond asks the user first. The limits are set in AWS.
+.claude/rules/build-ec2.md:10:- Stop line at 40 USD a day (user, 2027-01-01; KPT Try 2): before every `pool.sh up` the PM reads `pool.sh spend` (JSON `{"day": "YYYY-MM-DD", "usd": N}`, the estimate of the Tokyo day) and at 40 USD or more (`usd >= 40`) starts no new machine; the same read is made before answering the `MACHINE` proposal of `wake` or in the 巡检. The 5 USD below the 45 USD AWS hard stop is kept back for machines already running and their small reruns, because at 45 USD AWS sets the group limit to 0, `pool.sh up` exits 3, and running machines are ended mid-run. Machines already running finish and go `down` as soon as idle. From 40 USD to Tokyo midnight the development machine carries the work with the small targeted checks of the line above (one crate, `-j 2`, no whole-workspace build; exit 137 means the 12.5 GB cap, so the build waits for a pool machine). The spend resets at Tokyo midnight.
+.claude/skills/ec2-round/SKILL.md:10:- `~/.cobaltite/ec2/pool.sh up [32|16|8] | list | spend | down <id>`; never another way to launch. At most 7 machines, 3 hours each, 45 USD a day in all (Tokyo day), sparingly (user, 2026-12-30): inside these no approval is needed, the limits themselves are the user's. 0.80 USD an hour with 32 cores, 0.45 with 16, 0.26 with 8. A core costs the same in each size: a small one saves only where a large one would stand half empty. Small: one or two crates, a small change, one thread. Large: full test, the whole Oracle suite, `pool-merge.sh`, several tasks together.
+.claude/skills/ec2-round/SKILL.md:11:- Stop at 40 USD a day: before every `pool.sh up` the PM reads `pool.sh spend` (JSON `{"day": "YYYY-MM-DD", "usd": N}`, estimate of the Tokyo day). At `usd >= 40` no new machine is started; `pool.sh` itself has no 40 USD check, and its 45 USD spend limit is one of the causes of `up` exiting 3 beside the machine-count cap and a failed `set-desired-capacity` (at 45 USD AWS sets the group limit to 0, `up` exits 3, and running machines are ended mid-run). The 5 USD kept back is for machines already running and a small rerun. Running machines finish and go `down` as soon as idle; with no machine, tasks continue on the development machine with the small targeted checks of `.claude/rules/build-ec2.md` (one crate, `-j 2`, no whole-workspace build), and the report says what waits for the pool. The same read is made when the `MACHINE` proposal of `wake` is answered; below 40 after Tokyo midnight starts are allowed again.
+.claude/skills/ec2-round/SKILL.md:19:- `up` ends with 3 (limit: the machine-count cap, or at 45 USD the spend limit; a failed `set-desired-capacity` also exits 3; at 40 USD the stop line above has already stopped starts), 4 (no Spot capacity) or 5 (machine started but SSH unreachable after 40 tries, its ID printed): wait or put tasks together; no retry loop.
+.claude/ledger/README.md:136:- Skill `ec2-round` and `~/.cobaltite/ec2/POOL.md`: at most 7 machines, 3 hours each, 45 USD a day without asking. Only the PM starts and ends them.
+tools/pm/DESIGN.md:1475:**The limit of the day** (45 USD, day of Tokyo) is a figure with warnings:
+tools/pm/DESIGN.md:2091: 今天 11.2 / 45 美元 · 现有机器用到到期约 17.6            上报 20 秒前
+tools/pm/DESIGN.md:3148: 15:06 T1213-3 实装   测试 41/41   0.8h · 0.11 $                      测试机 6.79 / 45 美元
+tools/pm/DESIGN.md:3168:   • 页面是否公开        ○     ┃ 每天最多 45 美元，同时最多 7 台            目录  背景 / 选项 / 决定
+
+== matrix: every cell names a row or none with reason ==
+cells=144 all filled=True files=['.claude/ledger/README.md', '.claude/rules/build-ec2.md', '.claude/skills/ec2-round/SKILL.md', '.claude/skills/schedule/SKILL.md']
+all row checks OK

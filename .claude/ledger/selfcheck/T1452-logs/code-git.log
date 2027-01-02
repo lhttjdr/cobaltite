@@ -1,0 +1,16 @@
+== main state at code verification 2027-01-02 12:09 JST ==
+579baebe3bdf4935df3d7511853e834ea820e89d
+578a9cac90 Fix T1452-1 review round 2: ec2-round:19 exit 5 after 40 tries, not 2 minutes
+-- status of the four claimed files (empty = clean) --
+-- diff of the four files since design commit 578a9cac90 (empty = unchanged) --
+-- schedule 40 USD lines (T1453 edits other lines; lines 20 and 28 must still hold) --
+20: | Machines | `~/.cobaltite/pool-watch.sh`, `pool.sh list`, `pool.sh spend` | `pool.sh spend` `usd >= 40` (Tokyo day): no new machine (no `pool.sh up`, decline the `MACHINE` proposal of `wake`), running ones end as idle, authors keep to the development machine's small targeted checks (`ec2-round` §1), say it in the report; idle: end it or give it work; overloaded: move work |
+28: 2. The bottleneck is the pool (hours and dollars of the day): design, reading reviews and research are done without it; code that waits is collected so that machines run full. Skill `ec2-round`. At 40 USD of the day's spend (`pool.sh spend`) no machine is started until Tokyo midnight: the pooled builds wait their turn and the work goes on with the development machine's small targeted checks; the PM reads `pool.sh spend` before every `pool.sh up` and before answering a `MACHINE` line of `wake`.
+-- 45 USD hard stop kept: build-ec2.md:9,10, ec2-round:10,11,19, README:136 --
+.claude/rules/build-ec2.md:6:- No machine free, or the day's spend at the 40 USD stop line (or the 45 USD limit spent): work does not stop (user, 2027-01-01). Authors continue on the 4-core developmen
+.claude/rules/build-ec2.md:9:- Only the PM starts and ends machines, only with `pool.sh`. Within 7 machines of all sizes, 3 hours each and the daily limit of the user (45 USD, 2026-12-30) no approval 
+.claude/rules/build-ec2.md:10:- Stop line at 40 USD a day (user, 2027-01-01; KPT Try 2): before every `pool.sh up` the PM reads `pool.sh spend` (JSON `{"day": "YYYY-MM-DD", "usd": N}`, the estimate of
+.claude/skills/ec2-round/SKILL.md:10:- `~/.cobaltite/ec2/pool.sh up [32|16|8] | list | spend | down <id>`; never another way to launch. At most 7 machines, 3 hours each, 45 USD a day in all (Tokyo day
+.claude/skills/ec2-round/SKILL.md:11:- Stop at 40 USD a day: before every `pool.sh up` the PM reads `pool.sh spend` (JSON `{"day": "YYYY-MM-DD", "usd": N}`, estimate of the Tokyo day). At `usd >= 40` 
+.claude/skills/ec2-round/SKILL.md:19:- `up` ends with 3 (limit: the machine-count cap, or at 45 USD the spend limit; a failed `set-desired-capacity` also exits 3; at 40 USD the stop line above has alr
+.claude/ledger/README.md:136:- Skill `ec2-round` and `~/.cobaltite/ec2/POOL.md`: at most 7 machines, 3 hours each, 45 USD a day without asking. Only the PM starts and ends them.

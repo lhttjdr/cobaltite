@@ -1,0 +1,20 @@
+== main state at test verification 2027-01-02 12:14 JST ==
+06146f5d77ab2a9c99f7178c0126a63a60806951
+06146f5d77 pm-methods: 15-minute inspection vs reports (reports at scrums, KPT, push per workflow.md)
+579baebe3b Fix T1453-1 review round 1: daily-scrum check sentence matches the first-line rule (modeled in TS-18), crons.md 13:35/20:35 with cron 35 13/35 20, DESIGN.md:543/:3014 estimates.md retrospective within 1 h
+578a9cac90 Fix T1452-1 review round 2: ec2-round:19 exit 5 after 40 tries, not 2 minutes
+-- status of the four claimed files (empty = clean) --
+-- diff of the four files since design commit 578a9cac90 (empty = unchanged) --
+-- git log of the four files since 578a9cac90 (empty = no commit touched them) --
+-- schedule 40 USD lines 20,28 --
+20: | Machines | `~/.cobaltite/pool-watch.sh`, `pool.sh list`, `pool.sh spend` | `pool.sh spend` `usd >= 40` (Tokyo day): no new machine (no `pool.sh up`, decline the `MACHINE` proposal of `wake`), running ones end as idle, authors keep to the development machine's small targeted checks (`ec2-round` §1), say it in the report; idle: end it or give it work; overloaded: move work |
+28: 2. The bottleneck is the pool (hours and dollars of the day): design, reading reviews and research are done without it; code that waits is collected so that machines run full. Skill `ec2-round`. At 40 USD of the day's spend (`pool.sh spend`) no machine is started until Tokyo midnight: the pooled builds wait their turn and the work goes on with the development machine's small targeted checks; the PM reads `pool.sh spend` before every `pool.sh up` and before answering a `MACHINE` line of `wake`.
+-- build-ec2 40 USD lines 6,10 --
+6: - No machine free, or the day's spend at the 40 USD stop line (or the 45 USD limit spent): work does not stop (user, 2027-01-01). Authors continue on the 4-core development machine with what is sma
+10: - Stop line at 40 USD a day (user, 2027-01-01; KPT Try 2): before every `pool.sh up` the PM reads `pool.sh spend` (JSON `{"day": "YYYY-MM-DD", "usd": N}`, the estimate of the Tokyo day) and at 40 
+-- ec2-round lines 11,19 --
+11: - Stop at 40 USD a day: before every `pool.sh up` the PM reads `pool.sh spend` (JSON `{"day": "YYYY-MM-DD", "usd": N}`, estimate of the Tokyo day). At `usd >= 40` no new machine is started; `pool.
+19: - `up` ends with 3 (limit: the machine-count cap, or at 45 USD the spend limit; a failed `set-desired-capacity` also exits 3; at 40 USD the stop line above has already stopped starts), 4 (no Spot 
+-- ledger README lines 136,137 --
+136: - Skill `ec2-round` and `~/.cobaltite/ec2/POOL.md`: at most 7 machines, 3 hours each, 45 USD a day without asking. Only the PM starts and ends them.
+137: - At 40 USD of the day's spend (`pool.sh spend`, `usd >= 40`) no new machine is started until Tokyo midnight; running machines finish and go down as idle, and work continues with the development machine's small targeted checks (`.claude/rules/build-ec2.md`, skills `ec2-round` and `schedule`).
