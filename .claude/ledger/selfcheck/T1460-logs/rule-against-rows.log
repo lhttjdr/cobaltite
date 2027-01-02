@@ -1,0 +1,226 @@
+# T1460 design: rule against rows (model_rows.py) and today's main binary (target/debug/cobaltite, Dec 31 build)
+# commands: target/debug/cobaltite run/compile/java/check --dialect ... --free-format; python3 model_rows.py
+
+## today, rows STF-441..463: run and compiled (MF)
+STF-441 run exit=0: 099800|
+STF-441 compiled exit=0: 099800|
+STF-442 run exit=0: 0007|
+STF-442 compiled exit=0: 0007|
+STF-443 run exit=0: 0007|
+STF-443 compiled exit=0: 0007|
+STF-444 run exit=0: SUM 99999999999999999999999999999999999999|RNG 99999999999999999999999999999999999999|
+STF-444 compiled exit=0: SUM 99999999999999999999999999999999999999|RNG 99999999999999999999999999999999999999|
+STF-445 run exit=0: 99999999999999999999999999999999999999|
+STF-445 compiled exit=0: 99999999999999999999999999999999999999|
+STF-446 run exit=0: 99999999999999999999999999999999999999|
+STF-446 compiled exit=0: 99999999999999999999999999999999999999|
+STF-447 run exit=0: 099800|
+STF-447 compiled exit=0: 099800|
+STF-448 run exit=0: 0125|0200|
+STF-448 compiled exit=0: 0125|0200|
+STF-449 run exit=0: 0000100001|
+STF-449 compiled exit=0: 0000100001|
+STF-450 run exit=0: 04320000000000000000000000000000000|
+STF-450 compiled exit=0: 04320000000000000000000000000000000|
+STF-451 run exit=0: 14395118867|
+STF-451 compiled exit=0: 14395118867|
+STF-452 run exit=3: BEFORE|86401 is not a valid argument of the function|
+STF-452 compiled exit=3: BEFORE|rows/86401 is not a valid argument of the function|
+STF-453 run exit=3: BEFORE|0 is not a valid argument of the function|
+STF-453 compiled exit=3: BEFORE|rows/0 is not a valid argument of the function|
+STF-454 run exit=3: BEFORE|-1 is not a valid argument of the function|
+STF-454 compiled exit=3: BEFORE|rows/-1 is not a valid argument of the function|
+STF-455 run exit=3: BEFORE|3067672 is not a valid argument of the function|
+STF-455 compiled exit=3: BEFORE|rows/3067672 is not a valid argument of the function|
+STF-456 run exit=3: BEFORE|-1 is not a valid argument of the function|
+STF-456 compiled exit=3: BEFORE|rows/-1 is not a valid argument of the function|
+STF-457 run exit=3: BEFORE|-0.0000001 is not a valid argument of the function|
+STF-457 compiled exit=3: BEFORE|rows/-0.0000001 is not a valid argument of the function|
+STF-458 run exit=3: BEFORE|86400.0000001 is not a valid argument of the function|
+STF-458 compiled exit=3: BEFORE|rows/86400.0000001 is not a valid argument of the function|
+STF-459 run exit=3: BEFORE|an argument of the function is not valid|
+STF-459 compiled exit=3: BEFORE|rows/an argument of the function is not valid|
+STF-460 run exit=3: BEFORE|99999999999999999999999999999999999999 is not a valid argument of the function|
+STF-460 compiled exit=3: BEFORE|rows/99999999999999999999999999999999999999 is not a valid argument of the function|
+STF-461 run exit=3: 000000000003067671|3067672 is not a valid argument of the function|
+STF-461 compiled exit=3: 000000000003067671|rows/3067672 is not a valid argument of the function|
+STF-462 run exit=0: 000000100000|306767186399|
+STF-462 compiled exit=0: 000000100000|306767186399|
+STF-463 run exit=0: 014395118867|
+STF-463 compiled exit=0: 014395118867|
+
+## today, rows STF-441..463: java translation (MF)
+STF-441 java exit=0: 
+STF-442 java exit=0: /tmp/T1460-2/rows/STF-442.cbl:11:20: note: I can lose the first digits of a large number here
+STF-443 java exit=1: /tmp/T1460-2/rows/STF-443.cbl:14:12: not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits
+STF-444 java exit=1: /tmp/T1460-2/rows/STF-444.cbl:15:12: not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits
+STF-445 java exit=1: /tmp/T1460-2/rows/STF-445.cbl:11:12: not supported in Java: FUNCTION RANGE with the subscript ALL, which can have more than 40 digits
+STF-446 java exit=1: /tmp/T1460-2/rows/STF-446.cbl:10:12: not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits
+STF-447 java exit=0: /tmp/T1460-2/rows/STF-447.cbl:8:12: note: N has no sign, so a negative number loses it here
+STF-448 java exit=0: /tmp/T1460-2/rows/STF-448.cbl:9:12: note: N has no sign, so a negative number loses it here
+STF-449 java exit=1: /tmp/T1460-2/rows/STF-449.cbl:7:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-450 java exit=1: /tmp/T1460-2/rows/STF-450.cbl:9:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-451 java exit=1: /tmp/T1460-2/rows/STF-451.cbl:7:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-452 java exit=1: /tmp/T1460-2/rows/STF-452.cbl:8:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-453 java exit=1: /tmp/T1460-2/rows/STF-453.cbl:8:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-454 java exit=1: /tmp/T1460-2/rows/STF-454.cbl:9:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-455 java exit=1: /tmp/T1460-2/rows/STF-455.cbl:8:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-456 java exit=1: /tmp/T1460-2/rows/STF-456.cbl:8:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-457 java exit=1: /tmp/T1460-2/rows/STF-457.cbl:9:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-458 java exit=1: /tmp/T1460-2/rows/STF-458.cbl:8:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-459 java exit=1: /tmp/T1460-2/rows/STF-459.cbl:9:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-460 java exit=1: /tmp/T1460-2/rows/STF-460.cbl:10:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-461 java exit=1: /tmp/T1460-2/rows/STF-461.cbl:7:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-462 java exit=1: /tmp/T1460-2/rows/STF-462.cbl:7:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-463 java exit=1: /tmp/T1460-2/rows/STF-463.cbl:7:12: not supported in Java: FUNCTION COMBINED-DATETIME
+STF-441 old java run: 099802 (compiled with javac, /tmp/T1460-2/jsum41, executed)
+STF-442 old java run: 0008 (compiled with javac, /tmp/T1460-2/j_STF-442, executed)
+STF-447 old java run: 099802 (compiled with javac, /tmp/T1460-2/j_STF-447, executed)
+
+## today, check --json --for run,compile,java
+--- check MF /tmp/T1460-1/sum39.cbl
+exit 1 summary {'errors': 1, 'infos': 0, 'warnings': 0} for {'compile': {'complete': True, 'refused': 0, 'withheld': 0}, 'java': {'complete': False, 'refused': 1, 'withheld': 0}, 'run': {'complete': True, 'refused': 0, 'withheld': 0}}
+  error not-executable ['java'] not supported in Java: FUNCTION SUM with the subscript ALL, which can have more than 40 digits
+--- check MF /tmp/T1460-1/combidt.cbl
+exit 1 summary {'errors': 1, 'infos': 0, 'warnings': 0} for {'compile': {'complete': True, 'refused': 0, 'withheld': 0}, 'java': {'complete': False, 'refused': 1, 'withheld': 0}, 'run': {'complete': True, 'refused': 0, 'withheld': 0}}
+  error not-executable ['java'] not supported in Java: FUNCTION COMBINED-DATETIME
+--- check MF /tmp/T1460-1/comb86400.cbl
+exit 1 summary {'errors': 1, 'infos': 0, 'warnings': 0} for {'compile': {'complete': True, 'refused': 0, 'withheld': 0}, 'java': {'complete': False, 'refused': 1, 'withheld': 0}, 'run': {'complete': True, 'refused': 0, 'withheld': 0}}
+  error not-executable ['java'] not supported in Java: FUNCTION COMBINED-DATETIME
+--- check MF /tmp/T1460-1/comb86401.cbl
+exit 1 summary {'errors': 1, 'infos': 0, 'warnings': 0} for {'compile': {'complete': True, 'refused': 0, 'withheld': 0}, 'java': {'complete': False, 'refused': 1, 'withheld': 0}, 'run': {'complete': True, 'refused': 0, 'withheld': 0}}
+  error not-executable ['java'] not supported in Java: FUNCTION COMBINED-DATETIME
+--- check IBM /tmp/T1460-1/r3/p_comp1.cbl
+exit 1 summary {'errors': 1, 'infos': 0, 'warnings': 0} for {'compile': {'complete': True, 'refused': 0, 'withheld': 0}, 'java': {'complete': False, 'refused': 1, 'withheld': 0}, 'run': {'complete': True, 'refused': 0, 'withheld': 0}}
+  error not-executable ['java'] not supported in Java: this function of a number in floating point
+
+## today, dialects
+--- gc run gc_four
+0001.00001
+000000000143951.18867
+00000000143951.188675
+000001.864
+exit=
+--- gc run gc_86400
+000151069.86400
+exit=
+--- gc run gc_86401
+/tmp/T1460-2/dial/86401 is not a valid argument of the function
+exit=
+--- gc run gc_neg
+/tmp/T1460-2/dial/-1 is not a valid argument of the function
+exit=
+--- gc run gc_zero
+/tmp/T1460-2/dial/0 is not a valid argument of the function
+exit=
+--- gc run gc_bound
+/tmp/T1460-2/dial/3067672 is not a valid argument of the function
+exit=
+--- ibm run ibm_valid
+00015106943200
+exit=
+--- ibm run ibm_86400
+/tmp/T1460-2/dial/86400 is not a valid argument of the function
+exit=
+--- ibm run ibm_86401
+/tmp/T1460-2/dial/86401 is not a valid argument of the function
+exit=
+--- ibm run ibm_comp1
+What the program does may depend on rules which are only assumed: run.moved-floats
+00015106943200
+exit=
+--- mf run mf_86400
+00015106986400
+exit=0
+--- mf run mf_86400dot00
+00015106986400
+exit=0
+--- gc run p_wide
+W 0.8639999999999999999999999999999999999
+exit=0
+--- mf run p_wide
+W 08639999999999999999999999999999999000
+exit=0
+--- gc run mean_div2
+0143951.188675
+exit=0
+--- gc run mean_div
+0000001.000005
+exit=0
+--- gc run quot_scale2
+5882382352941176470588235294117647.0588
+exit=0
+--- mf run mean_div2
+0143951188675
+exit=0
+--- mf run mean_div
+0000001000005
+exit=0
+--- mf run quot_scale2
+58823823529411764705882352941176470588
+exit=0
+
+## model_rows.py
+== model against rows STF-441..463 (Micro Focus, ARITHMETIC"MF") ==
+MATCH  STF-441 '099800' 
+MATCH  STF-442 '0007' 
+MATCH  STF-443 '0007' 
+MATCH  STF-444 'SUM 99999999999999999999999999999999999999 / RNG 99999999999999999999999999999999999999' 
+MATCH  STF-445 '99999999999999999999999999999999999999' 
+MATCH  STF-446 '99999999999999999999999999999999999999' 
+MATCH  STF-447 '099800' 
+MATCH  STF-448 '0125 / 0200' 
+MATCH  STF-449 '0000100001' 
+MATCH  STF-450 '04320000000000000000000000000000000' 
+MATCH  STF-451 '14395118867' 
+MATCH  STF-452 '86401 is not a valid argument of the function' 
+MATCH  STF-453 '0 is not a valid argument of the function' 
+MATCH  STF-454 '-1 is not a valid argument of the function' 
+MATCH  STF-455 '3067672 is not a valid argument of the function' 
+MATCH  STF-456 '-1 is not a valid argument of the function' 
+MATCH  STF-457 '-0.0000001 is not a valid argument of the function' 
+MATCH  STF-458 '86400.0000001 is not a valid argument of the function' 
+MATCH  STF-459 'an argument of the function is not valid' 
+MATCH  STF-460 '99999999999999999999999999999999999999 is not a valid argument of the function' 
+MATCH  STF-461 '000000000003067671 / 3067672 is not a valid argument of the function' 
+MATCH  STF-462 '000000100000 / 306767186399' 
+MATCH  STF-463 '014395118867' 
+== dialects: 86400, p_wide, measured cobc 3.2, COMP-1 ==
+MATCH  GC 86400 accepted '000151069.86400' 
+MATCH  MF 86400 refused (page; run accepts until its own task) '86400 is not a valid argument of the function' 
+MATCH  MF 86400.00 refused, value plain '86400.00 is not a valid argument of the function' 
+MATCH  IBM 86400 refused '86400 is not a valid argument of the function' 
+MATCH  IBM 86400.00 refused '86400.00 is not a valid argument of the function' 
+MATCH  GC 86401 refused '86401 is not a valid argument of the function' 
+MATCH  MF p_wide - 151069 in 9V9(37) '08639999999999999999999999999999999000' 
+MATCH  GC p_wide - 151069 in 9V9(37) '0.8639999999999999999999999999999999999' 
+MATCH  STF-432 pre-39-cut '08639999999999999999999999999999999' 
+MATCH  STF-432 post-39-cut (the 39-cut slice updates) '08639999999999999999999999999999990' 
+MATCH  GC COMBINED-DATETIME(1 1) (cobc 3.2 measured, gnucobol.rs:1136-1139) '0001.00001' 
+MATCH  GC COMBINED-DATETIME(143951 18867) (cobc 3.2 measured, gnucobol.rs:1136-1139) '000000000143951.18867' 
+MATCH  GC COMBINED-DATETIME(143951 18867.5) (cobc 3.2 measured, gnucobol.rs:1136-1139) '00000000143951.188675' 
+MATCH  GC COMBINED-DATETIME(1 86400) (cobc 3.2 measured, gnucobol.rs:1136-1139) '000001.864' 
+MATCH  IBM integer 151069 43200 in 9(9)V9(5) '00015106943200' 
+MATCH  GC exact quotient of (COMBINED-DATETIME(1,1/2)/17)*10**35, scale 81 '5882382352941176470588235294117647.0588' 
+MATCH  the same with decimals_of(CombinedDateTime) 0 (scale 38) gives '5882382352941176470588235294117647.0580' 
+== controls: drop each condition alone ==
+MATCH  control 1: is_forty guard dropped, GC 111-item scalar (0008 -> 0007) '0007' 
+MATCH  control 1 just outside: GC exact scalar 111 items '0008' 
+control 1: test sum_range_stay_exact_for_gnucobol red; program just outside: MF STF-442 (0007)
+control 2: Sum scalar forty dropped, MF STF-441 099800 -> 099802; test STF-441 red; just outside GC 0008
+control 3: Range scalar forty dropped, MF STF-447 099800 -> 099802; test STF-447 red
+control 4: of_every is_forty arm dropped, MF ALL STF-443 0007 -> 0008 (exact sum); test STF-443 red; just outside GC same 0008
+MATCH  control 5: unconditional forty on CombinedDateTime, GC p_wide becomes '08639999999999999999999999999999999000' 
+control 5: test gnucobol p_wide red; just outside MF p_wide (0863 + 31 nines + 000)
+control 6: accept86400 = !is_limited() accepts MF 86400; test micro_focus 86400 refusal red; just outside GC 86400 accepted
+control 7: day checked before seconds, STF-456 (0,-1) tells 0 not -1; test STF-456 red; just outside STF-452 (valid day, bad seconds)
+control 8: no generic message, STF-459 A+A tells 199999999999999999999999999999999999998; test STF-459 red; just outside STF-460 (38 nines named)
+control 9: toString instead of toPlainString, STF-457 tells -1E-7; test STF-457 red; just outside 86400.00 (same text in both)
+control 10: no day upper bound, 3067672 accepted; test STF-455/461 red; just outside STF-462 (3067671 accepted)
+control 11: decimals_of not changed (0), exact quotient scale 38 (GC quot_scale .0580) and MEAN setScale(0) 0143951.00000; tests gnucobol quot_scale and STF-463 red
+control 12: no function_name arm, FUNCTION COMBINEDDATETIME; unit test of function_name red
+control 13: Num max not u128::MAX, enclosing op lacks outer Cobol.forty; micro_focus generated-code assertion red
+== rows not runnable at design time ==
+check --json --for run,compile,java after the change: needs the code built; today the only diagnostic on sum39/combidt/comb86400/comb86401 is run.program.not-executable refused_by [java] with one of the two removed texts (selfcheck/T1460-logs/probes.log); both arms are removed and no other Java refusal matches these programs -> 0 predicted; pinned by check_for.rs
+Java runtime message texts after the change: need the code built; the model gives them and rows STF-452..460 compare the stderr of run, compiled and Java to the same words; today Java refuses with not supported in Java: FUNCTION COMBINED-DATETIME
+three_ways: no existing program uses COMBINED-DATETIME or 38-digit SUM/RANGE ALL (grep apps/ crates/); not_yet.tsv lines 53 and 109 stay; results.tsv, messages.tsv, differences.tsv unchanged
