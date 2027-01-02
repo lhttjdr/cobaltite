@@ -190,7 +190,7 @@
   <rect x="1110" y="130" width="320" height="250" class="hw"/>
   <text x="1126" y="156" class="h">Spot 机器 8 / 16 / 32 核</text>
   <text x="1126" y="178" class="s">按批启停 · 最多 7 台 · 3 小时/台</text>
-  <text x="1126" y="200" class="s">$45/天 · 整机测试 · golden full</text>
+  <text x="1126" y="200" class="s">$45/天（$40 起不启新机）· 整机测试 · golden full</text>
   <text x="1126" y="218" class="s">NIST · three_ways 对拍</text>
   <text x="1126" y="238" class="b">= CI + 每人 PC 的重活</text>
   <rect x="1128" y="252" width="284" height="108" class="hw" fill="#f0f9ff"/>
