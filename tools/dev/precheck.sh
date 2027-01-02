@@ -12,7 +12,9 @@
 #            ledger ids, dates and CJK spacing in the docs; the totals and new rows of the inventory of refusals;
 #            a form of a syntax diagram which is open again, or whose rows a merge lost; a new or changed row of design/cases
 #            which says `yes` for a way that none of its tests goes (ways.py; what it cannot tell is at the end, to look at again);
-#            a source file or a table of cases for which tests-for.py knows no test (tests-for.py --check)
+#            what tests-for.py --check tells: a source file or a table of cases for which it knows no test, and the faults
+#            of design/interfaces.tsv, its md table ids and the Interfaces touched blocks;
+#            a fault here stops the run: check, clippy, rules, results and tests do not run
 #   check    cargo check of the workspace without warnings
 #   clippy   correctness and suspicious; `_` in a match which goes through Operation, End or Condition of the IR
 #            (name the variants, or put #[allow(clippy::wildcard_enum_match_arm)] with the reason there)
@@ -27,8 +29,11 @@
 #            too (some minutes more), and what it had already is not of this branch.
 #            Only the full test of a batch makes that list; with --batch its commit is taken, and shown (design/three-ways.md, section 5). Programs with EXEC SQL, CICS or DL/I are
 #            not in it: what a change does to them is not seen here, and their own tests have to run.
-#   tests    the changed test files, the unit tests of the changed crates, and the changed programs of *_cases.txt and rows of design/cases
-#            with their tests; --no-tests leaves them out
+#   tests    the plan of tests-for.py (design/tests-for.md): the changed test files and the unit tests of the changed
+#            crates, the cross-front checks of the shared surfaces of design/interfaces.tsv, the changed programs of
+#            *_cases.txt and rows of design/cases, the three-language docs tests and the three-way selection; golden
+#            full, the whole three_ways run and the database tests are named in the counts as not run; --no-tests leaves
+#            them out
 #
 # The block at its end goes into the report: the commit, the state of each step and the counts of the tests. Behind it
 # stands what to look at again, which is no failure: the rows of design/cases whose diagram changed, the programs which
@@ -103,34 +108,62 @@ rules() {
 }
 
 # cargo test, with only the lines which tell of a failure; a binary which crashes prints no FAILED.
+# With -e VAR=value the variable is assigned for the run (the line of COBALTITE_THREE_WAYS).
 tested() {
-  "${cargo[@]}" test --locked --no-fail-fast "$@" >"$out/tested.log" 2>&1
+  local prefix=() label="cargo test"
+  if [ "${1:-}" = -e ]; then
+    prefix=(env "$2")
+    label="env $2 cargo test"
+    shift 2
+  fi
+  "${prefix[@]}" "${cargo[@]}" test --locked --no-fail-fast "$@" >"$out/tested.log" 2>&1
   local code=$?
   # What a panic says is in the lines after it.
   awk '/panicked at/ { n = 5 } /FAILED|^error|overflow|signal:/ || n > 0 { print substr($0, 1, 600) } { n-- }' "$out/tested.log"
-  awk -v what="cargo test $*" '/^test result:/ { p += $4; f += $6; i += $8; n++ }
+  awk -v what="$label $*" '/^test result:/ { p += $4; f += $6; i += $8; n++ }
     END { printf "%s: %d passed, %d failed, %d ignored (%d binaries)\n", what, p, f, i, n }' "$out/tested.log" >>"$out/counts"
   return $code
 }
 
+# The plan of the tests step as precheck.py mapped gives it (design/tests-for.md, The mapped plan of precheck.py).
 changed_tests() {
-  local crate options code=0
-  while read -r crate options; do
-    [ -n "$options" ] || continue
-    # shellcheck disable=SC2086 # the options are words
-    tested -p "$crate" $options || code=1
-  done < <(python3 "$here/precheck.py" crates "$base")
-  # The changed cases and rows of tables whose test file is as it was: only these cases.
-  local ids target names
-  python3 "$here/precheck.py" cases "$base" >"$out/cases" || return 1
-  while read -r ids crate target names; do
-    # shellcheck disable=SC2086 # the functions are words
-    if [ "$ids" = - ]; then tested -p "$crate" --test "$target" -- $names || code=1
-    else
-      COBALTITE_CASES=$ids tested -p "$crate" --test "$target" -- "$names" || code=1
-      { echo "given $ids $target::$names"; grep -a ' cases (COBALTITE_CASES)' "$out/tested.log"; } >>"$out/selected"
-    fi
-  done <"$out/cases"
+  local kind env crate a b c code=0
+  python3 "$here/precheck.py" mapped "$base" >"$out/plan" || return 1
+  while IFS=$'\t' read -r kind env crate a b c; do
+    [ -n "$kind" ] || continue
+    case "$kind" in
+      cargo)
+        if [ "$a" = - ]; then tested -p "$crate" || code=1
+        else
+          # shellcheck disable=SC2086 # the options are words
+          tested -p "$crate" $a || code=1
+        fi ;;
+      cargo-env)
+        # shellcheck disable=SC2086 # the options are words
+        tested -e "$env" -p "$crate" $a || code=1 ;;
+      case)
+        # shellcheck disable=SC2086 # the functions are words
+        if [ "$a" = - ]; then
+          tested -p "$crate" --test "$b" -- $c || code=1
+        else
+          COBALTITE_CASES=$a tested -p "$crate" --test "$b" -- "$c" || code=1
+          { echo "given $a $b::$c"; grep -a ' cases (COBALTITE_CASES)' "$out/tested.log"; } >>"$out/selected"
+        fi ;;
+      python)
+        if bash -c "$a" >"$out/python.log" 2>&1; then
+          printf '%s: passed\n' "$a" >>"$out/counts"
+        else
+          code=1
+          printf '%s: FAILED\n' "$a" >>"$out/counts"
+          tail -n 30 "$out/python.log" | sed 's/^/  /'
+        fi ;;
+      skip)
+        printf '%s\n' "$a" >>"$out/counts" ;;
+      *)
+        echo "precheck.py mapped: unknown kind '$kind'" >&2
+        code=1 ;;
+    esac
+  done <"$out/plan"
   # A table tells the ids which it does not have, and is green: one of them has to have run each.
   if [ -f "$out/selected" ]; then
     grep -a ', this table has none of: ' "$out/selected" | cut -c1-300 >>"$out/counts"
@@ -173,17 +206,21 @@ results() {
 }
 
 step commit committed
-step text python3 "$here/precheck.py" text "$base" "${batch[@]}"
-# The machine from which the pool is used does not compile: only the steps without cargo run there.
-if [ -e "$HOME/.cobaltite/ec2/pool.sh" ]; then
-  echo "precheck: this machine does not compile; for check, clippy, rules and tests: tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh" >&2
-  failed+=("not run here: check clippy rules tests")
-# What does not compile fails the rest too.
-elif step check check; then
-  step clippy clippy
-  step rules rules
-  if [ -n "$(python3 "$here/precheck.py" code "$base")" ]; then step results results; fi
-  if [ $tests = 1 ]; then step tests changed_tests; fi
+# A text fault stops the run: a bad table row or table costs no build time.
+gate=ok
+step text python3 "$here/precheck.py" text "$base" "${batch[@]}" || gate=FAILED
+if [ "$gate" = ok ]; then
+  # The machine from which the pool is used does not compile: only the steps without cargo run there.
+  if [ -e "$HOME/.cobaltite/ec2/pool.sh" ]; then
+    echo "precheck: this machine does not compile; for check, clippy, rules and tests: tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh" >&2
+    failed+=("not run here: check clippy rules tests")
+  # What does not compile fails the rest too.
+  elif step check check; then
+    step clippy clippy
+    step rules rules
+    if [ -n "$(python3 "$here/precheck.py" code "$base")" ]; then step results results; fi
+    if [ $tests = 1 ]; then step tests changed_tests; fi
+  fi
 fi
 # The notes are made before the block, which must not say ok without them.
 if ! python3 "$here/precheck.py" notes "$base" "${batch[@]}" >"$out/again" 2>"$out/notes"; then

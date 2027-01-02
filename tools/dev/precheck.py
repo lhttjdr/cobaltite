@@ -1,6 +1,7 @@
-"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates|cases <base> [--batch] [--old-branches] [--base-results <file>]
+"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates|cases|mapped <base> [--batch] [--old-branches] [--base-results <file>]
 and of what the selected cases printed: python3 tools/dev/precheck.py selected; to look at again is on the standard error
 python3 tools/dev/precheck.py tables   the three-way tables (not_yet, messages, differences) and reads/not-lowered.tsv
+python3 tools/dev/precheck.py mapped <base>   the six-field plan of the tests step: kind, env, crate, a, b, c (design/tests-for.md)
 
 --batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown. --base-results: what
 results_of_run wrote on the base, for programs which only an earlier commit tells, by their dialect alone.
@@ -545,16 +546,13 @@ def form_changes(change):
     return form_notes(other, rows, under_new_names(open_forms(change.base), renamed), open_forms(change.head))
 
 
-# ---- what the table of tests-for.py lacks ----
+# ---- what tests-for.py --check and the mapping say ----
 
 
-def sources_without_tests(change):
-    """As `tests-for.py --check`: a source file without a line, a table of cases which no test names. Then nobody is told what to run."""
+def mapping_faults(change):
+    """As `tests-for.py --check`: tests-for.tsv, design/interfaces.tsv, its md table ids and Interfaces touched (ways.tests_for.faults)."""
     tests_for = ways.tests_for
-    tree = tests_for.Tree(change.head)
-    own = tests_for.Sources(tree.read(tests_for.TABLE))
-    newest = tests_for.Sources(tests_for.newest_table(tree, change.head))
-    return [f"{tests_for.TABLE}: {w}" for w in [*own.wrong(tree, newest), *tests_for.unread_tables(tree)]] if tree.read(tests_for.TABLE) else []
+    return tests_for.faults(tests_for.Tree(change.head), change.head)
 
 
 # ---- the three-way and reads tables (design/tests-for.md, "The tables check") ----
@@ -718,7 +716,7 @@ def text_checks(change, is_batch=False):
     for page in pages if {INVENTORY, *pages} & change.files.keys() else ():
         out += totals(rows, page, change.new(page))
     out += sites(inventory_rows(change.old(INVENTORY)), rows, change.new)
-    return out + refusals(change) + way_checks(change)[0] + sources_without_tests(change)
+    return out + refusals(change) + way_checks(change)[0] + mapping_faults(change)
 
 
 # ---- clippy ----
@@ -1031,6 +1029,107 @@ def cases_and_options(change):
     return changed_cases(change, {(crate, option) for crate, options in crates(change, tracked) for option in options})
 
 
+# ---- the plan of the tests step (design/tests-for.md, "The mapped plan of precheck.py") ----
+
+# The whole targets which the rules step of precheck.sh runs.
+RULES_TARGETS = ("dialect_questions", "docs_contents", "manual_pages", "unspecified", "old_names", "design_cases", "every_form")
+# The commands which the rules step runs: the docs tests, the tests of the scripts and the tables check.
+RULES_SCRIPTS = ("precheck_test.py", "ways_test.py", "tests_for_test.py", "join_check_test.py", "branch_check_test.py")
+# The check which the check step runs.
+WORKSPACE_CHECK = "cargo check --locked --workspace --tests"
+
+
+def mapped(change):
+    """The lines (kind, env, crate, a, b, c) of the tests step for a change: the crates and cases plan and the mapped
+    commands of Needed, as `plan_lines` orders them."""
+    tests_for = ways.tests_for
+    tracked = set(git("ls-files", "crates", "apps").splitlines())
+    crate_plan = crates(change, tracked)
+    case_plan = changed_cases(change, {(crate, option) for crate, options in crate_plan for option in options})[0]
+    need = tests_for.Needed(change.base, change.head).look()
+    return plan_lines(crate_plan, case_plan, need)
+
+
+def plan_lines(crate_plan, case_plan, need):
+    """The lines (kind, env, crate, a, b, c) of the tests step: the existing crates and cases plan and the mapped
+    commands of Needed, in the order of design/tests-for.md; what the rules or check step runs is not repeated; what
+    is left to the full test or a database is a skip line."""
+    tests_for = ways.tests_for
+    rules = {("cobaltite-rules", target) for target in RULES_TARGETS}
+    skipped_by_step = {
+        f"{tests_for.CARGO} {tests_for.DOCUMENTS}",
+        tests_for.TABLES,
+        WORKSPACE_CHECK,
+        *(f"python3 tools/dev/{script}" for script in RULES_SCRIPTS),
+    }
+    lines = []
+
+    def runs_target(crate, target):
+        """Whether `precheck.py crates` of `crate` already runs the whole binary `target`."""
+        for c, options in crate_plan:
+            words = " ".join(options).split()
+            if c == crate and any(words[i] == "--test" and i + 1 < len(words) and words[i + 1] == target for i in range(len(words))):
+                return True
+        return False
+
+    def runs_lib(crate):
+        return any(c == crate and "--lib" in " ".join(options).split() for c, options in crate_plan)
+
+    # 1. The changed crates and test files of `precheck.py crates`, unless a mapped whole crate runs them.
+    for crate, options in crate_plan:
+        if crate in need.crates:
+            continue
+        lines.append(("cargo", "-", crate, " ".join(options) or "-", "-", "-"))
+    # 2. The changed cases and rows of `precheck.py cases`, unless the target runs whole already.
+    for ids, crate, target, names in case_plan:
+        if (crate, target) in rules or crate in need.crates or (crate, target) in need.whole:
+            continue
+        lines.append(("case", "-", crate, ids, target, names))
+    # 3. The mapped whole crates, whole targets and named functions.
+    for crate in need.crates:
+        lines.append(("cargo", "-", crate, "-", "-", "-"))
+    for crate, target in need.whole:
+        if crate in need.crates or (crate, target) in rules or (crate, target) == ("cobaltite-cli", "three_ways"):
+            continue
+        if runs_target(crate, target):
+            continue
+        lines.append(("cargo", "-", crate, f"--test {target}", "-", "-"))
+    for (crate, target), functions in need.some.items():
+        if crate in need.crates or (crate, target) in need.whole or (crate, target) in rules:
+            continue
+        if target == "--lib" and runs_lib(crate):
+            continue
+        if target != "--lib" and runs_target(crate, target):
+            continue
+        already = {name for _, c, t, names in case_plan if c == crate and t == target for name in names.split()}
+        left = [function for function in functions if function not in already]
+        if not left:
+            continue
+        where = "--lib" if target == "--lib" else f"--test {target}"
+        lines.append(("cargo", "-", crate, f"{where} -- {' '.join(left)}", "-", "-"))
+    # 4. The mapped commands which no other step of precheck.sh runs.
+    golden = []
+    for command in need.others:
+        if command in skipped_by_step:
+            continue
+        if command == tests_for.GOLDEN or "golden" in command:
+            golden.append(("skip", "-", "-", "golden:full left to the full test of the batch", "-", "-"))
+        else:
+            # Every other command (python3 ..., bash ..., the cargo command of a changed test file which names javac or
+            # java, or any other command line) is run as given by `bash -c`.
+            lines.append(("python", "-", "-", command, "-", "-"))
+    # 5. One COBALTITE_THREE_WAYS line for the merged names of the selection.
+    if need.ways:
+        lines.append(("cargo-env", "COBALTITE_THREE_WAYS=" + ",".join(need.ways), "cobaltite-cli", "--test three_ways -- three_ways", "-", "-"))
+    # 6. What is left to the full test of a batch or to a database run.
+    lines += golden
+    if ("cobaltite-cli", "three_ways") in need.whole and "cobaltite-cli" not in need.crates:
+        lines.append(("skip", "-", "-", "three_ways: whole run left to the full test of the batch", "-", "-"))
+    for test in need.databases:
+        lines.append(("skip", "-", "-", f"oracle {test}: needs a database", "-", "-"))
+    return lines
+
+
 def by_tests(ids_of, what):
     """A line for each group of tests with its ids: {id: tests}."""
     groups = {}
@@ -1103,6 +1202,10 @@ def main():
         print(*known, sep="\n", end="\n" if known else "")
     elif what == "clippy":
         found = clippy(sys.stdin, change.added, change.new)
+    elif what == "mapped":
+        out = ["\t".join(line) for line in mapped(change)]
+        print("\n".join(out), end="\n" if out else "")
+        return
     else:
         if what == "cases":
             for line in cases_and_options(change)[0]:

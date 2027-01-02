@@ -581,6 +581,10 @@ TABLE_FILES = {
     "apps/cobaltite-cli/tests/compile/p.cbl": "x\n",
     "apps/cobaltite-cli/tests/flow/programs/q.cbl": "x\n",
     "apps/cobaltite-cli/tests/graph/cases/gc/src/g.cbl": "x\n",
+    "apps/cobaltite-cli/tests/graph/cases/ibm/src/g.cbl": "x\n",
+    "apps/cobaltite-cli/tests/graph/cases/mf/src/g.cbl": "x\n",
+    "apps/cobaltite-cli/tests/graph/cases/mf-inside/src/g.cbl": "x\n",
+    "apps/cobaltite-cli/tests/graph/cases/rm/src/g.cbl": "x\n",
 }
 
 
@@ -659,13 +663,327 @@ class Tables(unittest.TestCase):
                          [f"{p.DIFFERENCES}:2: the row is there twice (at 1)"])
 
     def test_not_lowered_rows(self):
-        good = "program\tmessage\ngc/g\tnot supported: X\np\tnot supported: Y\nq\tnot supported: Z\n"
+        good = ("program\tmessage\ngc/g\tnot supported: X\nibm/g\tnot supported: X\nmf/g\tnot supported: X\n"
+                "mf-inside/g\tnot supported: X\nrm/g\tnot supported: X\np\tnot supported: Y\nq\tnot supported: Z\n")
         self.assertEqual(table_faults(p.NOT_LOWERED, good), [])
-        for prog in ("gc/nope", "other/g", "nope"):
+        for prog in ("gc/nope", "ibm/nope", "mf/nope", "mf-inside/nope", "rm/nope", "other/g", "nope"):
             self.assertEqual(table_faults(p.NOT_LOWERED, f"{prog}\tmsg\n"),
                              [f"{p.NOT_LOWERED}:1: the program {prog} is in no tests/compile, tests/flow/programs or tests/graph/cases folder"], prog)
         self.assertEqual(table_faults(p.NOT_LOWERED, "p\n"), [f"{p.NOT_LOWERED}:1: 1 columns, not 2"])
         self.assertEqual(table_faults(p.NOT_LOWERED, "p\t\n"), [f"{p.NOT_LOWERED}:1: a cell is empty"])
+
+    def test_the_real_differences_rows_are_all_accepted(self):
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(p.__file__))))
+        before = os.getcwd()
+        os.chdir(root)
+        try:
+            tree = ways.tests_for.Tree()
+            rows = p.table_rows(tree.read(p.DIFFERENCES))
+            self.assertEqual(len(rows), 234)
+            self.assertEqual([f for _, cells in rows if (f := p.program_fault(cells[1].strip(), tree))], [])
+            forms = {"generated": 0, "wild": 0, "cbl": 0, "other_hash": 0}
+            for _, cells in rows:
+                program = cells[1].strip()
+                if program.startswith("generated::"):
+                    forms["generated"] += 1
+                elif program.endswith("*"):
+                    forms["wild"] += 1
+                elif "#" in program:
+                    forms["cbl" if program.rpartition("#")[0].endswith(".cbl") else "other_hash"] += 1
+            self.assertEqual(forms, {"generated": 61, "wild": 6, "cbl": 8, "other_hash": 159})
+            # A cases.txt::id#hash names a real block by its exact id, not an empty or other-case one.
+            table = "apps/cobaltite-cli/tests/arithmetic_cases.txt"
+            case = next(i for i in ways.tests_for.blocks(tree.read(table)) if i and any(c.isalpha() for c in i))
+            wrong = case.lower() if case.lower() != case else case.upper()
+            self.assertIsNone(p.program_fault(f"{table}::{case}#00000007", tree))
+            self.assertIn("is no cases table", p.program_fault(f"{table}::{wrong}#00000007", tree))
+            self.assertIn("is no cases table", p.program_fault(f"{table}::#00000007", tree))
+            self.assertIsNone(p.program_fault(f"arithmetic_cases.txt::{case}#00000007", tree))
+        finally:
+            os.chdir(before)
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(p.__file__))))
+
+
+class FakeTree(ways.tests_for.Tree):
+    def __init__(self, files):
+        self.commit, self.rust, self.known, self.files = None, {}, dict(files), set(files)
+        self.roots = sorted(f for f in files if f.startswith("apps/cobaltite-cli/tests/") and f.endswith(".rs") and f.count("/") == 4)
+
+
+class Mapped(unittest.TestCase):
+    """precheck.py mapped and its plan_lines (design/tests-for.md, The mapped plan of precheck.py)."""
+
+    def setUp(self):
+        self.before = os.getcwd()
+        self.addCleanup(os.chdir, self.before)
+        os.chdir(ROOT)
+        if not hasattr(Mapped, "tree"):
+            Mapped.tree = ways.tests_for.Tree()
+        self.tree = Mapped.tree
+
+    def needed(self, *paths, tree=None):
+        tf = ways.tests_for
+        needed = tf.Needed("HEAD", "HEAD")
+        needed.tree = tree or self.tree
+        needed.files = list(paths)
+        needed.old = lambda _: ""
+        needed.sources = tf.Sources(tf.newest_table(needed.tree, None) or needed.tree.read(tf.TABLE))
+        return needed.look()
+
+    @staticmethod
+    def empty():
+        needed = ways.tests_for.Needed("HEAD", "HEAD")
+        needed.files = []
+        return needed
+
+    def test_whole_crate_and_rules_targets(self):
+        tf = ways.tests_for
+        needed = self.needed("crates/cobaltite-parser/src/parser.rs")
+        plan = p.plan_lines([("cobaltite-parser", ["--lib"])], [("-", "cobaltite-rules", "every_form", "some_fn")], needed)
+        cargos = [line for line in plan if line[0] == "cargo"]
+        self.assertIn(("cargo", "-", "cobaltite-parser", "-", "-", "-"), cargos)
+        self.assertFalse(any(line[2] == "cobaltite-parser" and "--lib" in line[3] for line in cargos))
+        self.assertFalse(any(line[0] == "case" and line[4] == "every_form" for line in plan))
+        self.assertFalse(any(line[0] == "cargo" and "every_form" in line[3] for line in plan))
+        self.assertIn(("cargo", "-", "cobaltite-semantics", "-", "-", "-"), cargos)
+        # Every whole target of the rules step and every command it runs is dropped from the plan.
+        empty = self.empty()
+        empty.others[tf.TABLES] = ["x"]
+        empty.others[f"{tf.CARGO} {tf.DOCUMENTS}"] = ["x"]
+        for script in p.RULES_SCRIPTS:
+            empty.others[f"python3 tools/dev/{script}"] = ["x"]
+        self.assertEqual(p.plan_lines([], [("-", "cobaltite-rules", "every_form", "x")], empty), [])
+        for target in p.RULES_TARGETS:
+            need = self.empty()
+            need.whole[("cobaltite-rules", target)] = ["x"]
+            self.assertEqual(p.plan_lines([], [], need), [], target)
+        # docs page: docs and precheck_test are run by the rules step; the twelve guide tests are cargo rows.
+        docs = self.needed("docs/using/other-results.md")
+        plan42 = p.plan_lines([], [], docs)
+        self.assertIn(f"{tf.CARGO} {tf.DOCUMENTS}", docs.others)
+        self.assertFalse(any(line[0] == "python" and ("docs_contents" in line[3] or "precheck_test.py" in line[3]) for line in plan42))
+        self.assertIn(("cargo", "-", "cobaltite-cli", "--test guide_assign", "-", "-"), plan42)
+        self.assertEqual(len({target for crate, target in docs.whole if crate == "cobaltite-cli" and target.startswith("guide_")}), 12)
+
+    def test_case_line_names_and_named_functions(self):
+        tf = ways.tests_for
+        fake = FakeTree({
+            "apps/cobaltite-cli/Cargo.toml": "",
+            "apps/cobaltite-cli/tests/json.rs": "#[test]\nfn one() {}\n#[test]\nfn two() {}\n#[test]\nfn three() {}\n",
+            "docs/using/a.md": "",
+            "design/interfaces.tsv": "surface\tpaths\tcontract\tconsumers\trequired\tevidence\n"
+                                     "a.one\tdocs/using/a.md\tone rule\tparser\ttest:cli:json::one; test:cli:json::two\tdocs/using/a.md\n",
+        })
+        needed = self.needed("docs/using/a.md", tree=fake)
+        self.assertEqual(set(needed.some["cobaltite-cli", "json"]), {"one", "two"})
+        plan = p.plan_lines([], [("-", "cobaltite-cli", "json", "one three")], needed)
+        cases = [line for line in plan if line[0] == "case"]
+        cargos = [line for line in plan if line[0] == "cargo"]
+        self.assertEqual(cases, [("case", "-", "cobaltite-cli", "-", "json", "one three")])
+        self.assertTrue(any(line[2] == "cobaltite-cli" and line[3] == "--test json -- two" for line in cargos))
+        self.assertFalse(any("three" in line[3] for line in cargos))
+
+    def test_skips_and_three_way_selection(self):
+        tf = ways.tests_for
+        needed = self.needed("apps/cobaltite-cli/tests/three_ways/messages.tsv")
+        needed.databases["statements_of_pro_cobol"] = ["x"]
+        needed.others[tf.GOLDEN] = ["x"]
+        plan = p.plan_lines([], [], needed)
+        skips = [line[3] for line in plan if line[0] == "skip"]
+        self.assertIn("golden:full left to the full test of the batch", skips)
+        self.assertIn("three_ways: whole run left to the full test of the batch", skips)
+        self.assertIn("oracle statements_of_pro_cobol: needs a database", skips)
+        env = [line for line in plan if line[0] == "cargo-env"]
+        self.assertEqual(env, [("cargo-env", "COBALTITE_THREE_WAYS=" + ",".join(needed.ways), "cobaltite-cli",
+                                "--test three_ways -- three_ways", "-", "-")])
+        self.assertFalse(any(line[0] == "cargo" and "--test three_ways" in line[3] for line in plan))
+        self.assertFalse(any(line[0] == "python" for line in plan))
+        self.assertIn(tf.TABLES, needed.others)
+        self.assertIn(f"{tf.CARGO} {tf.DOCUMENTS}", needed.others)
+        self.assertEqual(set(needed.ways), {"compile.rs", "programs.rs", "micro_focus.rs", "library_routines_java.rs",
+                                            "arithmetic_cases.txt", "strings_cases.txt", "control_cases.txt", "table_cases.txt"})
+        calls = self.needed("crates/cobaltite-rules/unspecified/calls.toml")
+        self.assertIn(tf.TABLES, calls.others)
+        self.assertFalse(any(line[0] == "python" for line in p.plan_lines([], [], calls)))
+
+    def test_changed_test_and_case_plan_is_kept(self):
+        plan = p.plan_lines([("cobaltite-cli", ["--test", "a_cases"])], [("A-1", "cobaltite-cli", "a_cases", "a_cases")], self.empty())
+        self.assertEqual(plan, [("cargo", "-", "cobaltite-cli", "--test a_cases", "-", "-"),
+                                ("case", "-", "cobaltite-cli", "A-1", "a_cases", "a_cases")])
+        # A mapped whole target, a whole crate or a rules target covers the case line and the target row.
+        need = self.empty()
+        need.whole[("cobaltite-cli", "a_cases")] = ["x"]
+        self.assertEqual(p.plan_lines([("cobaltite-cli", ["--test", "a_cases"])], [("A-1", "cobaltite-cli", "a_cases", "a_cases")], need),
+                         [("cargo", "-", "cobaltite-cli", "--test a_cases", "-", "-")])
+        self.assertEqual(p.plan_lines([], [("A-1", "cobaltite-cli", "a_cases", "a_cases")], need),
+                         [("cargo", "-", "cobaltite-cli", "--test a_cases", "-", "-")])
+        whole_crate = self.empty()
+        whole_crate.crates["cobaltite-cli"] = ["x"]
+        whole_crate.whole[("cobaltite-cli", "semantics")] = ["y"]
+        whole_crate.some[("cobaltite-cli", "json")]["one"] = ["z"]
+        self.assertEqual(p.plan_lines([("cobaltite-cli", ["--lib"])], [("A-1", "cobaltite-cli", "a_cases", "a_cases")], whole_crate),
+                         [("cargo", "-", "cobaltite-cli", "-", "-", "-")])
+        # A named function already run by `precheck.py crates` is not repeated.
+        named = self.empty()
+        named.some[("cobaltite-cli", "a_cases")]["one"] = ["x"]
+        self.assertEqual(p.plan_lines([("cobaltite-cli", ["--test", "a_cases"])], [], named),
+                         [("cargo", "-", "cobaltite-cli", "--test a_cases", "-", "-")])
+        rules = self.empty()
+        rules.whole[("cobaltite-rules", "design_cases")] = ["x"]
+        self.assertEqual(p.plan_lines([], [("A-1", "cobaltite-rules", "design_cases", "x")], rules), [])
+
+    def test_mapped_command_prints_the_plan(self):
+        with tempfile.TemporaryDirectory() as folder:
+            before = os.getcwd()
+            os.chdir(folder)
+            try:
+                def commit(files, message="c"):
+                    for path, text in files.items():
+                        os.makedirs(os.path.dirname(path), exist_ok=True)
+                        with open(path, "w", encoding="utf-8") as f:
+                            f.write(text)
+                    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A"], check=True)
+                    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", message], check=True)
+
+                subprocess.run(["git", "init", "-q", "-b", "main"], check=True)
+                table = ("surface\tpaths\tcontract\tconsumers\trequired\tevidence\n"
+                         "a.one\tdocs/using/a.md\tone rule\tparser\ttest:cli:foo; three_ways:some text; golden:full\tdocs/using/a.md\n")
+                base = {"apps/cobaltite-cli/Cargo.toml": "", "apps/cobaltite-cli/tests/foo.rs": "#[test]\nfn one() {}\n",
+                        "apps/cobaltite-cli/tests/golden.rs": "#[test]\nfn golden() {}\n",
+                        "design/interfaces.tsv": table, "docs/using/a.md": "x\n"}
+                commit(base, "before")
+                commit({"docs/using/a.md": "x\ny\n"}, "after")
+                done = subprocess.run([sys.executable, os.path.join(ROOT, "tools/dev/precheck.py"), "mapped", "HEAD^"],
+                                      cwd=folder, capture_output=True, text=True)
+                self.assertEqual((done.returncode, done.stderr), (0, ""))
+                self.assertEqual([line.split("\t") for line in done.stdout.splitlines()], [
+                    ["cargo", "-", "cobaltite-cli", "--test foo", "-", "-"],
+                    ["cargo-env", "COBALTITE_THREE_WAYS=some text", "cobaltite-cli", "--test three_ways -- three_ways", "-", "-"],
+                    ["skip", "-", "-", "golden:full left to the full test of the batch", "-", "-"],
+                ])
+            finally:
+                os.chdir(before)
+
+    def test_no_surface_maps_only_the_source_table(self):
+        needed = self.needed("vendor/oracle/src/aq.rs")
+        self.assertEqual(needed.surface_lines, [])
+        self.assertEqual(list(needed.crates), ["cobaltite-description"])
+        self.assertEqual(list(needed.databases), ["statements_of_pro_cobol"])
+        self.assertEqual(p.plan_lines([], [], needed),
+                         [("cargo", "-", "cobaltite-description", "-", "-", "-"),
+                          ("skip", "-", "-", "oracle statements_of_pro_cobol: needs a database", "-", "-")])
+
+    def test_other_commands_run_as_python(self):
+        tf = ways.tests_for
+        needed = self.empty()
+        needed.others["python3 tools/dev/some_script.py"] = ["x"]
+        needed.others["bash tools/dev/some.sh"] = ["x"]
+        needed.others[p.WORKSPACE_CHECK] = ["x"]
+        self.assertEqual(p.plan_lines([], [], needed),
+                         [("python", "-", "-", "python3 tools/dev/some_script.py", "-", "-"),
+                          ("python", "-", "-", "bash tools/dev/some.sh", "-", "-")])
+        real = self.needed("tools/dev/tests-for.py")
+        self.assertIn(("python", "-", "-", "python3 tools/dev/tests-for.py --check", "-", "-"), p.plan_lines([], [], real))
+        # A changed test file whose text names javac or java (conditions.rs) adds the cargo unit_test command, a python
+        # line run as given.
+        jvm = self.needed("apps/cobaltite-cli/tests/conditions.rs")
+        command = f"{tf.CARGO} -p cobaltite-cli --test unit_test every_jvm"
+        self.assertIn(command, jvm.others)
+        self.assertIn(("python", "-", "-", command, "-", "-"), p.plan_lines([], [], jvm))
+        # Any other command line, even one with an environment assignment, is run as given; only golden is a skip line.
+        other = self.empty()
+        other.others["VAR=value cargo test --locked --no-fail-fast -p cobaltite-cli --test x"] = ["x"]
+        other.others[tf.GOLDEN] = ["x"]
+        self.assertEqual(p.plan_lines([], [], other),
+                         [("python", "-", "-", "VAR=value cargo test --locked --no-fail-fast -p cobaltite-cli --test x", "-", "-"),
+                          ("skip", "-", "-", "golden:full left to the full test of the batch", "-", "-")])
+
+    def test_named_function_rows_of_the_plan(self):
+        # A --lib function whose crate plan already runs --lib (runs_lib) is not repeated.
+        lib = self.empty()
+        lib.some[("cobaltite-cli", "--lib")]["one"] = ["x"]
+        self.assertEqual(p.plan_lines([("cobaltite-cli", ["--lib"])], [], lib),
+                         [("cargo", "-", "cobaltite-cli", "--lib", "-", "-")])
+        # Without that crate plan row, a --lib function is a cargo row of its own.
+        self.assertEqual(p.plan_lines([], [], lib),
+                         [("cargo", "-", "cobaltite-cli", "--lib -- one", "-", "-")])
+        # A function whose name a case line already names adds no cargo row.
+        named = self.empty()
+        named.some[("cobaltite-cli", "json")]["one"] = ["x"]
+        self.assertEqual(p.plan_lines([], [("-", "cobaltite-cli", "json", "one")], named),
+                         [("case", "-", "cobaltite-cli", "-", "json", "one")])
+        # A mapped whole target covers the whole-target row and the function row of that target.
+        whole = self.empty()
+        whole.whole[("cobaltite-cli", "json")] = ["x"]
+        whole.some[("cobaltite-cli", "json")]["one"] = ["y"]
+        self.assertEqual(p.plan_lines([], [], whole),
+                         [("cargo", "-", "cobaltite-cli", "--test json", "-", "-")])
+        # A rules target covers its function rows as well.
+        rules = self.empty()
+        rules.some[("cobaltite-rules", "design_cases")]["one"] = ["x"]
+        self.assertEqual(p.plan_lines([], [], rules), [])
+
+    def test_the_selected_step_stays(self):
+        plan = p.plan_lines([], [("A-1", "cobaltite-cli", "a_cases", "a_cases")], self.empty())
+        self.assertEqual([line for line in plan if line[0] == "case"],
+                         [("case", "-", "cobaltite-cli", "A-1", "a_cases", "a_cases")])
+        with open(os.path.join(ROOT, "tools/dev/precheck.sh"), encoding="utf-8") as f:
+            sh = f.read()
+        self.assertIn('precheck.py" mapped "$base"', sh)
+        self.assertIn("out/selected", sh)
+        self.assertIn('precheck.py" selected', sh)
+        self.assertIn("given $a $b::$c", sh)
+
+
+class TextStep(unittest.TestCase):
+    """precheck.py text calls ways.tests_for.faults; a text fault stops precheck.sh before the cargo steps."""
+
+    SH = os.path.join(ROOT, "tools/dev/precheck.sh")
+    HEADER = "surface\tpaths\tcontract\tconsumers\trequired\tevidence\n"
+
+    def row(self, required):
+        return f"a.b\tdocs/using/a.md\tone rule\tparser\t{required}\tdocs/using/a.md\n"
+
+    def test_a_bad_surface_row_fails_text_and_stops_the_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            before = os.getcwd()
+            os.chdir(folder)
+            try:
+                def commit(files, message="c"):
+                    for path, text in files.items():
+                        os.makedirs(os.path.dirname(path), exist_ok=True)
+                        with open(path, "w", encoding="utf-8") as f:
+                            f.write(text)
+                    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A"], check=True)
+                    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", message], check=True)
+
+                subprocess.run(["git", "init", "-q", "-b", "main"], check=True)
+                commit({"docs/using/a.md": "x\n", "design/interfaces.tsv": self.HEADER + self.row("tables")}, "good")
+                commit({"design/interfaces.tsv": self.HEADER + self.row("nosuch:1")}, "bad")
+                self.assertEqual(p.mapping_faults(p.Change("HEAD^")),
+                                 ["design/interfaces.tsv:2: surface a.b: required nosuch:1 is not a selector: nosuch:1"])
+                done = subprocess.run(["bash", self.SH, "--no-tests", "HEAD^"], cwd=folder, capture_output=True, text=True,
+                                      env={**os.environ, "HOME": folder})
+                out = done.stdout + done.stderr
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn("design/interfaces.tsv:2: surface a.b: required nosuch:1 is not a selector: nosuch:1", out)
+                self.assertRegex(out, r"(?m)^commit\s+ok\s")
+                self.assertRegex(out, r"(?m)^text\s+FAILED\s")
+                self.assertNotRegex(out, r"(?m)^(check|clippy|rules|results|tests)\s")
+            finally:
+                os.chdir(before)
+
+    def test_the_step_order_of_precheck_sh(self):
+        with open(self.SH, encoding="utf-8") as f:
+            sh = f.read()
+        markers = [("commit", "step commit"), ("text", "step text"), ("check", "step check"), ("clippy", "step clippy"),
+                   ("rules", "step rules"), ("results", "step results"), ("tests", "step tests")]
+        found = {name: sh.find(marker) for name, marker in markers}
+        self.assertTrue(all(at >= 0 for at in found.values()), found)
+        self.assertEqual([name for name, _ in sorted(found.items(), key=lambda kv: kv[1])],
+                         ["commit", "text", "check", "clippy", "rules", "results", "tests"])
 
 
 if __name__ == "__main__":
