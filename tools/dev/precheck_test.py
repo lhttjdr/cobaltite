@@ -1,10 +1,14 @@
 """python3 tools/dev/precheck_test.py: the checks of precheck.py, each with what it finds and what it leaves alone."""
+import glob
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from collections import Counter
 
 sys.dont_write_bytecode = True
 import precheck as p  # noqa: E402
@@ -925,6 +929,25 @@ class Mapped(unittest.TestCase):
         rules.some[("cobaltite-rules", "design_cases")]["one"] = ["x"]
         self.assertEqual(p.plan_lines([], [], rules), [])
 
+    def test_a_case_table_is_in_the_mapped_plan(self):
+        # PCK-033: a case-table change (70c5bf98d0) gives a `case` line with the changed ids and the table's test.
+        plan = p.mapped(p.Change("70c5bf98d0^", "70c5bf98d0"))
+        lines = [l for l in plan if l[0] == "case" and l[2] == "cobaltite-cli" and l[4] == "strings_cases"]
+        self.assertTrue(any("STF-441" in l[3].split(",") and "STF-463" in l[3].split(",")
+                            and "the_table_has_the_cases" in l[5].split() for l in lines), lines)
+        # PCK-035: a .cbl in apps/cobaltite-cli/tests/compile/ is an executable case file and gives the compile test line.
+        change = p.Change("a2427364d3^", "a2427364d3")
+        self.assertTrue(p.executable_case_file("apps/cobaltite-cli/tests/compile/sql-descriptor-above-max-usq161-mf.cbl"))
+        self.assertTrue(any(l[0] == "cargo" and l[2] == "cobaltite-cli" and "--test" in l[3].split()
+                            and "compile" in l[3].split() for l in p.mapped(change)))
+        # PCK-036: a changed design/cases row with no program file gives the `case` line for the row's ids and tests.
+        change = p.Change("a28e49a93d^", "a28e49a93d")
+        self.assertFalse(p.touches_case(change))
+        plan = p.mapped(change)
+        for function in ("code_without_such_a_fetch_has_no_look", "null_without_an_indicator_wyi1742952484157"):
+            self.assertTrue(any(l[0] == "case" and l[2] == "cobaltite-cli" and l[4] == "openesql_null"
+                                and "oni-067-indicators-sqlstate" in l[3].split(",") and function in l[5].split() for l in plan), plan)
+
     def test_the_selected_step_stays(self):
         plan = p.plan_lines([], [("A-1", "cobaltite-cli", "a_cases", "a_cases")], self.empty())
         self.assertEqual([line for line in plan if line[0] == "case"],
@@ -984,6 +1007,551 @@ class TextStep(unittest.TestCase):
         self.assertTrue(all(at >= 0 for at in found.values()), found)
         self.assertEqual([name for name, _ in sorted(found.items(), key=lambda kv: kv[1])],
                          ["commit", "text", "check", "clippy", "rules", "results", "tests"])
+
+
+# ---- the case-state gate (design/precheck.md, "The gate"; PCK-001..PCK-049) ----
+
+CASE_ROOT = (
+    'fn selected() -> Vec<String> {\n'
+    '    std::env::var("COBALTITE_CASES").unwrap_or_default().split(\',\').map(String::from).collect()\n'
+    '}\n\n'
+    '#[test]\n'
+    'fn the_table_has_the_cases() {\n'
+    '    let text = include_str!("strings_cases.txt");\n'
+    '    for id in selected() { let _ = (text, id); }\n'
+    '}\n'
+)
+SC = ".claude/ledger/selfcheck/T0001-design.tsv"
+R = "apps/cobaltite-cli/tests/strings_cases.txt"
+Y = "apps/cobaltite-cli/tests/data_cases.txt"
+J = "apps/cobaltite-cli/tests/source_cases.json"
+PW = "apps/cobaltite-cli/tests/plain_write_cases.txt"
+D = "apps/cobaltite-cli/tests/debugging_lines_cases.txt"
+T = "design/cases/strings-functions.tsv"
+TY = "design/cases/data-descriptions.tsv"
+TJ = "design/cases/index.tsv"
+MD = "apps/cobaltite-cli/tests/oracle-defects/README.md"
+MD2 = "crates/cobaltite-parser/tests/diagrams/README.md"
+JAVA = "crates/cobaltite-java/src/Cobol.java"
+HEAD = "id\tsituation\texpected\tsource\trun\tcompiled\tjava\ttest\tstate\n"
+HEAD_Y = "id\tsituation\texpected\tsource\trun\tcompiled\tjava\ttest\tstate\tforms\tcheck\tgraph\n"
+NOT_YET = "--- not yet not supported in Java: this thing\n"
+
+
+def rblock(ways, extra="", body="01 a pic x.\nprocedure division.\ndisplay a\n", case="X-1", title="one"):
+    return f"=== {case} {title} (P)\n--- {ways}\n{body}{extra}"
+
+
+def rrow(run="yes", compiled="yes", java="yes", state="ok", case="X-1"):
+    return HEAD + "\t".join([case, "sum", "shown: 1", "ours: a", run, compiled, java, "t::t", state]) + "\n"
+
+
+def yrow(run="yes", compiled="yes", java="yes", state="ok"):
+    return HEAD_Y + "\t".join(["DAT-001", "x", "shown: 1", "ours: a", run, compiled, java, "t::t", state, "", "yes", "yes"]) + "\n"
+
+
+class CaseState(unittest.TestCase):
+    """The case-state gate: R1 structure, R2 agreement, R3 tree today, the --no-tests guard and `case-state`."""
+
+    def setUp(self):
+        self.before = os.getcwd()
+        self._tmp = tempfile.TemporaryDirectory()
+        self.folder = self._tmp.name
+        self.fresh()
+
+    def tearDown(self):
+        os.chdir(self.before)
+        self._tmp.cleanup()
+
+    def fresh(self):
+        """An empty git repository in the temporary folder."""
+        os.chdir(self.folder)
+        for name in os.listdir(self.folder):
+            full = os.path.join(self.folder, name)
+            shutil.rmtree(full) if os.path.isdir(full) else os.remove(full)
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "t")
+        self.git("config", "user.email", "t@t")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True, text=True).stdout
+
+    def commit(self, files, message="c"):
+        for path, text in files.items():
+            full = os.path.join(self.folder, path)
+            if os.path.dirname(path):
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8") as f:
+                f.write(text)
+        self.git("add", "-A")
+        self.git("commit", "-qm", message)
+        return self.git("rev-parse", "HEAD").strip()
+
+    def base(self, files=None, message="base"):
+        return self.commit({"README.md": "x\n", **(files or {})}, message)
+
+    def design(self, files, message="Design T0001: x"):
+        return self.commit({SC: "x\n", **files}, message)
+
+    def gate(self, no_tests=False):
+        return p.case_state_checks(p.Change("HEAD^", "HEAD"), no_tests=no_tests)
+
+    def state(self):
+        return p.case_state(p.Change("HEAD^", "HEAD"))
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools/dev/precheck.py"), *args],
+                              cwd=self.folder, capture_output=True, text=True)
+
+    def test_a_design_change_may_not_mark_a_case_right(self):
+        # PCK-001: a new right/right/right case and row -> one tree-today error for each way.
+        self.base()
+        self.design({R: rblock("run right compiled right java right"), T: rrow()})
+        errors = self.gate()
+        self.assertEqual(len(errors), 3)
+        for w in ("run", "compiled", "java"):
+            prefix = f"{R}: X-1: {w} is right, but this design change (no code under crates/ or apps/) cannot make the tree satisfy it: the case is new"
+            self.assertTrue(any(e.startswith(prefix + ". Mark it with what the tree gives today") for e in errors), errors)
+        # PCK-004: wrong is excluded; the two new right ways fail.
+        self.fresh()
+        self.base()
+        self.design({R: rblock("run right compiled right java wrong", extra="--- seen 2\n"), T: rrow(state="defect")})
+        errors = self.gate()
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all("the case is new" in e for e in errors), errors)
+        self.assertEqual(sorted(w for w in ("run", "compiled", "java") if any(f"{w} is right" in e for e in errors)), ["compiled", "run"])
+        # PCK-007: existing right marks, program body changed -> one error for each right way.
+        self.fresh()
+        self.base({R: rblock("run right compiled right java right")})
+        self.design({R: rblock("run right compiled right java right", body="01 b pic x.\nprocedure division.\ndisplay b\n")})
+        errors = self.gate()
+        self.assertEqual(len(errors), 3)
+        self.assertTrue(all("its program or expectation changed" in e for e in errors), errors)
+        # PCK-008: java refused at the base, the design marks it right -> 1 error naming the base mark.
+        self.fresh()
+        self.base({R: rblock("run right compiled right java refused", extra=NOT_YET)})
+        self.design({R: rblock("run right compiled right java right")})
+        errors = self.gate()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("java is right", errors[0])
+        self.assertIn("the base tree has it refused", errors[0])
+        # PCK-009: a new yes-family case run/compiled/java yes -> 3 errors.
+        self.fresh()
+        self.base()
+        self.design({Y: "=== DAT-001 one (P)\n--- status 0 run yes compiled yes java yes\nprogram\n--- out\n1\n", TY: yrow()})
+        errors = self.gate()
+        self.assertEqual(len(errors), 3)
+        self.assertTrue(all("the case is new" in e for e in errors), errors)
+        # PCK-010: yes-family run/compiled yes, java no with `--- not yet (java)` -> errors for the two yes only.
+        self.fresh()
+        self.base()
+        self.design({Y: "=== DAT-001 one (P)\n--- status 0 run yes compiled yes java no\n--- not yet (java) not supported in Java: this thing\nprogram\n--- out\n1\n", TY: yrow(java="no")})
+        errors = self.gate()
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all("the case is new" in e for e in errors), errors)
+        self.assertFalse(any(" java " in e or ": java is" in e for e in errors), errors)
+
+    def test_changed_row_and_program_agree(self):
+        # PCK-002: new run/compiled right and java refused with not-yet, row java yes -> 2 tree-today + 1 agreement.
+        self.base()
+        self.design({R: rblock("run right compiled right java refused", extra=NOT_YET), T: rrow()})
+        errors = self.gate()
+        self.assertEqual(len(errors), 3)
+        self.assertEqual(sum("the case is new" in e for e in errors), 2)
+        self.assertIn(f"{T}: X-1: java yes, but its program says java refused in {R}", errors)
+        # PCK-019: row java yes, program java refused -> one agreement error.
+        self.fresh()
+        self.base()
+        self.design({R: rblock("run refused compiled refused java refused", extra=NOT_YET), T: rrow("no", "no", "yes")})
+        self.assertEqual(self.gate(), [f"{T}: X-1: java yes, but its program says java refused in {R}"])
+        # PCK-020: only the row changes; the unchanged program in the changed table still disagrees -> one agreement error.
+        self.fresh()
+        block = rblock("run right compiled right java right")
+        self.base({R: block, T: rrow()})
+        self.design({R: "# changed head\n" + block, T: rrow("yes", "yes", "no")})
+        self.assertEqual(self.gate(), [f"{T}: X-1: java no, but its program says java right in {R}"])
+
+    def test_not_yet_marks_are_excluded(self):
+        # PCK-003: strings-family new case refused in every way with a two-word `--- not yet`, row no/no/no.
+        self.base()
+        self.design({R: rblock("run refused compiled refused java refused", extra=NOT_YET), T: rrow("no", "no", "no")})
+        self.assertEqual(self.gate(), [])
+        # PCK-011: yes-family new case no/no/no with a `--- not yet` line, row state defect.
+        self.fresh()
+        self.base()
+        self.design({Y: "=== DAT-001 one (P)\n--- status 0 run no compiled no java no\n--- not yet not supported: this thing\nprogram\n--- out\n1\n", TY: yrow("no", "no", "no", "defect")})
+        self.assertEqual(self.gate(), [])
+
+    def test_unchanged_right_and_not_yet_downgrades_pass(self):
+        # PCK-005: java refused -> wrong with `--- seen`, row state defect -> pass.
+        self.base({R: rblock("run right compiled right java refused", extra=NOT_YET), T: rrow("yes", "yes", "no")})
+        self.design({R: rblock("run right compiled right java wrong", extra="--- seen 2\n"), T: rrow("yes", "yes", "yes", "defect")})
+        self.assertEqual(self.gate(), [])
+        # PCK-006: the block is unchanged, only the row state changes -> pass.
+        self.fresh()
+        self.base({R: rblock("run right compiled right java refused", extra=NOT_YET), T: rrow("yes", "yes", "no")})
+        self.design({T: rrow("yes", "yes", "no", "refused")})
+        self.assertEqual(self.gate(), [])
+
+    def test_json_and_mark_vocabulary(self):
+        def jrows(state, shows=("x",)):
+            return json.dumps([{"id": "CPR-001", "state": state, "shows": list(shows)}])
+
+        # PCK-012: a new JSON row with `holds` -> 1 tree-today error.
+        self.base()
+        self.design({J: jrows("holds"),
+                     TJ: HEAD + "\t".join(["CPR-001", "x", "shown: x", "ours: a", "yes", "no", "no", "t::t", "ok"]) + "\n"})
+        errors = self.gate()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("CPR-001: holds, but this design change (no code under crates/ or apps/) cannot make the tree satisfy it: the case is new", errors[0])
+        # PCK-013: a new JSON row with `wrong` -> no error.
+        self.fresh()
+        self.base()
+        self.design({J: jrows("wrong")})
+        self.assertEqual(self.gate(), [])
+        # PCK-018: a JSON state outside holds/wrong -> one vocabulary error.
+        self.fresh()
+        self.base()
+        self.design({J: jrows("ok")})
+        self.assertEqual(self.gate(), [f"{J}: CPR-001: state ok is not holds or wrong"])
+        # PCK-038: JSON `holds`, body changed -> 1 tree-today error.
+        self.fresh()
+        self.base({J: jrows("holds")})
+        self.design({J: jrows("holds", ("y",))})
+        errors = self.gate()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("its program or expectation changed", errors[0])
+        # PCK-039: `wrong` -> `holds` with the same body -> 1 error naming the base state.
+        self.fresh()
+        self.base({J: jrows("wrong")})
+        self.design({J: jrows("holds")})
+        errors = self.gate()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("the base tree has it wrong", errors[0])
+        # PCK-017: a right-family mark outside the vocabulary -> one error.
+        self.fresh()
+        self.base({R: rblock("run right compiled right java right")})
+        self.design({R: rblock("run right compiled right java maybe")})
+        self.assertEqual(self.gate(), [f"{R}: X-1: java is maybe, not one of right wrong refused ?"])
+
+    def test_structure_of_a_case(self):
+        # PCK-014: refused in every way and no `--- not yet` line -> 3 errors.
+        self.base()
+        self.design({R: rblock("run refused compiled refused java refused")})
+        errors = self.gate()
+        self.assertEqual(len(errors), 3)
+        for w in ("run", "compiled", "java"):
+            self.assertIn(f"{R}: X-1: {w} is refused, and no `--- not yet <words>` line says why", errors)
+        # PCK-015: a one-word `--- not yet` line -> 3 errors (two words or more).
+        self.fresh()
+        self.base()
+        self.design({R: rblock("run refused compiled refused java refused", extra="--- not yet oneword\n")})
+        errors = self.gate()
+        self.assertEqual(len(errors), 3)
+        self.assertTrue(all("has one word only; give two words or more" in e for e in errors), errors)
+        # PCK-016: a `--- not yet (run)` line for a way marked right -> 1 error.
+        self.fresh()
+        self.base({R: rblock("run right compiled refused java refused", extra=NOT_YET)})
+        self.design({R: rblock("run right compiled refused java refused", extra=NOT_YET + "--- not yet (run) more words for run\n")})
+        self.assertEqual(self.gate(), [f"{R}: X-1: a `--- not yet (run)` line is for a way which is not refusing (right)"])
+
+    def test_a_code_change_is_not_refused_by_the_text_gate(self):
+        # PCK-021: code under crates/ with a right-marked new case and row, run with --no-tests.
+        self.base()
+        self.commit({JAVA: "class Cobol {}\n", R: rblock("run right compiled right java right"), T: rrow()}, "T0001-3 code: x")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertTrue(any(p.product_code(f) for f in change.files))
+        self.assertFalse(any(p.design_change(c, p.subject_of(c)) for c in p.commits_of(change)))
+        self.assertEqual(p.case_state_checks(change, no_tests=True), [])
+        # PCK-022: row and program changed together to right/yes, with code -> no error.
+        self.fresh()
+        self.base({R: rblock("run right compiled right java refused", extra=NOT_YET), T: rrow("yes", "yes", "no")})
+        self.commit({JAVA: "class Cobol {}\n", R: rblock("run right compiled right java right"), T: rrow()}, "T0001-3 code: x")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertEqual(p.case_state_checks(change, no_tests=False), [])
+
+    def test_a_unit_fix_of_case_programs_is_not_a_design_change(self):
+        # PCK-023: body changes keeping right marks, no selfcheck, subject not Design -> no text error; case-state prints the run line.
+        self.base({"apps/cobaltite-cli/tests/strings_cases.rs": CASE_ROOT, R: rblock("run right compiled right java right"), T: rrow()})
+        self.commit({R: rblock("run right compiled right java right", body="01 b pic x.\nprocedure division.\ndisplay b\n")}, "T0001 unit: fix case programs")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertFalse(any(p.design_change(c, p.subject_of(c)) for c in p.commits_of(change)))
+        self.assertEqual(p.case_state_checks(change), [])
+        lines, code = p.case_state(change)
+        self.assertEqual(code, 0)
+        self.assertIn("run: COBALTITE_CASES=X-1 cargo test --locked -p cobaltite-cli --test strings_cases -- the_table_has_the_cases", lines)
+        # PCK-024: java refused upgraded to right -> no error; case-state prints the run line for X-1.
+        self.fresh()
+        self.base({"apps/cobaltite-cli/tests/strings_cases.rs": CASE_ROOT, R: rblock("run right compiled right java refused", extra=NOT_YET)})
+        self.commit({R: rblock("run right compiled right java right")}, "T0001 unit: upgrade java")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertFalse(any(p.design_change(c, p.subject_of(c)) for c in p.commits_of(change)))
+        self.assertEqual(p.case_state_checks(change), [])
+        lines, code = p.case_state(change)
+        self.assertEqual(code, 0)
+        self.assertTrue(any(l.startswith("run: COBALTITE_CASES=X-1 ") for l in lines), lines)
+
+    def test_case_state_command(self):
+        # PCK-025: a docs-only change -> ok (no executable case file changed).
+        self.base()
+        self.commit({"docs/using/a.md": "x\n"}, "docs: x")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertFalse(p.touches_case(change))
+        self.assertEqual(p.case_state(change), (["case-state: ok (no executable case file changed)"], 0))
+        done = self.cli("case-state", "HEAD^")
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "case-state: ok (no executable case file changed)\n", ""))
+        done = self.cli("case-state", "HEAD^", "--needs-run")
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+        # PCK-032: only the two tests/**/README.md pages changed -> not executable case files, not product code, --no-tests allowed.
+        self.fresh()
+        self.base()
+        self.commit({MD: "readme\n", MD2: "readme\n"}, "docs: readmes under tests")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertFalse(p.touches_case(change))
+        self.assertFalse(p.executable_case_file(MD))
+        self.assertFalse(p.executable_case_file(MD2))
+        self.assertFalse(p.product_code(MD))
+        self.assertFalse(p.product_code(MD2))
+        self.assertEqual(p.case_state_checks(change, no_tests=True), [])
+        self.assertEqual(p.case_state(change), (["case-state: ok (no executable case file changed)"], 0))
+        # PCK-029: a design change adding a right mark -> exit 1 with the tree-today error; no run line.
+        self.fresh()
+        self.base()
+        self.design({R: rblock("run right compiled right java right"), T: rrow()})
+        lines, code = self.state()
+        self.assertEqual(code, 1)
+        self.assertFalse(any(l.startswith("run:") for l in lines), lines)
+        self.assertEqual(lines[-1], "case-state: FAILED (3 faults)")
+        self.assertTrue(any("run is right, but this design change" in l for l in lines), lines)
+        done = self.cli("case-state", "HEAD^")
+        self.assertEqual((done.returncode, done.stderr), (1, ""))
+        self.assertEqual(done.stdout, "\n".join(lines) + "\n")
+        done = self.cli("case-state", "HEAD^", "--needs-run")
+        self.assertEqual((done.returncode, done.stdout), (1, "touches case files\n"))
+        # PCK-030: a no-code range with a downgrade prints the run line from mapped and exits 0.
+        self.fresh()
+        self.base({"apps/cobaltite-cli/tests/strings_cases.rs": CASE_ROOT, R: rblock("run right compiled right java right"), T: rrow()})
+        self.commit({R: rblock("run right compiled right java wrong", extra="--- seen 2\n")}, "T0001 unit: fix")
+        lines, code = self.state()
+        self.assertEqual(code, 0)
+        self.assertEqual(lines, [
+            "run: COBALTITE_CASES=X-1 cargo test --locked -p cobaltite-cli --test strings_cases -- the_table_has_the_cases",
+            "case-state: ok (1 case ids changed; run the lines above on the built tree)",
+        ])
+        done = self.cli("case-state", "HEAD^")
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "\n".join(lines) + "\n", ""))
+        # PCK-031: a range with code under crates/ -> exits 0, no run line.
+        self.fresh()
+        self.base()
+        self.commit({JAVA: "class Cobol {}\n", R: rblock("run right compiled right java right"), T: rrow()}, "T0001-3 code: x")
+        lines, code = self.state()
+        self.assertEqual(code, 0)
+        self.assertFalse(any(l.startswith("run:") for l in lines), lines)
+        self.assertEqual(lines, ["case-state: ok (1 executable case files changed; code in the range: the tests step and the full test cover them)"])
+
+    def test_design_change_needs_no_code_and_a_design_mark(self):
+        # PCK-026: no product code and a path under .claude/ledger/selfcheck/ -> design change.
+        self.base()
+        self.commit({SC: "x\n"}, "T0001 notes")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertTrue(p.design_change(change, p.subject_of(change)))
+        # PCK-027: no product code and a subject starting with Design -> design change.
+        self.fresh()
+        self.base()
+        self.commit({R: rblock("run right compiled right java right")}, "Design T0001: x")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertTrue(p.design_change(change, p.subject_of(change)))
+        # PCK-028: no product code, no selfcheck path, subject `unit: fix` -> not a design change.
+        self.fresh()
+        self.base()
+        self.commit({R: rblock("run right compiled right java right")}, "unit: fix")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertFalse(p.design_change(change, p.subject_of(change)))
+        # A commit with product code is no design change, even with both marks.
+        self.fresh()
+        self.base()
+        self.commit({SC: "x\n", JAVA: "class Cobol {}\n"}, "Design T0001: x")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertFalse(p.design_change(change, p.subject_of(change)))
+
+    def test_no_tests_is_refused_for_case_files(self):
+        # PCK-034: a design change adding a not-yet-only refused case and row: --no-tests refuses naming the file; without it 0 errors.
+        self.base({"apps/cobaltite-cli/tests/strings_cases.rs": CASE_ROOT})
+        self.design({R: rblock("run refused compiled refused java refused", extra=NOT_YET), T: rrow("no", "no", "no")})
+        change = p.Change("HEAD^", "HEAD")
+        message = (f"this change touches executable case files ({R}); --no-tests would skip their state check: "
+                   "run the tests step, or the commands of precheck.py case-state <base>")
+        self.assertEqual(p.case_state_checks(change, no_tests=True), [message])
+        self.assertEqual(p.case_state_checks(change, no_tests=False), [])
+        self.assertEqual(p.text_checks(change, False, True), [message])
+        self.assertEqual(p.text_checks(change, False, False), [])
+        done = self.cli("text", "HEAD^", "--no-tests")
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (1, message + "\n", ""))
+        done = self.cli("text", "HEAD^")
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+        done = self.cli("mapped", "HEAD^", "--no-tests")
+        self.assertEqual((done.returncode, done.stdout), (1, ""))
+        sh = subprocess.run(["bash", os.path.join(ROOT, "tools/dev/precheck.sh"), "--no-tests", "HEAD^"], cwd=self.folder,
+                            capture_output=True, text=True, env={**os.environ, "HOME": self.folder})
+        out = sh.stdout + sh.stderr
+        self.assertEqual(sh.returncode, 1)
+        self.assertIn(message, out)
+        self.assertRegex(out, r"(?m)^text\s+FAILED\s")
+        self.assertIn("FAILED: text", out)
+        self.assertNotRegex(out, r"(?m)^(check|clippy|rules|results|tests)\s")
+        # PCK-040: a row-only tools change with --no-tests is allowed: no executable case file and no product code.
+        self.fresh()
+        self.base({T: rrow("yes", "yes", "no"), "tools/dev/precheck.py": "old\n"})
+        self.commit({T: rrow("yes", "yes", "no", "refused"), "tools/dev/precheck.py": "new\n"}, "T1446-2 round 2: x")
+        change = p.Change("HEAD^", "HEAD")
+        self.assertFalse(p.touches_case(change))
+        self.assertFalse(any(p.product_code(f) for f in change.files))
+        self.assertEqual(p.case_state_checks(change, no_tests=True), [])
+
+    def test_a_design_change_of_a_program_folder(self):
+        # PCK-042: a design change of apps/cobaltite-cli/tests/inline/a.cbl.
+        self.base({"apps/cobaltite-cli/tests/inline.rs": '#[test]\nfn runs_the_programs() {\n    let program = include_str!("inline/a.cbl");\n}\n'})
+        self.design({"apps/cobaltite-cli/tests/inline/a.cbl": "01 a pic x.\n"})
+        change = p.Change("HEAD^", "HEAD")
+        self.assertTrue(p.design_change(change, p.subject_of(change)))
+        self.assertTrue(p.executable_case_file("apps/cobaltite-cli/tests/inline/a.cbl"))
+        self.assertFalse(p.product_code("apps/cobaltite-cli/tests/inline/a.cbl"))
+        self.assertEqual(p.case_state_checks(change, no_tests=False), [])
+        errors = p.case_state_checks(change, no_tests=True)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("apps/cobaltite-cli/tests/inline/a.cbl", errors[0])
+        lines, code = p.case_state(change)
+        self.assertEqual(code, 0)
+        self.assertIn("run: cargo test --locked -p cobaltite-cli --test inline -- runs_the_programs", lines)
+        self.assertEqual(lines[-1], "case-state: ok (1 executable case files changed; run the lines above on the built tree)")
+
+    def test_a_range_is_checked_commit_by_commit(self):
+        # PCK-043: a Design commit (not-yet row) and a unit-fix commit (body changed, right marks), judged per commit.
+        x2 = rblock("run right compiled right java right", case="X-2")
+        refused = rblock("run refused compiled refused java refused", extra=NOT_YET)
+        self.base({"apps/cobaltite-cli/tests/strings_cases.rs": CASE_ROOT, R: x2})
+        self.design({R: x2 + "\n" + refused, T: rrow("no", "no", "no")})
+        self.commit({R: (x2 + "\n" + refused).replace("display a\n", "display b\n")}, "T0001 unit: fix case programs")
+        change = p.Change("HEAD^~1", "HEAD")
+        commits = p.commits_of(change)
+        self.assertEqual(len(commits), 2)
+        self.assertEqual([p.design_change(c, p.subject_of(c)) for c in commits], [True, False])
+        self.assertEqual(p.case_state_checks(change), [])
+        # A range-level design change would refuse the unit fix's changed right body (3 errors).
+        self.assertEqual(len(p.commit_case_checks(change, True)), 3)
+        lines, code = p.case_state(change)
+        self.assertEqual(code, 0)
+
+    def test_a_block_without_a_facts_line_is_skipped(self):
+        # PCK-044: a yes-family block with only `--- status 0` and `--- not yet (java)` has no facts line and no marks; R1 skips it.
+        block = "=== DBL-999 x (P)\n--- not yet (java) not supported in Java: this thing\n--- status 0\nprogram\n"
+        self.base()
+        self.design({D: block})
+        self.assertEqual(self.gate(), [])
+        cid, text = p.blocks_of(D, block)[0]
+        info = ways.case_parts(text)
+        self.assertIsNone(info["facts"])
+        self.assertEqual(info["marks"], {})
+        self.assertEqual(info["not_yet"], [("java", "not supported in Java: this thing")])
+
+    def test_a_dialect_facts_line(self):
+        # PCK-045: a plain_write block reads its `--- dialect` facts line; the design change gives 0 errors; ways_of_case keeps its answer.
+        block = "=== FILES-9999 x (P)\n--- dialect MF run n/a compiled n/a java n/a told 19 21\nprogram\n"
+        cid, text = p.blocks_of(PW, block)[0]
+        self.assertEqual(ways.case_parts(text)["marks"], {"run": "n/a", "compiled": "n/a", "java": "n/a"})
+        self.assertEqual(ways.ways_of_case(text), {"run": "n/a", "compiled": "n/a", "java": "n/a"})
+        self.base()
+        self.design({PW: block})
+        self.assertEqual(self.gate(), [])
+        # All 203 blocks of plain_write_cases.txt read the `--- dialect` line (149 n/a, 50 refused, 4 yes).
+        with open(os.path.join(ROOT, PW), encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        blocks = p.blocks_of(PW, text)
+        self.assertEqual(len(blocks), 203)
+        forms = Counter()
+        for cid, block in blocks:
+            info = ways.case_parts(block)
+            self.assertTrue((info["facts"] or "").startswith("--- dialect "), cid)
+            self.assertEqual(ways.ways_of_case(block), info["marks"])
+            forms[(info["marks"]["run"], info["marks"]["compiled"], info["marks"]["java"])] += 1
+        self.assertEqual(forms, {("n/a", "n/a", "n/a"): 149, ("refused", "n/a", "n/a"): 50, ("yes", "n/a", "n/a"): 4})
+        # PCK-046: upgrading run n/a -> run yes with the body unchanged -> 1 tree-today error naming the base mark.
+        self.fresh()
+        old = "=== FILES-1360a org\n--- dialect MF run n/a compiled n/a java n/a told 19 21\nprogram\n"
+        self.base({PW: old})
+        self.design({PW: old.replace("run n/a", "run yes")})
+        errors = self.gate()
+        self.assertEqual(len(errors), 1)
+        self.assertIn(": FILES-1360a: run is yes, but this design change", errors[0])
+        self.assertIn("the base tree has it n/a", errors[0])
+
+    def test_duplicate_ids_are_paired_by_occurrence(self):
+        dup1 = "=== X-1 one (P)\n--- run right compiled right java right\n01 a pic x.\nprocedure division.\ndisplay a\n"
+        dup2 = "=== X-1 two (P)\n--- run right compiled right java right\n01 b pic x.\nprocedure division.\ndisplay b\n"
+        # PCK-047: the first of two blocks of id X-1 changes its body, marks stay right -> 3 errors on that occurrence.
+        self.base({R: dup1 + "\n" + dup2})
+        self.design({R: dup1.replace("display a\n", "display z\n") + "\n" + dup2})
+        errors = self.gate()
+        self.assertEqual(len(errors), 3)
+        self.assertTrue(all("its program or expectation changed" in e for e in errors), errors)
+        # PCK-048: yes-family duplicate-id look-alike: the first body changes, marks no with not-yet -> 0 errors.
+        self.fresh()
+        y1 = "=== DAT-001 one (P)\n--- status 0 run no compiled no java no\n--- not yet not supported: this thing\nprogram\n"
+        y2 = "=== DAT-001 two (P)\n--- status 0 run no compiled no java no\n--- not yet not supported: this thing\nprogram\n"
+        self.base({Y: y1 + "\n" + y2})
+        self.design({Y: y1.replace("program\n", "programx\n") + "\n" + y2})
+        self.assertEqual(self.gate(), [])
+        # PCK-049: an extra occurrence claiming right is a new block (3 errors); a removed trailing duplicate gives 0 errors.
+        self.fresh()
+        self.base({R: dup1})
+        self.design({R: dup1 + "\n" + dup1})
+        errors = self.gate()
+        self.assertEqual(len(errors), 3)
+        self.assertTrue(all("the case is new" in e for e in errors), errors)
+        self.fresh()
+        self.base({R: dup1 + "\n" + dup2})
+        self.design({R: dup1})
+        self.assertEqual(self.gate(), [])
+
+    def test_the_real_case_tables_are_clean(self):
+        # PCK-037: R1 over every block of the 48 *_cases.txt tables, counted as blocks in file order.
+        files = sorted(glob.glob(os.path.join(ROOT, "apps/*/tests/*_cases.txt")))
+        self.assertEqual(len(files), 48)
+        errors, total, no_facts, by_file, dbl_blocks, dbl_lines = [], 0, 0, {}, [], 0
+        repeated, forms = {}, Counter()
+        for full in files:
+            path = os.path.relpath(full, ROOT)
+            name = os.path.basename(path)
+            with open(full, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+            uses_ny = "--- not yet " in text
+            fam_right = bool(re.search(r"(?:strings|arithmetic)_cases\.txt$", path))
+            blocks = p.blocks_of(path, text)
+            total += len(blocks)
+            if name in ("program_headers_cases.txt", "library_cases.txt", "library_text_cases.txt"):
+                repeated[name] = (len(blocks), len({c for c, _ in blocks}))
+            for cid, block in blocks:
+                info = ways.case_parts(block)
+                if not info["marks"]:
+                    no_facts += 1
+                    by_file[name] = by_file.get(name, 0) + 1
+                    if name == "debugging_lines_cases.txt" and info["not_yet"]:
+                        dbl_blocks.append(cid)
+                        dbl_lines += len([x for x in info["not_yet"] if x[0] not in ("check", "graph")])
+                    continue
+                if name == "plain_write_cases.txt" and (info["facts"] or "").startswith("--- dialect "):
+                    m = info["marks"]
+                    forms[(m.get("run"), m.get("compiled"), m.get("java"))] += 1
+                errors += p.structure_errors(path, cid, info, uses_ny, fam_right)
+        self.assertEqual(errors, [])
+        self.assertEqual(total, 13580)
+        self.assertEqual(no_facts, 638)
+        self.assertEqual(by_file, {"host_variable_cases.txt": 204, "debugging_lines_cases.txt": 117,
+                                   "program_headers_cases.txt": 245, "screen_cases.txt": 72})
+        self.assertEqual(repeated, {"program_headers_cases.txt": (245, 48), "library_cases.txt": (140, 134),
+                                    "library_text_cases.txt": (108, 107)})
+        self.assertEqual((len(dbl_blocks), dbl_lines), (16, 20))
+        self.assertEqual(forms, {("n/a", "n/a", "n/a"): 149, ("refused", "n/a", "n/a"): 50, ("yes", "n/a", "n/a"): 4})
 
 
 if __name__ == "__main__":

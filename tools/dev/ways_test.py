@@ -151,6 +151,36 @@ class Confirm(unittest.TestCase):
                                  ("Y-1", "compiled", CLI + "a.rs::two_ways", "goes it"), ("Y-1", "java", "-", "NO TEST GOES IT")])
 
 
+class CaseParts(unittest.TestCase):
+    """PCK-045: case_parts reads the facts line, the not-yet lines, `--- seen`, the body (design/precheck.md, "The gate")."""
+
+    def test_case_parts(self):
+        block = ("X-1 one (P)\r\n--- status 0 run yes compiled no java refused\r\n"
+                 "--- not yet (java) not supported in Java: this thing\r\n--- seen\r\n2\r\n--- today\r\n1\r\n--- out\r\n1\r\n")
+        parts = w.case_parts(block)
+        self.assertEqual(parts["facts"], "--- status 0 run yes compiled no java refused")
+        self.assertEqual(parts["marks"], {"run": "yes", "compiled": "refused", "java": "refused"})
+        self.assertEqual(parts["not_yet"], [("java", "not supported in Java: this thing")])
+        self.assertEqual(parts["seen"], "2")
+        self.assertEqual(parts["body"], "--- out\n1")
+        self.assertEqual(w.ways_of_case(block), parts["marks"])
+        # `--- dialect` is a facts line (all 203 blocks of plain_write_cases.txt).
+        pw = "FILES-1 x\n--- dialect MF run n/a compiled n/a java n/a told 19 21\n--- source\nidentification division.\n"
+        self.assertEqual(w.case_parts(pw)["marks"], {"run": "n/a", "compiled": "n/a", "java": "n/a"})
+        self.assertEqual(w.case_parts(pw)["facts"], "--- dialect MF run n/a compiled n/a java n/a told 19 21")
+        # not-yet lines with and without a way (and ` 255`), and `--- ways` is never a facts line.
+        ny = ("X-1 x\n--- not yet one two\n--- not yet (run 255) a run of it\n")
+        self.assertEqual(w.case_parts(ny)["not_yet"], [(None, "one two"), ("run", "a run of it")])
+        self.assertEqual(w.case_parts("X-1 x\n--- ways run compile\nprogram\n"),
+                         {"facts": None, "marks": {}, "not_yet": [], "seen": "", "body": "--- ways run compile\nprogram"})
+        # A block with only `--- status 0` and a not-yet line with the words `run starts` has no facts line and no marks.
+        dbl = ("DBL-026 x\n--- dialects MF\n--- not yet (run) k is not a program, and a run starts with the first program\n--- status 0\n")
+        self.assertIsNone(w.case_parts(dbl)["facts"])
+        self.assertEqual(w.case_parts(dbl)["marks"], {})
+        self.assertEqual(w.ways_of_case(dbl), {})
+        self.assertEqual(w.ways_of_case("X-1 x\n--- status 0\n"), {})
+
+
 class Tables(unittest.TestCase):
     def test_the_tests_named_here_are_there(self):
         root = w.os.path.join(w.os.path.dirname(w.os.path.abspath(__file__)), "../..")

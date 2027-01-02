@@ -739,5 +739,35 @@ class RealTable(unittest.TestCase):
         self.assertNotIn("changed", before_the_block)
 
 
+class ExecutableCaseFile(unittest.TestCase):
+    """PCK-041: executable_case_file is every file under tests/ except *.rs and *.md."""
+
+    TRUE = [
+        "apps/cobaltite-cli/tests/compile/a.cbl", "apps/cobaltite-cli/tests/flow/controls/a.cbl",
+        "apps/cobaltite-cli/tests/flow/programs/a.cbl", "apps/cobaltite-cli/tests/graph/calls/src/a.cbl",
+        "apps/cobaltite-cli/tests/graph/cases/mf/src/a.cbl", "apps/cobaltite-cli/tests/graph/text/src/a.cbl",
+        "apps/cobaltite-cli/tests/inline/a.cbl", "apps/cobaltite-cli/tests/usage-bytes/a.cbl",
+        "apps/cobaltite-cli/tests/settings/ITEMIN", "apps/cobaltite-cli/tests/settings/cobaltite.toml",
+        "apps/cobaltite-cli/tests/oracle/a.cbl", "apps/cobaltite-cli/tests/oracle-sjis/a.cbl",
+        "apps/cobaltite-cli/tests/oracle-refused/a.cbl", "apps/cobaltite-cli/tests/oracle-statements/a.cbl",
+        "apps/cobaltite-cli/tests/strings_cases.txt", "apps/cobaltite-cli/tests/source_cases.json",
+        "apps/cobaltite-cli/tests/floating_moves.txt", "apps/cobaltite-cli/tests/mq/client.c",
+        "crates/cobaltite-interp/tests/pcw/a.cbl", "crates/cobaltite-parser/tests/micro_focus/a.cbl",
+        "crates/cobaltite-cobol/tests/data/a.cbl", "crates/cobaltite-semantics/tests/understood/a.cob",
+    ]
+    FALSE = [
+        "apps/cobaltite-cli/tests/compile.rs", "apps/cobaltite-cli/tests/three_ways/corpus.rs",
+        "crates/cobaltite-interp/tests/pcw.rs", "apps/cobaltite-cli/src/run.rs", "design/precheck.md",
+        "tools/dev/precheck.py", "docs/using/a.md",
+        "apps/cobaltite-cli/tests/oracle-defects/README.md", "crates/cobaltite-parser/tests/diagrams/README.md",
+    ]
+
+    def test_executable_case_files_survey_the_test_folders(self):
+        self.assertEqual(len(self.TRUE), 22)
+        self.assertEqual(len(self.FALSE), 9)
+        self.assertEqual([path for path in self.TRUE if not t.executable_case_file(path)], [])
+        self.assertEqual([path for path in self.FALSE if t.executable_case_file(path)], [])
+
+
 if __name__ == "__main__":
     unittest.main()
