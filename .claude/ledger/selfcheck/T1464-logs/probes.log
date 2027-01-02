@@ -1,0 +1,355 @@
+# cobaltite binary: Dec 31 21:52 /home/demo/Workspaces/koopa-rs/target/debug/cobaltite main 4946b0e681
+# run probes: s*.cbl in mf, gc, ibm
+--- run --dialect mf --free-format sbasic.cbl
+015106918990
+rc=0
+--- run --dialect mf --free-format s86400.cbl
+BEFORE
+015106986400
+rc=0
+--- run --dialect mf --free-format s86400dot00.cbl
+BEFORE
+015106986400
+rc=0
+--- run --dialect mf --free-format s86399dot9999999.cbl
+BEFORE
+015106986399
+rc=0
+--- run --dialect mf --free-format s86400dot0000001.cbl
+BEFORE
+s86400dot0000001.cbl:9:12: 86400.0000001 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format snegzero.cbl
+BEFORE
+015106900000
+rc=0
+--- run --dialect mf --free-format snegdec.cbl
+BEFORE
+snegdec.cbl:9:12: -0.0000001 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format sday0.cbl
+BEFORE
+sday0.cbl:8:12: 0 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format sdayneg1.cbl
+BEFORE
+sdayneg1.cbl:9:12: -1 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format sday3067671.cbl
+000000000003067671
+rc=0
+--- run --dialect mf --free-format sday3067672.cbl
+BEFORE
+sday3067672.cbl:8:12: 3067672 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format sday38.cbl
+BEFORE
+sday38.cbl:10:12: 99999999999999999999999999999999999999 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format sdayaa.cbl
+BEFORE
+sdayaa.cbl:9:12: an argument of the function is not valid
+rc=3
+--- run --dialect mf --free-format sfracday.cbl
+BEFORE
+sfracday.cbl:10:12: 1.50000000000000000000000000000000000000 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format sbothbad.cbl
+BEFORE
+sbothbad.cbl:8:12: -1 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format sboth86400.cbl
+BEFORE
+sboth86400.cbl:8:12: 0 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format slit86400dot00.cbl
+BEFORE
+000000000000151069
+rc=0
+--- run --dialect gc --free-format sbasic.cbl
+0151069.18990
+rc=0
+--- run --dialect gc --free-format s86400.cbl
+BEFORE
+0151069.86400
+rc=0
+--- run --dialect gc --free-format s86400dot00.cbl
+BEFORE
+0151069.86400
+rc=0
+--- run --dialect gc --free-format s86399dot9999999.cbl
+BEFORE
+0151069.86399
+rc=0
+--- run --dialect gc --free-format s86400dot0000001.cbl
+BEFORE
+s86400dot0000001.cbl:9:12: 86400.0000001 is not a valid argument of the function
+rc=3
+--- run --dialect gc --free-format snegzero.cbl
+BEFORE
+0151069.00000
+rc=0
+--- run --dialect gc --free-format snegdec.cbl
+BEFORE
+snegdec.cbl:9:12: -0.0000001 is not a valid argument of the function
+rc=3
+--- run --dialect gc --free-format sday0.cbl
+BEFORE
+sday0.cbl:8:12: 0 is not a valid argument of the function
+rc=3
+--- run --dialect gc --free-format sdayneg1.cbl
+BEFORE
+sdayneg1.cbl:9:12: -1 is not a valid argument of the function
+rc=3
+--- run --dialect gc --free-format sday3067671.cbl
+000000000003067671
+rc=0
+--- run --dialect gc --free-format sday3067672.cbl
+BEFORE
+sday3067672.cbl:8:12: 3067672 is not a valid argument of the function
+rc=3
+--- run --dialect gc --free-format sday38.cbl
+sday38.cbl:8:28: A is a number, which cannot receive this constant
+rc=1
+--- run --dialect gc --free-format sdayaa.cbl
+BEFORE
+sdayaa.cbl:9:12: an argument of the function is not valid
+rc=3
+--- run --dialect gc --free-format sfracday.cbl
+BEFORE
+sfracday.cbl:10:12: 1.50000000000000000000000000000000000000 is not a valid argument of the function
+rc=3
+--- run --dialect gc --free-format sbothbad.cbl
+BEFORE
+sbothbad.cbl:8:12: -1 is not a valid argument of the function
+rc=3
+--- run --dialect gc --free-format sboth86400.cbl
+BEFORE
+sboth86400.cbl:8:12: 0 is not a valid argument of the function
+rc=3
+--- run --dialect gc --free-format slit86400dot00.cbl
+BEFORE
+000000000000151069
+rc=0
+--- run --dialect ibm --free-format sbasic.cbl
+015106918990
+rc=0
+--- run --dialect ibm --free-format s86400.cbl
+BEFORE
+s86400.cbl:8:12: 86400 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format s86400dot00.cbl
+BEFORE
+s86400dot00.cbl:9:12: 86400.00 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format s86399dot9999999.cbl
+BEFORE
+015106986399
+rc=0
+--- run --dialect ibm --free-format s86400dot0000001.cbl
+BEFORE
+s86400dot0000001.cbl:9:12: 86400.0000001 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format snegzero.cbl
+BEFORE
+015106900000
+rc=0
+--- run --dialect ibm --free-format snegdec.cbl
+BEFORE
+snegdec.cbl:9:12: -0.0000001 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format sday0.cbl
+BEFORE
+sday0.cbl:8:12: 0 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format sdayneg1.cbl
+BEFORE
+sdayneg1.cbl:9:12: -1 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format sday3067671.cbl
+000000000003067671
+rc=0
+--- run --dialect ibm --free-format sday3067672.cbl
+BEFORE
+sday3067672.cbl:8:12: 3067672 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format sday38.cbl
+sday38.cbl:5:8: not supported: A has more than 18 digits
+rc=1
+--- run --dialect ibm --free-format sdayaa.cbl
+sdayaa.cbl:5:8: not supported: A has more than 18 digits
+rc=1
+--- run --dialect ibm --free-format sfracday.cbl
+BEFORE
+000000000000000001
+rc=0
+--- run --dialect ibm --free-format sbothbad.cbl
+BEFORE
+sbothbad.cbl:8:12: -1 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format sboth86400.cbl
+BEFORE
+sboth86400.cbl:8:12: 86400 is not a valid argument of the function
+rc=3
+--- run --dialect ibm --free-format slit86400dot00.cbl
+BEFORE
+slit86400dot00.cbl:8:12: 86400.00 is not a valid argument of the function
+rc=3
+# lowering refusals
+--- run --dialect mf --free-format lfrac.cbl
+lfrac.cbl:7:24: COMBINED-DATETIME needs an integer for the date
+rc=1
+--- run --dialect gc --free-format lfrac.cbl
+lfrac.cbl:7:24: COMBINED-DATETIME needs an integer for the date
+rc=1
+--- run --dialect ibm --free-format lfrac.cbl
+lfrac.cbl:7:24: COMBINED-DATETIME needs an integer for the date
+rc=1
+--- run --dialect mf --free-format lfracitem.cbl
+lfracitem.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+rc=1
+--- run --dialect gc --free-format lfracitem.cbl
+lfracitem.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+rc=1
+--- run --dialect ibm --free-format lfracitem.cbl
+lfracitem.cbl:8:24: COMBINED-DATETIME needs an integer for the date
+rc=1
+--- run --dialect mf --free-format larity.cbl
+larity.cbl:7:24: COMBINED-DATETIME needs 2 arguments
+rc=1
+--- run --dialect gc --free-format larity.cbl
+larity.cbl:7:24: COMBINED-DATETIME needs 2 arguments
+rc=1
+--- run --dialect ibm --free-format larity.cbl
+larity.cbl:7:24: COMBINED-DATETIME needs 2 arguments
+rc=1
+--- run --dialect mf --free-format llilian.cbl
+llilian.cbl:8:17: not supported: COMBINED-DATETIME with INTDATE(LILIAN)
+rc=1
+--- run --dialect gc --free-format llilian.cbl
+000000000000151069
+rc=0
+--- run --dialect ibm --free-format llilian.cbl
+llilian.cbl:1:2: not supported: the option INTDATE"LILIAN", as the compiler has no SET directive
+rc=1
+# ARITHMETIC directive at program start (mf)
+--- run --dialect mf --free-format s86400vsc2.cbl
+BEFORE
+s86400vsc2.cbl:9:12: 86400 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format s86400osvs.cbl
+BEFORE
+s86400osvs.cbl:9:12: 86400 is not a valid argument of the function
+rc=3
+--- run --dialect mf --free-format s86400mf.cbl
+BEFORE
+015106986400
+rc=0
+# GnuCOBOL rule combinations
+--- run --dialect GC --rules GC --free-format s86400.cbl
+BEFORE
+0151069.86400
+rc=0
+--- run --dialect GC --rules GC,GC+IBM --free-format s86400.cbl
+BEFORE
+015106986400
+rc=0
+--- run --dialect GC --rules GC,GC+MF --free-format s86400.cbl
+BEFORE
+0151069.86400
+rc=0
+--- run --dialect GC --rules GC,GC+MVS --free-format s86400.cbl
+BEFORE
+015106986400
+rc=0
+--- run --dialect GC --rules GC,GC+RM --free-format s86400.cbl
+BEFORE
+015106986400
+rc=0
+--- run --dialect GC --rules GC,GC+BS2000 --free-format s86400.cbl
+BEFORE
+015106986400
+rc=0
+--- run --dialect GC --rules GC,GC-LP64 --free-format s86400.cbl
+BEFORE
+0151069.86400
+rc=0
+--- run --dialect GC --rules GC,GC-LLP64 --free-format s86400.cbl
+BEFORE
+0151069.86400
+rc=0
+# other dialects
+--- run --dialect hitachi --free-format s86400.cbl
+s86400.cbl:8:24: not supported: FUNCTION COMBINED-DATETIME, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions are in "COBOL2002 言語 標準仕様編", which is not published but on CD-ROM
+s86400.cbl:9:20: it is not known how HITACHI executes this: there is no rule for run.display-numbers, and D is a number (URR070 unspecified.run.display-numbers-hi, unknown: what DISPLAY shows of a number (run.display-numbers) for Hitachi COBOL2002, also of one without a sign and of zero with a minus sign; an item with SIGN TRAILING SEPARATE shows its sign behind is not settled by the manuals (searched: docs/evidence/README.md#hitachi-data-in-files: ISO/IEC FCD 1989:2001, p. 442, rule 1 (the conversion is defined by the implementor); 3021-3-605-60, p. 107, and 3021-3-602-50, p. 674 (examples with a sign before items without one), and p. 837 (the display of zero with a sign can differ); no page has the rule, and no published output was found); [unspecified] in cobaltite.toml or --unspecified URR070=<level> accepts it with unguaranteed)
+rc=1
+--- run --dialect hitachi64 --free-format s86400.cbl
+s86400.cbl:8:24: not supported: FUNCTION COMBINED-DATETIME, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions are in "COBOL2002 言語 標準仕様編", which is not published but on CD-ROM
+s86400.cbl:9:20: it is not known how HITACHI64 executes this: there is no rule for run.display-numbers, and D is a number (URR070 unspecified.run.display-numbers-hi, unknown: what DISPLAY shows of a number (run.display-numbers) for Hitachi COBOL2002, also of one without a sign and of zero with a minus sign; an item with SIGN TRAILING SEPARATE shows its sign behind is not settled by the manuals (searched: docs/evidence/README.md#hitachi-data-in-files: ISO/IEC FCD 1989:2001, p. 442, rule 1 (the conversion is defined by the implementor); 3021-3-605-60, p. 107, and 3021-3-602-50, p. 674 (examples with a sign before items without one), and p. 837 (the display of zero with a sign can differ); no page has the rule, and no published output was found); [unspecified] in cobaltite.toml or --unspecified URR070=<level> accepts it with unguaranteed)
+rc=1
+--- run --dialect rm --free-format s86400.cbl
+s86400.cbl:8:24: FUNCTION COMBINED-DATETIME, which RM/COBOL does not have
+rc=1
+--- run --dialect iso:1985 --free-format s86400.cbl
+s86400.cbl:8:24: FUNCTION COMBINED-DATETIME, which ISO COBOL 1985 does not have; by ANSI X3.23a-1989, the intrinsic function module, as FIPS PUB 21-3
+rc=1
+--- run --dialect iso:2014 --rules GC --free-format s86400.cbl
+BEFORE
+0151069.86400
+rc=0
+--- run --dialect iso:2014 --rules MF --free-format s86400.cbl
+BEFORE
+015106986400
+rc=0
+--- run --dialect iso:2014 --rules IBM --free-format s86400.cbl
+BEFORE
+s86400.cbl:8:12: 86400 is not a valid argument of the function
+rc=3
+# compiled mf (opt-1 clang, libcobaltite_native.a)
+--- compiled mf sbasic
+015106918990
+rc=0
+--- compiled mf s86400
+BEFORE
+015106986400
+rc=0
+--- compiled mf s86400dot00
+BEFORE
+015106986400
+rc=0
+--- compiled mf s86400dot0000001
+BEFORE
+s86400dot0000001.cbl:9:12: 86400.0000001 is not a valid argument of the function
+rc=3
+--- compiled mf sday3067672
+BEFORE
+sday3067672.cbl:8:12: 3067672 is not a valid argument of the function
+rc=3
+--- compiled mf sboth86400
+BEFORE
+sboth86400.cbl:8:12: 0 is not a valid argument of the function
+rc=3
+# java on main (T1460 not yet): translation refusal
+--- java --dialect mf --free-format sbasic.cbl
+sbasic.cbl:7:12: not supported in Java: FUNCTION COMBINED-DATETIME
+--- java --dialect mf --free-format s86400.cbl
+s86400.cbl:8:12: not supported in Java: FUNCTION COMBINED-DATETIME
+--- java --dialect gc --free-format sbasic.cbl
+sbasic.cbl:7:12: not supported in Java: FUNCTION COMBINED-DATETIME
+--- java --dialect gc --free-format s86400.cbl
+s86400.cbl:8:12: not supported in Java: FUNCTION COMBINED-DATETIME
+--- java --dialect ibm --free-format sbasic.cbl
+sbasic.cbl:7:12: not supported in Java: FUNCTION COMBINED-DATETIME
+--- java --dialect ibm --free-format s86400.cbl
+s86400.cbl:8:12: not supported in Java: FUNCTION COMBINED-DATETIME
+llilian.cbl:8:17: not supported: COMBINED-DATETIME with INTDATE(LILIAN)
+lfrac.cbl:7:24: COMBINED-DATETIME needs an integer for the date
+# check --for run,compile,java
+--- check --dialect mf s86400
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"s86400.cbl","line":8},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["s86400.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+--- check --dialect gc s86400
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"s86400.cbl","line":8},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["s86400.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+--- check --dialect ibm s86400
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"s86400.cbl","line":8},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["s86400.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+--- check --dialect mf llilian
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":17,"copy":[],"file":"llilian.cbl","line":8},"refused_by":["run","compile","java"],"severity":"error","text":"not supported: COMBINED-DATETIME with INTDATE(LILIAN)"}],"exit":1,"files":["llilian.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
