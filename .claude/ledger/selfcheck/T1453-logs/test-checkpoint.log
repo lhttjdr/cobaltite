@@ -1,0 +1,28 @@
+T1453-3 checkpoint check at 2027-01-02 12:15:56 JST
+== HEAD ==
+bd5b54527c Ledger: T1452-3 test verification on main 06146f5d77 (check3.sh rc=0 R1-R14, matrix 144 cells, today spend 13.536 USD)
+== designed files diff 579baebe3b..HEAD (expected empty) ==
+diff-rc=0
+== worktree status of designed files (expected clean) ==
+status-rc=0
+== sprint 2027-01-02 file ==
+ls: cannot access '.claude/ledger/sprints/2027-01-02.md': No such file or directory
+== sparse sprints dir ==
+2026-12-31-notes.md
+2026-12-31-retro.md
+2027-01-01.md
+== crons.md rows 8-9 ==
+8:| `35 13 * * *` | Daily Scrum, mid-sprint (13:35) | `.claude/skills/daily-scrum/SKILL.md` | ask each member at work three lines, resolve blockers on the spot, write `## Daily Scrum 13:35` into `sprints/<date>.md` and the knowledge page, report with the first line of skill `schedule` + progress |
+9:| `35 20 * * *` | Daily Scrum, evening (20:35) | `.claude/skills/daily-scrum/SKILL.md` | same, write `## Daily Scrum 20:35`, after the last scrum of the day |
+12:The two stand-up crons fire at 13:35 and 20:35, the exact times of the mandatory stand-ups (`.claude/skills/daily-scrum/SKILL.md`): the PM holds the stand-up in that turn and writes the heading `## Daily Scrum 13:35` or `## Daily Scrum 20:35`.
+== estimates.md mandatory rule ==
+147:**Mandatory, within 1 hour of each delivery push:** after `pm delivery push B###`, write the batch retrospective here — History rows for the tasks of the batch and a `## Retrospective of batch <N> (<YYYY-MM-DD HH:MM>)` section — then recompute the factor and throughput tables. The push time is `pushed` in `pm delivery show B###`; the retrospective is due by push + 60 min (its time is the commit time of the change to this file). Each push gets its own retrospective. Check (review 2027-01-03, daily-kpt): every push of the sprint has its retrospective within 60 min.
+952:## Retrospective of batch 298 (2026-12-30 08:38)
+962:## Retrospective of batch 299 (2026-12-30 11:07)
+979:## Retrospective of batch 300 (2026-12-30 12:05)
+1033:## Retrospective of batch 305 (2026-12-31 13:00)
+1060:## Retrospective of batch 306 (2026-12-31 18:10)
+1084:## Retrospective of batch 307 (2026-12-31 21:05)
+1094:## Retrospective of batch 308 (2027-01-01 06:29)
+== pm-methods line 98 area ==
+98:| Daily Scrum, 15 minutes | `$PM wake` every 15 minutes; reports to the user at each Daily Scrum, the KPT and each delivery push (workflow.md) |

@@ -1,0 +1,38 @@
+MODEL PASS  TS-01 daily-scrum mandatory text + both headings; today 2027-01-01 has only 20:50 (missing 13:35,20:35)
+MODEL PASS  TS-02 missed stand-up is written in Problem and held late, not skipped
+MODEL PASS  TS-03 step 3 gives exact headings; today's sprint file has 20:50 heading
+MODEL PASS  TS-04 three files carry <=1 h rule; model 60 min pass / 61 min late; baseline 311/313 absent
+MODEL PASS  TS-05 rule names every push and two pushes in an hour; model two separate retros pass, one shared fails
+MODEL PASS  TS-06 stand-up times fixed; retro clock is push time, independent
+MODEL PASS  TS-07 schedule Wake rule + show.rs:545 + wake.rs:51-53,74-79; today wake shows 13 and warning
+MODEL PASS  TS-08 model 1..5 no warning, >5 warning; any N>0 due by schedule rule
+MODEL PASS  TS-09 model 0: summary shows 0, no warning, not due
+MODEL PASS  TS-10 warning words match wake.rs:76 and schedule Wake row
+MODEL PASS  TS-11 KINDS 29 has no push kind; wake summary line is the reminder; tools/pm edited? no
+MODEL PASS  TS-12 schedule says n/a where time missing; estimates examples 3 lines
+MODEL PASS  TS-13 rule names factor and throughput recompute; both sections exist
+MODEL PASS  TS-14 format in daily-scrum step 5 and schedule; model valid pass, one/no time fails
+MODEL PASS  TS-15 schedule covers stand-up, progress, push; task-flow and daily-scrum name it
+MODEL PASS  TS-16 no-delivery form in schedule and daily-scrum; model valid pass, bare none fails
+MODEL PASS  TS-17 after push form in schedule; model pushed-commit pass, missing commit fails
+MODEL PASS  TS-18 checklist sentence + review date 2027-01-03 in all four files; daily-scrum check modeled over all valid/invalid forms (pushed commit not faulted; old wording faulted)
+MODEL PASS  TS-19 schedule/estimates name pushed time and commit time; today delivery show supplies pushed
+MODEL PASS  TS-20 retro only after every push; stand-ups still mandatory twice on a no-push day
+MODEL PASS  TS-21 model push 21:00 due 22:00, 22:01 late; scrum time stays 20:35
+MODEL PASS  TS-22 model push 13:00 due 14:00, 14:01 late; 13:35 scrum still held
+MODEL PASS  TS-23 model two times before green and pushed commit after green
+MODEL PASS  TS-24 crons.md corrected in this change: labels 13:35/20:35, old ~13:50/~20:50 gone, cron-time alignment stated
+MODEL PASS  TS-25 ec2-round Close step 2 unchanged; schedule owns the 1 h deadline
+MODEL PASS  TS-26 progress skill unchanged; schedule's Every report rule covers reports
+MODEL PASS  TS-27 workflow.md unchanged; reports at Scrum events + pushes consistent
+MODEL PASS  TS-28 daily-kpt unchanged; its Try check is the 2027-01-03 check point
+MODEL PASS  TS-29 DESIGN.md:543 and :3014 split estimates.md from past records: both name the retrospective appended within 1 h after each delivery push; old rows gone
+MODEL PASS  TS-30 ledger README: estimates.md PM only, consistent
+MODEL PASS  TS-31 today.log baseline: no new rules before edit; 20:50 only; 311/313 missing; wake 13
+MODEL PASS  TS-32 T1453 commits (2) touch process rules and selfcheck only (16 paths); no product/COBOL code
+MODEL PASS  TS-33 daily-scrum check sentence names all three forms; KPT model accepts valid lines, rejects invalid, faults old wording; step 5 names pushed commit after green
+MODEL PASS  TS-34 task-flow push-report bullet names pushed-commit and two-times forms; schedule:49, task-flow:40, estimates.md:147 check sentences match the rule
+MODEL PASS  TS-35 crons.md stand-up crons fire at ['13:35', '20:35']; labels 13:35/20:35; exact headings in prompts; old 20 13/20 20 and ~13:50/~20:50 gone
+MODEL PASS  TS-36 diff_scope_ok accepts process rules + T1453 selfcheck, rejects product code (cobaltite-interp, tools/pm code) and empty set
+MATRIX rows checked: 36
+RESULT PASS  (36 MODEL PASS, 0 failing)
