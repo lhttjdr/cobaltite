@@ -1,0 +1,11 @@
+Asia/Tokyo no_change_is_without_history rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 1.99s
+Asia/Tokyo a_request_sent_twice_is_done_once rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 3.34s
+Asia/Tokyo the_history_of_the_old_files_is_kept_once rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.15s
+Asia/Tokyo the_frozen_takeover_point_is_the_same_for_all_and_high rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.09s
+Asia/Tokyo channels_and_their_ids rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.37s
+Asia/Tokyo the_channel_list_orders_filters_and_caps rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 2.83s
+Asia/Tokyo notice_inputs_and_no_notice rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.41s
+Asia/Tokyo notices_of_every_kind_and_no_notice rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 1.33s
+Asia/Tokyo everything_is_taken_over rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.10s
+Asia/Tokyo while_the_files_rule_only_the_team_and_the_goals_are_changed_here rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.41s
+Asia/Tokyo a_backup_and_the_way_back_to_it rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 2.19s

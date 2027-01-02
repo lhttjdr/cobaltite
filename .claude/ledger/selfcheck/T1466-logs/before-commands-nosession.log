@@ -1,0 +1,19 @@
+== TZ=Asia/Tokyo, CLAUDE_CODE_SESSION_ID unset ./commands a_session_of_each_command (baked binary 702ca0e3a6)
+
+running 1 test
+pm-server: tidy i-2: No such file or directory (os error 2)
+
+thread 'a_session_of_each_command' (2432094) panicked at cli/tests/commands.rs:545:9:
+assertion `left == right` failed: line 901
+  left: "115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run"
+ right: "115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run; R0009 agent_id: – → 215b6b09-ba77-41d6-92c1-1048233c…"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_session_of_each_command ... FAILED
+
+failures:
+
+failures:
+    a_session_of_each_command
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 29.16s
+

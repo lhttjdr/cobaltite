@@ -1,0 +1,19 @@
+== TZ=UTC ./commands a_session_of_each_command (baked binary 702ca0e3a6)
+
+running 1 test
+pm-server: tidy i-2: No such file or directory (os error 2)
+
+thread 'a_session_of_each_command' (2429873) panicked at cli/tests/commands.rs:545:9:
+assertion `left == right` failed: line 916
+  left: "  sprint:<date>  Sprint 01-01  --:--  unread 0 @0  "
+ right: "  sprint:<date>  Sprint 01-02  --:--  unread 0 @0  "
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_session_of_each_command ... FAILED
+
+failures:
+
+failures:
+    a_session_of_each_command
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 28.82s
+
