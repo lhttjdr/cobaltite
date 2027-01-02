@@ -1,4 +1,4 @@
-PASS PCK-037 whole_tree_structure errors=0
+PASS PCK-037 whole_tree_structure errors=0 blocks_without_facts=441 debugging_no_marks=16 not_yet_lines=20 plain_write_dialect=203 not_yet_lines_without_marks_would_be=20
 PASS PCK-001 no_tests=False expected_errors=3 got=3 first="apps/cobaltite-cli/tests/strings_cases.txt: X-1: run is right, but this design change (no code under crates/ o"
 PASS PCK-002 no_tests=False expected_errors=3 got=3 first="design/cases/strings-functions.tsv: X-1: java yes, but its program says java refused in apps/cobaltite-cli/tes"
 PASS PCK-003 no_tests=False expected_errors=0 got=0
@@ -29,6 +29,9 @@ PASS PCK-039 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/te
 PASS PCK-040 no_tests=True expected_errors=0 got=0
 PASS PCK-042 no_tests=False expected_errors=0 got=0
 PASS PCK-042/--no-tests no_tests=True expected_errors=1 got=1 msg="this change touches executable case files (apps/cobaltite-cli/tests/inline/a.cbl); --no-tests would skip their state check: run the tests step, or the"
+PASS PCK-044 no_tests=False expected_errors=0 got=0
+PASS PCK-045 no_tests=False expected_errors=0 got=0
+PASS PCK-046 no_tests=False expected_errors=1 got=1 first="apps/cobaltite-cli/tests/plain_write_cases.txt: FILES-1360a: run is yes, but this design change (no code under"
 PASS PCK-026 design_change=True
 PASS PCK-027 design_change=True
 PASS PCK-028 design_change=False
@@ -36,12 +39,16 @@ PASS PCK-029 case-state design range errors=3
 PASS PCK-030 case-state errors=0 needs_run=True (run lines printed from mapped: see 5e0a50f8ee below)
 PASS PCK-031 case-state errors=0 code_in_range=True needs_run=False
 PASS PCK-032 case-state errors=0 changed_case_files=False
-PASS PCK-041 executable_case_file samples_true=22 samples_false=7 wrong=[]
+PASS PCK-032 case-state errors=0 changed_case_files=False
+PASS PCK-041 executable_case_file samples_true=22 samples_false=9 wrong=[]
+PASS PCK-041 markdown_under_tests touch_case=False no_tests_errors=0 case_state=none
 PASS PCK-042 program_folder_design_change=True product_code=False touches_case=True
-PASS PCK-034 message_and_remedies guard_error=1 guard=this change touches executable case files (apps/cobaltite-cli/tests/strings_case
+PASS PCK-034 design_not_yet_only no_tests=True errors=1 no_tests=False errors=0 msg="this change touches executable case files (apps/cobaltite-cli/tests/strings_cases.txt); --no-tests would skip their stat"
+PASS PCK-045/046 dialect_facts_marks={'run': 'n/a', 'compiled': 'n/a', 'java': 'n/a'} upgrade_errors=1 first="apps/cobaltite-cli/tests/plain_write_cases.txt: FILES-1360a: run is yes, but this design change (no code under"
+PASS PCK-045 ways_of_case_changed_blocks=[('DBL-026', {'run': 'starts'}, {}), ('DBL-043', {'run': 'starts'}, {}), ('DBL-037', {'run': 'starts'}, {}), ('DBL-095', {'run': 'starts'}, {})] plain_write_forms={'compiled=n/a,java=n/a,run=n/a': 149, 'compiled=n/a,java=n/a,run=refused': 50, 'compiled=n/a,java=n/a,run=yes': 4} ways_look_old=122errors/447notes ways_look_new=122errors/447notes
 PASS PCK-043 range Design+unit-fix commits=2 subjects=['Design T0001: x', 'T0001 unit: fix case programs'] errors=0
 PASS PCK-036 row_only_tools touches_case=False errors_no_tests=0
-MODEL: 43 passed, 0 failed
+MODEL: 50 passed, 0 failed
 
 -- real commits (the rule model against git) --
 45c5711b61 Design T1460 (the incident, main red): files=7 commits=1 design=[True] touches_case=True code=False errors=69 errors_no_tests=70 run_lines=8 first="apps/cobaltite-cli/tests/strings_cases.txt: STF-441: run is right, but this design change (no code under crates/ or apps/) cannot "

@@ -24,14 +24,17 @@ row only; mapped gives its `case` line). All are in the two logs.
   commit* when it changes no product code under `crates/` or `apps/` and either changes a path under
   `.claude/ledger/selfcheck/` or has a subject starting with `Design`. Product code is any changed path under
   `crates/`, `apps/` (outside executable case files), `vendor/`, or named `Cargo.toml` or `Cargo.lock`, that is not a
-  `*.md`; an executable case file is every file under `(crates|apps)/<pkg>/tests/` except test code `*.rs`
-  (`executable_case_file` below). A unit-test fix of case programs (`5e0a50f8ee`) changes neither product code nor
+  `*.md`; an executable case file is every file under `(crates|apps)/<pkg>/tests/` except test code `*.rs` and
+  Markdown pages `*.md` (`executable_case_file` below). A unit-test fix of case programs (`5e0a50f8ee`) changes neither product code nor
   selfcheck and has a subject `T1351 unit: ...`: it is not a design commit. A range with a Design commit and a later
   unit-fix commit is judged twice: the Design commit by R3, the unit fix not (PCK-043); a sneaky design row hidden
   behind an earlier Design commit is still caught because each commit carries only its own paths. A code commit
   (`371dbddf04`, `480b7ce95`), a row-only tools change (`25963ff99b`), a commit adding a design/cases row only
   (`a28e49a93d`, no selfcheck and subject not Design) and the fix commit `70c5bf98d0` are not design commits.
-- **D2 — the gate refuses only what is certain.** For a design commit the gate refuses any changed case that claims
+- **D2 — the gate refuses only what is certain.** The marks of a `*_cases.txt` block are read from its facts line
+  (`case_parts`, D4): `--- status ...`, `--- run ...` or `--- dialect ...` (`plain_write_cases.txt` has
+  `--- dialect MF run n/a compiled n/a java n/a told 19 21` in all 203 blocks); a `--- not yet` line or a
+  `--- ways` line is never a facts line. For a design commit the gate refuses any changed case that claims
   the tree does the expected result (`right`/`yes` in a `*_cases.txt` facts line, `"state": "holds"` in a
   `*_cases.json` row) when the commit's parent tree does not already have that same case id with that way
   `right`/`yes`/`holds` and the same program body. A new case, an upgraded way, or a changed body therefore fails: the
@@ -45,12 +48,23 @@ row only; mapped gives its `case` line). All are in the two logs.
   in the range. A change with product code (a code task, a batch merge, a `--no-tests` run on the merged tree) passes;
   a row-only tools change (`design/cases/*.tsv` + `tools/dev/`, `25963ff99b`) passes because a design/cases row is not
   an executable case file; a design commit that only marks not-yet rows in a case file is refused by `--no-tests`
-  (PCK-034) and passes without the flag because its changed cases are run by the tests step (`PCK-029`, `PCK-030`).
+  (PCK-034's fixture: a new refused case with `--- not yet` and a row no/no/no: 1 guard error naming the file) and
+  passes the whole gate without the flag (0 errors) because its changed cases are run by the tests step (`PCK-029`,
+  `PCK-030`). The guard error is a `text_checks` error: `precheck.py text` exits 1 (`sys.exit(1 if found else 0)`),
+  `precheck.sh`'s `step text` fails (`gate=FAILED`), runs none of check, clippy, rules, results or tests, prints
+  `precheck of ...: FAILED: text` and exits 1 on its last line `[ "$result" = ok ]`.
   The mapped plan already has the `case` lines for changed case tables and rows and the `cargo` lines for changed
   program folders (`PCK-033`, `PCK-035`, `PCK-036`); `case-state` prints the commands for the push smoke.
 - **D4 — one place reads a case, one predicate names an executable case file.** `ways.py` already reads the ways of a
-  case (`ways_of_case`); it gains `case_parts(block)` and `ways_of_case` calls it. `tests-for.py` holds the one
-  predicate `executable_case_file(path)`. The row↔program agreement is checked only for a changed row and a changed
+  case (`ways_of_case`); it gains `case_parts(block)` and `ways_of_case` calls it. `case_parts` takes the facts line
+  from the first leading `--- ` line (those directly after the title, before the first line not starting `--- `) that
+  matches `\b(run|compiled|java|check|graph) (\S+)` and is not a `--- not yet ...` line and not a `--- ways ...`
+  line. It reads `--- status ...`, `--- run ...` and the `--- dialect ...` line of all 203 `plain_write_cases.txt`
+  blocks (149 `{run n/a, compiled n/a, java n/a}`, 50 `{run refused, compiled n/a, java n/a}`, 4
+  `{run yes, compiled n/a, java n/a}`), and reads no mark from `--- not yet (run) k is not a program, and a run
+  starts ...` (today's `ways_of_case` marks `{'run': 'starts'}` on DBL-026/037/043/095; with `case_parts` `{}`) nor from
+  `--- ways run compile`. `ways_of_case` keeps its answer for every other block and `ways.py`'s whole-table output is
+  unchanged (122 errors, 447 notes, measured). `tests-for.py` holds the one predicate `executable_case_file(path)`. The row↔program agreement is checked only for a changed row and a changed
   program of the **same case id** in the **same commit** (a row with parts in two tables is not joined by prefix
   here), because the table tests (`the_table_has_the_cases`, `rows_and_programs`, `table_and_cases`) already check
   every row against its programs.
@@ -62,7 +76,7 @@ row only; mapped gives its `case` line). All are in the two logs.
 ```python
 TEST_FOLDER = re.compile(r"(?:crates|apps)/[^/]+/tests/")
 def executable_case_file(path):
-    return bool(TEST_FOLDER.match(path)) and not path.endswith(".rs")
+    return bool(TEST_FOLDER.match(path)) and not path.endswith((".rs", ".md"))
 ```
 
 Every file under a crate's or app's `tests/` is case data: the `*_cases.txt` and `*_cases.json` tables, the program
@@ -75,9 +89,15 @@ configs, `ITEMIN`, `expected/`), `oracle/`, `oracle-sjis/`, `oracle-refused/`, `
 folders (`crates/cobaltite-cobol/tests/data`, `crates/cobaltite-interp/tests/pcw`, `crates/cobaltite-parser/tests/
 copybooks`, `micro_focus`, `diagrams`, `crates/cobaltite-semantics/tests/understood`, `forms`,
 `crates/cobaltite-plsql/tests/*`, `crates/cobaltite-rules/tests/*`, ...). Only `*.rs` (the test code, which can call
-new library items) and `*.md` stay product code; `tools/dev/*.py` and `design/cases/*.tsv` are not executable case
-files. `tests-for.py`'s `Needed.data` already maps every one of these files to the test which runs it and `mapped`
-already prints its line (`PCK-035`, today_lookalikes.log).
+new library items) is product code and not an executable case file. A Markdown page under a test folder is neither
+product code nor an executable case file: `apps/cobaltite-cli/tests/oracle-defects/README.md` and
+`crates/cobaltite-parser/tests/diagrams/README.md` are the two on main, and `tests-for.py`'s `Needed.look` (line 803,
+`path.endswith(".md")`, before the test-folder branch at 805) routes them to `page()` (`cargo test -p cobaltite-rules
+--test docs_contents`), not `data()`. A change touching only such a page has `touches_case` false, is not a design
+change (no selfcheck path, subject not `Design`), is allowed with `--no-tests` (no guard error), and `case-state`
+prints `case-state: ok (no executable case file changed)` (`PCK-041`, `PCK-032`). `tools/dev/*.py` and
+`design/cases/*.tsv` are not executable case files either. `tests-for.py`'s `Needed.data` already maps every case file
+to the test which runs it and `mapped` already prints its line (`PCK-035`, today_lookalikes.log).
 
 New functions, in `tools/dev/precheck.py`:
 
@@ -93,9 +113,17 @@ New functions, in `tools/dev/precheck.py`:
   order; then the no-tests check once over the whole `change`.
 
 The parser `case_parts(block)` in `ways.py`:
-- facts line = the first line after the title that starts with `--- status ` or `--- run ` and matches
-  `\b(run|compiled|java|check|graph) (\S+)`; `marks` = `{"run": "yes", **found}` (as `ways_of_case` today). Lines
-  `--- ways ...` (program_headers_cases.txt) are no facts line.
+- The leading lines are those directly after the title `=== <id> ...` up to the first line which does not start with
+  `--- `.
+- facts line = the first leading line matching `\b(run|compiled|java|check|graph) (\S+)` that is not a
+  `--- not yet ...` line and not a `--- ways ...` line; `marks` = `{"run": "yes", **found}`, with today's
+  `compiled no` → `refused` rule when `java refused` (as `ways_of_case` today). It reads `--- status ...` (41
+  files), `--- run ...` (`strings_cases.txt`, `arithmetic_cases.txt`) and `--- dialect ...` (all 203 blocks of
+  `plain_write_cases.txt`: `--- dialect MF run n/a compiled n/a java n/a told 19 21` → `{run n/a, compiled n/a,
+  java n/a}`). It reads nothing from `--- not yet (run) k is not a program, and a run starts ...` (DBL-026/037/043/095:
+  `{'run': 'starts'}` today, `{}` new) nor from `--- ways run compile` (`program_headers_cases.txt`). A block with no
+  such leading line (e.g. `--- status 0` alone; 441 blocks on main: 204 `host_variable_cases.txt`, 117
+  `debugging_lines_cases.txt`, 72 `screen_cases.txt`, 48 `program_headers_cases.txt`) has `facts` None and `marks {}`.
 - `not_yet` = all lines `--- not yet <rest>`: `(<way>[ 255]) <words>` → `(way, words)`, else `(None, rest)`.
 - `body` = the block lines without the title, the facts line, every `--- not yet ...` line, and the lines of a
   `--- seen` or `--- today` section (that line up to the next line starting `--- `); `\r\n`→`\n`, right-stripped.
@@ -108,12 +136,17 @@ Checks on the changed blocks of a commit (a block is changed when its text or JS
 parent, or the id is new) and the changed rows of `design/cases/*.tsv` (a row is changed when its cells differ or the
 id is new):
 
-- **R1 structure** (always, for every changed `*_cases.txt` block): the marks of a right-family block are in
+- **R1 structure** (always, for every changed `*_cases.txt` block that has a facts line, so `marks` non-empty; a
+  block with `marks {}` is skipped by R1): the marks of a right-family block are in
   `right wrong refused ?`; of a yes-family block in `yes no wrong refused stops open n/a read not looked at unknown`;
   of a JSON row `state` in `holds wrong`. In a file that uses `--- not yet` lines or is right-family: for every way
   in run/compiled/java with mark in `refused no stops`, there is a `--- not yet` line for it (general or `(<way>)`)
   with two words or more, and every `--- not yet` line (way not check/graph) is for a way that refuses. (No `seen`
-  rule here: `strings_cases.rs` asserts `--- seen` for `wrong` at run time.)
+  rule here: `strings_cases.rs` asserts `--- seen` for `wrong` at run time.) The skip of blocks with `marks {}` is the
+  rule, not a hidden branch: the 16 `debugging_lines_cases.txt` blocks with `--- not yet` lines and no ways (DBL-025,
+  DBL-026, DBL-037, DBL-043, DBL-095, DBL-126..130, DBL-132, DBL-134..136, DBL-138, DBL-143; 20 not-yet lines) are
+  skipped and give 0 faults (`PCK-037`); without the skip those 20 lines would be 20 faults (`PCK-044` fixture, model
+  log `not_yet_lines_without_marks_would_be=20`).
 - **R2 agreement** (a changed row and a changed block of the same id, lower-case, in the same commit): row cell `yes`
   with block mark in `refused no ? not looked at n/a read` → error; row cell `no` with row state `ok` and block mark
   in `right yes` → error. Both cases, also when the block is unchanged and only the row changed.
@@ -144,7 +177,9 @@ this change touches executable case files ({files}); --no-tests would skip their
 `{why}` is `the case is new`, `its program or expectation changed`, or `the base tree has it {base_mark}` (for JSON
 `{base_mark}` is `wrong`); `{files}` is the sorted executable case file paths joined by `, `. The order is per commit:
 R1, R2, R3 per changed block, rows in file order; then the no-tests error; no program and no build runs before a fault
-(`text` gates `check`, `clippy`, `rules`, `results`, `tests` as today).
+(`text` gates `check`, `clippy`, `rules`, `results`, `tests` as today). The no-tests error is a `text_checks` error:
+`precheck.py text` exits 1, `precheck.sh`'s `step text` fails with `gate=FAILED`, prints `... FAILED: text` and exits 1
+on its last line, running no check, clippy, rules, results or tests (`PCK-034`).
 
 ## The subcommands, the plan and the smoke
 
@@ -189,12 +224,12 @@ R1, R2, R3 per changed block, rows in file order; then the no-tests error; no pr
 ## The task-work SKILL.md lines (this design commit)
 
 In `.claude/skills/task-work/SKILL.md`, after the paragraph of "Case table before the code" (`Measure what a real Oracle
-or cobc can answer ...`), the subsection (corrected for the round-2 conditions):
+or cobc can answer ...`), the subsection (corrected for the round-3 conditions):
 
 ```
 ### Case files and the design
 
-- An executable case file is every file under `(crates|apps)/<pkg>/tests/` except the test code `*.rs`: the
+- An executable case file is every file under `(crates|apps)/<pkg>/tests/` except the test code `*.rs` and the Markdown pages `*.md`: the
   `*_cases.txt` and `*_cases.json` tables, the program and expectation folders (`tests/compile`, `flow/programs`,
   `flow/controls`, every folder under `graph/`, `inline`, `usage-bytes`, `settings`, `oracle*`, `oracle-statements`,
   the crate test data folders) and their lists and fixture configs. A design commit never lands an executable case
@@ -215,25 +250,33 @@ or cobc can answer ...`), the subsection (corrected for the round-2 conditions):
 
 ## The code task's deliverables
 
-- `tools/dev/ways.py`: `case_parts(block)` as above; `ways_of_case(program)` keeps its answer, built on `case_parts`.
+- `tools/dev/ways.py`: `case_parts(block)` as above (facts line from the leading `--- ` lines, excluding
+  `--- not yet`/`--- ways`; `compiled no` → `refused` when `java refused`); `ways_of_case(program)` keeps its answer
+  for every block but DBL-026/037/043/095, built on `case_parts`.
 - `tools/dev/tests-for.py`: `executable_case_file(path)` as above (every file under `(crates|apps)/tests/` except
-  `*.rs`).
+  `*.rs` and `*.md`).
 - `tools/dev/precheck.py`: `commits_of`, `design_change(change, subject)`, `touches_case`, `product_code`,
   `no_tests_guard`; the functions and messages above; R1/R2/R3 per commit and the no-tests check in
   `case_state_checks`; the `case-state` subcommand and `--needs-run`; `--no-tests` for `text`; the header comment of
   `precheck.sh` and `precheck.py` names the new check.
 - `tools/dev/precheck.sh`: pass `--no-tests` to `text` when `$tests = 0`; nothing else.
-- `tools/dev/precheck_test.py`: one test for each PCK row's named test (see `selfcheck/T1467-cases.tsv`, 43 rows),
+- `tools/dev/precheck_test.py`: one test for each PCK row's named test (see `selfcheck/T1467-cases.tsv`, 46 rows),
   built on temp git repositories as `Uncommitted` and `Guide` are today (multi-commit ranges for `PCK-043`), and one
-  whole-tree structure scan (`test_the_real_case_tables_are_clean`, 0 faults). `tools/dev/tests_for_test.py`:
-  `test_executable_case_files_survey_the_test_folders` (`PCK-041`).
-- `tools/dev/ways_test.py`: `case_parts` (facts, not_yet with and without way, body without seen/not-yet, JSON row).
+  whole-tree structure scan (`test_the_real_case_tables_are_clean`, 0 faults; 441 blocks without facts, 16 debugging
+  blocks / 20 not-yet lines, 203 plain_write dialect facts lines). New named tests: `test_a_block_without_a_facts_line_is_skipped`
+  (`PCK-044`), `test_a_dialect_facts_line` (`PCK-045`: the `--- dialect` facts line marks; `PCK-046`: upgrade `run n/a`
+  → `run yes` is a tree-today fault), and `test_case_state_command` (`PCK-032`) also runs a range changing only the
+  two `**/tests/**/README.md` pages. `tools/dev/tests_for_test.py`:
+  `test_executable_case_files_survey_the_test_folders` (`PCK-041`: 22 true samples and 9 false samples including both
+  Markdown pages).
+- `tools/dev/ways_test.py`: `case_parts` (facts including `--- dialect`, not-yet with and without way, `--- ways` not
+  read, body without seen/not-yet, JSON row).
 - `design/precheck.md` + `design/cases/precheck.tsv` (in the same commit as the code, because `design_cases` requires
   every named test to exist): the page links the table, has the heading `The gate`, describes D1–D4, the three rules,
   the no-tests condition and the messages, and the `case-state` lines; the table is `selfcheck/T1467-cases.tsv`
   copied unchanged: the 9 columns `id situation expected source run compiled java test state`, source
   `ours: design/precheck.md, "The gate"` in every row, `n/a n/a n/a` for run/compiled/java (script rows), state `ok`,
-  no ledger task id in any cell.
+  no ledger task id in any cell (46 rows).
 - `design/tests-for.md:25`: states that `precheck.py text` adds the case-state gate (R1/R2/R3, the `--no-tests`
   guard) and that `case-state` and `mapped` work as above; claims widened by the PM to include it.
 - the checklist lines above (`.claude/agents/merge-tester.md`, `.claude/skills/ec2-round/SKILL.md`,
@@ -252,9 +295,14 @@ or cobc can answer ...`), the subsection (corrected for the round-2 conditions):
   allowed), any change with product code; `25963ff99b` (row-only tools change, `--no-tests` allowed); a range with a
   Design commit and a unit-fix commit (judged per commit, `PCK-043`); a design commit touching a program folder
   (`tests/inline/a.cbl`: executable case file, no R3 fault, no-tests refused, `run:` lines from `mapped`);
-  not-yet-only new cases (`PCK-003`, `PCK-011`, `PCK-013`).
-- Limits: R1 does not check `--- seen` (the case tests do); the right/yes family is recognized by the two file names
-  `strings_cases.txt` and `arithmetic_cases.txt`; program folders have no marks, so the text gate only requires them
-  to be run (`mapped`/`case-state`) and the skill's row-vs-tree run; a design commit that omits
+  not-yet-only new cases (`PCK-003`, `PCK-011`, `PCK-013`); a block with a `--- not yet` line and no facts line
+  (`PCK-044`); a new `plain_write` block with `--- dialect ... run n/a ...` (`PCK-045`); a change of one
+  `tests/.../README.md` (`PCK-041`: not a case file, not product code, `--no-tests` allowed, `case-state` says no
+  executable case file changed).
+- Limits: R1 does not check `--- seen` (the case tests do); R1 skips a block with no facts line (marks `{}`), so its
+  not-yet lines are not checked; the facts line must be among the leading `--- ` lines; the right/yes family is
+  recognized by the two file names `strings_cases.txt` and `arithmetic_cases.txt`; program folders have no marks, so
+  the text gate only requires them to be run (`mapped`/`case-state`) and the skill's row-vs-tree run; a `*.md` page
+  under tests is not an executable case file; a design commit that omits
   `.claude/ledger/selfcheck/` and has no `Design` subject is not recognized as a design commit (the skill requires
   the selfcheck); a design commit that changes only `*.rs` test code is product code and not a design commit.

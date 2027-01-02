@@ -1,4 +1,4 @@
-# dimensions: change kind (design | code+case | unit-fix | row-only-tools | range | docs-only | n/a) | case family (right-txt | yes-txt | json | row+program | row only | program folder | all tables | none) | mark | base state (absent | right | refused | no | holds | wrong | n/a) | way (run/compiled/java | state | n/a) | command checked (text | case-state | mapped | precheck.sh | predicate)
+# dimensions: change kind (design | code+case | unit-fix | row-only-tools | range | docs-only | raw-test-doc | n/a) | case family (right-txt | yes-txt | dialect-txt | no-facts | json | row+program | row only | program folder | all tables | markdown | none) | mark | base state (absent | right | refused | no | holds | wrong | n/a | run=n/a | n/a) | way (run/compiled/java | state | n/a) | command checked (text | case-state | mapped | precheck.sh | predicate)
 change	family	mark	base	way	command	answer
 design	right-txt	new right (row+program)	absent	run/compiled/java	text	PCK-001
 design	right-txt	new case: run/compiled right, java refused+not-yet; row java yes	absent	run/compiled/java	text	PCK-002
@@ -33,13 +33,17 @@ n/a	right-txt	design predicate: neither (unit subject)	n/a	n/a	predicate	PCK-028
 n/a	right-txt	case-state design range: new right	absent	java	case-state	PCK-029
 n/a	right-txt	case-state no-code range: downgrade only	right	java	case-state	PCK-030
 n/a	right-txt	case-state range with code: new right	absent	java	case-state	PCK-031
-n/a	none	case-state no executable case file	n/a	n/a	case-state	PCK-032
+n/a	none	case-state no executable case file (docs or tests README.md)	n/a	n/a	case-state	PCK-032
 design	right-txt	case-table + row change: mapped case line	absent	n/a	mapped	PCK-033
-design	right-txt	--no-tests on a design change touching case files (no product code): refused	absent	n/a	precheck.sh	PCK-034
+design	right-txt	--no-tests on a design change adding a not-yet-only refused case+row (no product code): refused; gate without flag: 0 errors	absent	run/compiled/java	precheck.sh/text	PCK-034
 n/a	program folder	compile .cbl changed: mapped compile line	n/a	n/a	mapped	PCK-035
 design	row only	row-only design change: mapped case line	absent	n/a	mapped	PCK-036
 n/a	all tables	whole tree scan of every *_cases.txt block	n/a	run/compiled/java/check/graph	text	PCK-037
 row-only-tools	row only	row + tools change with --no-tests: allowed	n/a	n/a	precheck.sh	PCK-040
-n/a	program folder	executable_case_file over folder samples	n/a	n/a	predicate	PCK-041
+n/a	program folder	executable_case_file over folder samples incl. two tests/**/README.md	n/a	n/a	predicate	PCK-041
+docs-only	markdown	two tests/**/README.md changed: not executable case file, not product code, --no-tests allowed	n/a	n/a	predicate/text/case-state	PCK-041/PCK-032
 design	program folder	tests/inline/a.cbl changed: design change, no R3 fault, --no-tests refused, run line printed	absent	n/a	text/precheck.sh/case-state	PCK-042
 range	right-txt	Design commit (not-yet) + unit-fix commit (body changed, right): judged per commit	right	run/compiled/java	text/case-state	PCK-043
+design	no-facts	new yes-family block with only `--- status 0` and `--- not yet (java)` (marks {})	absent	n/a	text	PCK-044
+design	dialect-txt	new plain_write block with `--- dialect MF run n/a compiled n/a java n/a`	absent	run/compiled/java	text	PCK-045
+design	dialect-txt	`--- dialect` facts line upgraded run n/a -> run yes, body unchanged	run=n/a	run	text	PCK-046

@@ -2,10 +2,11 @@
 """T1467 design model: the case-state gate of tools/dev/precheck.py, run against the PCK rows (fixtures) and against
 the real commits of the 2027-01-02 incident and its neighbours (git), for selfcheck/T1467-logs/rule-against-rows.log.
 
-Round 2: executable_case_file is every file under (crates|apps)/<pkg>/tests/ except *.rs; design-ness and R3 are judged
-per commit of the range; the --no-tests guard refuses only a change that touches executable case files and has no
-product code; JSON body changes and wrong->holds upgrades have rows; the no-tests message and its remedies are tried;
-design/cases row-only changes do not count as executable case files."""
+Round 3: executable_case_file is every file under (crates|apps)/<pkg>/tests/ except *.rs and *.md; case_parts reads the
+facts line from the first leading `--- ` line matching FACT that is not `--- not yet`/`--- ways` (so plain_write's
+`--- dialect MF run n/a ...` is read, and the old `run starts` mark of 4 debugging blocks is fixed); R1 skips a block
+with no facts line/marks (16 debugging_lines blocks with not-yet lines); PCK-034's fixture is not-yet-only and the whole
+gate is tried without --no-tests; PCK-044..046 cover those shapes."""
 import json
 import os
 import re
@@ -22,8 +23,8 @@ NO_TESTS_MSG = ("this change touches executable case files ({files}); --no-tests
 
 def executable_case_file(path):
     """Every file under a crate's or app's tests/ which a test runs as a case, program, fixture or expectation;
-    only the test code (*.rs) and Markdown stay product code."""
-    return bool(TEST_FOLDER.match(path)) and not path.endswith(".rs")
+    the test code (*.rs) is product code, and a Markdown page (*.md) is neither product code nor a case file."""
+    return bool(TEST_FOLDER.match(path)) and not path.endswith((".rs", ".md"))
 
 
 def product_code(path):
@@ -37,11 +38,32 @@ def solid(state):
 
 
 def case_parts(block):
-    """(facts line, marks, not_yet [(way|None, words)], seen, body) of a *_cases.txt block."""
+    """(facts line, marks, not_yet [(way|None, words)], seen, body) of a *_cases.txt block.
+
+    The facts line is the first of the leading `--- ` lines (those directly after the title, before the first line
+    which does not start with `--- `) that matches FACT and is not a `--- not yet ...` line and not a `--- ways ...`
+    line. That reads `--- status ...` (most files), `--- run ...` (strings_cases, arithmetic_cases) and
+    `--- dialect ...` (all 203 blocks of plain_write_cases.txt); it reads nothing from `--- not yet (run) k is not a
+    program, and a run starts ...` (DBL-026/037/043/095) nor from `--- ways run compile` (program_headers_cases.txt).
+    A block whose leading lines have no such line (e.g. `--- status 0` alone) has marks {}."""
     lines = block.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    facts_line, marks, not_yet, seen, body = None, {}, [], [], []
+    facts_line, facts_at, marks, not_yet, seen, body = None, None, {}, [], [], []
+    for n, line in enumerate(lines[1:], 1):
+        if not line.startswith("--- "):
+            break
+        if line.startswith((NOT_YET, "--- ways ")):
+            continue
+        found = dict(FACT.findall(line))
+        if found:
+            # What is refused in every way is refused by `compile` too, which the files of the library routines call `no`.
+            if found.get("java") == "refused" and found.get("compiled") == "no":
+                found["compiled"] = "refused"
+            facts_line, facts_at, marks = line, n, {"run": "yes", **found}
+            break
     part = None
-    for line in lines[1:]:
+    for n, line in enumerate(lines[1:], 1):
+        if n == facts_at:
+            continue
         if line.startswith(NOT_YET):
             rest = line[len(NOT_YET):]
             if rest.startswith("(") and ") " in rest:
@@ -57,11 +79,6 @@ def case_parts(block):
                 part = name
                 continue
             part = "other"
-            if facts_line is None and line.startswith(("--- status ", "--- run ")):
-                found = dict(FACT.findall(line))
-                if found:
-                    facts_line, marks = line, {"run": "yes", **found}
-                    continue
             body.append(line)
             continue
         if part == "seen":
@@ -269,6 +286,10 @@ def run_lines_of(plan):
 
 # ---- fixtures: the PCK rows ----
 R = "apps/cobaltite-cli/tests/strings_cases.txt"
+D = "apps/cobaltite-cli/tests/debugging_lines_cases.txt"
+PW = "apps/cobaltite-cli/tests/plain_write_cases.txt"
+MD = "apps/cobaltite-cli/tests/oracle-defects/README.md"
+MD2 = "crates/cobaltite-parser/tests/diagrams/README.md"
 Y = "apps/cobaltite-cli/tests/data_cases.txt"
 J = "apps/cobaltite-cli/tests/source_cases.json"
 T = "design/cases/strings-functions.tsv"
@@ -340,6 +361,13 @@ case("PCK-040", Fixture({T: row(["X-1", "sum", "shown: 1", "ours: a", "yes", "ye
                           "tools/dev/precheck.py": "new\n"}, ["T1446-2 round 2: x"]), 0, no_tests=True)
 case("PCK-042", design(**{"apps/cobaltite-cli/tests/inline/a.cbl": "01 a pic x.\n"}), 0)
 case("PCK-042/--no-tests", design(**{"apps/cobaltite-cli/tests/inline/a.cbl": "01 a pic x.\n"}), 1, no_tests=True)
+# PCK-044: a block with only `--- status 0` and a `--- not yet` line has no facts line and no marks; R1 skips it.
+case("PCK-044", design(**{D: "=== DBL-999 x (P)\n--- not yet (java) not supported in Java: this thing\n--- status 0\nprogram\n"}), 0)
+# PCK-045: a plain_write block whose facts line is `--- dialect MF run n/a compiled n/a java n/a told 19 21`.
+case("PCK-045", design(**{PW: "=== FILES-9999 x (P)\n--- dialect MF run n/a compiled n/a java n/a told 19 21\nprogram\n"}), 0)
+# PCK-046: a design change upgrading `run n/a` to `run yes` in a `--- dialect` facts line.
+case("PCK-046", design(**{PW: ("=== FILES-1360a org\n--- dialect MF run n/a compiled n/a java n/a told 19 21\nprogram\n",
+                               "=== FILES-1360a org\n--- dialect MF run yes compiled n/a java n/a told 19 21\nprogram\n")}), 1)
 
 # PCK-043: a range of a Design commit (not-yet rows) and a unit-fix commit whose body change keeps right marks.
 X2 = rcase("run right compiled right java right").replace("X-1", "X-2")
@@ -360,6 +388,7 @@ CASESTATE = [
     ("PCK-030", Fixture({R: rcase("run right compiled right java right")}, {R: rcase("run right compiled right java wrong", extra="--- seen 2\n")}), "run"),
     ("PCK-031", code_case(**{R: rcase("run right compiled right java right")}), "code"),
     ("PCK-032", Fixture({}, {"docs/using/a.md": "x\n"}), "none"),
+    ("PCK-032", Fixture({}, {MD: "readme\n", MD2: "readme\n"}, ["docs: readmes in tests"]), "none"),
 ]
 
 FOLDER_SAMPLES_TRUE = [
@@ -378,7 +407,7 @@ FOLDER_SAMPLES_TRUE = [
 FOLDER_SAMPLES_FALSE = [
     "apps/cobaltite-cli/tests/compile.rs", "apps/cobaltite-cli/tests/three_ways/corpus.rs",
     "crates/cobaltite-interp/tests/pcw.rs", "apps/cobaltite-cli/src/run.rs", "design/precheck.md",
-    "tools/dev/precheck.py", "docs/using/a.md",
+    "tools/dev/precheck.py", "docs/using/a.md", MD, MD2,
 ]
 
 
@@ -418,11 +447,77 @@ def whole_tree():
     return bad
 
 
+def tree_stats():
+    """Counts of the whole tree: blocks with no facts line, debugging_lines blocks with not-yet lines and no marks,
+    plain_write blocks with a `--- dialect` facts line."""
+    import glob
+    no_facts = 0
+    dbl_blocks, dbl_lines, plain, no_mark_lines = [], 0, 0, []
+    for p in sorted(glob.glob(os.path.join(REPO, "apps/*/tests/*_cases.txt"))):
+        rel = os.path.relpath(p, REPO)
+        text = open(p, encoding="utf-8", errors="replace").read()
+        for cid, b in blocks_of(rel, text).items():
+            info = case_parts(b)
+            if not info["marks"]:
+                no_facts += 1
+                for way, _ in info["not_yet"]:
+                    if way not in ("check", "graph"):
+                        no_mark_lines.append((rel.rsplit("/", 1)[-1], cid, way))
+                if rel.endswith("debugging_lines_cases.txt") and info["not_yet"]:
+                    dbl_blocks.append(cid)
+                    dbl_lines += len(info["not_yet"])
+            elif rel.endswith("plain_write_cases.txt") and info["facts"].startswith("--- dialect "):
+                plain += 1
+    return {"no_facts": no_facts, "dbl_blocks": sorted(dbl_blocks), "dbl_lines": dbl_lines, "plain": plain,
+            "no_mark_lines": no_mark_lines}
+
+
+def ways_parity():
+    """Today's ways.ways_of_case against case_parts' marks over every real block, and ways.look old vs new."""
+    import glob, importlib.util
+    sys.path.insert(0, os.path.join(REPO, "tools/dev"))
+    sys.dont_write_bytecode = True
+    import ways as w
+    diffs, plain = [], {}
+    for p in sorted(glob.glob(os.path.join(REPO, "apps/*/tests/*_cases.txt"))):
+        rel = os.path.relpath(p, REPO)
+        text = open(p, encoding="utf-8", errors="replace").read()
+        for cid, b in blocks_of(rel, text).items():
+            old, new = w.ways_of_case(b), case_parts(b)["marks"]
+            if old != new:
+                diffs.append((rel.rsplit("/", 1)[-1], cid, old, new))
+            if rel.endswith("plain_write_cases.txt"):
+                key = tuple(sorted(new.items()))
+                plain[key] = plain.get(key, 0) + 1
+    cwd = os.getcwd()
+    os.chdir(REPO)
+    try:
+        tree = w.tests_for.Tree()
+        old_errors, old_notes = w.look(tree, w.all_rows(tree))
+        new_parts = {}
+        def new_ways_of_case(program):
+            if program not in new_parts:
+                new_parts[program] = case_parts(program)["marks"]
+            return new_parts[program]
+        w.ways_of_case = new_ways_of_case
+        tree2 = w.tests_for.Tree()
+        new_errors, new_notes = w.look(tree2, w.all_rows(tree2))
+    finally:
+        os.chdir(cwd)
+    return diffs, plain, (len(old_errors), len(old_notes), len(new_errors), len(new_notes)), (old_errors, old_notes, new_errors, new_notes)
+
+
 def report():
     passed = failed = 0
     bad = whole_tree()
     ok = not bad
-    print(f"{'PASS' if ok else 'FAIL'} PCK-037 whole_tree_structure errors={len(bad)}")
+    st = tree_stats()
+    print(f"{'PASS' if ok else 'FAIL'} PCK-037 whole_tree_structure errors={len(bad)} blocks_without_facts={st['no_facts']} "
+          f"debugging_no_marks={len(st['dbl_blocks'])} not_yet_lines={st['dbl_lines']} plain_write_dialect={st['plain']} "
+          f"not_yet_lines_without_marks_would_be={len(st['no_mark_lines'])}")
+    if st["dbl_lines"] != 20 or len(st["dbl_blocks"]) != 16:
+        print(f"FAIL PCK-037 debugging_blocks={st['dbl_blocks']} lines={st['dbl_lines']}")
+        failed += 1
     passed += ok
     failed += not ok
     for id, fixture, expect, no_tests in TESTS:
@@ -466,17 +561,55 @@ def report():
     print(f"{'PASS' if ok else 'FAIL'} PCK-041 executable_case_file samples_true={len(FOLDER_SAMPLES_TRUE)} samples_false={len(FOLDER_SAMPLES_FALSE)} wrong={wrong}")
     passed += ok
     failed += not ok
+    # PCK-041/PCK-032: a Markdown page under tests (the two real README.md) is not an executable case file, not product
+    # code; a change of it is no design change, --no-tests is allowed and case-state says no executable case file changed.
+    md_change = Fixture({}, {MD: "readme\n", MD2: "readme\n"}, ["docs: readmes under tests"])
+    ok = not executable_case_file(MD) and not executable_case_file(MD2) and not product_code(MD) and not product_code(MD2) \
+        and not touches_case(md_change) and not is_design_commit(md_change) and not gate(md_change) and not gate(md_change, no_tests=True)
+    print(f"{'PASS' if ok else 'FAIL'} PCK-041 markdown_under_tests touch_case={touches_case(md_change)} no_tests_errors={len(gate(md_change, no_tests=True))} "
+          f"case_state={'none' if not touches_case(md_change) else 'changed'}")
+    passed += ok
+    failed += not ok
     # PCK-042: design change touching a program folder.
     folder = design(**{"apps/cobaltite-cli/tests/inline/a.cbl": "01 a pic x.\n"})
     ok = is_design_commit(folder) and not product_code("apps/cobaltite-cli/tests/inline/a.cbl") and touches_case(folder)
     print(f"{'PASS' if ok else 'FAIL'} PCK-042 program_folder_design_change={is_design_commit(folder)} product_code={product_code('apps/cobaltite-cli/tests/inline/a.cbl')} touches_case={touches_case(folder)}")
     passed += ok
     failed += not ok
-    # PCK-020? (no-tests message and remedies)
-    d = design(**{R: rcase("run right compiled right java right"), T: r_row()})
-    guard = no_tests_guard(d, True)
-    ok = len(guard) == 1 and guard[0] == NO_TESTS_MSG.format(files=R) and not no_tests_guard(d, False) and not no_tests_guard(code_case(**{R: rcase("run right compiled right java right")}), True)
-    print(f"{'PASS' if ok else 'FAIL'} PCK-034 message_and_remedies guard_error={len(guard)} guard={guard[0][:80] if guard else ''}")
+    # PCK-034: a design change marking only not-yet rows (R + a row); the whole gate with --no-tests is refused with
+    # the message, and the whole gate without --no-tests passes (0 errors). Exit 1 is precheck.py text's exit code
+    # (1 if found else 0) and precheck.sh's last line [ "$result" = ok ] after step text fails (FAILED: text).
+    d_nt = design(**{R: rcase("run refused compiled refused java refused", extra=notyet), T: r_row("no", "no", "no")})
+    g1, g0 = gate(d_nt, no_tests=True), gate(d_nt, no_tests=False)
+    ok = is_design_commit(d_nt) and len(g1) == 1 and g1[0] == NO_TESTS_MSG.format(files=R) and not g0
+    ok = ok and not gate(code_case(**{R: rcase("run right compiled right java right")}), no_tests=True)
+    ok = ok and not gate(d_nt, no_tests=False)
+    print(f"{'PASS' if ok else 'FAIL'} PCK-034 design_not_yet_only no_tests=True errors={len(g1)} no_tests=False errors={len(g0)} "
+          f"msg=\"{g1[0][:120] if g1 else ''}\"")
+    passed += ok
+    failed += not ok
+    # PCK-045/046: `--- dialect` facts line read; marks {run n/a, compiled n/a, java n/a}; an upgrade of `run` to yes is
+    # a tree-today fault, so R3 does not skip plain_write_cases.txt.
+    pw_block = "=== FILES-1360a org\n--- dialect MF run n/a compiled n/a java n/a told 19 21\nprogram\n"
+    pw_up = pw_block.replace("run n/a", "run yes")
+    m45 = case_parts(blocks_of(PW, pw_block)["FILES-1360a"])["marks"]
+    e46 = gate(Fixture({PW: pw_block}, {PW: pw_up}, ["Design T0001: upgrade dialect facts line"]), no_tests=False)
+    ok = m45 == {"run": "n/a", "compiled": "n/a", "java": "n/a"} and len(e46) == 1 and "the base tree has it n/a" in e46[0]
+    print(f"{'PASS' if ok else 'FAIL'} PCK-045/046 dialect_facts_marks={m45} upgrade_errors={len(e46)} first=\"{e46[0][:110] if e46 else ''}\"")
+    passed += ok
+    failed += not ok
+    # ways_of_case keeps its answer for every block except the 4 debugging blocks with `--- not yet (run) ... run starts`:
+    # old {'run': 'starts'}, new {}; whole-tree ways.py output is the same before and after.
+    diffs, plain, counts, pair = ways_parity()
+    want_plain = {tuple(sorted({"run": "n/a", "compiled": "n/a", "java": "n/a"}.items())): 149,
+                  tuple(sorted({"run": "refused", "compiled": "n/a", "java": "n/a"}.items())): 50,
+                  tuple(sorted({"run": "yes", "compiled": "n/a", "java": "n/a"}.items())): 4}
+    ok = len(diffs) == 4 and all(cid in ("DBL-026", "DBL-037", "DBL-043", "DBL-095") and old == {"run": "starts"} and new == {} for _, cid, old, new in diffs) \
+        and plain == want_plain and counts[0] == counts[2] and counts[1] == counts[3] and pair[0] == pair[2] and pair[1] == pair[3]
+    forms = {",".join(k + "=" + v for k, v in x): n for x, n in plain.items()}
+    print(f"{'PASS' if ok else 'FAIL'} PCK-045 ways_of_case_changed_blocks={[(d[1], d[2], d[3]) for d in diffs]} "
+          f"plain_write_forms={forms} "
+          f"ways_look_old={counts[0]}errors/{counts[1]}notes ways_look_new={counts[2]}errors/{counts[3]}notes")
     passed += ok
     failed += not ok
     # PCK-043: a range with a Design commit and a unit-fix commit is judged per commit.
