@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # beside316.sh <machine> [tip]: what pool-merge.sh does not run, on the tip of the merged batch (default merge-20270102-b316):
 # tools/dev suites, hooks/install, tools/pm workspace in four zones (TZ=UTC, Asia/Tokyo, unset, America/Los_Angeles),
-# session regen in UTC and Tokyo, tools/pm check/build, precheck.sh --no-tests main, ODBC and ArcadeDB, then cases 570-584.
-# Web and docs logs (it316-{web-build,vitest,playwright,docs-tests}.log) and the full-test summary
-# (it316-full-summary.txt) are written by B316-3 on the devbox into B316_LOGS (default .claude/ledger/selfcheck/B316-logs).
+# session regen in UTC and Tokyo, tools/pm check/build, precheck.sh --no-tests main, results_of_run, ODBC and ArcadeDB,
+# then cases 570-584 (each step's log is it316-<step>.log and its exit code it316-<step>.rc in B316_LOGS, default
+# .claude/ledger/selfcheck/B316-logs). Web and docs logs (it316-{web-build,vitest,playwright,hooks,docs-tests}.log/.rc)
+# and the full-test summary (it316-full-summary.txt) are written by B316-3 on the devbox into B316_LOGS.
 set -euo pipefail
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then echo "usage: beside316.sh <machine> [tip]"; exit 2; fi
 R=/home/demo/Workspaces/koopa-rs; P=$R/.claude/ledger/it/logs/B316-it/programs; W=$R-b316-it
@@ -32,6 +33,7 @@ step regen-tokyo 'git -C ~/src checkout -q -- tools/pm/cli/tests/commands.txt; c
 step pm-check 'cd tools/pm && cargo check --locked --workspace --tests'
 step pm-build 'cd tools/pm && cargo build --locked -p pm-server -p pm-cli'
 step precheck 'tools/dev/precheck.sh --no-tests main'
+step results-run 'cd ~/src && env -u COBALTITE_THREE_WAYS COBALTITE_RUN_RESULTS=1 cargo test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture'
 step odbc 'bash tools/odbc-test.sh --no-fail-fast'
 step arcadedb 'bash tools/arcadedb-test.sh --no-fail-fast'
 C
