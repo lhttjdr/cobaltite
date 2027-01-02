@@ -1,0 +1,145 @@
+pool-run: took i-0e365da8ffceb1bb0: it ran there last, and it is at most half full: load 14 of 96, 2 runs
+=== Conditions: MUT, condition dropped (where), test which turns red
+MUT=1 | USC058 ACCEPT field which uses the last cell (step 1) | crates/cobaltite-description/src/screens.rs accept_on_screen | crates/cobaltite-interp/tests/unspecified_screens.rs::six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d (USC058 ACCEPT X AT 2579)
+MUT=2 | USC055 no item within the screen (step 2) | crates/cobaltite-description/src/screens.rs accept_on_screen | crates/cobaltite-interp/tests/unspecified_screens.rs::six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d (USC055)
+MUT=3 | USC057 numeric field extends past the end of the screen (step 3) | crates/cobaltite-description/src/screens.rs accept_on_screen | crates/cobaltite-interp/tests/unspecified_screens.rs::six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d (USC057)
+MUT=4 | USC056 alphanumeric field extends past the end of the screen (step 3) | crates/cobaltite-description/src/screens.rs accept_on_screen | crates/cobaltite-interp/tests/unspecified_screens.rs::six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d (USC056)
+MUT=5 | CURSOR in no field goes to the next field in description order | Form::cursor_to in crates/cobaltite-runtime/src/screen.rs | apps/cobaltite-cli/tests/screen_cases.rs::screen_cases (SCR-336)
+MUT=6 | relative column wraps above line 1 to the previous line | places() in crates/cobaltite-description/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::what_is_shown (SCR-432, SCR-433)
+MUT=7 | USC059 alphabetic field rejects a character | key loop in crates/cobaltite-description/src/screens.rs | crates/cobaltite-interp/tests/unspecified_screens.rs::six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d (USC059)
+MUT=8 | $SET XOPEN refreshes the USING items (Settings::xopen) | Settings::refreshes_before_accept in crates/cobaltite-rules/src/options/settings.rs | apps/cobaltite-cli/tests/screen_cases.rs::screen_cases (SCR-361)
+MUT=9 | $SET RM shows a group as one item in DISPLAY | display_on_screen in crates/cobaltite-ir/src/screens.rs | apps/cobaltite-cli/tests/screen_cases.rs::screen_cases (SCR-370)
+MUT=10 | $SET RM accepts a group as one item in ACCEPT | accept_on_screen in crates/cobaltite-ir/src/screens.rs | apps/cobaltite-cli/tests/screen_cases.rs::screen_cases (SCR-374)
+MUT=11 | colours per screen position (4.0+) turns false | display_on_screen in crates/cobaltite-ir/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::blank_screen_of_a_group_hrlhlhpdf501_505 (SCR-378)
+MUT=12 | colours per screen position (4.0+) turns true | display_on_screen in crates/cobaltite-ir/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::blank_screen_of_a_group_hrlhlhpdf501_505 (SCR-383, SCR-384)
+MUT=13 | USC060 BLANK SCREEN without a colour after an earlier default | apply_blank in crates/cobaltite-description/src/screens.rs | crates/cobaltite-interp/tests/unspecified_screens.rs::six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d (USC060)
+MUT=14 | ungiven colour of BLANK SCREEN returns to its initial default (7 or 0) | apply_blank in crates/cobaltite-description/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::blank_screen_of_a_group_hrlhlhpdf501_505 (SCR-389, SCR-391)
+MUT=15 | Format 3 DISPLAY with both colour options ends the defaults | display_on_screen in crates/cobaltite-description/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::blank_screen_of_a_group_hrlhlhpdf501_505 (SCR-443, SCR-444)
+MUT=16 | whole-screen rule: SPACES at 1,1 with a colour sets the defaults | display_on_screen in crates/cobaltite-description/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::blank_screen_of_a_group_hrlhlhpdf501_505 (SCR-396, SCR-444)
+MUT=17 | PROMPT replaces the leading suppressed digit positions | Field::shown in crates/cobaltite-runtime/src/screen.rs | crates/cobaltite-runtime --lib typed_spaces_with_prompt
+MUT=18 | USC058 DISPLAY of a character at the last position or off the screen | piece_text in crates/cobaltite-description/src/screens.rs | crates/cobaltite-interp/tests/unspecified_screens.rs::six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d (USC058 DISPLAY)
+MUT=19 | second Screen Section item in a DISPLAY refused at lowering | display_on_screen in crates/cobaltite-ir/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::screen_section; apps/cobaltite-cli/tests/screen_cases.rs::two_screen_items_are_refused_at_lowering_hrlhlhpdf80d (SCR-419, SCR-420, SCR-423)
+MUT=20 | Format 3 group operand does not ask USC058 (Showing.is_group) | shown_pieces in crates/cobaltite-ir/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::a_group_at_the_end_hrlhlhpdf501 (SCR-445); crates/cobaltite-interp/tests/screens.rs::below_the_screen
+MUT=21 | place of a window counts from the corner of the window | screen_position in crates/cobaltite-description/src/screens.rs | crates/cobaltite-interp/tests/screens.rs::windows
+MUT=22 | colour at a screen position inherited by what is written there (per_position) | Screen::write in crates/cobaltite-runtime/src/screen.rs | crates/cobaltite-interp/tests/screens.rs::blank_screen_of_a_group_hrlhlhpdf501_505 (SCR-378, SCR-379, SCR-380)
+=== build
+=== MUT=1 six_points
+six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d --- FAILED
+thread 'six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d' (185010) panicked at crates/cobaltite-interp/tests/unspecified_screens.rs:257:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.08s
+=== MUT=2 six_points
+six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d --- FAILED
+thread 'six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d' (185036) panicked at crates/cobaltite-interp/tests/unspecified_screens.rs:257:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.06s
+=== MUT=3 six_points
+six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d --- FAILED
+thread 'six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d' (185062) panicked at crates/cobaltite-interp/tests/unspecified_screens.rs:257:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.07s
+=== MUT=4 six_points
+six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d --- FAILED
+thread 'six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d' (185088) panicked at crates/cobaltite-interp/tests/unspecified_screens.rs:257:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.06s
+=== MUT=5 SCR-336
+screen_cases --- FAILED
+thread 'screen_cases' (185114) panicked at apps/cobaltite-cli/tests/screen_cases.rs:193:5:
+3 faults in 1 cases:
+SCR-336, java: Some(1)
+SCR-336, Z{Enter}, run: A has Some("Zaa"), and has to have "aaa"
+SCR-336, Z{Enter}, compiled: A has Some("Zaa"), and has to have "aaa"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 45.27s
+=== MUT=6 what_is_shown
+what_is_shown --- FAILED
+thread 'what_is_shown' (198193) panicked at crates/cobaltite-description/src/screens.rs:1064:48:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.11s
+=== MUT=7 six_points
+six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d --- FAILED
+thread 'six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d' (198219) panicked at crates/cobaltite-interp/tests/unspecified_screens.rs:257:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.09s
+=== MUT=8 SCR-361
+screen_cases --- FAILED
+thread 'screen_cases' (198331) panicked at apps/cobaltite-cli/tests/screen_cases.rs:193:5:
+3 faults in 1 cases:
+SCR-361, java: Some(1)
+SCR-361, {Enter}, run: V has Some("abc"), and has to have "xyz"
+SCR-361, {Enter}, compiled: V has Some("abc"), and has to have "xyz"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 1.24s
+=== MUT=9 SCR-370
+screen_cases --- FAILED
+thread 'screen_cases' (198646) panicked at apps/cobaltite-cli/tests/screen_cases.rs:193:5:
+3 faults in 1 cases:
+SCR-370, java: Some(1)
+SCR-370, , run: V has Some("x y"), and has to have "x-y"
+SCR-370, , compiled: V has Some("x y"), and has to have "x-y"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 1.23s
+=== MUT=10 SCR-374
+screen_cases --- FAILED
+thread 'screen_cases' (198933) panicked at apps/cobaltite-cli/tests/screen_cases.rs:193:5:
+3 faults in 1 cases:
+SCR-374, java: Some(1)
+SCR-374, q9z{Enter}, run: G has Some("q-z"), and has to have "q9z"
+SCR-374, q9z{Enter}, compiled: G has Some("q-z"), and has to have "q9z"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 1.23s
+=== MUT=11 blank_screen_of_a_group_hrlhlhpdf501_505
+blank_screen_of_a_group_hrlhlhpdf501_505 --- FAILED
+thread 'blank_screen_of_a_group_hrlhlhpdf501_505' (199103) panicked at crates/cobaltite-interp/tests/screens.rs:1086:5:
+SCR-378: "\n\n\n\ntwo\n"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.10s
+=== MUT=12 blank_screen_of_a_group_hrlhlhpdf501_505
+blank_screen_of_a_group_hrlhlhpdf501_505 --- FAILED
+thread 'blank_screen_of_a_group_hrlhlhpdf501_505' (199129) panicked at crates/cobaltite-interp/tests/screens.rs:1100:5:
+SCR-382
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.11s
+=== MUT=13 six_points
+six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d --- FAILED
+thread 'six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d' (199157) panicked at crates/cobaltite-interp/tests/unspecified_screens.rs:257:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.10s
+=== MUT=14 blank_screen_of_a_group_hrlhlhpdf501_505
+blank_screen_of_a_group_hrlhlhpdf501_505 --- FAILED
+thread 'blank_screen_of_a_group_hrlhlhpdf501_505' (199183) panicked at crates/cobaltite-interp/tests/screens.rs:1120:5:
+SCR-389
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.12s
+=== MUT=15 blank_screen_of_a_group_hrlhlhpdf501_505
+blank_screen_of_a_group_hrlhlhpdf501_505 --- FAILED
+thread 'blank_screen_of_a_group_hrlhlhpdf501_505' (199209) panicked at crates/cobaltite-interp/tests/screens.rs:1155:197:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.14s
+=== MUT=16 blank_screen_of_a_group_hrlhlhpdf501_505
+blank_screen_of_a_group_hrlhlhpdf501_505 --- FAILED
+thread 'blank_screen_of_a_group_hrlhlhpdf501_505' (199236) panicked at crates/cobaltite-interp/tests/screens.rs:1103:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.11s
+=== MUT=17 typed_spaces_with_prompt
+screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf --- FAILED
+---- screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf stdout ----
+thread 'screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf' (199262) panicked at crates/cobaltite-runtime/src/screen.rs:2234:13:
+    screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 311 filtered out; finished in 0.00s
+=== MUT=18 six_points
+six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d --- FAILED
+thread 'six_points_of_the_screen_refused_by_default_hrlhlhpdf205_501_50n_50b_503_80d' (199288) panicked at crates/cobaltite-interp/tests/unspecified_screens.rs:257:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.08s
+=== MUT=19 screen_section
+screen_section --- FAILED
+thread 'screen_section' (199314) panicked at crates/cobaltite-interp/tests/screens.rs:394:71:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.17s
+=== MUT=19 two_screen_items
+two_screen_items_are_refused_at_lowering_hrlhlhpdf80d --- FAILED
+thread 'two_screen_items_are_refused_at_lowering_hrlhlhpdf80d' (199341) panicked at apps/cobaltite-cli/tests/screen_cases.rs:369:13:
+SCR-419 ["run"]: Some(3)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.07s
+=== MUT=20 a_group_at_the_end
+a_group_at_the_end_hrlhlhpdf501 --- FAILED
+thread 'a_group_at_the_end_hrlhlhpdf501' (199369) panicked at crates/cobaltite-interp/tests/screens.rs:229:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.05s
+=== MUT=20 below_the_screen
+below_the_screen --- FAILED
+thread 'below_the_screen' (199395) panicked at crates/cobaltite-interp/tests/screens.rs:883:63:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.06s
+=== MUT=21 windows
+windows --- FAILED
+thread 'windows' (199421) panicked at crates/cobaltite-interp/tests/screens.rs:565:5:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.09s
+=== MUT=22 blank_screen_of_a_group_hrlhlhpdf501_505
+blank_screen_of_a_group_hrlhlhpdf501_505 --- FAILED
+thread 'blank_screen_of_a_group_hrlhlhpdf501_505' (199448) panicked at crates/cobaltite-interp/tests/screens.rs:1086:5:
+SCR-378: "\n\n\n\ntwo\n"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.10s
+pool-run: sccache: Compile requests 12 Cache hits 4 Cache misses 6 Non-cacheable calls 2 

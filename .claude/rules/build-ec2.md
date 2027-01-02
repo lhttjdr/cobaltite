@@ -11,3 +11,8 @@
 - Tool versions of the development machine come from `mise.toml`; `mise exec -- <command>` runs what still belongs there (formatting, scripts, the built `target/debug/cobaltite` for reading and trying programs).
 - Worktrees need no `target`. `cargo sweep --time 7 target` in the main checkout when `/home` is over 60 % full.
 - Bill: `pool.sh spend` (estimate of the day); `aws ce get-cost-and-usage`, when asked.
+
+## Scratch files on the development machine (user, 2027-01-02)
+
+- `/tmp` is in RAM (tmpfs, 7.7 GB): never put big files or build trees there. Scratch goes to `~/tmp` (or `~/.cobaltite/scratch-moved/` for what a later task may need); finish by removing a task's scratch.
+- Finished task directories under `/tmp` are moved to `~/.cobaltite/scratch-moved/` and deleted from `/tmp`; a task leaves nothing in `/tmp` but its ledger logs.

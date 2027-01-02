@@ -200,8 +200,10 @@ const OF_MF: &[(u8, &[&str])] = &[
     ),
     // 8.0 to 11.0, and Visual COBOL 12.0, of level 24 ("11.0 or later", LANGLEVEL of its Directives),
     // whose 87 functions (the topics "The ... Function" of "Definitions of Functions") are those of
-    // the levels up to this one. CONTENT-OF is in the books of 9.0 and 12.0, not in those of 10.0 and
-    // 11.0.
+    // the levels up to this one. CONTENT-OF is in the English books of 9.0, 10.0, 11.0 and 12.0
+    // (kew1743704933291, wpy1743377411352, o_GZPB6PEF9gVt0muRAFfg, y~fFqtRQA14gm2szGiazCQ) and in
+    // the Japanese book of 9.0 (GUID-75E60AA5); the Japanese books of 10.0 and 11.0 lack it, and so
+    // do the books of 8.0 and earlier.
     (
         22,
         &[

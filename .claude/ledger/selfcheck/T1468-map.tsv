@@ -1,0 +1,51 @@
+# T1468 mapping verification at t1468 tip ca7f82a6c6 (T1468-3 test, round 1): T1468-cases.tsv BR-001..BR-042 vs the tests that name them and ran green
+# Raw logs: .claude/ledger/selfcheck/T1468-logs/tests.log (pm-cli 31/31: unit 6, commands 17, notices 7, skills 1; pm-core --test ledger 25/25), precheck.log (ca7f82a6c against c6035be96: ok, 117 s), check.log (0 warnings)
+# 42 rows, all named by a test that ran green; gaps G1..G4 at the end
+# BR	case	test	status	note
+BR-001	valid six sections tools/pm/cli/tests/commands.rs::new_brief_in_six_sections_is_stored_and_no_brief_warns	covered	stored as sent, exit 0, one line, no warning; input six_sections() (one content line per section, template order)
+BR-002	valid with 不适用 lines	tools/pm/cli/tests/commands.rs::new_brief_in_six_sections_is_stored_and_no_brief_warns	covered	不适用：... lines are content; stored as sent
+BR-003	CRLF and trailing spaces on a heading	tools/pm/cli/tests/commands.rs::new_brief_in_six_sections_is_stored_and_no_brief_warns	covered	acceptance and stored as sent; rendering "as written" of such a heading not tested (G2)
+BR-004	a #### heading in content	tools/pm/cli/tests/commands.rs::new_brief_in_six_sections_is_stored_and_no_brief_warns	covered	#### note accepted and stored as sent
+BR-005	raw template unfilled	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	six empty lines + remedy, exit 1, err string exact, nothing changed
+BR-006	free text 'a'	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	text before 背景: line 1 + six missing + remedy; also --json error/message/details/stderr
+BR-007	empty brief	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	six missing + remedy
+BR-008	one section missing	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	missing 边界 + remedy
+BR-009	one section empty	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	empty 作业内容 + remedy
+BR-010	section only a comment	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	<!-- todo --> only gives empty 作业内容
+BR-011	heading twice	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	twice 作业内容
+BR-012	two headings swapped	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	out of order 背景
+BR-013	unknown ### heading	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	unknown heading ### 计划
+BR-014	unknown ## heading in content	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	unknown heading ## 备注
+BR-015	text before the first heading	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	refusal text before 背景: line 1; the render-time flag and preamble text not tested (G1)
+BR-016	blank lines before the first heading	tools/pm/cli/tests/commands.rs::new_brief_in_six_sections_is_stored_and_no_brief_warns	covered	\n\n before 背景 accepted and stored as sent
+BR-017	several problems at once	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	exact order: text before 背景: line 1, unknown heading ## x, five missing
+BR-018	pm new without --brief	tools/pm/cli/tests/commands.rs::new_brief_in_six_sections_is_stored_and_no_brief_warns	covered	exact warning line "  ! no brief: pm result --item <id> --section Brief - (pm template brief)"; --json has none
+BR-019	pm template brief plain	tools/pm/cli/tests/commands.rs::template_brief_prints_the_template_without_token_or_service	covered	17 lines; out == brief-template.md; silent socket and --patience 1; elapsed < 10 s
+BR-020	pm template brief --json	tools/pm/cli/tests/commands.rs::template_brief_prints_the_template_without_token_or_service	covered	sections == six names in order and template == brief-template.md
+BR-021	pm result --section Brief valid by PM	tools/pm/cli/tests/commands.rs::result_brief_checks_the_text_and_refuses_append	covered	"Brief of <id>: version 2", exit 0
+BR-022	pm result --section Brief malformed by PM	tools/pm/cli/tests/commands.rs::result_brief_checks_the_text_and_refuses_append	covered	exit 1, details + remedy plain and --json, nothing changed
+BR-023	pm result --section Brief valid by author	tools/pm/cli/tests/commands.rs::result_brief_checks_the_text_and_refuses_append	covered	service permission refusal message exact; malformed one refused by CLI; --append Result unchanged
+BR-024	pm result --append --section Brief	tools/pm/cli/tests/commands.rs::result_brief_checks_the_text_and_refuses_append	covered	exit 2 and exact message, with and without --item, nothing changed; "text not read" not separately observable (G4)
+BR-025	pm brief of a valid short fixed brief	tools/pm/cli/tests/commands.rs::fixed_brief_is_rendered_whole_and_flagged	covered	whole Brief block equality: headings at column 0, content two spaces
+BR-026	pm brief of a fixed brief over 16 lines	tools/pm/cli/tests/commands.rs::fixed_brief_is_rendered_whole_and_flagged	covered	18 content lines whole, no "more lines", also --all
+BR-027	pm brief of an old brief over 16 lines	tools/pm/cli/tests/commands.rs::fixed_brief_is_rendered_whole_and_flagged	covered	16 indented lines + "… 3 more lines", no flag; --all whole
+BR-028	pm brief of an old brief with ## Notes	tools/pm/cli/tests/commands.rs::fixed_brief_is_rendered_whole_and_flagged	covered	"  ## Notes" indented, no flag (block equality)
+BR-029	pm brief flags an incomplete fixed brief	tools/pm/cli/tests/commands.rs::fixed_brief_is_rendered_whole_and_flagged	covered	"  ! brief: empty 作业内容" before sections; preamble flag not rendered (G1)
+BR-030	pm brief flags an unknown heading of a fixed brief	tools/pm/cli/tests/commands.rs::fixed_brief_is_rendered_whole_and_flagged	covered	"  ! brief: unknown heading ### 计划" then all headings at column 0
+BR-031	pm show renders as pm brief does	tools/pm/cli/tests/commands.rs::fixed_brief_is_rendered_whole_and_flagged	covered	show Brief block == brief Brief block on the page-written incomplete brief
+BR-032	ledger export/import of a fixed brief	tools/pm/core/tests/ledger.rs::fixed_brief_headings_stay_inside_the_brief_body	covered	export then take over: six ### sections text unchanged
+BR-033	ledger export of a ## heading in the body	tools/pm/core/tests/ledger.rs::fixed_brief_headings_stay_inside_the_brief_body	covered	"## 背景\nwhy" comes back "### 背景\nwhy"
+BR-034	internal blank line in a section	tools/pm/cli/tests/commands.rs::fixed_brief_is_rendered_whole_and_flagged	covered	leading/trailing blanks trimmed, internal blank line "  "
+BR-035	## line inside a code fence	tools/pm/cli/tests/commands.rs::new_brief_refusals_list_each_problem_in_order	covered	unknown heading ## 备注 inside fence refused
+BR-036	indented ## line in content	tools/pm/cli/tests/commands.rs::new_brief_in_six_sections_is_stored_and_no_brief_warns	covered	"  ## indented" accepted and stored as sent
+BR-037	pm new without --brief, unknown template	tools/pm/cli/tests/commands.rs::new_brief_in_six_sections_is_stored_and_no_brief_warns	covered	exact server refusal "There is no template nothing. There are: ...", exit 1, nothing made, no warning line
+BR-038	pm result --section Brief malformed, no --item	tools/pm/cli/tests/commands.rs::result_brief_refusals_happen_before_any_request	covered	silent socket + --patience 1: exit 1, details + remedy, elapsed < 10 s (not exit 3)
+BR-039	pm result --append --section Brief, no --item	tools/pm/cli/tests/commands.rs::result_brief_refusals_happen_before_any_request	covered	silent socket + --patience 1: exit 2, message, elapsed < 10 s; "text not read" not separately observable (G4)
+BR-040	task-work skill block names the template	tools/pm/cli/tests/skills.rs::skills_point_at_the_brief_template	covered	block 0 (task-work ## The brief) verbatim in SKILL.md, six names in order, "pm template brief"
+BR-041	pm-service skill row names the template	tools/pm/cli/tests/skills.rs::skills_point_at_the_brief_template	covered	block 1 (| An issue | row) verbatim, names in order, pm template brief
+BR-042	task-flow skill lines name the template	tools/pm/cli/tests/skills.rs::skills_point_at_the_brief_template	covered	blocks 2 and 3 (lines 16 and 49) verbatim, names in order, pm template brief
+# GAPS (reviewer notes of T1468-2 pass bai-hua, confirmed by reading ca7f82a6c6):
+# G1	preamble before a fixed heading: show::brief_lines starts output at the first ##/### line (the while loop skips earlier non-heading lines), so a fixed brief with text before 背景 is flagged "! brief: text before 背景: line N" but that text is not printed; no render test for that form (BR-015 is refusal only, BR-029 empty, BR-030 unknown)
+# G2	headings "as written": DESIGN 5.1 Rendering says every column-0 ##/### heading line "as written"; show.rs brief_lines prints lines[i].trim_end(), so a heading with trailing spaces/CR (accepted by BR-003) renders trimmed; no test renders that form
+# G3	page ID in test comments: 5 of 6 new commands.rs test comments (template_brief_prints..., new_brief_in_six_sections..., result_brief_checks..., result_brief_refusals..., fixed_brief_is_rendered...) cite BR ids without the literal "DESIGN.md 5.1" (new_brief_refusals... cites it; skills.rs and ledger.rs cite it); traceability is via T1468-cases.tsv evidence only
+# G4	BR-039 "text not read": World::run writes stdin and closes it, so reading an empty stdin before the refusal is not distinguishable; exit 2, exact message and no request (silent socket, --patience 1, elapsed < 10 s) are checked

@@ -1,0 +1,503 @@
+# T1198-2 design: rows SCR-307..SCR-444 run against the rule as a model
+# model: /tmp/T1198-2r2/model2.py (independent of the product code, reads the row ids of design/cases/screens.tsv). Binary probes of today: /tmp/T1198-2r2/probes/all.sh, target/debug/cobaltite built 2026-12-31 21:52.
+
+ok SCR-307: X(10) at 2578 default: USC058 -> ('stop', 'USC058', 'X', []) (want ('stop', 'USC058', 'X', []))
+ok SCR-308: X(10) at 2578 unguaranteed: 3 chars, USC058 then USC056 -> ('runs', None, None, ['USC058', 'USC056']) (want ('runs', None, None, ['USC058', 'USC056']))
+ok SCR-309: X(4) at 2580 unguaranteed: fit 1, USC058 then USC056 -> ('runs', None, None, ['USC058', 'USC056']) (want ('runs', None, None, ['USC058', 'USC056']))
+ok SCR-310: PIC A at 2578 default: USC058 names A -> ('stop', 'USC058', 'A', []) (want ('stop', 'USC058', 'A', []))
+ok SCR-311: edited alpha at 2578 unguaranteed: USC058 then USC056 -> ('runs', None, None, ['USC058', 'USC056']) (want ('runs', None, None, ['USC058', 'USC056']))
+ok SCR-312: N 9(10) at 2578 default: USC058 before USC057 -> ('stop', 'USC058', 'N', []) (want ('stop', 'USC058', 'N', []))
+ok SCR-313: A + N at 2578 unguaranteed: N ignored USC057, A stays a field -> ('runs', None, None, ['USC058', 'USC057']) (want ('runs', None, None, ['USC058', 'USC057']))
+ok SCR-314: A + N edited at 2601 default: USC057 names N -> ('stop', 'USC057', 'N', []) (want ('stop', 'USC057', 'N', []))
+ok SCR-315: the same USC057 unguaranteed: N ignored -> ('runs', None, None, ['USC057']) (want ('runs', None, None, ['USC057']))
+ok SCR-316: A + N numeric at 2601 default: USC057 names N -> ('stop', 'USC057', 'N', []) (want ('stop', 'USC057', 'N', []))
+ok SCR-317: N at 2601 alone: step 2 USC055 before USC057 -> ('stop', 'USC055', None, []) (want ('stop', 'USC055', None, []))
+ok SCR-318: N at 2601 alone, USC057 unguaranteed only: step 2 USC055 before step 3 (USC057 never asked) -> ('stop', 'USC055', None, []) (want ('stop', 'USC055', None, []))
+ok SCR-319: N at 2601 alone all unguaranteed: step 2 ends it at once, USC055 only -> ('ends-at-once', None, None, ['USC055']) (want ('ends-at-once', None, None, ['USC055']))
+ok SCR-320: A + B X(5) at 2601 default: USC056 names B -> ('stop', 'USC056', 'B', []) (want ('stop', 'USC056', 'B', []))
+ok SCR-321: A + B X(5) at 2601 USC056 unguaranteed: B skipped -> ('runs', None, None, ['USC056']) (want ('runs', None, None, ['USC056']))
+ok SCR-322: X(2) at 2579 default: USC058 -> ('stop', 'USC058', 'X', []) (want ('stop', 'USC058', 'X', []))
+ok SCR-323: X(2) at 2579 USC058 unguaranteed: runs as today -> ('runs', None, None, ['USC058']) (want ('runs', None, None, ['USC058']))
+ok SCR-324: X(5) at 2579 default: USC058 before USC056 -> ('stop', 'USC058', 'X', []) (want ('stop', 'USC058', 'X', []))
+ok SCR-325: X(5) at 2579 all unguaranteed: USC058 then USC056 -> ('runs', None, None, ['USC058', 'USC056']) (want ('runs', None, None, ['USC058', 'USC056']))
+ok SCR-326: X(2) at 2578 (cols 78-79): no point -> ('runs', None, None, []) (want ('runs', None, None, []))
+ok SCR-327: SCREEN SECTION entry S1 X(5) at 2578 default: USC058 names S1 (not the USING target A) -> ('stop', 'USC058', 'S1', []) (want ('stop', 'USC058', 'S1', []))
+ok SCR-328: the same, USC058 unguaranteed only: USC056 names S1 -> ('stop', 'USC056', 'S1', ['USC058']) (want ('stop', 'USC056', 'S1', ['USC058']))
+ok SCR-329: Format 5 group A X(2), FILLER X(76), B X(2) at 0101: B at 78-79, no point -> ('runs', None, None, []) (want ('runs', None, None, []))
+ok SCR-330: A + table element T X(4) at 2601 USC056 unguaranteed: skipped -> ('runs', None, None, ['USC056']) (want ('runs', None, None, ['USC056']))
+ok SCR-331: A + REDEFINES Y X(5) at 2601 USC056 unguaranteed: skipped -> ('runs', None, None, ['USC056']) (want ('runs', None, None, ['USC056']))
+ok SCR-332: A + LINKAGE X X(5) at 2601 USC056 unguaranteed: skipped -> ('runs', None, None, ['USC056']) (want ('runs', None, None, ['USC056']))
+ok SCR-333: keys description is 25 by 80 (DESCRIBED_SIZE); a 24-line terminal gives 24*80 -> (2000, 1920) (want (2000, 1920))
+ok SCR-428: N ZZ9.99 at 2578 default: USC058 names N -> ('stop', 'USC058', 'N', []) (want ('stop', 'USC058', 'N', []))
+ok SCR-429: N ZZ9.99 at 2578 all unguaranteed: ends at once, USC058, USC057, USC055 -> ('ends-at-once', None, None, ['USC058', 'USC057', 'USC055']) (want ('ends-at-once', None, None, ['USC058', 'USC057', 'USC055']))
+ok SCR-429: the end at once: CRT STATUS K1 9, K2 0, K3 unchanged (None means left), failed for ON EXCEPTION -> (('9', '0', None), True) (want (('9', '0', None), True))
+ok SCR-436: SCREEN SECTION S1 USING A at 2578 unguaranteed, S1 held abcde: typed xyz -> S1/A xyzde (bytes beyond fit kept), then whole entry moved -> 'xyzde' (want 'xyzde')
+ok SCR-437: SCREEN SECTION S1 FROM A TO B at 2578 unguaranteed, S1 held abcde: typed xyz -> B xyzde, A unchanged -> ('xyzde', 'abcde') (want ('xyzde', 'abcde'))
+ok SCR-440: RM one field G (length 10) at 2578 default: USC058 names G -> ('stop', 'USC058', 'G', []) (want ('stop', 'USC058', 'G', []))
+ok SCR-441: RM G at 2578 unguaranteed: fit 3, USC058 then USC056; G keeps its bytes beyond -> ('runs', None, None, ['USC058', 'USC056']) (want ('runs', None, None, ['USC058', 'USC056']))
+ok SCR-441: G held abcde-fghi, typed xyz: first 3 bytes replaced, rest kept -> 'xyzde-fghi' (want 'xyzde-fghi')
+ok SCR-442: MODE IS BLOCK group G (length 10) at 2578 default: USC058 names G -> ('stop', 'USC058', 'G', []) (want ('stop', 'USC058', 'G', []))
+ok SCR-334: CURSOR 0101 before X at 0201: X at its first character -> ('X', 0) (want ('X', 0))
+ok SCR-335: CURSOR 0501 after X at 0201: no field, first in description order X -> ('X', 0) (want ('X', 0))
+ok SCR-336: CURSOR 0201 between A 0101 and B 0301 (A first): first field with at above 80 is B -> ('B', 0) (want ('B', 0))
+ok SCR-337: CURSOR 0201, S-A line 3 described first, S-B line 1 second: first with at above 80 is S-A -> ('S-A', 0) (want ('S-A', 0))
+ok SCR-338: CURSOR 0601 after both, S-A line 3 first, S-B line 1 second: no at above 400, first described S-A -> ('S-A', 0) (want ('S-A', 0))
+ok SCR-339: CURSOR on trailing CR of A 9(3)CR (last digit offset 2), B after it: next in description order is B -> ('B', 0) (want ('B', 0))
+ok SCR-340: CURSOR on trailing CR of the only field A 9(3)CR: no next, first field A at its first character -> ('A', 0) (want ('A', 0))
+ok SCR-341: invalid CURSOR place ignored: first field X -> ('X', 0) (want ('X', 0))
+ok SCR-342: Format 5 group A(2) at 0, FILLER, B(2) at 4, CURSOR 0104 (place 3): B -> ('B', 0) (want ('B', 0))
+ok SCR-343: old USC040 test: CURSOR 0110 (place 9) behind the only field X(4) at 0101: X at its start -> ('X', 0) (want ('X', 0))
+ok SCR-438: protected position of A (line 3, 9(3)CR, described first) with B (line 1, described second): fallback goes to B, next in description order -> ('B', 0) (want ('B', 0))
+ok SCR-439: the same with D at line 4 described third: description order sends the fallback to B -> ('B', 0) (want ('B', 0))
+ok SCR-439: today's code sends the same fallback to D (smallest at above place): the change is real (probe p_curcr3: C 0402, D Zdd) -> 'D' (want 'D')
+ok SCR-345: COLUMN -5 after ABC at line 2 col 1 (start 0): line 1 col 78 -> ('ok', [(2, 1), (1, 78)]) (want ('ok', [(2, 1), (1, 78)]))
+ok SCR-346: COLUMN +85 after AB at line 1 col 1: line 2 col 7 -> ('ok', [(1, 1), (2, 7)]) (want ('ok', [(1, 1), (2, 7)]))
+ok SCR-347: LINE -1 COL 5 after line 3 -> line 2 col 5; COLUMN -2 after ABC at line 1 col 5 -> line 1 col 5 -> (('ok', [(3, 1), (2, 5)]), ('ok', [(1, 5), (1, 5)])) (want (('ok', [(3, 1), (2, 5)]), ('ok', [(1, 5), (1, 5)])))
+ok SCR-348: COLUMN -90 after AB at line 1 col 1: line -1 col 72 refused -> ('stop', 'line -1, column 72 is not on the screen') (want ('stop', 'line -1, column 72 is not on the screen'))
+ok SCR-349: AT 0190 on 80 columns wraps by the line length to line 2 column 10 (Screen::place) -> (2, 10) (want (2, 10))
+ok SCR-430: AT 0205 (start 84): ABC at relative 1,1 is line 2 col 5; COLUMN -5 after it is absolute column 2 on screen (no wrap) -> ('ok', [(2, 5), (2, 2)]) (want ('ok', [(2, 5), (2, 2)]))
+ok SCR-431: AT 0205: COLUMN +74 after ABC is relative 77, absolute 81, wraps to line 3 col 1 -> ('ok', [(2, 5), (3, 1)]) (want ('ok', [(2, 5), (3, 1)]))
+ok SCR-432: AT 0105 (start 4): COLUMN -20 after ABC is absolute -13, wraps to line 0 col 67 refused with absolute values -> ('stop', 'line 0, column 67 is not on the screen') (want ('stop', 'line 0, column 67 is not on the screen'))
+ok SCR-432: today refuses the same program as line 1, column -17 (relative) - probe p_e3_at0105 -> True (want True)
+ok SCR-433: LINE - 1 after LINE 1: absolute line 0 refused -> ('stop', 'line 0, column 1 is not on the screen') (want ('stop', 'line 0, column 1 is not on the screen'))
+ok SCR-434: COLUMN 85 (Step::To) at start 0: wraps to line 2 col 5 -> ('ok', [(2, 5)]) (want ('ok', [(2, 5)]))
+ok SCR-435: COLUMN 133 at start 0: wraps by 80 to line 2 col 53 (no bound of 132) -> ('ok', [(2, 53)]) (want ('ok', [(2, 53)]))
+ok SCR-430: the old relative wrap would give relative column 78 and line 0 for SCR-430 -> (78, 0) (want (78, 0))
+ok SCR-350: PIC A(5) fields: '1' rejected (USC059), message names the item A -> (False, 'A') (want (False, 'A'))
+ok SCR-351: PIC A(5) 'a1b2': takes ab, 2 rejected -> ('ab   ', 2) (want ('ab   ', 2))
+ok SCR-352: PIC A(5) 'a b': letters and space only, none rejected -> ('a b  ', 0) (want ('a b  ', 0))
+ok SCR-353: SCREEN SECTION S1 'abc' WITH UPPER, keys 1a: '1' rejected, default refuses USC059 naming S1 -> (False, 'S1') (want (False, 'S1'))
+ok SCR-354: SCREEN SECTION S1 'abc' WITH UPPER, keys 1a unguaranteed: '1' rejected silently, 'a' becomes 'A' at pos 0 -> Abc -> ('Abc', 1) (want ('Abc', 1))
+ok SCR-355: group A(2) B(2) keys 1a2b: A gets ab, B spaces, 2 rejected -> ('ab', 2) (want ('ab', 2))
+ok SCR-356: table element A(2) keys x1: x taken, '1' rejected -> ('x ', 1) (want ('x ', 1))
+ok SCR-357: B REDEFINES A X(2) 'ab', B PIC A(2), keys 1z: '1' rejected, 'z' at pos 0 -> A/B zb -> ('zb', 1) (want ('zb', 1))
+ok SCR-358: LINKAGE A(2) spaces keys 1x: x taken, 1 rejected -> ('x ', 1) (want ('x ', 1))
+ok SCR-359: PIC X(3) '1a2': an alphanumeric field is not alphabetic, every character is taken -> (False, ('1a2', 0)) (want (False, ('1a2', 0)))
+ok SCR-361: XOPEN refreshes the USING items before ACCEPT -> True (want True)
+ok SCR-362: XOPEN"3" refreshes -> True (want True)
+ok SCR-363: XOPEN"4" refreshes -> True (want True)
+ok SCR-364: NOXOPEN (or none) no refresh -> (False, False) (want (False, False))
+ok SCR-365: XOPEN then NOXOPEN: the later NOXOPEN sets xopen false, no refresh -> False (want False)
+ok SCR-366: XOPEN with a screen item FROM and TO: refused at lowering (as ACCEPTREFRESH) -> True (want True)
+ok SCR-367: XOPEN order: refresh before BELL and ACCEPT (HRLHLHPDF801 general rules) -> True (want True)
+ok SCR-368: XOPEN with a plain ACCEPT/DISPLAY (no USING item) and a screen item shown only: nothing refreshed -> (0, 1) (want (0, 1))
+ok SCR-369: graph: XOPEN gives an implicit read of the USING item; NOXOPEN or none does not -> (True, False, False) (want (True, False, False))
+ok SCR-370: RM group DISPLAY one item with FILLER -> x-y -> (True, 'x-y') (want (True, 'x-y'))
+ok SCR-371: RM"ANSI" one item -> x-y -> (True, 'x-y') (want (True, 'x-y'))
+ok SCR-372: NORM (or none) splits as before -> x y -> (False, 'x y') (want (False, 'x y'))
+ok SCR-373: MS already block -> x-y -> True (want True)
+ok SCR-374: RM ACCEPT group one field, keys q9z into FILLER positions -> G q9z -> (True, 'q9z') (want (True, 'q9z'))
+ok SCR-375: RM Screen Section items unchanged (typed_screen not block) -> False (want False)
+ok SCR-376: RM table element and REDEFINES group one item -> True (want True)
+ok SCR-378: 4.0+: SPACES 0101 6/1 then text + ERASE EOL at 0501 inherit 6/1 -> ([6, 1], [6, 1]) (want ([6, 1], [6, 1]))
+ok SCR-379: 4.0+: Screen Section item at painted position inherits 6/1 -> [6, 1] (want [6, 1])
+ok SCR-380: 4.0+: partial display FG 6 then ERASE EOL inherits 6/0, others 7/0 -> ([6, 0], [6, 0], [7, 0]) (want ([6, 0], [6, 0], [7, 0]))
+ok SCR-381: 4.0+: BLANK SCREEN clears earlier cell colours -> [7, 0] (want [7, 0])
+ok SCR-382: old rule: no inheritance, C takes default 7/0 -> [7, 0] (want [7, 0])
+ok SCR-383: old rule: SPACES at 1,1 sets default 6, scrolled line 6/0 -> [6, 0] (want [6, 0])
+ok SCR-384: 4.0+: SPACES at 1,1 sets no default, scrolled line 7/0 -> [7, 0] (want [7, 0])
+ok SCR-385: BLANK SCREEN with FG 2 sets default fg 2, bg 0; no point -> (None, [2, 0]) (want (None, [2, 0]))
+ok SCR-386: BLANK SCREEN with BG 4 keeps fg 7 -> (None, [7, 4]) (want (None, [7, 4]))
+ok SCR-387: Screen Section BLANK SCREEN FG 2 sets default for later display -> [2, 0] (want [2, 0])
+ok SCR-388: BLANK SCREEN BG 4 after FG default 2: USC060 at default -> 'USC060' (want 'USC060')
+ok SCR-389: the same unguaranteed: fg returns 7, bg 4 -> (None, [7, 4]) (want (None, [7, 4]))
+ok SCR-390: BLANK SCREEN no colour after FG 2: USC060 -> 'USC060' (want 'USC060')
+ok SCR-391: the same unguaranteed: 7/0 -> (None, [7, 0]) (want (None, [7, 0]))
+ok SCR-392: initial BLANK SCREEN: 7/0, no point -> (None, [7, 0]) (want (None, [7, 0]))
+ok SCR-393: Screen Section BLANK SCREEN BG 4 after FG 2: USC060 -> 'USC060' (want 'USC060')
+ok SCR-394: BLANK SCREEN gives FG again: no point, default 6/0 -> (None, [6, 0]) (want (None, [6, 0]))
+ok SCR-395: old rule: SPACES at 0102 sets no default; C 7/0 -> ([7, 0], [7, 0]) (want ([7, 0], [7, 0]))
+ok SCR-396: old rule: SPACES at 0101 default 6, text takes 6/0 -> ([6, 0], [6, 0]) (want ([6, 0], [6, 0]))
+ok SCR-397: ALL X"02" clear sets no default: later BLANK SCREEN no USC060, 7/0 -> (None, [7, 0]) (want (None, [7, 0]))
+ok SCR-399: 4.0+: per-position inheritance inside a window too -> [6, 0] (want [6, 0])
+ok SCR-443: per-position: Format 3 with both options ends the default (7/0); the later BLANK SCREEN no USC060 -> (None, [7, 0], [7, 0], [7, 0]) (want (None, [7, 0], [7, 0], [7, 0]))
+ok SCR-443: whole-screen: Format 3 with both options ends the default (7/0); the later BLANK SCREEN no USC060 -> (None, [7, 0], [7, 0], [7, 0]) (want (None, [7, 0], [7, 0], [7, 0]))
+ok SCR-444: old rule: after both options end the default, SPACES at 1,1 sets 1/2; the later BLANK SCREEN asks USC060 -> ('USC060', [1, 2]) (want ('USC060', [1, 2]))
+ok SCR-401: ZZ9.99 0 prompt -> **0.00 -> '**0.00' (want '**0.00')
+ok SCR-402: ZZZ.99 0 -> ***.00 -> '***.00' (want '***.00')
+ok SCR-402: ZZ.99 0 -> **.00 -> '**.00' (want '**.00')
+ok SCR-402: ZZZ9 0 -> ***0 -> '***0' (want '***0')
+ok SCR-403: ZZ9.99 12.34 -> *12.34 -> '*12.34' (want '*12.34')
+ok SCR-403: ZZ9.99 123.45 -> 123.45 -> '123.45' (want '123.45')
+ok SCR-404: 9(3) nonedited no prompt: 000 -> '000' (want '000')
+ok SCR-404: 99.99 no zero-suppression: 00.00 -> '00.00' (want '00.00')
+ok SCR-405: Screen Section item without PROMPT clause: PROMPT on, default prompt a space, shows as before -> '  0.00' (want '  0.00')
+ok SCR-406: ZZ9.99 WITH PROMPT, typed 1: **1.00 during, prompt gone at end -> '**1.00' (want '**1.00')
+ok SCR-409: DISPLAY a AT 2580 b (a at 1999, b at 2000): USC058 -> True (want True)
+ok SCR-410: accepted: a at 1999 shown, b at 2000 dropped (clip) -> (True, False) (want (True, False))
+ok SCR-411: DISPLAY xy AT 2579 (1998 + 2): USC058 -> True (want True)
+ok SCR-412: DISPLAY x AT 2578 (1997 + 1): no point -> False (want False)
+ok SCR-413: clears at 0101 / 2580 / ERASE EOL: no point -> False (want False)
+ok SCR-414: AT 2601 scrolls one line -> place 1920; text at 1920 does not ask -> False (want False)
+ok SCR-415: Screen Section item entirely off screen: 501 truncation, no point -> False (want False)
+ok SCR-416: Screen Section item at 2579 running off: 501 truncation, no point -> False (want False)
+ok SCR-417: DISPLAY ALL x AT 2580 WITH SIZE 5 (1999 + 5): USC058 -> True (want True)
+ok SCR-418: accepted: x at 1999 shown, the rest dropped -> True (want True)
+ok SCR-419: DISPLAY S T: refused at lowering -> True (want True)
+ok SCR-420: DISPLAY S S: refused at lowering -> True (want True)
+ok SCR-421: DISPLAY S x: runs as today -> False (want False)
+ok SCR-422: DISPLAY a b: Format 3, runs -> False (want False)
+ok SCR-423: DISPLAY S T x: refused at lowering -> True (want True)
+ok SCR-424: six points unknown/MF/choice; default refuse; measured refuses for MF; unguaranteed accepts; USC040 retired -> (True, ['refuse', 'refuse', 'refuse', 'refuse', 'refuse', 'refuse'], 'refuse', ('accept', 'ignored'), ('retired', 'USC040 is no longer a point, so remove this setting')) (want (True, ['refuse', 'refuse', 'refuse', 'refuse', 'refuse', 'refuse'], 'refuse', ('accept', 'ignored'), ('retired', 'USC040 is no longer a point, so remove this setting')))
+ok SCR-344: USC040 retired: a policy naming it is refused -> ('retired', 'USC040 is no longer a point, so remove this setting') (want ('retired', 'USC040 is no longer a point, so remove this setting'))
+ok SCR-425: a project policy names each of the six at refuse and unguaranteed -> [('USC055', 'refuse', 'refuse'), ('USC055', 'unguaranteed', 'accept'), ('USC056', 'refuse', 'refuse'), ('USC056', 'unguaranteed', 'accept')] (want [('USC055', 'refuse', 'refuse'), ('USC055', 'unguaranteed', 'accept'), ('USC056', 'refuse', 'refuse'), ('USC056', 'unguaranteed', 'accept')])
+ok SCR-426: A at 2601 USC055 unguaranteed: ends at once with status 9/0, failed so ON EXCEPTION runs -> ('ends-at-once', None, None, ['USC055']) (want ('ends-at-once', None, None, ['USC055']))
+ok SCR-427: ACCEPT A AT 2601 USC055 unguaranteed: failed (ON EXCEPTION taken, NOT ON EXCEPTION not) -> ('ends-at-once', None, None, ['USC055']) (want ('ends-at-once', None, None, ['USC055']))
+
+## every row
+SCR-307: ok model: X(10) at 2578 default: USC058: got ('stop', 'USC058', 'X', []) want ('stop', 'USC058', 'X', []) ok
+SCR-308: ok model: X(10) at 2578 unguaranteed: 3 chars, USC058 then USC056: got ('runs', None, None, ['USC058', 'USC056']) want ('runs', None, None, ['USC058', 'USC056']) ok
+SCR-309: ok model: X(4) at 2580 unguaranteed: fit 1, USC058 then USC056: got ('runs', None, None, ['USC058', 'USC056']) want ('runs', None, None, ['USC058', 'USC056']) ok
+SCR-310: ok model: PIC A at 2578 default: USC058 names A: got ('stop', 'USC058', 'A', []) want ('stop', 'USC058', 'A', []) ok
+SCR-311: ok model: edited alpha at 2578 unguaranteed: USC058 then USC056: got ('runs', None, None, ['USC058', 'USC056']) want ('runs', None, None, ['USC058', 'USC056']) ok
+SCR-312: ok model: N 9(10) at 2578 default: USC058 before USC057: got ('stop', 'USC058', 'N', []) want ('stop', 'USC058', 'N', []) ok
+SCR-313: ok model: A + N at 2578 unguaranteed: N ignored USC057, A stays a field: got ('runs', None, None, ['USC058', 'USC057']) want ('runs', None, None, ['USC058', 'USC057']) ok
+SCR-314: ok model: A + N edited at 2601 default: USC057 names N: got ('stop', 'USC057', 'N', []) want ('stop', 'USC057', 'N', []) ok
+SCR-315: ok model: the same USC057 unguaranteed: N ignored: got ('runs', None, None, ['USC057']) want ('runs', None, None, ['USC057']) ok
+SCR-316: ok model: A + N numeric at 2601 default: USC057 names N: got ('stop', 'USC057', 'N', []) want ('stop', 'USC057', 'N', []) ok
+SCR-317: ok model: N at 2601 alone: step 2 USC055 before USC057: got ('stop', 'USC055', None, []) want ('stop', 'USC055', None, []) ok
+SCR-318: ok model: N at 2601 alone, USC057 unguaranteed only: step 2 USC055 before step 3 (USC057 never asked): got ('stop', 'USC055', None, []) want ('stop', 'USC055', None, []) ok
+SCR-319: ok model: N at 2601 alone all unguaranteed: step 2 ends it at once, USC055 only: got ('ends-at-once', None, None, ['USC055']) want ('ends-at-once', None, None, ['USC055']) ok
+SCR-320: ok model: A + B X(5) at 2601 default: USC056 names B: got ('stop', 'USC056', 'B', []) want ('stop', 'USC056', 'B', []) ok
+SCR-321: ok model: A + B X(5) at 2601 USC056 unguaranteed: B skipped: got ('runs', None, None, ['USC056']) want ('runs', None, None, ['USC056']) ok
+SCR-322: ok model: X(2) at 2579 default: USC058: got ('stop', 'USC058', 'X', []) want ('stop', 'USC058', 'X', []) ok
+SCR-323: ok model: X(2) at 2579 USC058 unguaranteed: runs as today: got ('runs', None, None, ['USC058']) want ('runs', None, None, ['USC058']) ok
+SCR-324: ok model: X(5) at 2579 default: USC058 before USC056: got ('stop', 'USC058', 'X', []) want ('stop', 'USC058', 'X', []) ok
+SCR-325: ok model: X(5) at 2579 all unguaranteed: USC058 then USC056: got ('runs', None, None, ['USC058', 'USC056']) want ('runs', None, None, ['USC058', 'USC056']) ok
+SCR-326: ok model: X(2) at 2578 (cols 78-79): no point: got ('runs', None, None, []) want ('runs', None, None, []) ok
+SCR-327: ok model: SCREEN SECTION entry S1 X(5) at 2578 default: USC058 names S1 (not the USING target A): got ('stop', 'USC058', 'S1', []) want ('stop', 'USC058', 'S1', []) ok
+SCR-328: ok model: the same, USC058 unguaranteed only: USC056 names S1: got ('stop', 'USC056', 'S1', ['USC058']) want ('stop', 'USC056', 'S1', ['USC058']) ok
+SCR-329: ok model: Format 5 group A X(2), FILLER X(76), B X(2) at 0101: B at 78-79, no point: got ('runs', None, None, []) want ('runs', None, None, []) ok
+SCR-330: ok model: A + table element T X(4) at 2601 USC056 unguaranteed: skipped: got ('runs', None, None, ['USC056']) want ('runs', None, None, ['USC056']) ok
+SCR-331: ok model: A + REDEFINES Y X(5) at 2601 USC056 unguaranteed: skipped: got ('runs', None, None, ['USC056']) want ('runs', None, None, ['USC056']) ok
+SCR-332: ok model: A + LINKAGE X X(5) at 2601 USC056 unguaranteed: skipped: got ('runs', None, None, ['USC056']) want ('runs', None, None, ['USC056']) ok
+SCR-333: ok model: keys description is 25 by 80 (DESCRIBED_SIZE); a 24-line terminal gives 24*80: got (2000, 1920) want (2000, 1920) ok
+SCR-334: ok model: CURSOR 0101 before X at 0201: X at its first character: got ('X', 0) want ('X', 0) ok
+SCR-335: ok model: CURSOR 0501 after X at 0201: no field, first in description order X: got ('X', 0) want ('X', 0) ok
+SCR-336: ok model: CURSOR 0201 between A 0101 and B 0301 (A first): first field with at above 80 is B: got ('B', 0) want ('B', 0) ok
+SCR-337: ok model: CURSOR 0201, S-A line 3 described first, S-B line 1 second: first with at above 80 is S-A: got ('S-A', 0) want ('S-A', 0) ok
+SCR-338: ok model: CURSOR 0601 after both, S-A line 3 first, S-B line 1 second: no at above 400, first described S-A: got ('S-A', 0) want ('S-A', 0) ok
+SCR-339: ok model: CURSOR on trailing CR of A 9(3)CR (last digit offset 2), B after it: next in description order is B: got ('B', 0) want ('B', 0) ok
+SCR-340: ok model: CURSOR on trailing CR of the only field A 9(3)CR: no next, first field A at its first character: got ('A', 0) want ('A', 0) ok
+SCR-341: ok model: invalid CURSOR place ignored: first field X: got ('X', 0) want ('X', 0) ok
+SCR-342: ok model: Format 5 group A(2) at 0, FILLER, B(2) at 4, CURSOR 0104 (place 3): B: got ('B', 0) want ('B', 0) ok
+SCR-343: ok model: old USC040 test: CURSOR 0110 (place 9) behind the only field X(4) at 0101: X at its start: got ('X', 0) want ('X', 0) ok
+SCR-344: ok model: USC040 retired: a policy naming it is refused: got ('retired', 'USC040 is no longer a point, so remove this setting') want ('retired', 'USC040 is no longer a point, so remove this setting') ok
+SCR-345: ok model: COLUMN -5 after ABC at line 2 col 1 (start 0): line 1 col 78: got ('ok', [(2, 1), (1, 78)]) want ('ok', [(2, 1), (1, 78)]) ok
+SCR-346: ok model: COLUMN +85 after AB at line 1 col 1: line 2 col 7: got ('ok', [(1, 1), (2, 7)]) want ('ok', [(1, 1), (2, 7)]) ok
+SCR-347: ok model: LINE -1 COL 5 after line 3 -> line 2 col 5; COLUMN -2 after ABC at line 1 col 5 -> line 1 col 5: got (('ok', [(3, 1), (2, 5)]), ('ok', [(1, 5), (1, 5)])) want (('ok', [(3, 1), (2, 5)]), ('ok', [(1, 5), (1, 5)])) ok
+SCR-348: ok model: COLUMN -90 after AB at line 1 col 1: line -1 col 72 refused: got ('stop', 'line -1, column 72 is not on the screen') want ('stop', 'line -1, column 72 is not on the screen') ok
+SCR-349: ok model: AT 0190 on 80 columns wraps by the line length to line 2 column 10 (Screen::place): got (2, 10) want (2, 10) ok
+SCR-350: ok model: PIC A(5) fields: '1' rejected (USC059), message names the item A: got (False, 'A') want (False, 'A') ok
+SCR-351: ok model: PIC A(5) 'a1b2': takes ab, 2 rejected: got ('ab   ', 2) want ('ab   ', 2) ok
+SCR-352: ok model: PIC A(5) 'a b': letters and space only, none rejected: got ('a b  ', 0) want ('a b  ', 0) ok
+SCR-353: ok model: SCREEN SECTION S1 'abc' WITH UPPER, keys 1a: '1' rejected, default refuses USC059 naming S1: got (False, 'S1') want (False, 'S1') ok
+SCR-354: ok model: SCREEN SECTION S1 'abc' WITH UPPER, keys 1a unguaranteed: '1' rejected silently, 'a' becomes 'A' at pos 0 -> Abc: got ('Abc', 1) want ('Abc', 1) ok
+SCR-355: ok model: group A(2) B(2) keys 1a2b: A gets ab, B spaces, 2 rejected: got ('ab', 2) want ('ab', 2) ok
+SCR-356: ok model: table element A(2) keys x1: x taken, '1' rejected: got ('x ', 1) want ('x ', 1) ok
+SCR-357: ok model: B REDEFINES A X(2) 'ab', B PIC A(2), keys 1z: '1' rejected, 'z' at pos 0 -> A/B zb: got ('zb', 1) want ('zb', 1) ok
+SCR-358: ok model: LINKAGE A(2) spaces keys 1x: x taken, 1 rejected: got ('x ', 1) want ('x ', 1) ok
+SCR-359: ok model: PIC X(3) '1a2': an alphanumeric field is not alphabetic, every character is taken: got (False, ('1a2', 0)) want (False, ('1a2', 0)) ok
+SCR-360: read: not modelled: runs: as before, no change -- read against design/screens.md; test crates/cobaltite-interp/tests/screens_gnucobol.rs::as_cobc_shows_them
+SCR-361: ok model: XOPEN refreshes the USING items before ACCEPT: got True want True ok
+SCR-362: ok model: XOPEN"3" refreshes: got True want True ok
+SCR-363: ok model: XOPEN"4" refreshes: got True want True ok
+SCR-364: ok model: NOXOPEN (or none) no refresh: got (False, False) want (False, False) ok
+SCR-365: ok model: XOPEN then NOXOPEN: the later NOXOPEN sets xopen false, no refresh: got False want False ok
+SCR-366: ok model: XOPEN with a screen item FROM and TO: refused at lowering (as ACCEPTREFRESH): got True want True ok
+SCR-367: ok model: XOPEN order: refresh before BELL and ACCEPT (HRLHLHPDF801 general rules): got True want True ok
+SCR-368: ok model: XOPEN with a plain ACCEPT/DISPLAY (no USING item) and a screen item shown only: nothing refreshed: got (0, 1) want (0, 1) ok
+SCR-369: ok model: graph: XOPEN gives an implicit read of the USING item; NOXOPEN or none does not: got (True, False, False) want (True, False, False) ok
+SCR-370: ok model: RM group DISPLAY one item with FILLER -> x-y: got (True, 'x-y') want (True, 'x-y') ok
+SCR-371: ok model: RM"ANSI" one item -> x-y: got (True, 'x-y') want (True, 'x-y') ok
+SCR-372: ok model: NORM (or none) splits as before -> x y: got (False, 'x y') want (False, 'x y') ok
+SCR-373: ok model: MS already block -> x-y: got True want True ok
+SCR-374: ok model: RM ACCEPT group one field, keys q9z into FILLER positions -> G q9z: got (True, 'q9z') want (True, 'q9z') ok
+SCR-375: ok model: RM Screen Section items unchanged (typed_screen not block): got False want False ok
+SCR-376: ok model: RM table element and REDEFINES group one item: got True want True ok
+SCR-377: read: not modelled: the refusal words of the place and the registry text are read against design/screens.md and the six entries; the code test is crates/cobaltite-interp/tests/screens.rs::screen_section
+SCR-378: ok model: 4.0+: SPACES 0101 6/1 then text + ERASE EOL at 0501 inherit 6/1: got ([6, 1], [6, 1]) want ([6, 1], [6, 1]) ok
+SCR-379: ok model: 4.0+: Screen Section item at painted position inherits 6/1: got [6, 1] want [6, 1] ok
+SCR-380: ok model: 4.0+: partial display FG 6 then ERASE EOL inherits 6/0, others 7/0: got ([6, 0], [6, 0], [7, 0]) want ([6, 0], [6, 0], [7, 0]) ok
+SCR-381: ok model: 4.0+: BLANK SCREEN clears earlier cell colours: got [7, 0] want [7, 0] ok
+SCR-382: ok model: old rule: no inheritance, C takes default 7/0: got [7, 0] want [7, 0] ok
+SCR-383: ok model: old rule: SPACES at 1,1 sets default 6, scrolled line 6/0: got [6, 0] want [6, 0] ok
+SCR-384: ok model: 4.0+: SPACES at 1,1 sets no default, scrolled line 7/0: got [7, 0] want [7, 0] ok
+SCR-385: ok model: BLANK SCREEN with FG 2 sets default fg 2, bg 0; no point: got (None, [2, 0]) want (None, [2, 0]) ok
+SCR-386: ok model: BLANK SCREEN with BG 4 keeps fg 7: got (None, [7, 4]) want (None, [7, 4]) ok
+SCR-387: ok model: Screen Section BLANK SCREEN FG 2 sets default for later display: got [2, 0] want [2, 0] ok
+SCR-388: ok model: BLANK SCREEN BG 4 after FG default 2: USC060 at default: got 'USC060' want 'USC060' ok
+SCR-389: ok model: the same unguaranteed: fg returns 7, bg 4: got (None, [7, 4]) want (None, [7, 4]) ok
+SCR-390: ok model: BLANK SCREEN no colour after FG 2: USC060: got 'USC060' want 'USC060' ok
+SCR-391: ok model: the same unguaranteed: 7/0: got (None, [7, 0]) want (None, [7, 0]) ok
+SCR-392: ok model: initial BLANK SCREEN: 7/0, no point: got (None, [7, 0]) want (None, [7, 0]) ok
+SCR-393: ok model: Screen Section BLANK SCREEN BG 4 after FG 2: USC060: got 'USC060' want 'USC060' ok
+SCR-394: ok model: BLANK SCREEN gives FG again: no point, default 6/0: got (None, [6, 0]) want (None, [6, 0]) ok
+SCR-395: ok model: old rule: SPACES at 0102 sets no default; C 7/0: got ([7, 0], [7, 0]) want ([7, 0], [7, 0]) ok
+SCR-396: ok model: old rule: SPACES at 0101 default 6, text takes 6/0: got ([6, 0], [6, 0]) want ([6, 0], [6, 0]) ok
+SCR-397: ok model: ALL X"02" clear sets no default: later BLANK SCREEN no USC060, 7/0: got (None, [7, 0]) want (None, [7, 0]) ok
+SCR-398: read: not modelled: runs: the colours of the window are the defaults in its statements, as the test of the window holds -- read against design/screens.md; test crates/cobaltite-interp/tests/screens.rs::window_colours_are_the_defaults_in_the_window_acu_6_148_6_149
+SCR-399: ok model: 4.0+: per-position inheritance inside a window too: got [6, 0] want [6, 0] ok
+SCR-400: read: not modelled: the refusal words of the place and the registry text are read against design/screens.md and the six entries; the code test is crates/cobaltite-interp/tests/screens.rs::windows_refused
+SCR-401: ok model: ZZ9.99 0 prompt -> **0.00: got '**0.00' want '**0.00' ok
+SCR-402: ok model: ZZZ.99 0 -> ***.00: got '***.00' want '***.00' ok; ZZ.99 0 -> **.00: got '**.00' want '**.00' ok; ZZZ9 0 -> ***0: got '***0' want '***0' ok
+SCR-403: ok model: ZZ9.99 12.34 -> *12.34: got '*12.34' want '*12.34' ok; ZZ9.99 123.45 -> 123.45: got '123.45' want '123.45' ok
+SCR-404: ok model: 9(3) nonedited no prompt: 000: got '000' want '000' ok; 99.99 no zero-suppression: 00.00: got '00.00' want '00.00' ok
+SCR-405: ok model: Screen Section item without PROMPT clause: PROMPT on, default prompt a space, shows as before: got '  0.00' want '  0.00' ok
+SCR-406: ok model: ZZ9.99 WITH PROMPT, typed 1: **1.00 during, prompt gone at end: got '**1.00' want '**1.00' ok
+SCR-407: read: not modelled: the notice line and count are checked by the registry tests and crates/cobaltite-interp/tests/screens.rs::keys
+SCR-408: read: not modelled: the notice line and count are checked by the registry tests and crates/cobaltite-interp/tests/screens.rs::keys
+SCR-409: ok model: DISPLAY a AT 2580 b (a at 1999, b at 2000): USC058: got True want True ok
+SCR-410: ok model: accepted: a at 1999 shown, b at 2000 dropped (clip): got (True, False) want (True, False) ok
+SCR-411: ok model: DISPLAY xy AT 2579 (1998 + 2): USC058: got True want True ok
+SCR-412: ok model: DISPLAY x AT 2578 (1997 + 1): no point: got False want False ok
+SCR-413: ok model: clears at 0101 / 2580 / ERASE EOL: no point: got False want False ok
+SCR-414: ok model: AT 2601 scrolls one line -> place 1920; text at 1920 does not ask: got False want False ok
+SCR-415: ok model: Screen Section item entirely off screen: 501 truncation, no point: got False want False ok
+SCR-416: ok model: Screen Section item at 2579 running off: 501 truncation, no point: got False want False ok
+SCR-417: ok model: DISPLAY ALL x AT 2580 WITH SIZE 5 (1999 + 5): USC058: got True want True ok
+SCR-418: ok model: accepted: x at 1999 shown, the rest dropped: got True want True ok
+SCR-419: ok model: DISPLAY S T: refused at lowering: got True want True ok
+SCR-420: ok model: DISPLAY S S: refused at lowering: got True want True ok
+SCR-421: ok model: DISPLAY S x: runs as today: got False want False ok
+SCR-422: ok model: DISPLAY a b: Format 3, runs: got False want False ok
+SCR-423: ok model: DISPLAY S T x: refused at lowering: got True want True ok
+SCR-424: ok model: six points unknown/MF/choice; default refuse; measured refuses for MF; unguaranteed accepts; USC040 retired: got (True, ['refuse', 'refuse', 'refuse', 'refuse', 'refuse', 'refuse'], 'refuse', ('accept', 'ignored'), ('retired', 'USC040 is no longer a point, so remove this setting')) want (True, ['refuse', 'refuse', 'refuse', 'refuse', 'refuse', 'refuse'], 'refuse', ('accept', 'ignored'), ('retired', 'USC040 is no longer a point, so remove this setting')) ok
+SCR-425: ok model: a project policy names each of the six at refuse and unguaranteed: got [('USC055', 'refuse', 'refuse'), ('USC055', 'unguaranteed', 'accept'), ('USC056', 'refuse', 'refuse'), ('USC056', 'unguaranteed', 'accept')] want [('USC055', 'refuse', 'refuse'), ('USC055', 'unguaranteed', 'accept'), ('USC056', 'refuse', 'refuse'), ('USC056', 'unguaranteed', 'accept')] ok
+SCR-426: ok model: A at 2601 USC055 unguaranteed: ends at once with status 9/0, failed so ON EXCEPTION runs: got ('ends-at-once', None, None, ['USC055']) want ('ends-at-once', None, None, ['USC055']) ok
+SCR-427: ok model: ACCEPT A AT 2601 USC055 unguaranteed: failed (ON EXCEPTION taken, NOT ON EXCEPTION not): got ('ends-at-once', None, None, ['USC055']) want ('ends-at-once', None, None, ['USC055']) ok
+SCR-428: ok model: N ZZ9.99 at 2578 default: USC058 names N: got ('stop', 'USC058', 'N', []) want ('stop', 'USC058', 'N', []) ok
+SCR-429: ok model: N ZZ9.99 at 2578 all unguaranteed: ends at once, USC058, USC057, USC055: got ('ends-at-once', None, None, ['USC058', 'USC057', 'USC055']) want ('ends-at-once', None, None, ['USC058', 'USC057', 'USC055']) ok; the end at once: CRT STATUS K1 9, K2 0, K3 unchanged (None means left), failed for ON EXCEPTION: got (('9', '0', None), True) want (('9', '0', None), True) ok
+SCR-430: ok model: AT 0205 (start 84): ABC at relative 1,1 is line 2 col 5; COLUMN -5 after it is absolute column 2 on screen (no wrap): got ('ok', [(2, 5), (2, 2)]) want ('ok', [(2, 5), (2, 2)]) ok; the old relative wrap would give relative column 78 and line 0 for SCR-430: got (78, 0) want (78, 0) ok
+SCR-431: ok model: AT 0205: COLUMN +74 after ABC is relative 77, absolute 81, wraps to line 3 col 1: got ('ok', [(2, 5), (3, 1)]) want ('ok', [(2, 5), (3, 1)]) ok
+SCR-432: ok model: AT 0105 (start 4): COLUMN -20 after ABC is absolute -13, wraps to line 0 col 67 refused with absolute values: got ('stop', 'line 0, column 67 is not on the screen') want ('stop', 'line 0, column 67 is not on the screen') ok; today refuses the same program as line 1, column -17 (relative) - probe p_e3_at0105: got True want True ok
+SCR-433: ok model: LINE - 1 after LINE 1: absolute line 0 refused: got ('stop', 'line 0, column 1 is not on the screen') want ('stop', 'line 0, column 1 is not on the screen') ok
+SCR-434: ok model: COLUMN 85 (Step::To) at start 0: wraps to line 2 col 5: got ('ok', [(2, 5)]) want ('ok', [(2, 5)]) ok
+SCR-435: ok model: COLUMN 133 at start 0: wraps by 80 to line 2 col 53 (no bound of 132): got ('ok', [(2, 53)]) want ('ok', [(2, 53)]) ok
+SCR-436: ok model: SCREEN SECTION S1 USING A at 2578 unguaranteed, S1 held abcde: typed xyz -> S1/A xyzde (bytes beyond fit kept), then whole entry moved: got 'xyzde' want 'xyzde' ok
+SCR-437: ok model: SCREEN SECTION S1 FROM A TO B at 2578 unguaranteed, S1 held abcde: typed xyz -> B xyzde, A unchanged: got ('xyzde', 'abcde') want ('xyzde', 'abcde') ok
+SCR-438: ok model: protected position of A (line 3, 9(3)CR, described first) with B (line 1, described second): fallback goes to B, next in description order: got ('B', 0) want ('B', 0) ok
+SCR-439: ok model: the same with D at line 4 described third: description order sends the fallback to B: got ('B', 0) want ('B', 0) ok; today's code sends the same fallback to D (smallest at above place): the change is real (probe p_curcr3: C 0402, D Zdd): got 'D' want 'D' ok
+SCR-440: ok model: RM one field G (length 10) at 2578 default: USC058 names G: got ('stop', 'USC058', 'G', []) want ('stop', 'USC058', 'G', []) ok
+SCR-441: ok model: RM G at 2578 unguaranteed: fit 3, USC058 then USC056; G keeps its bytes beyond: got ('runs', None, None, ['USC058', 'USC056']) want ('runs', None, None, ['USC058', 'USC056']) ok; G held abcde-fghi, typed xyz: first 3 bytes replaced, rest kept: got 'xyzde-fghi' want 'xyzde-fghi' ok
+SCR-442: ok model: MODE IS BLOCK group G (length 10) at 2578 default: USC058 names G: got ('stop', 'USC058', 'G', []) want ('stop', 'USC058', 'G', []) ok
+SCR-443: ok model: per-position: Format 3 with both options ends the default (7/0); the later BLANK SCREEN no USC060: got (None, [7, 0], [7, 0], [7, 0]) want (None, [7, 0], [7, 0], [7, 0]) ok; whole-screen: Format 3 with both options ends the default (7/0); the later BLANK SCREEN no USC060: got (None, [7, 0], [7, 0], [7, 0]) want (None, [7, 0], [7, 0], [7, 0]) ok
+SCR-444: ok model: old rule: after both options end the default, SPACES at 1,1 sets 1/2; the later BLANK SCREEN asks USC060: got ('USC060', [1, 2]) want ('USC060', [1, 2]) ok
+
+## probes of today (target/debug/cobaltite built 2026-12-31 21:52)
+# probes of today: target/debug/cobaltite built 2026-12-31 21:52 (run --dialect MF --format FREE --input keys.toml)
+== p_unnamed (exit 3)
+p_unnamed.src:10:1: (screen) has no room on the screen
+p_unnamed.toml: not used: 1 of the 1 values of keys
+== p_named (exit 3)
+p_named.src:10:1: S1 has no room on the screen
+p_named.toml: not used: 1 of the 1 values of keys
+== p_ss_using_edge (exit 3)
+p_ss_using_edge.src:10:1: S1 has no room on the screen
+p_ss_using_edge.toml: not used: 1 of the 1 values of keys
+== p_ss_val (exit 1)
+p_ss_val.src:7:36: not supported: VALUE for an item of the screen with a PICTURE
+== p_ss_upper (exit 0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+abc
+---
+--- screen at the end, cursor at 3,4 ---
+1Ac
+
+1Ac
+---
+== p_curcr (exit 0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+bbb
+
+123
+---
+--- screen at the end, cursor at 5,15 ---
+Zbb
+
+123
+
+0102 123   Zbb
+---
+== p_curcr3 (exit 0)
+--- screen for ACCEPT 1, cursor at 4,1 ---
+bbb
+
+123
+ddd
+---
+--- screen at the end, cursor at 5,19 ---
+bbb
+
+123
+Zdd
+0402 123   bbb Zdd
+---
+== p_e3_at (exit 3)
+p_e3_at.src:10:1: line 1, column -2 is not on the screen
+== p_e3_plus74 (exit 0)
+--- screen at the end, cursor at 3,2 ---
+
+    ABC
+Z
+---
+== p_e3_at0105 (exit 3)
+p_e3_at0105.src:10:1: line 1, column -17 is not on the screen
+== p_line0b (exit 3)
+p_line0b.src:10:1: line 0, column 1 is not on the screen
+== p_col85 (exit 0)
+--- screen at the end, cursor at 2,6 ---
+
+    Z
+---
+== p_col133 (exit 0)
+--- screen at the end, cursor at 2,54 ---
+
+                                                    Z
+---
+== p_col0 (exit 3)
+p_col0.src:9:1: line 1, column 0 is not on the screen
+== p_redef (exit 0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+ab
+---
+--- screen at the end, cursor at 3,3 ---
+1z
+
+1z
+---
+== p_rmedge (exit 3)
+p_rmedge.src:11:1: A has no room on the screen
+p_rmedge.toml: not used: 1 of the 1 values of keys
+== p_msedge (exit 3)
+p_msedge.src:11:1: G has no room on the screen
+p_msedge.toml: not used: 1 of the 1 values of keys
+== p_mib (exit 3)
+p_mib.src:10:1: G has no room on the screen
+p_mib.toml: not used: 1 of the 1 values of keys
+== p_tbl2 (exit 3)
+p_tbl2.src:7:1: T has no room on the screen
+p_tbl2.toml: not used: 1 of the 1 values of keys
+== p_grp2 (exit 3)
+p_grp2.src:9:1: B has no room on the screen
+p_grp2.toml: not used: 1 of the 1 values of keys
+== p_ss_fromto (exit 0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+abcde
+---
+--- screen at the end, cursor at 3,6 ---
+xyzde
+
+xyzde
+---
+== p_ss_to (exit 0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+--- screen at the end, cursor at 3,6 ---
+xyz
+
+xyz
+---
+== p_use (exit 0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+--- screen at the end, cursor at 3,4 ---
+1A
+
+1A
+---
+
+# probes with target/debug/cobaltite built 2026-12-31 21:52
+== e1_x (exit 3)
+e1_x.src:7:1: X has no room on the screen
+e1_x.toml: not used: 1 of the 1 values of keys
+== b1a (exit 0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+abcde
+---
+--- screen at the end, cursor at 2,6 ---
+a1b2e
+a1b2e
+---
+== b1c (exit 0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+abc
+---
+--- screen at the end, cursor at 2,4 ---
+1Ac
+1Ac
+---
+== rm1 (exit 1)
+rm1.src: error: /tmp/T1198-2/probes/rm1.src: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse rm1.src
+== xopen1 (exit 1)
+xopen1.src: error: /tmp/T1198-2/probes/xopen1.src: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse xopen1.src
+== prompt2 (exit 0)
+--- screen for ACCEPT 1, cursor at 1,3 ---
+  0.00
+---
+--- screen at the end, cursor at 2,7 ---
+  0.00
+  0.00
+---
+== grpbell (exit 0)
+--- screen at the end, cursor at 25,2 ---
+
+
+
+
+
+
+
+
+
+
+
+
+
+== scrboth (exit 0)
+--- screen at the end, cursor at 4,3 ---
+a
+b
+
+ c
+---
+== e3a (exit 3)
+e3a.src:10:1: line 2, column -2 is not on the screen
+== e2b (exit 3)
+e2b.src:17:11: not supported: CURSOR at line 2, column 1, which is in no field of this ACCEPT, as the Language Reference puts the cursor in the next field and the book of Adis in the first one (USC040 unspecified.screens.cursor-in-no-field, unknown: a place of CURSOR in no field of the ACCEPT: the next field, or the first one is not settled by the manuals (searched: HRLHLHPDF205 of Visual COBOL 11.0 and lrpdf2 of Server Express 2.0 (the next field, or else the first) against BKCICIADISS018 and uiadis of Object COBOL 4.1 (the first field), in each version from Object COBOL 4.1 to Visual COBOL 11.0 (docs/dialects/compatibility/screens.md, The screen of Micro Focus)); no level accepts it)
+e2b.toml: not used: 1 of the 1 values of keys
+
+== rm1_col1 (exit )
+--- screen for ACCEPT 1, cursor at 2,1 ---
+x y
+---
+--- screen at the end, cursor at 2,2 ---
+x y
+---
+exit=0
+== xopen1_col1
+--- screen for ACCEPT 1, cursor at 1,1 ---
+abc
+---
+--- screen at the end, cursor at 3,4 ---
+abc
+
+xyz
+---
+exit=0
+== rm1_accept
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+--- screen at the end, cursor at 2,4 ---
+q z
+q z
+---
+exit=0
+== grpbell_tail
+$
+                                                                               a$
+c$
+---$
+

@@ -1,0 +1,18 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 9 of 96, 2 runs
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 38.78s
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/22a5f9bcd5eb8c34/out/unspecified-22a5f9bcd5eb8c34)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/22a5f9bcd5eb8c34/out/unspecified-22a5f9bcd5eb8c34)
+
+running 2 tests
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+pool-run: sccache: Compile requests 6 Cache hits 3 Cache misses 2 Non-cacheable calls 1 

@@ -1,0 +1,70 @@
+# T1472-1 today probes (read-only; live service 127.0.0.1:8766 and installed tools/pm/pm binary)
+-- date: 2027-01-02T08:41:41Z
+-- pm show T1472 --json (fields)
+{'id': 'T1472', 'template': 'tool', 'state': 'doing', 'progress': 0}
+-- pm show T1470 --json (design done, not pushed)
+{'id': 'T1470', 'state': 'doing', 'progress': 95}
+-- pm show T1198 --json (all tasks done, not pushed)
+{'id': 'T1198', 'state': 'doing', 'progress': 95}
+-- pm list --state doing first 3 lines
+T1184      doing       high   10 %     4 h  IBM：READ 后保留地址里的未定义字节（在被调用程序的使用处检查）
+T1198      doing       high   95 %     8 h  Micro Focus 屏幕：越界字段停止、光标、$SET RM/XOPEN
+T1263      doing       high   0 %   5.5 h  SORT 文件多种记录长度时 RETURN 读到未定义字节
+-- pm stands --help
+Writes where the work stands: what is done, what is not, what comes next
+
+Usage: pm stands [OPTIONS] <TEXT>
+
+Arguments:
+  <TEXT>  
+
+Options:
+  -t <TOKEN>                The token of your run, as the PM gave it. It is read from nowhere else
+      --json                The answer of the service as JSON
+      --all                 All lines, not only the first 40
+      --server <HOST:PORT>  Another service than the one of this machine, for a trial [default: 127.0.0.1:8766]
+  -h, --help                Print help
+-- pm stands --percent 5 x (today)
+error: unexpected argument '--percent' found
+
+  tip: a similar argument exists: '--patience'
+
+Usage: pm stands [OPTIONS] <TEXT>
+
+For more information, try '--help'.
+rc=2
+
+-- GET /api/board?sprint=running&show=issues card keys (first card)
+['category', 'column', 'delivery', 'epic', 'estimate_h', 'file_state', 'flag', 'holder', 'id', 'issue', 'kind', 'not_pushed', 'notices', 'points', 'priority', 'returned', 'since', 'source', 'state', 'tasks', 'title', 'type', 'version', 'why_no_holder']
+False False
+-- GET /api/board?sprint=running&show=issues task keys (first task of first card)
+['category', 'estimate_h', 'flag', 'handed_over_by', 'holder', 'id', 'kind', 'returned', 'since', 'source', 'state', 'version', 'why_no_holder']
+-- GET /api/backlog issue row keys (first issue)
+['came_from', 'category', 'delivery', 'epic', 'estimate_h', 'file_state', 'flag', 'id', 'not_pushed', 'notices', 'points', 'priority', 'state', 'tasks', 'title', 'type', 'version']
+False False
+-- GET /api/issues/T1456 keys
+['branch', 'category', 'claims', 'comments', 'delivery', 'due', 'epic', 'estimate_h', 'file_state', 'flag', 'head', 'id', 'labels', 'links', 'log', 'long_title', 'not_pushed', 'notices', 'points', 'priority', 'pushed', 'references', 'relevant_notices', 'sections', 'sprint', 'state', 'surface_notices', 'tasks', 'title', 'type', 'version', 'without_record', 'worked_h', 'worktree']
+False False
+-- GET /api/items/T1470?with=sections progress (computed floor)
+progress 95
+['Brief', 'Result', 'Where it stands', 'Result (code, slice 1)']
+-- sample Where it stands text (T1456) first lines
+'Done: round-4 commit 17cc0d616c on main (DESIGN 6.1a/schedule row, WF-099, rule_model, matrix header, 111 cases, 128 row'
+-- web grep progress in board/issue/backlog/ui
+tools/pm/web/src/board.tsx:0
+tools/pm/web/src/issue.tsx:0
+tools/pm/web/src/backlog.tsx:0
+tools/pm/web/src/ui.tsx:0
+-- web grep progressbar / css progress
+(no output above = none)
+-- stored last stand reporter/time (T1456): section.changed -> change.user, change.at, user.name
+T1456|Where it stands|3|14392|lin-shu|1798877600|林舒|agent
+-- all stands first lines contain Progress? (count)
+0
+-- task states of T1456 and since (item/change) for review/doing
+T1456-1|design|done|done
+T1456-2|code|doing|doing
+T1456-3|test|todo|todo
+-- delivery stop_at of open deliveries
+B315|open|1798881839|18:23
+B312|open||

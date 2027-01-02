@@ -1,0 +1,41 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 2 of 96, 1 runs
+   Compiling pm-cli v0.1.0 (/home/ubuntu/src/tools/pm/cli)
+    Finished `test` profile [unoptimized] target(s) in 1.12s
+  Executable tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+    Finished `test` profile [unoptimized] target(s) in 0.06s
+     Running tests/commands.rs (/home/ubuntu/t/debug/build/pm-cli/057973d822f245fd/out/commands-057973d822f245fd)
+
+running 11 tests
+test wrong_use_ends_with_2 ... ok
+test person_show_prints_the_agent_type ... ok
+test a_check_refuses_what_a_push_would_and_only_that ... ok
+test chat_inbox_read_marked_and_brief_json ... ok
+test a_lost_answer_is_told_and_nothing_is_done_twice ... ok
+test template_load_prints_a_roles_drift_and_succeeds_after ... ok
+test without_an_answer_it_ends_with_3 ... ok
+test a_service_which_says_nothing_is_away ... ok
+test few_lines_of_many_hits ... ok
+test a_file_there_and_back ... ok
+test a_session_of_each_command ... FAILED
+
+failures:
+
+---- a_session_of_each_command stdout ----
+pm-server: tidy i-2: No such file or directory (os error 2)
+
+thread 'a_session_of_each_command' (240098) panicked at cli/tests/commands.rs:547:9:
+assertion `left == right` failed: line 905
+  left: "115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run"
+ right: "115 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run; R0009 agent_id: – → 215b6b09-ba77-41d6-92c1-1048233c…"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_session_of_each_command
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.34s
+
+error: test failed, to rerun pass `-p pm-cli --test commands`
+error: 1 target failed:
+    `-p pm-cli --test commands`
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

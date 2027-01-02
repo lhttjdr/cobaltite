@@ -1,0 +1,13 @@
+   Compiling cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t1467/crates/cobaltite-rules)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.82s
+     Running tests/every_form.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1467/debug/build/cobaltite-rules/08dd3063707fb415/out/every_form-08dd3063707fb415)
+
+running 5 tests
+test faults_of_forms_and_lists_are_found ... ok
+test lists_are_written ... ok
+test forms_of_a_diagram ... ok
+test every_operand_has_classes_or_a_reason ... ok
+test every_form_has_a_case_or_is_on_a_list ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

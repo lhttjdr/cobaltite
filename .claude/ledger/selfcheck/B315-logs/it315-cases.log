@@ -1,0 +1,363 @@
+CASE 544
+  ok   T1406 19ead82d3d is an ancestor of the merge tip
+  ok   19ead82d3d has its 9 non-merge commits (9 found)
+  ok   all 9 commits are ancestors of the merged tip
+  ok   no commit of T1338-3 (d83e77687d, b45720c5f9) is merged
+  ok   branch t1338 is still at b45720c5f9
+  ok   5b3fbeeb8c (T1338-2 design) is an ancestor (PM decision: 19ead82d3d as it is)
+  ok   main row MUF-446 kept unchanged
+  ok   main row MUF-455 kept unchanged
+  ok   main row MUF-656 kept unchanged
+  ok   main row MUF-657 kept unchanged
+  ok   main row MUF-466 kept unchanged
+  ok   main row MUF-475 kept unchanged
+  ok   MUF-658 row present once, pointing at what_a_called_program_can_change
+  ok   no duplicate MUF id
+  ok   mf-user-functions.md links shared-storage.md#one-storage-one-answer
+  ok   DFL-1135 is the FDCLEAR row
+  ok   main DFL-1122 row (T1262) untouched
+  ok   dfl1135.cbl present
+  ok   expected.tsv has ok DFL1135 reach 3:RB<2
+  ok   user_function_cases has 45 tests (45)
+  ok   user_function_cases.rs has same_area_beside_a_function_as_the_guide_tells_hrlhlhpdf20a
+  ok   user_function_cases.rs has what_a_called_program_can_change
+  ok   call_cases.rs has shared_storage_cases
+  ok   call_cases.rs has short_record_cases
+  ok   call_cases.rs has chain_values_cases
+  ok   call_cases.rs has two_names_of_one_storage_as_the_guide_tells_hrlhlhpdf409
+  ok   graph_cases.rs has same_area_by_dialect_in_graph_check_and_run_hrlhlhpdf20a
+  ok   graph_cases.rs has external_record_described_again_in_graph_and_check_hrlhlhpdf409
+  ok   graph_cases.rs has cases_of_the_table
+  ok   graph_cases: 67 tests + 1 ignored
+CASE 545
+  ok   merge of T1406 (8d4ff1899c) is an ancestor
+  ok   merge of T1450 (d4d26be059) is an ancestor
+  ok   merge of T1451 (61a640e825) is an ancestor
+  ok   T1450 824570783b is an ancestor of the merged tip
+  ok   T1451 726371f01c is an ancestor of the merged tip
+  ok   T1452 e24de6a27a is an ancestor of the merged tip
+  ok   T1453 93a23396c0 is an ancestor of the merged tip
+  ok   T1458 48c06bd05f is an ancestor of the merged tip
+  ok   branch tip of t1338 (b45720c5f9) is not merged
+  ok   .claude/rules/build-ec2.md unchanged from merged main 9f8acdff6b
+  ok   .claude/skills/ec2-round/SKILL.md unchanged from merged main 9f8acdff6b
+  ok   .claude/skills/schedule/SKILL.md unchanged from merged main 9f8acdff6b
+  ok   .claude/skills/daily-scrum/SKILL.md unchanged from merged main 9f8acdff6b
+  ok   .claude/skills/task-flow/SKILL.md unchanged from merged main 9f8acdff6b
+  ok   .claude/ledger/README.md unchanged from merged main 9f8acdff6b
+  ok   .claude/ledger/crons.md unchanged from merged main 9f8acdff6b
+  ok   .claude/ledger/estimates.md unchanged from merged main 9f8acdff6b
+  ok   docs/evidence/README.md unchanged from merged main 9f8acdff6b
+CASE 546
+  ok   precheck on the merge commit ok: commit/text/check/clippy/rules/results
+  ok   rules 46 passed in 7 binaries
+  ok   run results 68047 programs
+  ok   tip differs from full-test tip 243bc973d2 only in results.tsv (['apps/cobaltite-cli/tests/three_ways/results.tsv'])
+  ok   HEAD is 1cd37d4eef
+  ok   full test ran on tree 3aade5fee8f1c02676eeab3b9e98b3f0684d0923
+  ok   full test check 0 warnings
+  ok   full test pm_green=yes
+  ok   full test summary has no 'FAILED' (0)
+  ok   full test summary has no 'panicked' (0)
+  ok   full test summary has no 'has overflowed' (0)
+  ok   full test summary has no 'signal:' (0)
+CASE 547
+  ok   full test debug: 430 binaries 8388 passed 0 failed
+  ok   user_function_cases 45 tests
+  ok   micro_focus 253 tests, 5 ignored
+  ok   gnucobol 81 tests
+  ok   semantics uses 55 tests incl. same_area_of_a_file_named_record1
+  ok   given_away has function_leaves_a_parameter
+  ok   shared_storage_cases.txt 553 unique cases (553)
+  ok   shs-242-rm-file, shs-242-rm-record, shs-247-mf present
+  ok   not-told marks present in shared_storage_cases.txt
+  ok   three_ways whole: 34 passed, 0 failed, 1 ignored
+  ok   results_of_run ok in full test
+CASE 548
+  ok   debug 430 binaries 8388 passed 0 failed
+  ok   three_ways as expected (34/0/1)
+  ok   design/shared-storage.md present
+  ok   design/cases/shared-storage.tsv present
+  ok   design/cases/shared-storage.tsv 241 unique rows (241)
+  ok   SHS-001..253 present
+  ok   SHS-241 present
+  ok   SHS-253 present
+  ok   guide other-results.md names 'not supported: moving to K and to what is in '
+  ok   guide other-results.md names 'not supported yet: the function PRICE can cha'
+  ok   guide other-results.md names 'check.storage.shared'
+  ok   guide other-results.md names 'URR061'
+CASE 549
+  ok   docs/using/other-results.md has section ## Two names of one storage
+  ok   docs/using/other-results.md has 10 code blocks
+  ok   docs/using/other-results.md section has no task id T1406
+  ok   docs/using/other-results.md section has no task id T1450
+  ok   docs/using/other-results.md section has no task id T1451
+  ok   docs/using/other-results.md section has no task id T1463
+  ok   docs/using/other-results.md section has no history words
+  ok   docs/zh/using/other-results.md has section ## 同一存储的两个名称
+  ok   docs/zh/using/other-results.md has 10 code blocks
+  ok   docs/zh/using/other-results.md section has no task id T1406
+  ok   docs/zh/using/other-results.md section has no task id T1450
+  ok   docs/zh/using/other-results.md section has no task id T1451
+  ok   docs/zh/using/other-results.md section has no task id T1463
+  ok   docs/zh/using/other-results.md section has no history words
+  ok   docs/ja/using/other-results.md has section ## 1 つの記憶域の 2 つの名前
+  ok   docs/ja/using/other-results.md has 10 code blocks
+  ok   docs/ja/using/other-results.md section has no task id T1406
+  ok   docs/ja/using/other-results.md section has no task id T1450
+  ok   docs/ja/using/other-results.md section has no task id T1451
+  ok   docs/ja/using/other-results.md section has no task id T1463
+  ok   docs/ja/using/other-results.md section has no history words
+  ok   the 10 code blocks are identical in en, zh, ja
+  ok   docs/using/other-results.md: 8 table rows link to #two-names-of-one-storage (8)
+  ok   docs/zh/using/other-results.md: 8 table rows link to #同一存储的两个名称 (8)
+  ok   docs/ja/using/other-results.md: 8 table rows link to #1-つの記憶域の-2-つの名前 (8)
+  ok   docs/using/other-results.md: all main sections kept (0 missing)
+  ok   docs/zh/using/other-results.md: all main sections kept (0 missing)
+  ok   docs/ja/using/other-results.md: all main sections kept (0 missing)
+  ok   docs/using/overlapping-operands.md has the Which programs stop line
+  ok   docs/zh/using/overlapping-operands.md has the Which programs stop line
+  ok   docs/ja/using/overlapping-operands.md has the Which programs stop line
+  ok   docs/ai/graph-export/README.md names SAME AREA and OVERLAPS
+  ok   docs/zh/ai/graph-export/README.md names SAME AREA and OVERLAPS
+  ok   docs/ja/ai/graph-export/README.md names SAME AREA and OVERLAPS
+  ok   docs tests 5/5, 3/3 (design_cases, docs_contents, manual_pages)
+  ok   T1406 section content present
+CASE 550
+  ok   docs/ai/graph-export/README.md names SAME AREA and OVERLAPS
+  ok   docs/zh/ai/graph-export/README.md names SAME AREA and OVERLAPS
+  ok   docs/ja/ai/graph-export/README.md names SAME AREA and OVERLAPS
+  ok   graph_cases/users tests green in full test
+  ok   no FAILED in targeted log
+CASE 551
+    [precheck tables] rc=0 tail: the three-way and reads tables are consistent
+  ok   precheck tables rc 0
+    [tests-for --check] rc=0 tail: every source file has its tests
+  ok   tests-for --check rc 0
+  ok   DFL-1135 row in dataflow.tsv
+  ok   main DFL-1122 row untouched
+  ok   design/cases/dataflow.tsv: no duplicate id (0 dup)
+  ok   design/cases/shared-storage.tsv: no duplicate id (0 dup)
+  ok   design/cases/mf-user-functions.tsv: no duplicate id (0 dup)
+    row-ids.md stale reservations present: False (PM updates; open point)
+CASE 552
+  ok   main's 489 shared_storage cases all kept (489)
+  ok   64 new shared_storage cases (64)
+  ok   shared_storage_cases.txt 553 cases (553)
+  ok   shs-223-svk-ibm present
+  ok   shs-226-svq-ibm present
+  ok   parser reads --- today
+  ok   parser reads --- not-told
+  ok   shared_storage_cases.txt uses --- not-told
+CASE 553
+  ok   design/mf-user-functions.md present
+  ok   design/shared-storage.md present
+  ok   mf-user-functions.md links shared-storage.md#one-storage-one-answer
+  ok   shared-storage.md has the one-storage-one-answer anchor/heading
+  ok   MUF-658 row present
+  ok   MUF-658 test exists
+  ok   sanity
+CASE 554
+  ok   precheck report ok on the merge commit
+  ok   precheck step commit   ok ok
+  ok   precheck step text     ok ok
+  ok   precheck step check    ok ok
+  ok   precheck step clippy   ok ok
+  ok   precheck step rules    ok ok
+  ok   precheck step results  ok ok
+    [mapped main] rc=0 tail: skip	-	-	three_ways: whole run left to the full test of the batch	-	- | skip	-	-	oracle statements_of_pro_cobol: needs a database	-	-
+  ok   precheck mapped main rc 0
+    [text main --batch] rc=0 tail: 
+  ok   precheck text main --batch rc 0
+  ok   precheck tables rc 0
+CASE 555
+  ok   HEAD is Results of run after batch 315 with trailer Results-of-batch: 315
+    results.tsv data lines: 68047
+  ok   results.tsv has 68048 lines
+  ok   main's results.tsv is still the earlier list (differs from HEAD)
+  ok   results_of_run after list: 68047/68047, 0 changed, 1 vary (('68047', '68047', '0', '1'))
+    [precheck results main --batch] rc=0 tail: apps/cobaltite-cli/tests/three_ways/results.tsv: 1cd37d4ee makes this list anew, as that of a batch: Results of run after batch 315
+  ok   precheck.py results main --batch rc 0
+CASE 556
+  ok   three_ways whole: 34 passed, 0 failed, 1 ignored
+  ok   three_ways exit 0
+  ok   results_of_run ok
+  ok   shared_storage new programs counted (68047)
+CASE 557
+  ok   pm_green=yes
+  ok   summary tree is full-test tree 3aade5fee8
+  ok   gate exit 0
+  ok   gate tests 741 passed in 154 binaries
+  ok   check 0 warnings
+  ok   debug parts 296/5036 and 126/3318
+  ok   debug in all 430 binaries 8388 passed 0 failed
+  ok   golden koopa and koopa_free 0 differ
+  ok   golden cobol85 510/510 and cobol85_pp 459/459 0 differ
+  ok   golden exit 0
+  ok   NIST compiled GC 403, ISO 403, IBM 392
+  ok   NIST Java GC 403/387/16
+  ok   NIST Java ISO 403/386/17
+  ok   NIST Java IBM 392/384/8
+  ok   coverage_java 1 passed
+  ok   oracle listeners 0 refusals
+  ok   oracle lane 64 passed
+  ok   oracle statements 146 passed
+  ok   MQ 27 passed
+  ok   MQ 8 passed
+  ok   no 'FAILED' in summary
+  ok   no 'panicked' in summary
+  ok   no 'has overflowed' in summary
+  ok   no 'signal:' in summary
+CASE 558
+  ok   odbc/arcadedb/oracle scripts present
+  ok   ODBC log has no Skipped line
+  ok   ODBC description 37 passed, 0 failed, 0 ignored
+  ok   ODBC interp sql 99 passed, 0 failed, 0 ignored
+  ok   ODBC tests green
+  ok   ArcadeDB exit 0 in it315-beside.log
+  ok   ArcadeDB step recorded
+  ok   Oracle lane exit 0 in full test
+  ok   MQ lane exit 0 in full test
+CASE 559
+    MENU links 22 groups 4 ['工作', '知识', '团队', '报表']
+  ok   MENU has 22 links (22)
+  ok   MENU groups 工作, 知识, 团队, 报表
+  ok   聊天 is the first top-level link (/chat)
+  ok   聊天 is the first MENU entry
+  ok   parents are button.menu-parent with aria-expanded and aria-controls
+  ok   children in div.menu-children hidden when closed
+  ok   frame.tsx has no .group class
+  ok   styles.css has #main-menu and .frame.folded > aside rules
+  ok   tools/pm/web/src/routes.tsx unchanged from merged main
+  ok   tools/pm/web/src/api/types.ts unchanged from merged main
+  ok   tools/pm/web/package-lock.json unchanged from merged main
+  ok   web build log green
+  ok   menu.test.tsx present
+CASE 560
+  ok   Vitest 18 test files passed
+  ok   Vitest 212 tests passed
+  ok   Vitest 0 failed
+  ok   Vitest 0 skipped
+  ok   menu.test.tsx REPORTS slice(10)
+  ok   menu.test.tsx work children slice(1, 5)
+  ok   menu.test.tsx PARENTS
+CASE 561
+  ok   Playwright 48 passed
+  ok   Playwright 0 failed
+  ok   Playwright 0 skipped
+  ok   sidebar.spec.ts folded icons 26/22
+  ok   sidebar.spec.ts 900 px slice(1, 5)
+CASE 562
+  ok   sidebar.spec.ts has sidebar 26
+  ok   sidebar.spec.ts has sidebar 22
+  ok   sidebar.spec.ts has 900px slice
+  ok   menu.test work children slice(1, 5)
+  ok   sidebar/Playwright green
+  ok   styles.css 900 px compact gap 0
+  ok   pm.menu.groups independent of pm.menu
+  ok   DESIGN names compact-bar layout assertion
+CASE 563
+  ok   DESIGN 9.12a present once
+  ok   duplicate ### 9.13 sections kept at merge commit (B315-4 merges them)
+  ok   duplicate ### 9.14 sections kept at merge commit (B315-4 merges them)
+  ok   ### 9.15 present
+  ok   DESIGN names 22 links
+  ok   DESIGN names 4 parents
+  ok   DESIGN names 26 `svg.icon`
+  ok   DESIGN names 27 `.label`
+  ok   DESIGN keeps T1453 estimates retrospective within 1 h
+  ok   DESIGN row 8 /code → 知识
+  ok   steps test the_permissions_are_those_of_the_design passed
+  ok   changes test the_list_of_tables_is_that_of_the_database passed
+CASE 564
+  ok   docs/start/delivery.md 70 lines (70)
+  ok   docs/start/delivery.md has no 'T14'
+  ok   docs/start/delivery.md has no 'since '
+  ok   docs/start/delivery.md has no 'before this'
+  ok   docs/zh/start/delivery.md 70 lines (70)
+  ok   docs/zh/start/delivery.md has no 'T14'
+  ok   docs/zh/start/delivery.md has no 'since '
+  ok   docs/zh/start/delivery.md has no 'before this'
+  ok   docs/ja/start/delivery.md 70 lines (70)
+  ok   docs/ja/start/delivery.md has no 'T14'
+  ok   docs/ja/start/delivery.md has no 'since '
+  ok   docs/ja/start/delivery.md has no 'before this'
+  ok   docs/start/delivery-ai.svg exists
+  ok   docs/start/delivery-human.svg exists
+  ok   docs/start/delivery-compare.svg exists
+  ok   docs README index has delivery entry
+  ok   docs/README.md links delivery
+  ok   docs/zh/README.md links delivery
+  ok   docs/ja/README.md links delivery
+  ok   docs/start/architecture.md links delivery at top and last paragraph (2)
+  ok   docs/zh/start/architecture.md links delivery at top and last paragraph (2)
+  ok   docs/ja/start/architecture.md links delivery at top and last paragraph (2)
+  ok   docs tests 5/5, 3/3, manual_pages 3/3
+  ok   manual_pages passed
+  ok   precheck text main --batch rc 0
+CASE 565
+    docs/start/delivery.md: 45=True 40=False 13:35/20:35=False
+    docs/zh/start/delivery.md: 45=True 40=False 13:35/20:35=False
+    docs/ja/start/delivery.md: 45=True 40=False 13:35/20:35=False
+    delivery-ai.svg names 45/天: True
+    B315-4 alignment (40 USD stop line, 13:35/20:35 stand-ups) is case 565 D/P-B; reported as open point
+CASE 566
+  ok   .claude/rules/build-ec2.md has the 40 USD stop line
+  ok   .claude/skills/ec2-round/SKILL.md has the 40 USD stop line
+  ok   .claude/skills/schedule/SKILL.md has the 40 USD stop line
+  ok   .claude/ledger/README.md has the 40 USD stop line
+  ok   ec2-round: up exits 3 at 45, stop line at 40
+  ok   daily-scrum: 13:35 and 20:35 headings
+  ok   crons: 35 13 and 35 20
+  ok   task-flow: after-push retrospective step
+  ok   estimates.md retrospective section
+  ok   evidence has mf-screen-open-points section
+  ok   T1458 fix: point 3 says point 2 above
+  ok   evidence has CURSOR "next" point 7
+  ok   T1452 is an ancestor (no merge)
+  ok   T1453 is an ancestor (no merge)
+  ok   T1458 is an ancestor (no merge)
+  ok   ledger tasks and it folders kept
+CASE 567
+  ok   tools/pm workspace tests exit 0
+    tools/pm: test result lines 38, passed 596, failed 0
+  ok   tools/pm 596 passed, 0 failed (596/0)
+  ok   tools/pm count matches 596 passed
+  ok   tools/pm run records TZ=Asia/Tokyo
+  ok   migrations ['0003.sql', '0004.sql', '0005.sql', '0006.sql', '0007.sql', '0008.sql', '0009.sql']
+  ok   schema: MIGRATIONS 7, FIRST 3, TABLES 37
+  ok   NO_WORK 15
+  ok   side::TABLES 14
+  ok   wake KINDS 37
+  ok   load state hashes tools + .claude/agents + design/interfaces.tsv
+  ok   test the_tables_and_their_migration present
+  ok   test sn_117_migration_and_counts present
+  ok   test sn_103_wake_order present
+CASE 568
+  ok   it315-hooks.log: 9 == 9
+  ok   it315-hooks.log green
+  ok   it315-install-test.log: 31 == 31
+  ok   it315-install-test.log green
+  ok   it315-copy-to-s3-test.log: 5 == 5
+  ok   it315-copy-to-s3-test.log green
+  ok   it315-precheck_test.log: 63 == 63
+  ok   it315-precheck_test.log green
+  ok   it315-tests_for_test.log: 35 == 35
+  ok   it315-tests_for_test.log green
+  ok   it315-speed_test.log: 26 == 26
+  ok   it315-speed_test.log green
+  ok   it315-ways_test.log: 10 == 10
+  ok   it315-ways_test.log green
+  ok   it315-join_check_test.log: 13 == 13
+  ok   it315-join_check_test.log green
+  ok   it315-branch_check_test.log: 4 == 4
+  ok   it315-branch_check_test.log green
+  ok   precheck.py text main --batch rc 0
+  ok   precheck.py tables rc 0
+  ok   tests-for.py --check rc 0
+CASE 569
+  ok   docs tests green on merged tree
+  ok   precheck text main --batch ok
+    case 569 full docs-of-the-whole check is B315-4; B315-3 runs docs tests and text here
+CASES: 0 failed checks
+RC=0

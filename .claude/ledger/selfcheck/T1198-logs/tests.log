@@ -1,0 +1,28 @@
+pool-run: took i-0e365da8ffceb1bb0: it ran there last, and it is at most half full: load 8 of 96, 1 runs
+===interp-screens
+
+running 32 tests
+................................
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+===interp-unspecified
+
+running 13 tests
+.............
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+===cli-screen_cases
+
+running 10 tests
+....    Finished `dev` profile [optimized] target(s) in 0.10s
+......
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.02s
+
+===cli-check_for
+
+running 49 tests
+...........    Finished `dev` profile [optimized] target(s) in 0.16s
+......................................
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.74s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

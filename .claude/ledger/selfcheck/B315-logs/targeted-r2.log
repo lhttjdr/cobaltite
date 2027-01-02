@@ -1,0 +1,32 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 9 of 96, 1 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.59s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dac3d92bc1d1edcc/out/three_ways-dac3d92bc1d1edcc)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dac3d92bc1d1edcc/out/three_ways-dac3d92bc1d1edcc)
+
+running 1 test
+test no_other_program_of_the_tests_has_text_before_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 5.66s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test shared_storage_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 48.93s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test call_cases has been running for over 60 seconds
+test call_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 77.59s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

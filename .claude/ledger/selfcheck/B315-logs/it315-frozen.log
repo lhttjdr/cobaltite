@@ -1,0 +1,33 @@
+pool-run: took i-0024f4935cd1e5666: emptiest of 1: load 51 of 96, 3 runs
+server /home/ubuntu/t/debug/pm-server
+copy before: user_version=9 changes=14409 max_seq=14409 chart-history rows=(1, 3657803) chart_history changes=1
+ok   copy is form 9 (live DB, migrations 0003..0009)
+ok   copy has one chart-history setting row and one chart_history change
+ok   /api/burn first status 200 bytes 102511
+ok   /api/burn second status 200
+ok   /api/health status 200 bytes 43
+ok   /api/ages status 200 bytes 85035
+ok   /api/estimates status 200 bytes 208857
+ok   /api/load status 200 bytes 20268
+ok   /api/path status 200 bytes 42959
+ok   /api/wbs status 200 bytes 138373
+ok   /api/returns status 200 bytes 383196
+ok   /api/cost status 200 bytes 18917
+ok   /api/board status 200 bytes 50134
+ok   /api/backlog status 200 bytes 153352
+ok   /api/time status 200 forecast None
+live_baseline_points=180 frozen_points=185 common=179 historical_compared=179
+all max_abs_diff 0.010000000000019327 diffs_gt_0.01 0 fields []
+ok   all historical within 0.01 (179 points)
+high max_abs_diff 107.86000000000001 diffs_gt_0.01 1026 fields ['high.count.added', 'high.count.done', 'high.count.left', 'high.hours.added', 'high.hours.done', 'high.hours.left', 'high.states.doing', 'high.states.done', 'high.states.ready', 'high.states.review', 'high.states.todo']
+high_series_note: differs by design
+frozen_last_all {"count": {"added": 1336.0, "done": 1044.0, "dropped": 60.0, "left": 315.0}, "hours": {"added": 3075.95, "done": 2174.42, "dropped": 140.2, "left": 823.03}, "states": {"doing": 23, "done": 1064, "dropped": 63, "ready": 11, "review": 0, "todo": 281}}
+frozen_last_high_done 868 baseline_last_high_done 766
+after: user_version=9 changes=14409 setting rows=(1, 3657803) chart_history changes=1
+ok   stays form 9
+ok   chart-history not written again (one setting row, one chart_history change)
+ok   without task files /api/burn status 200 bytes 102511
+ok   without task files /api/health status 200
+fails 0
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+RC=0

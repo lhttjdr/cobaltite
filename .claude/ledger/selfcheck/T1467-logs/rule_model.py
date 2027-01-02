@@ -6,7 +6,13 @@ Round 3: executable_case_file is every file under (crates|apps)/<pkg>/tests/ exc
 facts line from the first leading `--- ` line matching FACT that is not `--- not yet`/`--- ways` (so plain_write's
 `--- dialect MF run n/a ...` is read, and the old `run starts` mark of 4 debugging blocks is fixed); R1 skips a block
 with no facts line/marks (16 debugging_lines blocks with not-yet lines); PCK-034's fixture is not-yet-only and the whole
-gate is tried without --no-tests; PCK-044..046 cover those shapes."""
+gate is tried without --no-tests; PCK-044..046 cover those shapes.
+Round 4: a block is keyed by place (its id and its occurrence index among the blocks of that id in file order), not by
+id alone: blocks_of returns an ordered list of (id, block) pairs, so repeated ids are all kept (program_headers_cases.txt
+245 blocks / 48 ids, library_cases.txt 140/134, library_text_cases.txt 108/107); parent and commit blocks are paired by
+id and occurrence index; an extra occurrence is a new block and a missing one is removed; tree_stats/whole_tree/
+ways_parity iterate every block (638 blocks without a facts line: 204 host_variable + 117 debugging_lines + 245
+program_headers + 72 screen). PCK-047..049 cover duplicate ids."""
 import json
 import os
 import re
@@ -141,16 +147,33 @@ def no_tests_guard(change, no_tests):
 
 
 def blocks_of(path, text):
+    """Blocks in file order as (id, block) pairs; repeated ids keep every block (keyed by place, not by id)."""
     if path.endswith(".json"):
         try:
             rows = json.loads(text or "[]")
         except ValueError:
-            return {}
-        return {r.get("id"): r for r in rows if isinstance(r, dict) and r.get("id")}
-    out, parts = {}, re.split(r"^=== ", text.replace("\r", ""), flags=re.M)
+            return []
+        return [(r.get("id"), r) for r in rows if isinstance(r, dict) and r.get("id")]
+    out, parts = [], re.split(r"^=== ", text.replace("\r", ""), flags=re.M)
     for p in parts[1:]:
-        out[p.split(None, 1)[0]] = p.rstrip()
-    return {k: v for k, v in out.items() if k}
+        cid = p.split(None, 1)[0]
+        if cid:
+            out.append((cid, p.rstrip()))
+    return out
+
+
+def occurrences(blocks):
+    """{id: [block in file order]} - a parent and a commit block are paired by id and occurrence index in file order."""
+    out = {}
+    for cid, b in blocks:
+        out.setdefault(cid, []).append(b)
+    return out
+
+
+def block_at(blocks, cid, k=0):
+    """The k-th block of id cid in file order, or None."""
+    same = [b for c, b in blocks if c == cid]
+    return same[k] if k < len(same) else None
 
 
 def rows_of(text):
@@ -180,18 +203,25 @@ def commit_checks(change, strict):
         if not re.search(r"_cases\.(txt|json)$", p):
             continue
         old_text, new_text = change.old(p), change.new(p)
-        old_blocks, new_blocks = blocks_of(p, old_text), blocks_of(p, new_text)
+        old_occ = occurrences(blocks_of(p, old_text))
+        new_blocks = blocks_of(p, new_text)
         uses_ny = "--- not yet " in new_text or "--- not yet " in old_text
         fam_right = bool(re.search(r"(?:strings|arithmetic)_cases\.txt$", p))
-        for cid, block in new_blocks.items():
-            if old_blocks.get(cid) == block:
+        seen = {}
+        for cid, block in new_blocks:
+            # Pair by id and occurrence index in file order: the k-th block of an id is compared with the parent's k-th.
+            k = seen.get(cid, 0)
+            seen[cid] = k + 1
+            olds = old_occ.get(cid, [])
+            old_block = olds[k] if k < len(olds) else None
+            if old_block == block:
                 continue
             if p.endswith(".json"):
                 info = json_parts(block)
                 if info["state"] not in ("holds", "wrong"):
                     errors.append(f"{p}: {cid}: state {info['state']} is not holds or wrong")
                 elif strict and solid(info["state"]):
-                    base = json_parts(old_blocks[cid]) if old_blocks.get(cid) else None
+                    base = json_parts(old_block) if old_block is not None else None
                     if not base or not solid(base["state"]) or base["body"] != info["body"]:
                         why = "the case is new" if not base else ("its program or expectation changed" if base["body"] != info["body"] else f"the base tree has it {base['state']}")
                         errors.append(f"{p}: {cid}: {info['state']}, but this design change (no code under crates/ or apps/) cannot make the tree satisfy it: {why}. Mark it wrong with what it shows, or land this case with the code task")
@@ -232,7 +262,7 @@ def commit_checks(change, strict):
                         if rc == "no" and row.get("state") == "ok" and m in ("right", "yes"):
                             errors.append(f"{rp}: {cid}: {w} no, but its program says {w} {m} in {p}")
             if strict:
-                base = case_parts(old_blocks[cid]) if old_blocks.get(cid) else None
+                base = case_parts(old_block) if old_block is not None else None
                 for w, m in marks.items():
                     if solid(m):
                         base_mark = base["marks"].get(w) if base else None
@@ -245,18 +275,25 @@ def commit_checks(change, strict):
         for p in case_files:
             if not re.search(r"_cases\.txt$", p):
                 continue
-            old_blocks, blocks = blocks_of(p, change.old(p)), blocks_of(p, change.new(p))
-            cid = next((c for c in blocks if c.lower() == rid), None)
-            if cid is None or old_blocks.get(cid) != blocks[cid]:
-                continue
-            info = case_parts(blocks[cid])
-            for w in ("run", "compiled", "java", "check", "graph"):
-                if w in row and w in info["marks"]:
-                    rc, m = row[w], info["marks"][w]
-                    if rc == "yes" and m in ("refused", "no", "?", "not looked at", "n/a", "read"):
-                        errors.append(f"{rp}: {rid}: {w} yes, but its program says {w} {m} in {p}")
-                    if rc == "no" and row.get("state") == "ok" and m in ("right", "yes"):
-                        errors.append(f"{rp}: {rid}: {w} no, but its program says {w} {m} in {p}")
+            old_occ = occurrences(blocks_of(p, change.old(p)))
+            seen = {}
+            for cid, block in blocks_of(p, change.new(p)):
+                k = seen.get(cid, 0)
+                seen[cid] = k + 1
+                if cid.lower() != rid:
+                    continue
+                olds = old_occ.get(cid, [])
+                old_block = olds[k] if k < len(olds) else None
+                if old_block != block:
+                    continue
+                info = case_parts(block)
+                for w in ("run", "compiled", "java", "check", "graph"):
+                    if w in row and w in info["marks"]:
+                        rc, m = row[w], info["marks"][w]
+                        if rc == "yes" and m in ("refused", "no", "?", "not looked at", "n/a", "read"):
+                            errors.append(f"{rp}: {rid}: {w} yes, but its program says {w} {m} in {p}")
+                        if rc == "no" and row.get("state") == "ok" and m in ("right", "yes"):
+                            errors.append(f"{rp}: {rid}: {w} no, but its program says {w} {m} in {p}")
     return errors
 
 
@@ -369,6 +406,20 @@ case("PCK-045", design(**{PW: "=== FILES-9999 x (P)\n--- dialect MF run n/a comp
 case("PCK-046", design(**{PW: ("=== FILES-1360a org\n--- dialect MF run n/a compiled n/a java n/a told 19 21\nprogram\n",
                                "=== FILES-1360a org\n--- dialect MF run yes compiled n/a java n/a told 19 21\nprogram\n")}), 1)
 
+# PCK-047..049: repeated ids are paired by id and occurrence index in file order (blocks_of is an ordered list, not a dict).
+DUP1 = "=== X-1 one (P)\n--- run right compiled right java right\n01 a pic x.\nprocedure division.\ndisplay a\n"
+DUP2 = "=== X-1 two (P)\n--- run right compiled right java right\n01 b pic x.\nprocedure division.\ndisplay b\n"
+DUP1_CHANGED = DUP1.replace("display a\n", "display z\n")
+case("PCK-047", design(**{R: (DUP1 + "\n" + DUP2, DUP1_CHANGED + "\n" + DUP2)}), 3)
+# PCK-048: yes-family duplicate-id look-alike: the first block's body changes, marks no with a not-yet line -> 0 errors.
+YND1 = "=== DAT-001 one (P)\n--- status 0 run no compiled no java no\n--- not yet not supported: this thing\nprogram\n"
+YND2 = "=== DAT-001 two (P)\n--- status 0 run no compiled no java no\n--- not yet not supported: this thing\nprogram\n"
+YND1_CHANGED = YND1.replace("program\n", "programx\n")
+case("PCK-048", design(**{Y: (YND1 + "\n" + YND2, YND1_CHANGED + "\n" + YND2)}), 0)
+# PCK-049: an extra occurrence of an existing id is a new block (3 tree-today errors when it claims right, even with the
+# same text as the base block); removing the trailing duplicate is a removed block with nothing to check (0 errors).
+case("PCK-049", design(**{R: (DUP1, DUP1 + "\n" + DUP1)}), 3)
+
 # PCK-043: a range of a Design commit (not-yet rows) and a unit-fix commit whose body change keeps right marks.
 X2 = rcase("run right compiled right java right").replace("X-1", "X-2")
 C1 = Commit({R: X2}, {R: X2 + "\n=== X-1 one (P)\n--- run refused compiled refused java refused\n--- not yet not supported in Java: this thing\n",
@@ -419,7 +470,7 @@ def whole_tree():
         text = open(p, encoding="utf-8", errors="replace").read()
         fam_right = bool(re.search(r"(?:strings|arithmetic)_cases\.txt$", rel))
         uses_ny = "--- not yet " in text
-        for cid, b in blocks_of(rel, text).items():
+        for cid, b in blocks_of(rel, text):
             info = case_parts(b)
             marks = info["marks"]
             if not marks:
@@ -452,23 +503,26 @@ def tree_stats():
     plain_write blocks with a `--- dialect` facts line."""
     import glob
     no_facts = 0
+    no_facts_by_file = {}
     dbl_blocks, dbl_lines, plain, no_mark_lines = [], 0, 0, []
     for p in sorted(glob.glob(os.path.join(REPO, "apps/*/tests/*_cases.txt"))):
         rel = os.path.relpath(p, REPO)
         text = open(p, encoding="utf-8", errors="replace").read()
-        for cid, b in blocks_of(rel, text).items():
+        for cid, b in blocks_of(rel, text):
             info = case_parts(b)
             if not info["marks"]:
                 no_facts += 1
+                name = rel.rsplit("/", 1)[-1]
+                no_facts_by_file[name] = no_facts_by_file.get(name, 0) + 1
                 for way, _ in info["not_yet"]:
                     if way not in ("check", "graph"):
-                        no_mark_lines.append((rel.rsplit("/", 1)[-1], cid, way))
+                        no_mark_lines.append((name, cid, way))
                 if rel.endswith("debugging_lines_cases.txt") and info["not_yet"]:
                     dbl_blocks.append(cid)
                     dbl_lines += len(info["not_yet"])
             elif rel.endswith("plain_write_cases.txt") and info["facts"].startswith("--- dialect "):
                 plain += 1
-    return {"no_facts": no_facts, "dbl_blocks": sorted(dbl_blocks), "dbl_lines": dbl_lines, "plain": plain,
+    return {"no_facts": no_facts, "no_facts_by_file": no_facts_by_file, "dbl_blocks": sorted(dbl_blocks), "dbl_lines": dbl_lines, "plain": plain,
             "no_mark_lines": no_mark_lines}
 
 
@@ -482,7 +536,7 @@ def ways_parity():
     for p in sorted(glob.glob(os.path.join(REPO, "apps/*/tests/*_cases.txt"))):
         rel = os.path.relpath(p, REPO)
         text = open(p, encoding="utf-8", errors="replace").read()
-        for cid, b in blocks_of(rel, text).items():
+        for cid, b in blocks_of(rel, text):
             old, new = w.ways_of_case(b), case_parts(b)["marks"]
             if old != new:
                 diffs.append((rel.rsplit("/", 1)[-1], cid, old, new))
@@ -513,10 +567,11 @@ def report():
     ok = not bad
     st = tree_stats()
     print(f"{'PASS' if ok else 'FAIL'} PCK-037 whole_tree_structure errors={len(bad)} blocks_without_facts={st['no_facts']} "
+          f"no_facts_by_file={dict(sorted(st['no_facts_by_file'].items()))} "
           f"debugging_no_marks={len(st['dbl_blocks'])} not_yet_lines={st['dbl_lines']} plain_write_dialect={st['plain']} "
           f"not_yet_lines_without_marks_would_be={len(st['no_mark_lines'])}")
-    if st["dbl_lines"] != 20 or len(st["dbl_blocks"]) != 16:
-        print(f"FAIL PCK-037 debugging_blocks={st['dbl_blocks']} lines={st['dbl_lines']}")
+    if st["dbl_lines"] != 20 or len(st["dbl_blocks"]) != 16 or st["no_facts"] != 638:
+        print(f"FAIL PCK-037 debugging_blocks={st['dbl_blocks']} lines={st['dbl_lines']} no_facts={st['no_facts']}")
         failed += 1
     passed += ok
     failed += not ok
@@ -592,10 +647,21 @@ def report():
     # a tree-today fault, so R3 does not skip plain_write_cases.txt.
     pw_block = "=== FILES-1360a org\n--- dialect MF run n/a compiled n/a java n/a told 19 21\nprogram\n"
     pw_up = pw_block.replace("run n/a", "run yes")
-    m45 = case_parts(blocks_of(PW, pw_block)["FILES-1360a"])["marks"]
+    m45 = case_parts(block_at(blocks_of(PW, pw_block), "FILES-1360a"))["marks"]
     e46 = gate(Fixture({PW: pw_block}, {PW: pw_up}, ["Design T0001: upgrade dialect facts line"]), no_tests=False)
     ok = m45 == {"run": "n/a", "compiled": "n/a", "java": "n/a"} and len(e46) == 1 and "the base tree has it n/a" in e46[0]
     print(f"{'PASS' if ok else 'FAIL'} PCK-045/046 dialect_facts_marks={m45} upgrade_errors={len(e46)} first=\"{e46[0][:110] if e46 else ''}\"")
+    passed += ok
+    failed += not ok
+    # PCK-047..049: repeated ids are paired by occurrence, not collapsed by id.
+    e47 = gate(design(**{R: (DUP1 + "\n" + DUP2, DUP1_CHANGED + "\n" + DUP2)}))
+    e48 = gate(design(**{Y: (YND1 + "\n" + YND2, YND1_CHANGED + "\n" + YND2)}))
+    e49 = gate(design(**{R: (DUP1, DUP1 + "\n" + DUP1)}))
+    e_rem = gate(design(**{R: (DUP1 + "\n" + DUP2, DUP1)}))
+    ok = len(e47) == 3 and all("its program or expectation changed" in e for e in e47) \
+        and len(e48) == 0 and len(e49) == 3 and all("the case is new" in e for e in e49) and len(e_rem) == 0
+    print(f"{'PASS' if ok else 'FAIL'} PCK-047/048/049 duplicate_ids first_changed_errors={len(e47)} lookalike_errors={len(e48)} "
+          f"extra_occurrence_errors={len(e49)} removed_errors={len(e_rem)}")
     passed += ok
     failed += not ok
     # ways_of_case keeps its answer for every block except the 4 debugging blocks with `--- not yet (run) ... run starts`:

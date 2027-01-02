@@ -1,0 +1,19 @@
+..........F........................
+======================================================================
+FAIL: test_docs_pages_map_reading_tests_and_all_languages (__main__.RealTable.test_docs_pages_map_reading_tests_and_all_languages)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/demo/Workspaces/koopa-rs-merge-20270102/tools/dev/tests_for_test.py", line 598, in test_docs_pages_map_reading_tests_and_all_languages
+    self.assertEqual(len(self.reading_tests(en)), 37)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 39 != 37
+
+----------------------------------------------------------------------
+Ran 35 tests in 36.568s
+
+FAILED (failures=1)
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 19.438s
+
+OK

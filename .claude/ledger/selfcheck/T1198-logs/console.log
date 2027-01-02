@@ -1,0 +1,18 @@
+pool-run: took i-0024f4935cd1e5666: emptiest of 1: load 38 of 96, 3 runs
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+    Finished `test` profile [optimized] target(s) in 23.05s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-console/6cf9cc8ab3890a9f/out/cobaltite_console-6cf9cc8ab3890a9f)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-console/6cf9cc8ab3890a9f/out/cobaltite_console-6cf9cc8ab3890a9f)
+
+running 1 test
+test tests::keys_of_adis_bkciciadiss042_uiadis ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+pool-run: sccache: Compile requests 6 Cache hits 2 Cache misses 2 Non-cacheable calls 2 

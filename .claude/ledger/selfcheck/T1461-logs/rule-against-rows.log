@@ -1,0 +1,94 @@
+# T1461 slice 1 rule against the rows: model of calls.rs/functions.rs Forty branch + Functions.mfFactorial, compared with
+# .claude/ledger/selfcheck/T1461-cases.tsv; and today's binary (target/debug/cobaltite Dec 31 21:52, before the change).
+# run/compiled are the model (the Rust change is not built in a design task); Java is the model and, in hand-java.log, generated Java changed by hand.
+
+MATCH  STF-477 run-model: shown: 00000008841761993739701954543616000000
+MATCH  STF-477 java-model: shown: 00000008841761993739701954543616000000
+MATCH  STF-478 run-model: shown: 00000265252859812191058636308480000000
+MATCH  STF-478 java-model: shown: 00000265252859812191058636308480000000
+MATCH  STF-479 run-model: shown: 00008222838654177922817725562880000000
+MATCH  STF-479 java-model: shown: 00008222838654177922817725562880000000
+MATCH  STF-480 run-model: shown: 00263130836933693530167218012160000000
+MATCH  STF-480 java-model: shown: 00263130836933693530167218012160000000
+MATCH  STF-481 run-model: shown: 08683317618811886495518194401280000000
+MATCH  STF-481 java-model: shown: 08683317618811886495518194401280000000
+MATCH  STF-482 run-model: shown: 29523279903960414084761860964352000000
+MATCH  STF-482 java-model: shown: 29523279903960414084761860964352000000
+MATCH  STF-483 run-model: shown: yes
+MATCH  STF-483 java-model: shown: yes
+MATCH  STF-484 run-model: the run stops with "not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined", shown: BEFORE
+MATCH  STF-484 java-model: the run stops with "not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined", shown: BEFORE
+MATCH  STF-485 run-model: shown: 95232799039604140847618609643520000000
+MATCH  STF-485 java-model: shown: 95232799039604140847618609643520000000
+MATCH  STF-486 run-model: shown: SIZE ERROR / 00000000000000000000000000000000000007
+MATCH  STF-486 java-model: shown: SIZE ERROR / 00000000000000000000000000000000000007
+MATCH  STF-487 run-model: the run stops with "35 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-487 java-model: the run stops with "35 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-488 run-model: the run stops with "3.5000000000000000000000000000000000000 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-488 java-model: the run stops with "3.5 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-489 run-model: the run stops with "0.000000100000000000000000000000000000000000000 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-489 java-model: the run stops with "0.0000001 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-490 run-model: the run stops with "1234567890123456789 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-490 java-model: the run stops with "1234567890123456789 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-491 run-model: the run stops with "99999999999999999999999999999999999999 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-491 java-model: the run stops with "99999999999999999999999999999999999999 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-492 run-model: the run stops with "100000000000000000000000000000000000000 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-492 java-model: the run stops with "100000000000000000000000000000000000000 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-493 run-model: the run stops with "an argument of the function is not valid", shown: BEFORE
+MATCH  STF-493 java-model: the run stops with "an argument of the function is not valid", shown: BEFORE
+MATCH  STF-494 run-model: refused with "FACTORIAL needs integers", nothing shown
+MATCH  STF-494 java-model: refused with "FACTORIAL needs integers", nothing shown
+MATCH  STF-495 run-model: shown: 29523279903960414084761860964352000000
+MATCH  STF-495 java-model: shown: 29523279903960414084761860964352000000
+MATCH  STF-496 run-model: the run stops with "29 is not a valid argument of the function", shown: BEFORE
+MATCH  STF-496 java-model: the run stops with "there is no room for the factorial of 29", shown: BEFORE
+MATCH  STF-497 run-model: the run stops with "a number has more than 38 digits", shown: BEFORE
+MATCH  STF-497 java-model: the run stops with "a subscript of T is 295232799039604140847618609643520000000, and has to be from 1 to 3", shown: BEFORE
+MATCH  STF-498 run-model: shown: 00000008841761993739701954543616000000 / 00000008841761993739701954543616000000 / 00000008841761993739701954543616000000 / 00000265252859812191058636308480000000 / 000002652
+MATCH  STF-498 java-model: shown: 00000008841761993739701954543616000000 / 00000008841761993739701954543616000000 / 00000008841761993739701954543616000000 / 00000265252859812191058636308480000000 / 000002652
+
+model: 44 MATCH, 0 DIFFER
+
+## today's binary: run --dialect MF --format FREE on each planned program (main before the change)
+--- STF-477 (f29.cbl) rc=3: f29.cbl:7:1: 29 is not a valid argument of the function
+--- STF-478 (f30.cbl) rc=3: f30.cbl:7:1: 30 is not a valid argument of the function
+--- STF-479 (f31.cbl) rc=3: f31.cbl:7:1: 31 is not a valid argument of the function
+--- STF-480 (f32.cbl) rc=3: f32.cbl:7:1: 32 is not a valid argument of the function
+--- STF-481 (f33.cbl) rc=3: f33.cbl:7:1: 33 is not a valid argument of the function
+--- STF-482 (f34d.cbl) rc=3: f34d.cbl:7:1: 34 is not a valid argument of the function
+--- STF-483 (f34eq.cbl) rc=3: f34eq.cbl:7:1: 34 is not a valid argument of the function
+--- STF-484 (f34comp.cbl) rc=3: BEFORE | f34comp.cbl:8:1: 34 is not a valid argument of the function
+--- STF-485 (f34move.cbl) rc=3: f34move.cbl:7:1: 34 is not a valid argument of the function
+--- STF-486 (onsize.cbl) rc=3: onsize.cbl:7:1: 34 is not a valid argument of the function
+--- STF-487 (f35.cbl) rc=3: BEFORE | f35.cbl:8:1: 35 is not a valid argument of the function
+--- STF-488 (frac.cbl) rc=3: BEFORE | frac.cbl:10:1: 3.5000000000000000000000000000000000000 is not a valid argument of the function
+--- STF-489 (tiny.cbl) rc=3: BEFORE | tiny.cbl:10:1: 0.000000100000000000000000000000000000000000000 is not a valid argument of the function
+--- STF-490 (arg19.cbl) rc=3: BEFORE | arg19.cbl:9:1: 1234567890123456789 is not a valid argument of the function
+--- STF-491 (arg38.cbl) rc=3: BEFORE | arg38.cbl:9:1: 99999999999999999999999999999999999999 is not a valid argument of the function
+--- STF-492 (arg1e38.cbl) rc=3: BEFORE | arg1e38.cbl:9:1: 100000000000000000000000000000000000000 is not a valid argument of the function
+--- STF-493 (nested.cbl) rc=3: BEFORE | nested.cbl:8:1: 34 is not a valid argument of the function
+--- STF-494 (lit25.cbl) rc=1: lit25.cbl:7:13: FACTORIAL needs integers
+--- STF-495 (rocket.cbl) rc=3: rocket.cbl:8:1: 34 is not a valid argument of the function
+--- STF-496 (vsc2.cbl) rc=3: BEFORE | vsc2.cbl:9:1: 29 is not a valid argument of the function
+--- STF-497 (sub34.cbl) rc=3: BEFORE | sub34.cbl:8:1: 34 is not a valid argument of the function
+--- STF-498 (sf498.cbl) rc=3: sf498.cbl:12:1: 29 is not a valid argument of the function
+
+today differs on 14 of 22 rows: STF-477, STF-478, STF-479, STF-480, STF-481, STF-482, STF-483, STF-484, STF-485, STF-486, STF-493, STF-495, STF-497, STF-498
+today matches: STF-487, STF-488, STF-489, STF-490, STF-491, STF-492, STF-494, STF-496
+
+## controls: drop one condition of the rule, alone; which rows or tests turn red
+- 1. drop `s.rules().precision == Precision::Forty` in number_function_of (MF falls back to functions::factorial(most=30), 0..28): red rows: STF-477, STF-478, STF-479, STF-480, STF-481, STF-482, STF-483, STF-484, STF-485, STF-486, STF-495, STF-497, STF-498 (35, fractions, named, generic, literal, VSC2 and subscript rows stay as they are)
+- 2. drop the 34 upper bound of factorial_forty (any n >= 0 loops in Forty; no cut, no exponent bound in slice 1): red rows: STF-487, STF-490, STF-491, STF-492 — STF-487 gives 35! (or its size error), and STF-490..492 loop forever on a huge argument (LOOP)
+- 3. drop the 0 lower bound of factorial_forty (negative n accepted): red row STF-179 (changed row, not in T1461-cases.tsv; no STF-477..498 row has a negative argument) — FACTORIAL(-1) would give 1 instead of stopping with -1 is not a valid argument of the function
+- 4. drop the integer check `.and_then(Decimal::to_integer)` (a fraction is cut to its integer part): red rows: STF-488, STF-489 — 7 / 2 becomes 3 -> 6, 1 / 10000000 becomes 0 -> 1
+- 5. Java mfFactorial without the Exact::decimal i128 strip: red row STF-493 — Java would name 2952...000 instead of an argument of the function is not valid
+- 6. Java mfFactorial with toString instead of toPlainString: red rows: STF-489 — Java would tell 1E-7 is not a valid argument of the function (STF-488 with 3.5 unchanged)
+- 7. Java arm max = power(39) - 1 instead of u128::MAX: no row changes (COMPUTE still wraps Cobol.undefined because max > 10^38; MOVE still truncates), but the generated-code test turns red: PERFORM FUNCTION FACTORIAL(34) TIMES would write .longValue() without Cobol.truncate(..., 18, 0) (statements.rs:2755, the max == u128::MAX branch)
+- 8. drop `self.is_forty()` in the Java Factorial arm (mfFactorial for every dialect): red rows: STF-496 (STF-496 Java would tell 29 is not a valid argument instead of there is no room; the GC/IBM Java guard test also turns red)
+- 9. keep IR form 30 for Factorial at Precision::Forty: no row changes (arm max is explicit), but the ir test turns red: MF would show Factorial[30.0](34)
+
+## rows not run against a built change at design time
+- run/compiled rows and STF-494 lowering: model of the rule (this log); the Rust code is not built in a design task.
+- Java rows: model (this log) and today's generated Java changed by hand (selfcheck/T1461-logs/hand-java.log); the GC/IBM guard is read from the self.is_forty() gate (functions.rs:507) and Cobol.factorial (Cobol.java:4479-4489).
+- compiled rows: the same runtime calls::number_function as run (native/calls.rs:362-373; llvm/emit.rs:3151-3156); today's compiled probes in design-probes.log; not built with the change.
+- check/lint/analyze/ir tests and guide tests: written by the code task; today's probes in design-probes.log (check 0 diagnostics complete in 3 ways; lint SCP001/DAT010 only; ir Factorial[30.0] for MF/GC/IBM, [31.0] for IBM EXTEND/ENTCOBOL, [30.0] for VSC2).

@@ -1,0 +1,17 @@
+[7] gate: text ok
+worktree=koopa-rs-merge-20270102 tree=f03e47feb28d73f891c811815c3d84b2110ca9cc started=2027-01-02T14:31:34+0900
+[11] spent today before: {"day": "2027-01-02", "usd": 15.211}
+[60] machine 1 i-05e182dc9fbc4079f (c7i.8xlarge): debug:1/2
+[65] machine 1: started
+[318] machine 1: ok after 258 s
+[83] check: ok
+[196] build: ok, 379 test binaries
+[244] clippy: ended; precheck.py clippy judges it
+  cobaltite-cli-screen_cases: the_table_has_the_cases, exit 101 (0 s, /home/ubuntu/pm/gate/cobaltite-cli-screen_cases.log)
+[246] tests: red, 740 passed in 154 binaries
+[246] ended
+join_check=red (tests)
+gate_exit=1 gate_secs=250
+logs=/home/demo/.cobaltite/logs/pm-20270102-143127
+total_secs=319
+pm_green=no (gate: join_check=red (tests), exit 1; the other machines were not started)

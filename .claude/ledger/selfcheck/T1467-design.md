@@ -64,7 +64,7 @@ row only; mapped gives its `case` line). All are in the two logs.
   `{run yes, compiled n/a, java n/a}`), and reads no mark from `--- not yet (run) k is not a program, and a run
   starts ...` (today's `ways_of_case` marks `{'run': 'starts'}` on DBL-026/037/043/095; with `case_parts` `{}`) nor from
   `--- ways run compile`. `ways_of_case` keeps its answer for every other block and `ways.py`'s whole-table output is
-  unchanged (122 errors, 447 notes, measured). `tests-for.py` holds the one predicate `executable_case_file(path)`. The row↔program agreement is checked only for a changed row and a changed
+  unchanged (122 errors, 441 notes on main, measured). `tests-for.py` holds the one predicate `executable_case_file(path)`. The row↔program agreement is checked only for a changed row and a changed
   program of the **same case id** in the **same commit** (a row with parts in two tables is not joined by prefix
   here), because the table tests (`the_table_has_the_cases`, `rows_and_programs`, `table_and_cases`) already check
   every row against its programs.
@@ -122,8 +122,11 @@ The parser `case_parts(block)` in `ways.py`:
   `plain_write_cases.txt`: `--- dialect MF run n/a compiled n/a java n/a told 19 21` → `{run n/a, compiled n/a,
   java n/a}`). It reads nothing from `--- not yet (run) k is not a program, and a run starts ...` (DBL-026/037/043/095:
   `{'run': 'starts'}` today, `{}` new) nor from `--- ways run compile` (`program_headers_cases.txt`). A block with no
-  such leading line (e.g. `--- status 0` alone; 441 blocks on main: 204 `host_variable_cases.txt`, 117
-  `debugging_lines_cases.txt`, 72 `screen_cases.txt`, 48 `program_headers_cases.txt`) has `facts` None and `marks {}`.
+  such leading line (e.g. `--- status 0` alone) has `facts` None and `marks {}`: 638 blocks on main, counted as blocks
+  in file order: 204 `host_variable_cases.txt`, 117 `debugging_lines_cases.txt`, 245 `program_headers_cases.txt`, 72
+  `screen_cases.txt`. `program_headers_cases.txt` has 48 distinct ids repeated over 245 `=== ` blocks (`STR-422` 59
+  times, `STR-419` 15, `STR-414` 10, ...); `program_headers.rs:35` splits on `=== ` and pushes every block, so all 245
+  are real blocks.
 - `not_yet` = all lines `--- not yet <rest>`: `(<way>[ 255]) <words>` → `(way, words)`, else `(None, rest)`.
 - `body` = the block lines without the title, the facts line, every `--- not yet ...` line, and the lines of a
   `--- seen` or `--- today` section (that line up to the next line starting `--- `); `\r\n`→`\n`, right-stripped.
@@ -132,9 +135,22 @@ The parser `case_parts(block)` in `ways.py`:
   every other `*_cases.txt`; json for `*_cases.json` (row `state` must be `holds` or `wrong`; solid = `holds`;
   body = `json.dumps({k: v for k, v in row.items() if k != "state"}, sort_keys=True, ensure_ascii=False)`).
 
-Checks on the changed blocks of a commit (a block is changed when its text or JSON row differs from the commit's
-parent, or the id is new) and the changed rows of `design/cases/*.tsv` (a row is changed when its cells differ or the
-id is new):
+Blocks are an ordered list of `(id, block)` pairs in file order; the parser never keys them by id. A parent block and
+a commit block are paired by **id and occurrence index in file order**: the k-th block of id X in the parent is paired
+with the k-th block of X in the commit (a `*_cases.json` row: by id and occurrence in array order). A block is
+*changed* when its text (JSON row) differs from its paired parent block or has no parent counterpart (the id is new,
+or it is an extra occurrence of an existing id). A parent occurrence with no commit counterpart is a *removed* block;
+it has nothing to check and gives no error. If an earlier occurrence of a repeated id is removed, the later occurrences
+shift down and are paired with the earlier parent block, so they count as changed unless the shifted block is
+byte-identical to its new paired parent block (removing an identical duplicate counts as unchanged); conservative:
+a design commit that removes an earlier duplicate whose successor claims right is refused; land the removal with
+the code task). Repeated
+ids are real: `program_headers_cases.txt` 245 blocks / 48 ids, `library_cases.txt` 140 / 134,
+`library_text_cases.txt` 108 / 107. Changing the first of two blocks that share an id is therefore compared with the
+parent's first block, not dropped and not compared with the last block of that id (`PCK-047`, `PCK-048`, `PCK-049`).
+The changed rows of `design/cases/*.tsv` are those whose cells differ or whose id is new.
+
+Checks on the changed blocks of a commit and the changed rows:
 
 - **R1 structure** (always, for every changed `*_cases.txt` block that has a facts line, so `marks` non-empty; a
   block with `marks {}` is skipped by R1): the marks of a right-family block are in
@@ -147,13 +163,16 @@ id is new):
   DBL-026, DBL-037, DBL-043, DBL-095, DBL-126..130, DBL-132, DBL-134..136, DBL-138, DBL-143; 20 not-yet lines) are
   skipped and give 0 faults (`PCK-037`); without the skip those 20 lines would be 20 faults (`PCK-044` fixture, model
   log `not_yet_lines_without_marks_would_be=20`).
-- **R2 agreement** (a changed row and a changed block of the same id, lower-case, in the same commit): row cell `yes`
-  with block mark in `refused no ? not looked at n/a read` → error; row cell `no` with row state `ok` and block mark
-  in `right yes` → error. Both cases, also when the block is unchanged and only the row changed.
+- **R2 agreement** (a changed row and a changed block of the same id, lower-case, in the same commit; each changed
+  block of that id is checked): row cell `yes` with block mark in `refused no ? not looked at n/a read` → error; row
+  cell `no` with row state `ok` and block mark in `right yes` → error. Both cases, also when the block is unchanged
+  and only the row changed (checked against each unchanged block of that id in the case tables the commit changed;
+  case tables the commit did not touch are not read).
 - **R3 tree today** (only when `design_change(commit, subject)`): for every way marked `right`/`yes` (JSON `holds`)
-  the parent block of the same id must exist, have the same body, and have that way `right`/`yes` (JSON `holds`).
-  Every way marked otherwise is excluded. A JSON row `holds` with a changed body or upgraded from `wrong` fails
-  (`PCK-038`, `PCK-039`).
+  the paired parent block (same id and occurrence index) must exist, have the same body, and have that way
+  `right`/`yes` (JSON `holds`). Every way marked otherwise is excluded. A JSON row `holds` with a changed body or
+  upgraded from `wrong` fails (`PCK-038`, `PCK-039`); an extra occurrence of an id claiming right is new and fails
+  (`PCK-049`).
 - **no-tests** (once per range, when `no_tests=True`): when `touches_case(change)` and `not any(product_code(p) for p
   in change.files)`, one error naming the executable case files.
 
@@ -260,13 +279,20 @@ or cobc can answer ...`), the subsection (corrected for the round-3 conditions):
   `case_state_checks`; the `case-state` subcommand and `--needs-run`; `--no-tests` for `text`; the header comment of
   `precheck.sh` and `precheck.py` names the new check.
 - `tools/dev/precheck.sh`: pass `--no-tests` to `text` when `$tests = 0`; nothing else.
-- `tools/dev/precheck_test.py`: one test for each PCK row's named test (see `selfcheck/T1467-cases.tsv`, 46 rows),
+- `tools/dev/precheck_test.py`: one test for each PCK row's named test (see `selfcheck/T1467-cases.tsv`, 50 rows),
   built on temp git repositories as `Uncommitted` and `Guide` are today (multi-commit ranges for `PCK-043`), and one
-  whole-tree structure scan (`test_the_real_case_tables_are_clean`, 0 faults; 441 blocks without facts, 16 debugging
+  whole-tree structure scan (`test_the_real_case_tables_are_clean`, 0 faults, over all 13,580 blocks: 638 blocks
+  without facts = 204 host_variable + 117 debugging_lines + 245 program_headers + 72 screen, 16 debugging lines
   blocks / 20 not-yet lines, 203 plain_write dialect facts lines). New named tests: `test_a_block_without_a_facts_line_is_skipped`
   (`PCK-044`), `test_a_dialect_facts_line` (`PCK-045`: the `--- dialect` facts line marks; `PCK-046`: upgrade `run n/a`
-  → `run yes` is a tree-today fault), and `test_case_state_command` (`PCK-032`) also runs a range changing only the
-  two `**/tests/**/README.md` pages. `tools/dev/tests_for_test.py`:
+  → `run yes` is a tree-today fault), `test_duplicate_ids_are_paired_by_occurrence` (`PCK-047`: two blocks of one id in
+  `strings_cases.txt`, the first block's body changes keeping right marks → 3 tree-today errors; `PCK-048`: yes-family
+  duplicate-id look-alike, the first block's body changes with `no` marks and `--- not yet` → 0 errors; `PCK-049`: an
+  extra occurrence of an existing id claiming right is new → 3 errors, removing the trailing duplicate → 0 errors),
+  `test_structure_of_a_case` (`PCK-050`: a general `--- not yet` line with no refusing way → 1 error),
+  `test_json_and_mark_vocabulary` (`PCK-017`: yes-family and right-family vocabulary words),
+  and `test_case_state_command` (`PCK-032`) also runs a range changing only the two `**/tests/**/README.md` pages.
+  `tools/dev/tests_for_test.py`:
   `test_executable_case_files_survey_the_test_folders` (`PCK-041`: 22 true samples and 9 false samples including both
   Markdown pages).
 - `tools/dev/ways_test.py`: `case_parts` (facts including `--- dialect`, not-yet with and without way, `--- ways` not
@@ -276,7 +302,7 @@ or cobc can answer ...`), the subsection (corrected for the round-3 conditions):
   the no-tests condition and the messages, and the `case-state` lines; the table is `selfcheck/T1467-cases.tsv`
   copied unchanged: the 9 columns `id situation expected source run compiled java test state`, source
   `ours: design/precheck.md, "The gate"` in every row, `n/a n/a n/a` for run/compiled/java (script rows), state `ok`,
-  no ledger task id in any cell (46 rows).
+  no ledger task id in any cell (50 rows).
 - `design/tests-for.md:25`: states that `precheck.py text` adds the case-state gate (R1/R2/R3, the `--no-tests`
   guard) and that `case-state` and `mapped` work as above; claims widened by the PM to include it.
 - the checklist lines above (`.claude/agents/merge-tester.md`, `.claude/skills/ec2-round/SKILL.md`,
@@ -296,7 +322,9 @@ or cobc can answer ...`), the subsection (corrected for the round-3 conditions):
   Design commit and a unit-fix commit (judged per commit, `PCK-043`); a design commit touching a program folder
   (`tests/inline/a.cbl`: executable case file, no R3 fault, no-tests refused, `run:` lines from `mapped`);
   not-yet-only new cases (`PCK-003`, `PCK-011`, `PCK-013`); a block with a `--- not yet` line and no facts line
-  (`PCK-044`); a new `plain_write` block with `--- dialect ... run n/a ...` (`PCK-045`); a change of one
+  (`PCK-044`); a new `plain_write` block with `--- dialect ... run n/a ...` (`PCK-045`); a yes-family duplicate-id
+  look-alike (`PCK-048`: two blocks share `DAT-001`, the first body changes with `no` marks and `--- not yet` → 0
+  errors); a removed trailing duplicate (`PCK-049` → 0 errors); a change of one
   `tests/.../README.md` (`PCK-041`: not a case file, not product code, `--no-tests` allowed, `case-state` says no
   executable case file changed).
 - Limits: R1 does not check `--- seen` (the case tests do); R1 skips a block with no facts line (marks `{}`), so its
@@ -305,4 +333,6 @@ or cobc can answer ...`), the subsection (corrected for the round-3 conditions):
   the text gate only requires them to be run (`mapped`/`case-state`) and the skill's row-vs-tree run; a `*.md` page
   under tests is not an executable case file; a design commit that omits
   `.claude/ledger/selfcheck/` and has no `Design` subject is not recognized as a design commit (the skill requires
-  the selfcheck); a design commit that changes only `*.rs` test code is product code and not a design commit.
+  the selfcheck); a design commit that changes only `*.rs` test code is product code and not a design commit;
+  pairing by occurrence index makes a leading removal of one occurrence of a repeated id count the later occurrences
+  as changed (a design commit that only removes an earlier duplicate whose successor claims right is refused).

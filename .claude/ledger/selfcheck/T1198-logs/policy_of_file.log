@@ -1,0 +1,47 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 26 of 96, 2 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.59s
+  Executable tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/618cad1297acd93d/out/policy_of_file-618cad1297acd93d)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/618cad1297acd93d/out/policy_of_file-618cad1297acd93d)
+
+running 34 tests
+test retired_usq085_setting_is_refused ... ok
+    Finished `dev` profile [optimized] target(s) in 0.15s
+test retired_usq030_setting_is_refused ... ok
+test the_caller_again_after_a_call_uca001 ... ok
+test returning_from_a_routine_in_java_uca040_a_2 ... ok
+test null_address_is_omitted_uca002 ... ok
+test returning_from_a_routine_uca040_hrclrhcall6w ... ok
+test entry_callback_with_1024_uca021_clentr08 ... ok
+test the_caller_again_after_a_call_udi016_zms1742952256573 ... ok
+test bytes_of_comp_unpacked_udi016_zms1742952256573 ... ok
+test run_time_configuration_takes_the_policy_of_the_first_program_urr047_hrrtrhrtcf1t ... ok
+test file_name_with_the_separator_in_a_kanji_ufi015_bkfhfhnameu002 ... ok
+test class_library_in_a_program_and_a_method_uoo060 ... ok
+test points_which_a_project_can_name ... ok
+test convention_1024_uca018_uca021_hhmxchmixl19 ... ok
+test omitted_parameter_passed_on_uca001 ... ok
+test redefines_past_a_record_with_an_address_udt074_hrlhlhpdf40k ... ok
+test json_of_two_releases_and_external_records_guid_ea039140_hrlhlhclanu005 ... ok
+test letters_of_a_name_in_a_constant_beside_another_point_uca082_udt074 ... ok
+test the_caller_again_after_a_call_uar013_hrlhlhpdfa02 ... ok
+test example_of_the_guide_on_a_pipe_left_open_ufi020_hrlhlhpdfc06 ... ok
+test examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03 ... ok
+test digits_beyond_the_picture_uar013_hrlhlhpdfa02_hrlhlhpdf60c ... ok
+test places_of_native_ebcdic_udi084_hrlhlhacha01 ... ok
+test numeric_of_rm_with_another_level_uar027 ... ok
+test a_pipe_left_open_and_lost_text_ufi020_udi079_hrlhlhpdfc06_hrcdrhcdir4z ... ok
+test the_policy_of_a_pipe_left_open_ufi020_hrlhlhpdfc06 ... ok
+test external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015 ... ok
+test external_records_of_two_dialects_hrlhlhclanu005 ... ok
+test pipes_of_an_external_file_ufi020_ufi021_ufi022_bkfhfhnames013_bkfhfhnames015 ... ok
+test sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf613u907 ... ok
+test numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005 ... ok
+test folder_and_shorter_line_ufi055_ufi009_hrerrhrerr0b_hrlhlhpdfb05 ... ok
+test files_ufi033_ufi037_ufi038_hrlhlhpdfb03 ... ok
+test a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805 ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.30s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

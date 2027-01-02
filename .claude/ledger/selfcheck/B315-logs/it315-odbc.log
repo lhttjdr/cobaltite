@@ -1,0 +1,216 @@
+pool-run: took i-0024f4935cd1e5666: asked for, and at most half full: load 7 of 96, 1 runs
+pool-run: b315-odbc starts from the build of none
+   Compiling rustversion v1.0.23
+   Compiling proc-macro2 v1.0.107
+   Compiling autocfg v1.5.1
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling memchr v2.8.4
+   Compiling serde_core v1.0.230
+   Compiling winnow v1.0.5
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling scopeguard v1.2.0
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.230
+   Compiling cfg-if v1.0.5
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling libc v0.2.191
+   Compiling regex-syntax v0.8.12
+   Compiling libm v0.2.16
+   Compiling iana-time-zone v0.1.65
+   Compiling itoa v1.0.19
+   Compiling odbc-sys v0.31.3
+   Compiling tinyvec v1.13.3
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling pxfm v0.1.30
+   Compiling num-traits v0.2.19
+   Compiling unicode-normalization v0.1.26
+   Compiling aho-corasick v1.1.5
+   Compiling indexmap v2.14.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling num-bigint v0.4.8
+   Compiling syn v3.0.10
+   Compiling regex v1.13.2
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 15.69s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/48c7a36b6893b9ab/out/cobaltite_description-48c7a36b6893b9ab)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/48c7a36b6893b9ab/out/cobaltite_description-48c7a36b6893b9ab)
+
+running 37 tests
+test sql::odbc::driver::tests::lengths_of_sqlgetdata_of_binary_columns ... ok
+test sql::odbc::driver::tests::attributes_read_back_through_odbc_vrs1742952484075 ... ok
+test sql::odbc::driver::tests::lengths_of_sqlgetdata_with_sql_no_total ... ok
+test sql::database::tests::a_description_with_a_database_through_odbc_bcj1764777205979 ... ok
+test sql::odbc::driver::tests::set_option_not_taken_by_the_driver_zao1742952516965 ... ok
+test sql::odbc::driver::tests::parameters_which_come_back_through_odbc_iaq1742951816041 ... ok
+test sql::database::tests::a_unit_through_odbc_goes_as_it_is ... ok
+test sql::odbc::tests::application_and_host_of_set_option_zao1742952516965 ... ok
+test sql::odbc::tests::calls_of_dynamic_sql_odbc_cdz1742952471651 ... ok
+test sql::odbc::tests::calls_and_routines_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_for_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::errors_of_a_statement_which_is_described_hqm1742952528237 ... ok
+test sql::odbc::tests::calls_of_stored_procedures_iaq1742951816041_gmc1742952483983 ... ok
+test sql::odbc::tests::first_error_message_of_sqlerror_hqm1742952528237 ... ok
+test sql::odbc::tests::forms_of_disconnect_iij1742952484981 ... ok
+test sql::odbc::tests::forms_of_connect_bcj1764777205979 ... ok
+test sql::odbc::tests::markers_which_give_back_cdz1742952471651 ... ok
+test sql::odbc::tests::markers_for_the_driver ... ok
+test sql::odbc::tests::names_of_connections_as_written_dvh1742952516867 ... ok
+test sql::odbc::tests::names_of_set_connection_yfj1742952516683 ... ok
+test sql::odbc::tests::precision_of_a_numeric_through_odbc_bkdbdbdatas022 ... ok
+test sql::odbc::tests::row_of_a_record_of_host_tables_ykl1742952515265 ... ok
+test sql::odbc::tests::sqlcode_of_sqlstate_fne1742952527671 ... ok
+test sql::odbc::tests::sqlvars_of_odbc_types_hrdbrhesql18 ... ok
+test sql::odbc::tests::types_of_dates_xcz1742952523748 ... ok
+test sql::odbc::tests::texts_of_dynamic_sql_jmt1742952515913_ezh1742952515167 ... ok
+test sql::odbc::tests::types_of_parameters_in_a_call_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511 ... ok
+test sql::odbc::tests::uncommitted_of_the_connections_odbc_usq055 ... ok
+test sql::odbc::tests::user_and_password_in_braces_bcj1764777205979 ... ok
+test sql::odbc::tests::warning_of_success_with_info_fne1742952527671 ... ok
+test sql::odbc::tests::words_behind_markers_cdz1742952471651 ... ok
+test sql::to_odbc::tests::cells_of_the_driver_hrdbrhesql13 ... ok
+test sql::to_odbc::tests::sqlcode_of_a_diagnostic_record_ykl1742952515265 ... ok
+test sql::to_odbc::tests::the_calls_among_the_queries_of_cursors_vrs1742952484075 ... ok
+test sql::to_odbc::tests::whenever_after_get_diagnostics_hrdbrhesql12 ... ok
+test sql::to_odbc::tests::scroll_and_optimistic_options_through_odbc_vrs1742952484075 ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.01s
+
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 16s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4d033b3776d5ef11/out/sql-4d033b3776d5ef11)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4d033b3776d5ef11/out/sql-4d033b3776d5ef11)
+
+running 99 tests
+test dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265 ... ok
+test application_of_connect_through_odbc_zao1742952516965 ... ok
+test cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882 ... ok
+test commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683 ... ok
+test connect_through_odbc_bcj1764777205979 ... ok
+test disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065 ... ok
+test cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398 ... ok
+test describe_through_odbc_hrdbrhesql0c ... ok
+test a_failed_run_rolls_back_through_odbc_ibk1742952485065 ... ok
+test describe_bind_variables_through_odbc_hrdbrhesql0c ... ok
+test describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06 ... ok
+test calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test calls_with_host_tables_through_odbc_yiw1742952217328 ... ok
+test dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041 ... ok
+test definitions_commit_with_mysql_through_odbc_usq055 ... ok
+test autocommit_through_odbc_hrdbrhsqlo06 ... ok
+test connect_reset_with_changes_through_odbc_usq058 ... ok
+test a_run_which_ends_in_a_transaction_through_odbc_usq055 ... ok
+test execute_of_a_query_through_odbc_usq063 ... ok
+test directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983 ... ok
+test fetch_without_into_through_odbc_hrdbrhesql0i ... ok
+test binary_columns_through_odbc_guid_54084bf1 ... ok
+test binary_parameters_through_odbc_tvg1742952540748_guid_4c913416 ... ok
+test fraction_of_a_record_through_odbc_usq135_rkz1742952528124 ... ok
+test execute_immediate_discards_parameters_through_odbc_ezh1742952515167 ... ok
+test disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981 ... ok
+test guide_of_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test hexadecimal_floating_point_through_odbc_uie1742952528511 ... ok
+test fetch_into_host_tables_through_odbc_hrdbrhesql0i ... ok
+test floating_point_through_odbc_uie1742952528511 ... ok
+test for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002 ... ok
+test calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651 ... ok
+test execute_with_host_tables_through_odbc_xhp1742952515067 ... ok
+test close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255 ... ok
+test close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l ... ok
+test integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566 ... ok
+test cursors_through_odbc_by_behavior_hrdbrhsqlo08 ... ok
+test numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test dynamic_sql_through_odbc_jmt1742952515913 ... ok
+test init_through_odbc_hqm1742952528237 ... ok
+test null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157 ... ok
+test calls_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l ... ok
+test open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a ... ok
+test detectdate_server_through_odbc_xcz1742952523748 ... ok
+test calls_through_odbc_iaq1742951816041 ... ok
+test mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055 ... ok
+test get_diagnostics_without_a_connection_through_odbc_ykl1742952515265 ... ok
+test nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13 ... ok
+test level_49_text_into_binary_columns_through_odbc_tvg1742952540748 ... ok
+test cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398 ... ok
+test operands_of_disconnect_through_odbc_iij1742952484981 ... ok
+test dynamic_sql_through_odbc_usq064 ... ok
+test prepared_cursor_for_read_only_through_odbc_vrs1742952484075 ... ok
+test disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467 ... ok
+test order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566 ... ok
+test get_diagnostics_through_odbc_ykl1742952515265 ... ok
+test prepared_before_disconnect_through_odbc_usq131_iij1742952484981 ... ok
+test one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041 ... ok
+test open_esql_through_odbc_without_a_driver_bcj1764777205979 ... ok
+test select_into_and_cursors_through_odbc_hrdbrhsqlo0b ... ok
+test describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18 ... ok
+test changes_of_procedures_through_odbc_hrdbrhsqlo06 ... ok
+test level_49_group_through_odbc_tvg1742952540748 ... ok
+test set_host_variable_to_option_through_odbc_dvh1742952516867 ... ok
+test sqlcode_of_the_driver_through_odbc_fne1742952527671 ... ok
+test positioned_update_through_odbc_bmh1742952517431 ... ok
+test sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124 ... ok
+test varbinary_through_odbc_tvg1742952540748 ... ok
+test prepared_at_another_connection_through_odbc_usq065 ... ok
+test disconnect_through_odbc_iij1742952484981_hqm1742952528237 ... ok
+test warnings_of_select_into_through_odbc_fne1742952527671 ... ok
+test picxbinding_through_odbc_ski1742952487030 ... ok
+test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
+test texts_of_minus_19701_and_19702_through_odbc_usq059 ... ok
+test what_a_run_may_have_changed_through_odbc_usq055 ... ok
+test set_connection_through_odbc_yfj1742952516683 ... ok
+test storage_of_a_call_in_dynamic_sql_which_is_gone_through_odbc_hrdbrhesql0l ... ok
+test a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041 ... ok
+test describe_through_odbc_usq074_usq075 ... ok
+test not_done_through_odbc_yet_hrdbrhsqlo0b ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004 ... ok
+test scrollable_cursors_through_odbc_wyi1742952484157 ... ok
+test texts_cut_through_odbc_iaf1742952518103 ... ok
+test what_a_run_changed_through_odbc_usq055 ... ok
+test statements_which_need_no_connection_through_odbc_zao1742952516965 ... ok
+test errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237 ... ok
+test disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048 ... ok
+test level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196 ... ok
+test host_tables_through_odbc_hrdbrhesql0k ... ok
+test routines_not_known_before_the_call_through_odbc_iaq1742951816041 ... ok
+test statements_without_a_connection_through_odbc_hqm1742952528237 ... ok
+test positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698 ... ok
+test overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511 ... ok
+test describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022 ... ok
+test refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test options_and_information_through_odbc_zao1742952516965_dvh1742952516867 ... ok
+test one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz1742952471651_hrdbrhesql0l ... ok
+
+test result: ok. 99 passed; 0 failed; 0 ignored; 0 measured; 427 filtered out; finished in 7.18s
+
+pool-run: sccache: Compile requests 84 Cache hits 53 Cache misses 3 Non-cacheable calls 24 
+RC=0

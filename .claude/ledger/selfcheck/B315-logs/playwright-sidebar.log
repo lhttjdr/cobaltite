@@ -1,0 +1,18 @@
+
+Running 13 tests using 1 worker
+
+  ✓   1 e2e/sidebar.spec.ts:49:1 › the menu folds to a 56 px column: every icon visible, every label clipped 1x1 with its link still named, focus on the toggle (928ms)
+  ✓   2 e2e/sidebar.spec.ts:78:1 › unfolding returns to 190 px with visible labels and hidden child icons, focus on the toggle (669ms)
+  ✓   3 e2e/sidebar.spec.ts:94:1 › the stored choice survives a reload and a new tab, and open is stored too (1.2s)
+  ✓   4 e2e/sidebar.spec.ts:143:1 › Tab, Enter and Space reach and flip the toggle; focus style, chevron d, and folded links keep their names over clipped labels (604ms)
+  ✓   5 e2e/sidebar.spec.ts:172:1 › a parent folds and unfolds by pointer, Enter and Space: focus style, caret, focus kept, children out of the role tree (821ms)
+  ✓   6 e2e/sidebar.spec.ts:221:1 › icons mode: parents remain toggle buttons, child icons come and go with their parent (668ms)
+  ✓   7 e2e/sidebar.spec.ts:254:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow (1.0s)
+  ✓   8 e2e/sidebar.spec.ts:357:1 › a tab opened before the fold keeps its state until it loads again (994ms)
+  ✓   9 e2e/sidebar.spec.ts:373:1 › the 报表 parent shows its label open and only its icon and caret folded; a click hides its report links (636ms)
+  ✓  10 e2e/sidebar.spec.ts:412:1 › the closed groups survive reload, a new tab and stay while an open tab waits; apart from the sidebar fold (3.2s)
+  ✓  11 e2e/sidebar.spec.ts:445:1 › a closed parent with an active child stays closed and marked with the accent background (527ms)
+  ✓  12 e2e/sidebar.spec.ts:464:1 › the brand link and header row stand open, folded and open again, and the brand goes home in both states (728ms)
+  ✓  13 e2e/sidebar.spec.ts:521:1 › other views keep their own aside and tree nav unchanged when the frame menu folds (885ms)
+
+  13 passed (14.1s)

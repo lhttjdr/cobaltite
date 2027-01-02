@@ -1,0 +1,269 @@
+# Today probes of the planned rows of T1405 slice 1, with the development binary built 2026-12-31 21:52
+# (predates T1402/T1404/T1390; --rules MF stands in for the storage rules of the MF releases; main pool logs in scratch-moved/T1405 agree for arith, comma, contof, uuid4)
+### MDR-731 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-731.cbl
+/home/demo/tmp/t1405-2/rows/MDR-731.cbl:1:2: not supported: the option ARITH"EXTEND"
+[exit 1]
+### MDR-732 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-732.cbl
+/home/demo/tmp/t1405-2/rows/MDR-732.cbl:1:2: not supported: the option ARITH"EXTEND"
+/home/demo/tmp/t1405-2/rows/MDR-732.cbl:6:1: not supported: N has more than 38 digits
+[exit 1]
+### MDR-733 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-733.cbl
+/home/demo/tmp/t1405-2/rows/MDR-733.cbl:1:2: not supported: the option ARITH"COMPAT"
+[exit 1]
+### MDR-734 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-734.cbl
+/home/demo/tmp/t1405-2/rows/MDR-734.cbl:1:2: not supported: the option ARITH"COMPAT"
+[exit 1]
+### MDR-735 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-735.cbl
+/home/demo/tmp/t1405-2/rows/MDR-735.cbl:1:2: not supported: the option ARITH"COMPAT"
+[exit 1]
+### MDR-736 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-736.cbl
+/home/demo/tmp/t1405-2/rows/MDR-736.cbl:1:2: not supported: the option ARITH
+[exit 1]
+### MDR-737 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-737.cbl
+/home/demo/tmp/t1405-2/rows/MDR-737.cbl:1:2: not supported: the option ARITH"X"
+[exit 1]
+### MDR-738 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-738.cbl
+/home/demo/tmp/t1405-2/rows/MDR-738.cbl:1:2: not supported: the option NOARITH
+[exit 1]
+### MDR-739 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-739.cbl
+/home/demo/tmp/t1405-2/rows/MDR-739.cbl:1:2: not supported: the option ARITH"EXTEND"
+[exit 1]
+### MDR-740 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-740.cbl
+/home/demo/tmp/t1405-2/rows/MDR-740.cbl:1:2: not supported: the option ARITH"EXTEND"
+/home/demo/tmp/t1405-2/rows/MDR-740.cbl:6:1: not supported: N has more than 31 digits
+[exit 1]
+### MDR-741 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-741.cbl
+/home/demo/tmp/t1405-2/rows/MDR-741.cbl:1:2: not supported: the option ARITH"COMPAT"
+[exit 1]
+### MDR-742 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-742.cbl
+/home/demo/tmp/t1405-2/rows/MDR-742.cbl:2:2: not supported: the option ARITH"COMPAT"
+[exit 1]
+### MDR-743 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-743.cbl
+/home/demo/tmp/t1405-2/rows/MDR-743.cbl:1:2: not supported: the option ARITH"COMPAT"
+/home/demo/tmp/t1405-2/rows/MDR-743.cbl:2:2: not supported: the option ARITH"EXTEND"
+[exit 1]
+### MDR-744 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-744.cbl
+/home/demo/tmp/t1405-2/rows/MDR-744.cbl:5:2: not supported: the option ARITH"EXTEND"
+[exit 1]
+### MDR-745 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-745.cbl
+/home/demo/tmp/t1405-2/rows/MDR-745.cbl:5:2: not supported: the option ARITH"COMPAT"
+[exit 1]
+### MDR-746 | MF:VC-12.0 | run --format FREE --dialect MF:VC-12.0 --rules MF MDR-746.cbl
+/home/demo/tmp/t1405-2/rows/MDR-746.cbl:1:2: not supported: the option ARITH"COMPAT"
+[exit 1]
+### MDR-747 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MDR-747.cbl
+/home/demo/tmp/t1405-2/rows/MDR-747.cbl:1:2: not supported: the option ARITH"COMPAT"
+[exit 1]
+### MDR-748 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-748.cbl
+x
+[exit 0]
+### MDR-749 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MDR-749.cbl
+x
+[exit 0]
+### MDR-750 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-750.cbl
+ab
+[exit 0]
+### MDR-751 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MDR-751.cbl
+ab
+[exit 0]
+### MDR-752 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MDR-752.cbl
+x
+[exit 0]
+### MDR-753 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MDR-753.cbl
+/home/demo/tmp/t1405-2/rows/MDR-753.cbl:1:2: not supported: the option JAVAGENPROGS
+[exit 1]
+### MDR-754 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MDR-754.cbl
+/home/demo/tmp/t1405-2/rows/MDR-754.cbl:1:2: not supported: the option JAVAGENSTRG
+[exit 1]
+### MDR-755 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MDR-755.cbl
+/home/demo/tmp/t1405-2/rows/MDR-755.cbl:1:2: not supported: the option JAVAOUTPUTPATH
+[exit 1]
+### MDR-756 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MDR-756.cbl
+/home/demo/tmp/t1405-2/rows/MDR-756.cbl:1:2: not supported: the option JAVAPACKAGENAME"com.example"
+[exit 1]
+### MDR-757 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-757.cbl
+/home/demo/tmp/t1405-2/rows/MDR-757.cbl:1:2: not supported: the option JAVAGENPROGS"X"
+[exit 1]
+### MDR-758 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-758.cbl
+/home/demo/tmp/t1405-2/rows/MDR-758.cbl:1:2: not supported: the option JAVAGENSTRG"X"
+[exit 1]
+### MDR-759 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-759.cbl
+/home/demo/tmp/t1405-2/rows/MDR-759.cbl:1:2: not supported: the option JAVAOUTPUTPATH"X"
+[exit 1]
+### MDR-760 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MDR-760.cbl
+/home/demo/tmp/t1405-2/rows/MDR-760.cbl:1:2: not supported: the option JAVAPACKAGENAME"com.example"
+[exit 1]
+### STF-499 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-499.cbl
+/home/demo/tmp/t1405-2/rows/STF-499.cbl:9:6: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-499.cbl:9:31: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-499.cbl:10:29: not supported: function uuid4
+[exit 1]
+### STF-500 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF STF-500.cbl
+/home/demo/tmp/t1405-2/rows/STF-500.cbl:9:6: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-500.cbl:9:31: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-500.cbl:10:29: not supported: function uuid4
+[exit 1]
+### STF-501 | MF:VC-12.0 | run --format FREE --dialect MF:VC-12.0 --rules MF STF-501.cbl
+/home/demo/tmp/t1405-2/rows/STF-501.cbl:9:6: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-501.cbl:9:31: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-501.cbl:10:29: not supported: function uuid4
+[exit 1]
+### STF-502 | IBM:6.4 | run --format FREE --dialect IBM:6.4 --rules IBM STF-502.cbl
+/home/demo/tmp/t1405-2/rows/STF-502.cbl:9:6: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-502.cbl:9:31: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-502.cbl:10:29: not supported: function uuid4
+[exit 1]
+### STF-503 | IBM:6.1 | run --format FREE --dialect IBM:6.1 --rules IBM STF-503.cbl
+/home/demo/tmp/t1405-2/rows/STF-503.cbl:9:6: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-503.cbl:9:31: not supported: function uuid4
+/home/demo/tmp/t1405-2/rows/STF-503.cbl:10:29: not supported: function uuid4
+[exit 1]
+### STF-504 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-504.cbl
+/home/demo/tmp/t1405-2/rows/STF-504.cbl:7:29: not supported: function uuid4(1:8)
+/home/demo/tmp/t1405-2/rows/STF-504.cbl:8:4: not supported: function uuid4(1:8)
+[exit 1]
+### STF-505 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-505.cbl
+/home/demo/tmp/t1405-2/rows/STF-505.cbl:7:9: not supported: function content-of(x)
+[exit 1]
+### STF-506 | MF:VC-10.0 | run --format FREE --dialect MF:VC-10.0 --rules MF STF-506.cbl
+/home/demo/tmp/t1405-2/rows/STF-506.cbl:7:9: not supported: function content-of(x)
+[exit 1]
+### STF-507 | MF:VC-11.0 | run --format FREE --dialect MF:VC-11.0 --rules MF STF-507.cbl
+/home/demo/tmp/t1405-2/rows/STF-507.cbl:7:9: not supported: function content-of(x)
+[exit 1]
+### STF-508 | MF:VC-12.0 | run --format FREE --dialect MF:VC-12.0 --rules MF STF-508.cbl
+/home/demo/tmp/t1405-2/rows/STF-508.cbl:7:9: not supported: function content-of(x)
+[exit 1]
+### STF-509 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF STF-509.cbl
+/home/demo/tmp/t1405-2/rows/STF-509.cbl:7:9: not supported: function content-of(x)
+[exit 1]
+### STF-510 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-510.cbl
+/home/demo/tmp/t1405-2/rows/STF-510.cbl:8:13: not supported: function content-of(x)
+[exit 1]
+### STF-511 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-511.cbl
+/home/demo/tmp/t1405-2/rows/STF-511.cbl:8:6: not supported: function content-of(x)
+[exit 1]
+### STF-512 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-512.cbl
+/home/demo/tmp/t1405-2/rows/STF-512.cbl:9:9: not supported: function content-of(g)
+[exit 1]
+### STF-513 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-513.cbl
+/home/demo/tmp/t1405-2/rows/STF-513.cbl:8:6: not supported: function content-of(a)
+[exit 1]
+### STF-514 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-514.cbl
+/home/demo/tmp/t1405-2/rows/STF-514.cbl:7:9: not supported: function content-of("ab")
+/home/demo/tmp/t1405-2/rows/STF-514.cbl:8:13: not supported: function content-of(7)
+[exit 1]
+### STF-515 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-515.cbl
+/home/demo/tmp/t1405-2/rows/STF-515.cbl:10:9: not supported: function content-of(t(2))
+[exit 1]
+### STF-516 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-516.cbl
+/home/demo/tmp/t1405-2/rows/STF-516.cbl:7:9: not supported: function content-of(x(2:3))
+[exit 1]
+### STF-517 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-517.cbl
+/home/demo/tmp/t1405-2/rows/STF-517.cbl:7:9: not supported: function content-of(x)(2:3)
+[exit 1]
+### STF-518 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-518.cbl
+/home/demo/tmp/t1405-2/rows/STF-518.cbl:8:13: not supported: function content-of(x + 1)
+[exit 1]
+### STF-519 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-519.cbl
+/home/demo/tmp/t1405-2/rows/STF-519.cbl:7:9: not supported: function content-of(x)
+[exit 1]
+### STF-520 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-520.cbl
+/home/demo/tmp/t1405-2/rows/STF-520.cbl:6:9: not supported: function content-of(spaces)
+[exit 1]
+### STF-521 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-521.cbl
+/home/demo/tmp/t1405-2/rows/STF-521.cbl:8:9: not supported: function content-of(t(all))
+[exit 1]
+### STF-522 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-522.cbl
+/home/demo/tmp/t1405-2/rows/STF-522.cbl:7:9: not supported: function content-of(function trim(s leading))
+[exit 1]
+### STF-523 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-523.cbl
+/home/demo/tmp/t1405-2/rows/STF-523.cbl:8:13: not supported: function content-of(x)
+[exit 1]
+### STF-524 | IBM:6.4 | run --format FREE --dialect IBM:6.4 --rules IBM STF-524.cbl
+/home/demo/tmp/t1405-2/rows/STF-524.cbl:7:9: not supported: function content-of(x)
+[exit 1]
+### STF-525 | IBM:6.4 | run --format FREE --dialect IBM:6.4 --rules IBM STF-525.cbl
+/home/demo/tmp/t1405-2/rows/STF-525.cbl:8:13: not supported: function content-of(x)
+[exit 1]
+### STF-526 | IBM:6.4 | run --format FREE --dialect IBM:6.4 --rules IBM STF-526.cbl
+/home/demo/tmp/t1405-2/rows/STF-526.cbl:8:4: not supported: function content-of(x)
+/home/demo/tmp/t1405-2/rows/STF-526.cbl:11:29: not supported: function content-of(x)
+[exit 1]
+### STF-527 | IBM:6.3 | run --format FREE --dialect IBM:6.3 --rules IBM STF-527.cbl
+/home/demo/tmp/t1405-2/rows/STF-527.cbl:7:9: not supported: FUNCTION CONTENT-OF, which IBM 6.3 does not have, as a function of the user
+[exit 1]
+### STF-528 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-528.cbl
+/home/demo/tmp/t1405-2/rows/STF-528.cbl:9:13: not supported: 8,9 + c(5)
+[exit 1]
+### STF-529 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-529.cbl
++0000000024
++0000000029
++0000000016
++0000000028
++0000000037
++0000000111
+What the program does may depend on rules which are only assumed: run.byte-order
+[exit 0]
+### STF-530 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-530.cbl
+/home/demo/tmp/t1405-2/rows/STF-530.cbl:4:11: not supported: 8,9 + c(5)
+/home/demo/tmp/t1405-2/rows/STF-530.cbl:5:13: not supported: 8,9 + c(5)
+[exit 1]
+### STF-531 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-531.cbl
++0000000017
+What the program does may depend on rules which are only assumed: run.byte-order
+[exit 0]
+### STF-532 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-532.cbl
+/home/demo/tmp/t1405-2/rows/STF-532.cbl:7:26: not supported: 8,9
+[exit 1]
+### STF-533 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-533.cbl
+/home/demo/tmp/t1405-2/rows/STF-533.cbl:4:22: not supported: 8,9
+[exit 1]
+### STF-534 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-534.cbl
+/home/demo/tmp/t1405-2/rows/STF-534.cbl:7:9: t needs 1 subscript, but has 2
+/home/demo/tmp/t1405-2/rows/STF-534.cbl:7:9: T needs 1 subscripts, not 2
+[exit 1]
+### STF-535 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-535.cbl
+/home/demo/tmp/t1405-2/rows/STF-535.cbl:7:11: t needs 1 subscript, but has 2
+/home/demo/tmp/t1405-2/rows/STF-535.cbl:7:11: T needs 1 subscripts, not 2
+[exit 1]
+### STF-536 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-536.cbl
+/home/demo/tmp/t1405-2/rows/STF-536.cbl:4:10: not understood: using 8,9
+/home/demo/tmp/t1405-2/rows/STF-536.cbl:4:9: not supported: using 8,9
+[exit 1]
+### STF-537 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF STF-537.cbl
+/home/demo/tmp/t1405-2/rows/STF-537.cbl:4:9: not understood: 8,9
+/home/demo/tmp/t1405-2/rows/STF-537.cbl:4:1: not supported: display
+[exit 1]
+### MUF-659 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-659.cbl
+/home/demo/tmp/t1405-2/rows/MUF-659.cbl:23:13: not supported yet: the function F with CONTENT-OF; MOVE it to an item, and give the item
+[exit 1]
+### MUF-660 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-660.cbl
+/home/demo/tmp/t1405-2/rows/MUF-660.cbl:23:13: not supported: function content-of (x)
+[exit 1]
+### MUF-661 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-661.cbl
+/home/demo/tmp/t1405-2/rows/MUF-661.cbl:27:25: not supported yet: the function DOCALC with CONTENT-OF; MOVE it to an item, and give the item
+/home/demo/tmp/t1405-2/rows/MUF-661.cbl:27:9: result is alphanumeric, so it cannot get the result of arithmetic
+[exit 1]
+### MUF-662 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-662.cbl
+/home/demo/tmp/t1405-2/rows/MUF-662.cbl:25:24: not supported yet: the function MFFCN with CONTENT-OF; MOVE it to an item, and give the item
+/home/demo/tmp/t1405-2/rows/MUF-662.cbl:25:9: result is alphanumeric, so it cannot get the result of arithmetic
+[exit 1]
+### MUF-663 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-663.cbl
+/home/demo/tmp/t1405-2/rows/MUF-663.cbl:23:13: not supported yet: the function F with CONTENT-OF; MOVE it to an item, and give the item
+[exit 1]
+### MUF-664 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-664.cbl
+/home/demo/tmp/t1405-2/rows/MUF-664.cbl:23:13: not supported yet: the function F with CONTENT-OF; MOVE it to an item, and give the item
+[exit 1]
+### MUF-665 | MF:VC-8.0 | run --format FREE --dialect MF:VC-8.0 --rules MF MUF-665.cbl
+/home/demo/tmp/t1405-2/rows/MUF-665.cbl:23:13: not supported yet: the function F with CONTENT-OF; MOVE it to an item, and give the item
+[exit 1]
+### MUF-666 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-666.cbl
+/home/demo/tmp/t1405-2/rows/MUF-666.cbl:23:13: not supported yet: the function F with CONTENT-OF; MOVE it to an item, and give the item
+[exit 1]
+### MUF-667 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-667.cbl
+/home/demo/tmp/t1405-2/rows/MUF-667.cbl:23:13: not supported yet: the function F with CONTENT-OF; MOVE it to an item, and give the item
+[exit 1]
+### MUF-668 | MF:VC-9.0 | run --format FREE --dialect MF:VC-9.0 --rules MF MUF-668.cbl
+/home/demo/tmp/t1405-2/rows/MUF-668.cbl:25:13: not supported yet: the function F with CONTENT-OF; MOVE it to an item, and give the item
+[exit 1]

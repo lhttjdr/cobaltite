@@ -1,0 +1,24 @@
+45c5711b61: files=7 commits=1 errors=69 errors_no_tests=70 case_state_exit=1
+   first=apps/cobaltite-cli/tests/strings_cases.txt: STF-441: run is right, but this design change (no code under crates/ or apps/) cannot make the tree satisf
+   line=apps/cobaltite-cli/tests/strings_cases.txt: STF-441: run is right, but this design change (no code under crates/ or apps/) cannot make the tree satisf
+   line=apps/cobaltite-cli/tests/strings_cases.txt: STF-441: compiled is right, but this design change (no code under crates/ or apps/) cannot make the tree s
+   line=apps/cobaltite-cli/tests/strings_cases.txt: STF-441: java is right, but this design change (no code under crates/ or apps/) cannot make the tree satis
+70c5bf98d0: files=2 commits=1 errors=0 errors_no_tests=1 case_state_exit=0
+   line=run: cargo test --locked -p cobaltite-cli --test strings_cases -- the_table_has_the_cases
+   line=run: COBALTITE_CASES=STF-441,STF-442,STF-443,STF-444,STF-445,STF-446,STF-447,STF-449,STF-450,STF-451,STF-452,STF-453,STF-454,STF-455,STF-456,STF-457,S
+   line=run: COBALTITE_CASES=STF-441,STF-442,STF-443,STF-444,STF-445,STF-446,STF-447,STF-449,STF-450,STF-451,STF-452,STF-453,STF-454,STF-455,STF-456,STF-457,S
+72de561c87: files=9 commits=1 errors=4 errors_no_tests=5 case_state_exit=1
+   first=apps/cobaltite-cli/tests/strings_cases.txt: STF-464: run is right, but this design change (no code under crates/ or apps/) cannot make the tree satisf
+   line=apps/cobaltite-cli/tests/strings_cases.txt: STF-464: run is right, but this design change (no code under crates/ or apps/) cannot make the tree satisf
+   line=apps/cobaltite-cli/tests/strings_cases.txt: STF-464: compiled is right, but this design change (no code under crates/ or apps/) cannot make the tree s
+   line=apps/cobaltite-cli/tests/strings_cases.txt: STF-465: run is right, but this design change (no code under crates/ or apps/) cannot make the tree satisf
+5e0a50f8ee: files=4 commits=1 errors=0 errors_no_tests=1 case_state_exit=0
+   line=run: COBALTITE_CASES=CTL-415,CTL-417,CTL-419 cargo test --locked -p cobaltite-cli --test control_cases -- control_cases
+   line=run: COBALTITE_CASES=CTL-415,CTL-417,CTL-419 cargo test --locked -p cobaltite-cli --test control_cases -- guide_on_after
+   line=run: COBALTITE_CASES=CTL-415,CTL-417,CTL-419 cargo test --locked -p cobaltite-cli --test control_cases -- guide_on_value
+371dbddf04: files=8 commits=1 errors=0 errors_no_tests=0 case_state_exit=0
+   line=case-state: ok (1 executable case files changed; code in the range: the tests step and the full test cover them)
+480b7ce95: files=13 commits=1 errors=0 errors_no_tests=0 case_state_exit=0
+   line=case-state: ok (no executable case file changed)
+25963ff99b: files=5 commits=1 errors=0 errors_no_tests=0 case_state_exit=0
+   line=case-state: ok (no executable case file changed)

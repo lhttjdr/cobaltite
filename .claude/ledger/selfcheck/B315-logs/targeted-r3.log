@@ -1,0 +1,82 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 38 of 96, 2 runs
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test chain_values_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 6.85s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+test program_prototypes_in_check_lint_and_graph ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 10.15s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test linkage_part_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 11.56s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test file_name_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 17.76s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test address_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 15.80s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test short_record_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 5.74s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test own_part_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 8.39s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test program_prototype_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 10.65s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a72cc041958342fc/out/call_cases-a72cc041958342fc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test name_letters_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 10.63s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
