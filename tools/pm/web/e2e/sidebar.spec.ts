@@ -1,14 +1,16 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
-// Each test gets a fresh context, so localStorage has no pm.menu at its start.
-const LABELS = ["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "代码", "工作流"];
+// Each test gets a fresh context, so localStorage has no pm.menu or pm.menu.groups at its start.
+const LABELS = ["聊天", "待办清单", "Sprint 看板", "时间线", "工作流", "首页", "知识", "代码", "搜索", "成员", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机"];
+const PARENTS = ["工作", "知识", "团队", "报表"];
+const REPORTS = LABELS.slice(10);
 
 const frame = (page: Page) => page.locator(".frame");
 const aside = (page: Page) => page.locator(".frame > aside");
 const toggle = (page: Page) => page.locator(".menu-toggle");
 const brandLink = (page: Page) => page.locator(".frame > aside .brand");
-const group = (page: Page) => page.locator("#main-menu .group");
 const nav = (page: Page) => page.locator("#main-menu");
+const navParent = (page: Page, label: string) => nav(page).getByRole("button", { name: label, exact: true });
 
 async function board(page: Page) {
   await page.goto("/board");
@@ -27,7 +29,7 @@ async function labelBoxes(page: Page) {
 
 async function labelsClipped(page: Page) {
   const boxes = await labelBoxes(page);
-  expect(boxes).toHaveLength(23);
+  expect(boxes).toHaveLength(27);
   for (const b of boxes) {
     expect(b.w).toBe(1);
     expect(b.h).toBe(1);
@@ -39,7 +41,7 @@ async function labelsClipped(page: Page) {
 
 async function labelsShown(page: Page) {
   const boxes = await labelBoxes(page);
-  expect(boxes).toHaveLength(23);
+  expect(boxes).toHaveLength(27);
   for (const b of boxes) expect(b.w).toBeGreaterThan(1);
   for (const label of await page.locator(".frame > aside .label").all()) await expect(label).toBeVisible();
 }
@@ -52,15 +54,28 @@ test("the menu folds to a 56 px column: every icon visible, every label clipped 
   await expect(frame(page)).toHaveClass(/folded/);
   expect((await aside(page).boundingBox())?.width).toBe(56);
   const icons = nav(page).locator("svg.icon");
-  await expect(icons).toHaveCount(22);
+  await expect(icons).toHaveCount(26);
   for (const icon of await icons.all()) await expect(icon).toBeVisible();
+  const carets = nav(page).locator("svg.caret");
+  await expect(carets).toHaveCount(4);
+  for (const caret of await carets.all()) await expect(caret).toBeVisible();
   await labelsClipped(page);
   for (const label of LABELS) await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();
+  for (const label of PARENTS) {
+    const p = navParent(page, label);
+    await expect(p).toBeVisible();
+    await expect(p.locator("svg.icon")).toBeVisible();
+    await expect(p.locator("svg.caret")).toBeVisible();
+    const box = await p.locator(".label").boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBe(1);
+    expect(box!.height).toBe(1);
+  }
   await expect(t).toBeFocused();
   await expect(t).toHaveAttribute("aria-expanded", "false");
 });
 
-test("unfolding returns to 190 px with visible labels and hidden report icons, focus on the toggle", async ({ page }) => {
+test("unfolding returns to 190 px with visible labels and hidden child icons, focus on the toggle", async ({ page }) => {
   await board(page);
   const t = toggle(page);
   await t.click();
@@ -69,9 +84,9 @@ test("unfolding returns to 190 px with visible labels and hidden report icons, f
   await expect(frame(page)).not.toHaveClass(/folded/);
   expect((await aside(page).boundingBox())?.width).toBe(190);
   await labelsShown(page);
-  const reportIcons = nav(page).locator("a.under svg.icon");
-  await expect(reportIcons).toHaveCount(12);
-  for (const icon of await reportIcons.all()) await expect(icon).toHaveCSS("display", "none");
+  const childIcons = nav(page).locator("a.under svg.icon");
+  await expect(childIcons).toHaveCount(21);
+  for (const icon of await childIcons.all()) await expect(icon).toHaveCSS("display", "none");
   await expect(t).toBeFocused();
   await expect(t).toHaveAttribute("aria-expanded", "true");
 });
@@ -98,16 +113,20 @@ test("the stored choice survives a reload and a new tab, and open is stored too"
   await second.close();
 });
 
-async function expectFocusStyle(page: Page) {
-  const acc = await page.evaluate(() => {
+async function cssVar(page: Page, name: string) {
+  return page.evaluate((n) => {
     const probe = document.createElement("span");
-    probe.style.color = "var(--acc)";
+    probe.style.color = `var(${n})`;
     document.body.appendChild(probe);
     const c = getComputedStyle(probe).color;
     probe.remove();
     return c;
-  });
-  const s = await toggle(page).evaluate((el) => {
+  }, name);
+}
+
+async function expectOutline(page: Page, locator: Locator) {
+  const acc = await cssVar(page, "--acc");
+  const s = await locator.evaluate((el) => {
     const c = getComputedStyle(el);
     return { style: c.outlineStyle, width: c.outlineWidth, offset: c.outlineOffset, color: c.outlineColor };
   });
@@ -115,6 +134,10 @@ async function expectFocusStyle(page: Page) {
   expect(s.width).toBe("2px");
   expect(s.offset).toBe("1px");
   expect(s.color).toBe(acc);
+}
+
+async function expectFocusStyle(page: Page) {
+  await expectOutline(page, toggle(page));
 }
 
 test("Tab, Enter and Space reach and flip the toggle; focus style, chevron d, and folded links keep their names over clipped labels", async ({ page }) => {
@@ -146,6 +169,88 @@ test("Tab, Enter and Space reach and flip the toggle; focus style, chevron d, an
   await expect(chevron).toHaveAttribute("d", "M15 6l-6 6 6 6");
 });
 
+test("a parent folds and unfolds by pointer, Enter and Space: focus style, caret, focus kept, children out of the role tree", async ({ page }) => {
+  await board(page);
+  const work = navParent(page, "工作");
+  await expect(work).toHaveAttribute("aria-expanded", "true");
+  await expect(work).toHaveAttribute("aria-controls", "menu-group-work");
+  await expect(work.locator("svg.caret path")).toHaveAttribute("d", "M6 9l6 6 6-6");
+  for (const label of PARENTS) await expect(navParent(page, label)).toBeVisible();
+  for (const label of LABELS) await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();
+
+  await work.click();
+  await expect(work).toBeFocused();
+  await expect(work).toHaveAttribute("aria-expanded", "false");
+  await expect(work.locator("svg.caret path")).toHaveAttribute("d", "M9 6l6 6-6 6");
+  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+  for (const label of ["首页", "知识", "搜索", "成员", "燃尽图", "测试机"]) await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();
+  await work.click();
+  await expect(work).toHaveAttribute("aria-expanded", "true");
+  await expect(work.locator("svg.caret path")).toHaveAttribute("d", "M6 9l6 6 6-6");
+  await expect(nav(page).getByRole("link", { name: "待办清单", exact: true })).toBeVisible();
+
+  await toggle(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(nav(page).getByRole("link", { name: "聊天", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(work).toBeFocused();
+  await expectOutline(page, work);
+  await page.keyboard.press("Enter");
+  await expect(work).toHaveAttribute("aria-expanded", "false");
+  await expect(work).toBeFocused();
+  await expect(work.locator("svg.caret path")).toHaveAttribute("d", "M9 6l6 6-6 6");
+  await page.keyboard.press("Space");
+  await expect(work).toHaveAttribute("aria-expanded", "true");
+  await expect(work).toBeFocused();
+  await expect(work.locator("svg.caret path")).toHaveAttribute("d", "M6 9l6 6 6-6");
+  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toBeVisible();
+
+  await toggle(page).focus();
+  const order: string[] = [];
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.press("Tab");
+    const at = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      return `${el.tagName === "BUTTON" ? "button" : "link"}:${el.getAttribute("aria-label") ?? el.textContent ?? ""}`;
+    });
+    order.push(at);
+  }
+  expect(order).toEqual(["link:聊天", "button:工作", "link:待办清单", "link:Sprint 看板", "link:时间线", "link:工作流", "button:知识", "link:首页", "link:知识", "link:代码", "link:搜索", "button:团队", "link:成员", "button:报表"]);
+});
+
+test("icons mode: parents remain toggle buttons, child icons come and go with their parent", async ({ page }) => {
+  await board(page);
+  await toggle(page).click();
+  await expect(frame(page)).toHaveClass(/folded/);
+  expect((await aside(page).boundingBox())?.width).toBe(56);
+  const visibleIcons = () => nav(page).locator("svg.icon:visible").count();
+  expect(await visibleIcons()).toBe(26);
+  const carets = nav(page).locator("svg.caret");
+  await expect(carets).toHaveCount(4);
+  for (const caret of await carets.all()) await expect(caret).toBeVisible();
+  for (const label of PARENTS) {
+    const p = navParent(page, label);
+    await expect(p).toBeVisible();
+    await expect(p.locator("svg.icon")).toBeVisible();
+    await expect(p.locator("svg.caret")).toBeVisible();
+    const box = await p.locator(".label").boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBe(1);
+    expect(box!.height).toBe(1);
+  }
+  const work = navParent(page, "工作");
+  await expect(work).toHaveAttribute("aria-controls", "menu-group-work");
+  await expect(work).toHaveAttribute("aria-expanded", "true");
+  await work.click();
+  await expect(work).toHaveAttribute("aria-expanded", "false");
+  expect(await visibleIcons()).toBe(22);
+  await expect(work.locator("svg.caret path")).toHaveAttribute("d", "M9 6l6 6-6 6");
+  await work.click();
+  await expect(work).toHaveAttribute("aria-expanded", "true");
+  expect(await visibleIcons()).toBe(26);
+  await expect(work.locator("svg.caret path")).toHaveAttribute("d", "M6 9l6 6 6-6");
+});
+
 test("at 900 px the folded menu is a compact bar above the page with no horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await board(page);
@@ -168,6 +273,9 @@ test("at 900 px the folded menu is a compact bar above the page with no horizont
   expect(openToggle!.x).toBeGreaterThan(openBrand!.x + openBrand!.width - 1);
   expect(Math.abs(openToggle!.y + openToggle!.height / 2 - (openBrand!.y + openBrand!.height / 2))).toBeLessThanOrEqual(2);
   await labelsShown(page);
+  await expect(navParent(page, "工作")).toHaveAttribute("aria-expanded", "true");
+  for (const label of LABELS.slice(1, 5)) await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: "待办清单", exact: true })).toHaveCSS("padding-left", "36px");
   await toggle(page).click();
   await expect(frame(page)).toHaveClass(/folded/);
   await expect(page.getByRole("button", { name: "展开侧边栏", exact: true })).toBeVisible();
@@ -186,24 +294,64 @@ test("at 900 px the folded menu is a compact bar above the page with no horizont
   await expect(nav(page)).toHaveCSS("display", "flex");
   await expect(nav(page)).toHaveCSS("flex-wrap", "wrap");
   await labelsClipped(page);
-  for (const icon of await nav(page).locator("svg.icon").all()) await expect(icon).toBeVisible();
-  await expect(group(page).locator("svg.icon")).toBeVisible();
-  const groupLabel = await group(page).locator(".label").boundingBox();
-  expect(groupLabel).not.toBeNull();
-  expect(groupLabel!.width).toBe(1);
-  expect(groupLabel!.height).toBe(1);
-  const first = await nav(page).getByRole("link", { name: "首页", exact: true }).boundingBox();
-  const next = await nav(page).getByRole("link", { name: "待办清单", exact: true }).boundingBox();
-  expect(Math.abs(first!.y - next!.y)).toBeLessThanOrEqual(1);
-  const navBox = await nav(page).boundingBox();
-  const groupBox = await group(page).boundingBox();
-  expect(groupBox!.y).toBeGreaterThanOrEqual(navBox!.y - 1);
-  expect(groupBox!.y + groupBox!.height).toBeLessThanOrEqual(navBox!.y + navBox!.height + 1);
+  const visibleIcons = () => nav(page).locator("svg.icon:visible").count();
+  expect(await visibleIcons()).toBe(26);
+  const navBox = (await nav(page).boundingBox())!;
+  const parentBoxes = async () =>
+    Promise.all(
+      PARENTS.map(async (label) => {
+        const p = navParent(page, label);
+        await expect(p).toBeVisible();
+        await expect(p.locator("svg.icon")).toBeVisible();
+        await expect(p.locator("svg.caret")).toBeVisible();
+        const box = (await p.boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(navBox.y - 1);
+        expect(box.y + box.height).toBeLessThanOrEqual(navBox.y + navBox.height + 1);
+        return box;
+      }),
+    );
+  let boxes = await parentBoxes();
+  for (const box of boxes) {
+    expect(Math.abs(box.y - boxes[0]!.y)).toBeLessThanOrEqual(1);
+    expect(box.width).toBeLessThan(navBox.width / 3);
+  }
+  // The folded bar is one compact line: the nav is no taller than a parent button, and an open
+  // group's child icons flow in that line right after their parent (display: contents).
+  expect(Math.abs(navBox.height - boxes[0]!.height)).toBeLessThanOrEqual(2);
+  const openChild = (await nav(page).getByRole("link", { name: "待办清单", exact: true }).boundingBox())!;
+  expect(Math.abs(openChild.y - boxes[0]!.y)).toBeLessThanOrEqual(2);
+  expect(openChild.x).toBeGreaterThanOrEqual(boxes[0]!.x + boxes[0]!.width);
+  const caretBox = await navParent(page, "工作").locator("svg.caret").boundingBox();
+  expect(caretBox!.width).toBe(9);
+  expect(caretBox!.height).toBe(9);
+
+  const work = navParent(page, "工作");
+  await work.click();
+  await expect(work).toHaveAttribute("aria-expanded", "false");
+  expect(await visibleIcons()).toBe(22);
+  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Sprint 看板", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "时间线", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "工作流", exact: true })).toHaveCount(0);
+  boxes = await parentBoxes();
+  for (const box of boxes) expect(Math.abs(box.y - boxes[0]!.y)).toBeLessThanOrEqual(1);
+  const closedNavBox = (await nav(page).boundingBox())!;
+  expect(Math.abs(closedNavBox.height - boxes[0]!.height)).toBeLessThanOrEqual(2);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+
   await page.reload();
   await expect(page.getByRole("region", { name: "T0001" })).toBeVisible();
   await expect(frame(page)).toHaveClass(/folded/);
+  await expect(navParent(page, "工作")).toHaveAttribute("aria-expanded", "false");
+  expect(await visibleIcons()).toBe(22);
+
+  await toggle(page).click();
+  await expect(frame(page)).not.toHaveClass(/folded/);
+  await expect(navParent(page, "工作")).toHaveAttribute("aria-expanded", "false");
+  expect(await nav(page).locator("a:visible").count()).toBe(18);
+  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+  for (const label of ["知识", "首页", "搜索", "成员", "燃尽图", "测试机"]) await expect(page.getByRole("link", { name: label, exact: true })).toBeVisible();
 });
 
 test("a tab opened before the fold keeps its state until it loads again", async ({ page, context }) => {
@@ -222,21 +370,95 @@ test("a tab opened before the fold keeps its state until it loads again", async 
   await other.close();
 });
 
-test("the 报表 group shows its label open and only its icon folded", async ({ page }) => {
+test("the 报表 parent shows its label open and only its icon and caret folded; a click hides its report links", async ({ page }) => {
   await board(page);
-  const g = group(page);
-  await expect(g.locator("svg.icon")).toBeVisible();
-  const openLabel = await g.locator(".label").boundingBox();
+  const p = navParent(page, "报表");
+  await expect(p).toBeVisible();
+  await expect(p).toHaveAttribute("aria-expanded", "true");
+  await expect(p).toHaveAttribute("aria-controls", "menu-group-reports");
+  await expect(p.locator("svg.icon")).toBeVisible();
+  await expect(p.locator("svg.caret")).toBeVisible();
+  const openLabel = await p.locator(".label").boundingBox();
   expect(openLabel!.width).toBeGreaterThan(1);
-  await expect(g.locator(".label")).toBeVisible();
+  await expect(p.locator(".label")).toBeVisible();
+  for (const label of REPORTS) await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();
+
+  await p.click();
+  await expect(p).toHaveAttribute("aria-expanded", "false");
+  await expect(p.locator("svg.caret path")).toHaveAttribute("d", "M9 6l6 6-6 6");
+  await expect(page.getByRole("link", { name: "燃尽图", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "测试机", exact: true })).toHaveCount(0);
+  await p.click();
+  await expect(p).toHaveAttribute("aria-expanded", "true");
+  await expect(nav(page).getByRole("link", { name: "燃尽图", exact: true })).toBeVisible();
+
   await toggle(page).click();
   await expect(frame(page)).toHaveClass(/folded/);
-  await expect(g.locator("svg.icon")).toBeVisible();
-  const foldedLabel = await g.locator(".label").boundingBox();
+  await expect(p.locator("svg.icon")).toBeVisible();
+  await expect(p.locator("svg.caret")).toBeVisible();
+  const caret = await p.locator("svg.caret").boundingBox();
+  expect(caret!.width).toBe(9);
+  expect(caret!.height).toBe(9);
+  const foldedLabel = await p.locator(".label").boundingBox();
   expect(foldedLabel).not.toBeNull();
   expect(foldedLabel!.width).toBe(1);
   expect(foldedLabel!.height).toBe(1);
-  expect(await g.locator(".label").evaluate((el) => getComputedStyle(el).display)).not.toBe("none");
+  expect(await p.locator(".label").evaluate((el) => getComputedStyle(el).display)).not.toBe("none");
+  await p.click();
+  await expect(p).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("link", { name: "燃尽图", exact: true })).toHaveCount(0);
+});
+
+test("the closed groups survive reload, a new tab and stay while an open tab waits; apart from the sidebar fold", async ({ page, context }) => {
+  await board(page);
+  const other = await context.newPage();
+  await board(other);
+  await navParent(page, "工作").click();
+  await expect(navParent(page, "工作")).toHaveAttribute("aria-expanded", "false");
+  await expect(navParent(other, "工作")).toHaveAttribute("aria-expanded", "true");
+  await expect(other.getByRole("link", { name: "待办清单", exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("region", { name: "T0001" })).toBeVisible();
+  await expect(navParent(page, "工作")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+  await other.reload();
+  await expect(other.getByRole("region", { name: "T0001" })).toBeVisible();
+  await expect(navParent(other, "工作")).toHaveAttribute("aria-expanded", "false");
+
+  const third = await context.newPage();
+  await board(third);
+  await expect(navParent(third, "工作")).toHaveAttribute("aria-expanded", "false");
+  await expect(third.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+
+  await toggle(page).click();
+  await expect(frame(page)).toHaveClass(/folded/);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "T0001" })).toBeVisible();
+  await expect(frame(page)).toHaveClass(/folded/);
+  await expect(navParent(page, "工作")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("link", { name: "待办清单", exact: true })).toHaveCount(0);
+  await other.close();
+  await third.close();
+});
+
+test("a closed parent with an active child stays closed and marked with the accent background", async ({ page }) => {
+  await page.goto("/board");
+  await page.evaluate(() => localStorage.setItem("pm.menu.groups", JSON.stringify(["work"])));
+  await page.reload();
+  await expect(page.getByRole("region", { name: "T0001" })).toBeVisible();
+  const work = navParent(page, "工作");
+  await expect(work).toHaveAttribute("aria-expanded", "false");
+  await expect(work).toHaveClass(/\bon\b/);
+  await expect(page.getByRole("link", { name: "Sprint 看板", exact: true })).toHaveCount(0);
+  const styles = await work.evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { color: c.color, weight: c.fontWeight, background: c.backgroundColor };
+  });
+  expect(styles.color).toBe(await cssVar(page, "--acc"));
+  expect(styles.weight).toBe("600");
+  expect(styles.background).toBe(await cssVar(page, "--accbg"));
+  await expect(navParent(page, "知识")).not.toHaveClass(/\bon\b/);
 });
 
 test("the brand link and header row stand open, folded and open again, and the brand goes home in both states", async ({ page }) => {
@@ -314,6 +536,8 @@ test("other views keep their own aside and tree nav unchanged when the frame men
       return [s.paddingLeft, s.display];
     });
   await board(page);
+  await navParent(page, "工作").click();
+  await expect(navParent(page, "工作")).toHaveAttribute("aria-expanded", "false");
   await toggle(page).click();
   await expect(frame(page)).toHaveClass(/folded/);
   await page.goto("/issue/T0001");

@@ -88,11 +88,11 @@ function open(path: string) {
   return router;
 }
 
-test("the menu has 聊天 after 首页 with the unread mark beside it, and channels open at ?c=", async () => {
+test("the menu has 聊天 first before the 工作 group with the unread mark beside it, and channels open at ?c=", async () => {
   open("/chat?c=issue:T0001");
   const menu = await screen.findByRole("navigation", { name: "主菜单" });
   const links = within(menu).getAllByRole("link").map((l) => l.textContent);
-  expect(links.slice(0, 2)).toEqual(["首页", "聊天"]);
+  expect(links.slice(0, 2)).toEqual(["聊天", "待办清单"]);
   expect(within(menu).getByRole("link", { name: "聊天" }).textContent).toBe("聊天");
   expect((await within(menu).findByLabelText("2 条未读")).textContent).toBe("2");
   // Channel list shows groups and tasks under the issue.
