@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes selfcheck/T1470-matrix.tsv from the T1470 rule model's cases (PQ-001..PQ-075).
+"""Writes selfcheck/T1470-matrix.tsv from the T1470 rule model's cases (PQ-001..PQ-077).
 
 First line names the dimensions; every other line is one combination and the last column
 has the PQ row ids which answer it, or `none: <why>`."""
@@ -73,7 +73,7 @@ ROWS = [
     ("run 16", "waits at 7, promised start given", "7 leases full", "task owner", "tick", "model", "PQ-048"),
     ("run 16", "waits, retries after 60 s", "pool.sh up exit 4", "task owner", "start_result + tick", "model", "PQ-049"),
     ("run 16", "waits, retries after 60 s", "pool.sh up exit 3", "task owner", "start_result + tick", "model", "PQ-050"),
-    ("run 16", "waits, retries after 60 s", "pool.sh up exit 1 / 2 / 255 / no id", "task owner", "start_result + tick", "model", "PQ-073"),
+    ("run 16", "waits, retries after 60 s", "pool.sh up exit 1 / 2 / 255 / 0 or 5 without a machine id", "task owner", "start_result + tick", "model", "PQ-073"),
     ("run 16", "down at 10 min, new start", "pool.sh up exit 5 / never ready", "task owner", "starting_timeout", "model", "PQ-051"),
     ("run 16", "runs to done", "spent 40.5 while running", "task owner", "tick", "model", "PQ-052"),
     ("run 16", "start at new day", "Tokyo midnight, first report 0.00", "task owner", "tick + report", "model", "PQ-053"),
@@ -108,14 +108,15 @@ ROWS = [
     ("clean / POOL_THIS / POOL_FIRST", "unchanged direct path", "machine named", "any", "pool-run.sh", "read", "PQ-069"),
     ("any", "today: no queue exists", "today 2027-01-02", "any", "all", "today", "PQ-070"),
     # --- pool-run.sh interface ------------------------------------------------
-    ("run 16", "submit and wait, output streamed, exit code", "machine ready", "task owner", "pool-run.sh", "read", "PQ-016, PQ-017"),
+    ("run 16", "submit and wait: stderr on change, output streamed, exit code", "machine ready", "task owner", "pool-run.sh", "model", "PQ-077"),
+    ("run 16", "10 failed polls in a row: exit 3, job untouched", "service unreachable while waiting", "task owner", "pool-run.sh wait", "model", "PQ-077"),
     ("run 16", "422 -> pool-run: error, exit 2", "service up", "task owner", "pool-run.sh", "read", "PQ-016"),
     ("run 16", "service away -> direct path, spool record", "service down", "task owner", "pool-run.sh", "read", "PQ-017"),
-    ("seed 16", "submit seed job, wait", "machine ready", "task owner", "pool-run.sh --seed", "read", "PQ-017, PQ-031"),
-    ("run 16 logs unwritable", "pool-run: error with --logs <path>, exit 2; --logs <writable> queued", "service up", "task owner", "pool-run.sh --logs", "model", "PQ-072"),
+    ("seed 16", "submit seed job, wait", "machine ready", "task owner", "pool-run.sh --seed", "read", "PQ-077, PQ-031"),
+    ("run 16 logs unwritable", "pool-run: error with --logs <path>, exit 2; --logs <writable> queued", "service up", "task owner", "pool-run.sh --logs", "read", "PQ-016, PQ-072"),
     ("run --max-minutes / --size forwarded", "options become the job's max_minutes and size", "service up", "task owner", "pool-run.sh options", "model", "PQ-072"),
     ("clean", "direct, not a job", "machine named", "any", "pool-run.sh --clean", "none: --clean is a machine operation, not a job (PQ-069)", "PQ-069"),
-    ("run with named machine", "id ignored, warning, queue chooses", "service up", "task owner", "pool-run.sh <id>", "read", "PQ-017"),
+    ("run with named machine", "id ignored, warning, queue chooses", "service up", "task owner", "pool-run.sh <id>", "model", "PQ-076"),
     ("run 32 via pool-run.sh", "size forwarded; service refuses 422 with its words, pool-run: error, exit 2", "service up", "any", "pool-run.sh --size 32", "read", "PQ-002, PQ-016, PQ-072"),
     ("worker --work <job>", "began/ended posted, log header/raw/footer", "16 machine ready", "any", "pool-run.sh --work", "read", "PQ-024, PQ-027"),
     ("worker lost (ssh 255, machine gone)", "POST ended lost", "machine gone", "any", "pool-run.sh --work", "model", "PQ-027"),

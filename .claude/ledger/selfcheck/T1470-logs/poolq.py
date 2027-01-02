@@ -944,3 +944,60 @@ def script_error(code, words):
     if code == "logs_unwritable":
         words = words.replace("; give another with logs=<path>.", "; give another with --logs <path>.")
     return f"pool-run: error: {words}"
+
+
+def script_named_warning(machine, direct=False):
+    """pool-run.sh with a named machine and the service up (design 8): the queue chooses the
+    machine, the named id is ignored, one stderr line. None for `any` or the direct path
+    (POOL_THIS=1 / POOL_FIRST=1)."""
+    if direct or machine == "any":
+        return []
+    return [f"pool-run: the queue chooses the machine; {machine} is ignored"]
+
+
+def script_wait_line(job, seen=None):
+    """One answer of GET /api/jobs/<id>?wait=30 -> (stderr line or None, seen) (design 8 Wait).
+    Lines on change: queued/waiting with place and reason; running on machine; lost attempt
+    requeued at head. seen keeps the last sample and the machine the job last ran on."""
+    seen = dict(seen or {})
+    last_machine = seen.get("machine")
+    line = None
+    if job.state == "queued":
+        if seen.get("state") in ("assigned", "running") and last_machine:
+            line = (f"pool-run: job {job.id} lost on {last_machine} "
+                    f"(attempt {job.attempts} of 3); requeued at head")
+        elif seen.get("state") == "queued" and seen.get("place") == job.place and seen.get("reason") == job.reason:
+            line = None
+        elif seen.get("state") == "queued":
+            line = f"pool-run: job {job.id} waiting, place {job.place}: {job.reason}"
+        else:
+            line = f"pool-run: job {job.id} queued, place {job.place}: {job.reason}"
+    elif job.state in ("assigned", "running"):
+        if not (seen.get("state") in ("assigned", "running") and seen.get("machine") == job.machine):
+            line = f"pool-run: job {job.id} running on {job.machine} ({job.size} cores)"
+    seen = {"state": job.state, "place": job.place, "reason": job.reason, "attempts": job.attempts,
+            "machine": job.machine if job.state in ("assigned", "running") else last_machine}
+    return line, seen
+
+
+def script_exit_code(job):
+    """The wait ends with the job's exit code (design 8 Wait): done 0, failed its code, timeout 124,
+    lost 75."""
+    return job.exit_code
+
+
+def script_poll_error(job, failed_polls):
+    """10 failed polls of GET /api/jobs/<id>?wait=30 in a row: (3, stderr line), job untouched
+    (design 8 Wait). Under 10 failed polls: (None, None)."""
+    if failed_polls < 10:
+        return None, None
+    return 3, (f"pool-run: error: the service does not answer; job {job.id} may still run; "
+               f"its log is {job.logs}")
+
+
+def script_stream(shown, text):
+    """pool-run.sh appends the new bytes of the job's log file to stdout (design 8 Wait):
+    returns (bytes printed, new offset)."""
+    if len(text) <= shown:
+        return "", shown
+    return text[shown:], len(text)

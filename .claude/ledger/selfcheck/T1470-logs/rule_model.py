@@ -702,7 +702,7 @@ def _():
 @case("PQ-044", "fair share is per class: usage in 8 cores does not order 16-core jobs")
 def _():
     s = fresh()
-    # alice ran 90 min on 8 cores earlier today; score 270 (with the role r half: 90 + 90/2)
+    # alice ran 90 min on 8 cores earlier today; score 135 (with the role r half: 90 + 90/2)
     a0 = q.submit(s, req(n=1, name="t1001", member="alice", role="r", size=8), NOW - 7200)[0]
     a0.attempt_log = [{"n": 1, "machine": "x", "assigned_at": NOW - 7200, "began_at": NOW - 7100,
                        "ended_at": NOW - 7100 + 90 * MIN, "exit_code": 0, "lost": False, "usd": 0.4}]
@@ -1107,7 +1107,7 @@ def _():
             f"(one start, places shared)")
 
 
-@case("PQ-072", "pool-run.sh forms: --size 32 forwarded and refused 422 with the service words; unwritable log prints --logs <path>; --logs <writable> accepted")
+@case("PQ-072", "pool-run.sh forms: --size 32 forwarded and refused 422 with the service words; unwritable log prints --logs <path>; --logs <writable> accepted; --size 8 and --max-minutes 12 become the job's size and max_minutes")
 def _():
     s = fresh()
     base = {"request": "cli-1", "command": "cargo test", "worktree": "/home/demo/Workspaces/koopa-rs-t1470"}
@@ -1137,13 +1137,27 @@ def _():
     rq3 = q.script_run_request(base, ["--logs", "/home/demo/.cobaltite/logs/poolq/1-t1470.log"])
     j = q.submit(s, rq3, NOW)[0]
     ok(j.logs == "/home/demo/.cobaltite/logs/poolq/1-t1470.log", j.logs)
-    return f"--size 32 -> {line32}; logs -> {line}; remedy --logs <writable> -> J{j.id} queued logs {j.logs}"
+    # --max-minutes and --size forwarded by the script become the job's fields
+    base2 = dict(base, request="cli-2", worktree="/home/demo/Workspaces/koopa-rs-t1466")
+    rq4 = q.script_run_request(base2, ["--size", "8", "--max-minutes", "12"])
+    ok(rq4["size"] == 8 and rq4["max_minutes"] == 12, rq4)
+    j4 = q.submit(s, rq4, NOW)[0]
+    ok(j4.size == 8 and j4.max_minutes == 12, (j4.size, j4.max_minutes))
+    # defaults when the script sends neither option
+    rq5 = q.script_run_request(dict(base, request="cli-3", worktree="/home/demo/Workspaces/koopa-rs-t1467"), [])
+    ok(rq5["size"] == 16 and "max_minutes" not in rq5, rq5)
+    j5 = q.submit(s, rq5, NOW)[0]
+    ok(j5.size == 16 and j5.max_minutes == 30, (j5.size, j5.max_minutes))
+    return (f"--size 32 -> {line32}; logs -> {line}; remedy --logs <writable> -> J{j.id} queued logs {j.logs}; "
+            f"--size 8 --max-minutes 12 -> J{j4.id} size {j4.size} cores max_minutes {j4.max_minutes}; "
+            f"neither option -> size {j5.size} max_minutes {j5.max_minutes}")
 
 
 @case("PQ-073", "pool.sh up exit 1, 2, 255 or 0/5 without a machine id: failed start, backoff 60 s, reason names the exit")
 def _():
     out = []
-    for code, want in [(1, "exit 1"), (2, "exit 2"), (255, "exit 255"), (0, "exit 0, no machine id")]:
+    for code, want in [(1, "exit 1"), (2, "exit 2"), (255, "exit 255"), (0, "exit 0, no machine id"),
+                       (5, "exit 5, no machine id")]:
         s = fresh()
         j = q.submit(s, req(), NOW)[0]
         q.tick(s, NOW + 5)
@@ -1193,6 +1207,98 @@ def _():
     q.began(s, j, mid, NOW + 70)
     q.ended(s, j, 1, NOW + 100)
     return f"kind omitted -> {j.kind} max_minutes {j.max_minutes}; attempts 0 queued, 1 on first assignment (began attempt = attempts = 1)"
+
+
+@case("PQ-076", "pool-run.sh named machine: service up prints one warning line and the queue chooses the machine; any and POOL_THIS=1 print none")
+def _():
+    w = q.script_named_warning("i-16-1")
+    ok(w == ["pool-run: the queue chooses the machine; i-16-1 is ignored"], w)
+    ok(q.script_named_warning("any") == [], "any")
+    ok(q.script_named_warning("i-16-1", direct=True) == [], "direct")
+    s = fresh()
+    rq = q.script_run_request({"request": "cli-1", "command": "cargo test",
+                               "worktree": "/home/demo/Workspaces/koopa-rs-t1470"}, [])
+    ok("machine" not in rq, rq)
+    j = q.submit(s, rq, NOW)[0]
+    mid = lease_up(s, 16, NOW + 5, machine="i-16-7")
+    q.tick(s, NOW + 66)
+    ok(j.state == "assigned" and j.machine == mid, (j.state, j.machine))
+    return (f"i-16-1 -> {w[0]}; any / POOL_THIS=1 -> no line; request has no machine; "
+            f"queue placed J{j.id} on {mid} though i-16-1 was named")
+
+
+@case("PQ-077", "pool-run.sh submit-and-wait: stderr on change (queued, waiting, running, lost requeued), streamed log bytes and exit code; 10 failed polls exit 3, job untouched")
+def _():
+    # queued -> waiting (start refused, backoff) -> waiting (retry) -> running -> done
+    s = fresh()
+    j = q.submit(s, req(n=1, name="t1470"), NOW)[0]
+    q.tick(s, NOW + 5)                        # starts the 16-core machine; place 1
+    l1, seen = q.script_wait_line(j, None)
+    ok(l1 == "pool-run: job 1 queued, place 1: waiting for a 16-core machine to start", l1)
+    q.start_result(s, 16, 3, NOW + 10, None)  # pool limit refused the start
+    q.tick(s, NOW + 15)
+    l2, seen = q.script_wait_line(j, seen)
+    ok(l2 == "pool-run: job 1 waiting, place 1: the last start of 16 cores failed "
+             "(the pool limit refused it (exit 3)); retry in 55 s", l2)
+    heartbeat(s, NOW + 71)
+    q.tick(s, NOW + 71)                       # retry starts
+    l3, seen = q.script_wait_line(j, seen)
+    ok(l3 == "pool-run: job 1 waiting, place 1: waiting for a 16-core machine to start", l3)
+    q.start_result(s, 16, 0, NOW + 81, "i-16-1")
+    q.ready_sample(s, "i-16-1", NOW + 91, cores=16, since=NOW + 81)
+    q.tick(s, NOW + 92)
+    l4, seen = q.script_wait_line(j, seen)
+    ok(l4 == "pool-run: job 1 running on i-16-1 (16 cores)", l4)
+    q.began(s, j, "i-16-1", NOW + 95)
+    l5, seen = q.script_wait_line(j, seen)    # same machine: no second running line
+    ok(l5 is None, l5)
+    header = "== poolq job 1 attempt 1 machine i-16-1 started 2026-01-02T00:00:00Z ==\n"
+    raw = "ok 3 passed\n"
+    footer = "== poolq job 1 attempt 1 ended 2026-01-02T00:00:30Z exit 0 ==\n"
+    out1, off = q.script_stream(0, header)
+    ok(out1 == header, out1)
+    out2, off = q.script_stream(off, header + raw)
+    ok(out2 == raw, out2)
+    out3, off = q.script_stream(off, header + raw + footer)
+    ok(out3 == footer, out3)
+    q.ended(s, j, 0, NOW + 125)
+    l6, seen = q.script_wait_line(j, seen)    # terminal: no job line
+    ok(l6 is None, l6)
+    ok(q.script_exit_code(j) == 0, q.script_exit_code(j))
+
+    # Spot loss mid-run: lost line, requeued at head, attempt 2 runs; failed exit code passed through
+    s2 = fresh()
+    j2 = q.submit(s2, req(n=2, name="t1466"), NOW)[0]
+    mid = lease_up(s2, 16, NOW + 5, machine="i-16-2")
+    d1, seen2 = q.script_wait_line(j2, None)
+    ok(d1 == f"pool-run: job {j2.id} queued, place 1: waiting for a 16-core machine to start", d1)
+    q.tick(s2, NOW + 66)
+    d2, seen2 = q.script_wait_line(j2, seen2)
+    ok(d2 == f"pool-run: job {j2.id} running on i-16-2 (16 cores)", d2)
+    q.began(s2, j2, mid, NOW + 70)
+    q.machine_start_lost(s2, mid, NOW + 100)
+    d3, seen2 = q.script_wait_line(j2, seen2)
+    ok(d3 == f"pool-run: job {j2.id} lost on i-16-2 (attempt 1 of 3); requeued at head", d3)
+    q.tick(s2, NOW + 101)
+    d4, seen2 = q.script_wait_line(j2, seen2)
+    ok(d4 is not None and d4.startswith(f"pool-run: job {j2.id} waiting, place 1: "), d4)
+    q.start_result(s2, 16, 0, NOW + 105, "i-16-3")
+    q.ready_sample(s2, "i-16-3", NOW + 115, cores=16, since=NOW + 105)
+    q.tick(s2, NOW + 116)
+    d5, seen2 = q.script_wait_line(j2, seen2)
+    ok(d5 == f"pool-run: job {j2.id} running on i-16-3 (16 cores)", d5)
+    mid2 = "i-16-3"
+    q.began(s2, j2, mid2, NOW + 175)
+    q.ended(s2, j2, 7, NOW + 200)
+    ok(q.script_exit_code(j2) == 7, q.script_exit_code(j2))
+    # 10 failed polls in a row: exit 3, job untouched
+    ok(q.script_poll_error(j2, 9) == (None, None), q.script_poll_error(j2, 9))
+    code, msg = q.script_poll_error(j2, 10)
+    ok(code == 3 and msg == f"pool-run: error: the service does not answer; job {j2.id} may still run; "
+                            f"its log is {j2.logs}", (code, msg))
+    ok(j2.state == "failed" and j2.exit_code == 7 and j2.attempts == 2, (j2.state, j2.exit_code, j2.attempts))
+    return (f"{l1}; then {l2}; then {l3}; then {l4}; log bytes {len(out1)}+{len(out2)}+{len(out3)}; exit 0; "
+            f"J{j2.id} lost: {d3}; then {d5}; exit 7; 9 polls ok / 10 polls -> exit {code} {msg}")
 
 
 def main():

@@ -4,8 +4,8 @@ Status: design for review. Design page of T1470 (算力池作业队列). The cod
 parts into `tools/pm/DESIGN.md` (new 6.7, edits in 6.3, 7.1, 8.1, 12) and the two skills. This page is
 the whole specification: rules, words, order, states, slices, tests.
 
-Read with: `selfcheck/T1470-cases.tsv` (75 cases PQ-001..PQ-075), `selfcheck/T1470-matrix.tsv`
-(103 combinations, generated), `selfcheck/T1470-logs/rule-against-rows.log` (66 cases run in the
+Read with: `selfcheck/T1470-cases.tsv` (77 cases PQ-001..PQ-077), `selfcheck/T1470-matrix.tsv`
+(104 combinations, generated), `selfcheck/T1470-logs/rule-against-rows.log` (68 cases run in the
 model, 9 read; 0 fail), `selfcheck/T1470-logs/today.log` (today probes).
 
 ## 1. Purpose and limits
@@ -343,13 +343,14 @@ Computed on read in `jobs.rs` / `pool.rs`, one place:
 - Wait: `GET /api/jobs/<id>?wait=30`; append the new bytes of the log file to stdout; stderr lines
   on change: `pool-run: job <id> queued, place <n>: <reason>`, `pool-run: job <id> waiting, place
   <n>: <reason>`, `pool-run: job <id> running on <machine> (<c> cores)`, `pool-run: job <id> lost on
-  <machine> (attempt <k> of 3); requeued at head`. At terminal state copy the rest of the log and
-  exit with the job's `exit_code` (done 0, failed code, timeout 124, lost 75). 10 failed polls in a
-  row: `pool-run: error: the service does not answer; job <id> may still run; its log is <path>`
-  exit 3 (job untouched). Killing the waiting script does not stop the job: it is logged and
-  recorded.
+  <machine> (attempt <k> of 3); requeued at head` (PQ-077). At terminal state copy the rest of the
+  log and exit with the job's `exit_code` (done 0, failed code, timeout 124, lost 75). 10 failed
+  polls in a row: `pool-run: error: the service does not answer; job <id> may still run; its log is
+  <path>` exit 3 (job untouched) (PQ-077). Killing the waiting script does not stop the job: it is
+  logged and recorded.
 - A named machine (or a `--seed <machine>`) is ignored by the queue with one line `pool-run: the
-  queue chooses the machine; <id> is ignored`; `POOL_THIS=1` runs on the named machine directly.
+  queue chooses the machine; <id> is ignored` (PQ-076); `POOL_THIS=1` runs on the named machine
+  directly.
   `--size 32` from pool-run.sh is forwarded and refused by the service (422, `pool-run: error: a
   32-core machine is for a full-test (delivery) job only; submit size 8 or 16.`, exit 2, nothing
   queued; PQ-072): the script keeps no size check of its own.
@@ -409,7 +410,7 @@ tables: none (internal tool, not the COBOL product).
 
 ## 10. Tests and cases
 
-- Model: `selfcheck/T1470-logs/rule_model.py` on `poolq.py` runs 66 cases (PQ-001..075 minus 9
+- Model: `selfcheck/T1470-logs/rule_model.py` on `poolq.py` runs 68 cases (PQ-001..077 minus 9
   read); log `rule-against-rows.log`; matrix `gen_matrix.py` -> `T1470-matrix.tsv`. Today:
   `today.log`.
 - Code tests as named in `T1470-cases.tsv` (evidence column): `core/tests/jobs.rs`,
