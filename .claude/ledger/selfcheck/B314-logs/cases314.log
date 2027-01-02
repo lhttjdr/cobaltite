@@ -1,0 +1,231 @@
+CASE 516
+  ok   migrations ['0003.sql', '0004.sql', '0005.sql', '0006.sql', '0007.sql', '0008.sql', '0009.sql']
+  ok   schema: MIGRATIONS 7, FIRST 3, TABLES 37
+  ok   NO_WORK [(&str,&str);15]
+  ok   NO_WORK surface entries before seven chat
+  ok   side::TABLES 14
+  ok   elsewhere has surface entries, not chat
+  ok   wake KINDS 37
+  ok   KINDS 37 entries
+  ok   KINDS order WORKFLOW<SURFACES<PEOPLE
+  ok   KINDS order RESUME<CHAT<CHAT-UNPLACED
+  ok   KINDS order CHAT-UNPLACED<DEAD-RUN
+  ok   KINDS order COPY<FILES<REPORTS
+  ok   KINDS order REPORTS<SEARCH
+  ok   KINDS order STALE<NO-REPORT<UNPLACED
+  ok   KINDS order UNPLACED<BOX
+  ok   KINDS order NOBODY<SURFACE<CLOSE
+  ok   load state hashes tools + .claude/agents + design/interfaces.tsv
+  ok   chat.rs tests updated to 9/0009
+  ok   notices.rs sn_117/sn_103 updated
+  ok   test the_files_come_to_a_database_in_use present
+  ok   test the_list_of_tables_is_that_of_the_database present
+  ok   test the_permissions_are_those_of_the_design present
+  ok   roles.toml keeps helper and file sets
+CASE 517
+  ok   tools/pm/core/migrations/0006.sql == 96f270317f:tools/pm/core/migrations/0006.sql
+  ok   tools/pm/core/migrations/0007.sql == 2516f0fbd1:tools/pm/core/migrations/0006.sql
+  ok   tools/pm/core/migrations/0008.sql == ddce1c8423:tools/pm/core/migrations/0006.sql
+  ok   tools/pm/core/migrations/0009.sql == 37e3635a40:tools/pm/core/migrations/0007.sql
+  ok   0006 has role.agent/role.builtin/agent
+  ok   0007 has file/file_counted/entry
+  ok   0008 has surface tables
+  ok   0009 has seven chat tables
+  ok   tools/pm/core/tests/roles.rs present
+  ok   tools/pm/core/tests/people.rs present
+CASE 518
+  ok   refusal code SurfaceInvalid present
+  ok   refusal code ThreadOnly present
+  ok   refusal code TooFast present
+  ok   refusal code TooLong present
+  ok   refusal code TooLarge present
+  ok   refusal code WrongKind present
+  ok   refusal code FilesFull present
+  ok   with= refusal message lists files and notices
+  ok   Paths.chat present
+  ok   Places.files present
+  ok   Submit logs field present
+  ok   told_from field present
+  ok   Hello session / Dispatch agent present
+CASE 519
+  ok   tools/pm/core/tests/notices.rs: 57 tests >= 57
+  ok   tools/pm/core/tests/chat.rs: 49 tests >= 49
+  ok   tools/pm/core/tests/mentions.rs: 4 tests >= 4
+  ok   tools/pm/cli/tests/notices.rs: 7 tests >= 7
+  ok   tools/pm/server/tests/notices.rs present
+  ok   tools/pm/core/tests/files.rs present
+  ok   tools/pm/server/tests/chat.rs present
+  ok   try_invalid test present
+  ok   surface_invalid checked
+  ok   chat notice test present
+CASE 520
+  ok   chart test the_history_of_the_old_files_is_kept_once present
+  ok   chart test no_git_history_of_old_task_files_records_without_git present
+  ok   chart test missing_old_files_or_git_refuse_rather_than_change_the_figures present
+  ok   chart test a_history_which_cannot_be_read_is_told present
+  ok   fn ages has no present() git read
+  ok   fn tree_of has no present() git read
+  ok   fn wbs has no present() git read
+  ok   change replay filters new tables (see workspace tests)
+CASE 521
+  ok   backup/restore carries files and without_content
+  ok   copy_to_s3_test.py present
+  ok   backup tests in ledger.rs
+CASE 522
+  ok   DESIGN has ### 2.7
+  ok   DESIGN has ## 7.9
+  ok   DESIGN has ## 7.10
+  ok   DESIGN has ## 9.12
+  ok   DESIGN has 9.12a
+  ok   DESIGN has 9.13
+  ok   DESIGN has 9.14
+  ok   DESIGN has 9.15
+  ok   DESIGN has ## 16
+  ok   DESIGN has ## 17
+  ok   DESIGN has ## 18
+  ok   DESIGN mentions 0009
+  ok   DESIGN mentions [&str; 7]
+  ok   DESIGN mentions `user_version` 9
+  ok   DESIGN mentions [Table; 37]
+  ok   DESIGN mentions NO_WORK
+  ok   DESIGN mentions KINDS
+  ok   DESIGN mentions 37
+  ok   task-flow skill: T1448 lines, no stale sentence
+  ok   pm-service skill has chat lines
+  ok   task-work Public surface section
+CASE 523
+    [tests-for --check] rc=0 tail: every source file has its tests
+  ok   tests-for --check rc 0
+  ok   tests-for --check output has 'every source file has its tests'
+    [precheck tables] rc=0 tail: the three-way and reads tables are consistent
+  ok   precheck tables rc 0
+    [precheck mapped main] rc=0 tail: skip	-	-	oracle refused_with_the_database: needs a database	-	- | skip	-	-	oracle defects_with_the_database: needs a database	-	-
+  ok   precheck mapped main rc 0
+    [precheck text main --batch] rc=0 tail: 
+  ok   precheck text main --batch rc 0
+  ok   speed_test.py present
+CASE 524
+  ok   GROUPS 9 / WITHOUT_TOKEN 34
+  ok   commands.txt has pm chat
+  ok   commands.txt has pm files
+  ok   commands.txt has pm file get
+  ok   commands.txt has pm notices
+  ok   commands.txt has pm stats
+  ok   commands.txt has pm report
+  ok   commands.txt has pm path
+  ok   commands.txt has pm tree
+  ok   cli notices tests present
+CASE 525
+  ok   trial.py has /api/chat
+  ok   trial.py has /api/code
+  ok   trial.py has /api/file
+  ok   trial.py has surface_notices
+  ok   trial.py has relevant_notices
+  ok   e2e sidebar.spec.ts present
+  ok   e2e write.spec.ts present
+  ok   e2e chat.spec.ts present
+  ok   e2e code.spec.ts present
+  ok   e2e notices.spec.ts present
+CASE 526
+    MENU labels: 22 ['首页', '聊天', '待办清单', 'Sprint 看板', '时间线', '报表']
+  ok   MENU has 22 entries (22)
+  ok   MENU has 聊天
+  ok   MENU has 代码
+  ok   聊天 after 首页
+  ok   代码 before 工作流
+  ok   routes has lazy /code
+  ok   types.ts has Chat/SurfaceNotice
+  ok   package.json has monaco
+CASE 527
+  ok   tools/pm/web/dev/files.py absent
+  ok   tools/pm/web/dev/files_test.py absent
+  ok   tools/pm/web/dev/knowledge.py absent
+  ok   tools/pm/web/dev/knowledge_test.py absent
+  ok   tools/pm/web/dev/ledger.py absent
+  ok   tools/pm/web/dev/ledger_more.py absent
+  ok   tools/pm/web/dev/ledger_charts.py absent
+  ok   no old working-tree message left
+  ok   server args --lsp --cobaltite
+  ok   server code/lsp tests present
+CASE 528
+  ok   interfaces.tsv lines 64
+  ok   interfaces.tsv six columns
+  ok   interfaces row ir.model
+  ok   interfaces row ir.lower.recursion
+  ok   interfaces row messages.three_ways
+  ok   server --test-data present
+  ok   web notices tests present
+CASE 529
+  ok   install.sh makes reports 0700
+  ok   pm-report.mjs not copied by install.sh
+  ok   pm-report hook + test present
+  ok   checks/proof.py present
+  ok   side.rs files
+CASE 530
+  ok   install.sh chat folder 0700
+  ok   pm-chat hook + test present
+  ok   chat_never_leaves_the_database test present
+  ok   told_from covered
+CASE 531
+  ok   DESIGN names SN-001 to SN-167
+  ok   notices test sn_132 present
+  ok   notices test sn_133 present
+  ok   notices test sn_135 present
+  ok   notices test sn_136 present
+  ok   notices test sn_137 present
+  ok   notices test sn_138 present
+  ok   notices test sn_128 present
+  ok   notices test sn_090 present
+  ok   notices test sn_091 present
+  ok   notices test sn_095 present
+  ok   tools/pm/server/tests/notices.rs present
+  ok   tools/pm/cli/tests/notices.rs present
+CASE 532
+  ok   compare.py absent
+  ok   compare_test.py absent
+  ok   units/pm-compare.service absent
+  ok   units/pm-compare.timer absent
+  ok   SWITCH.md absent
+  ok   studies/board_today.py absent
+  ok   tools/pm/web/dev/ledger.py absent
+  ok   tools/pm/web/dev/ledger_more.py absent
+  ok   tools/pm/web/dev/ledger_charts.py absent
+  ok   tools/pm/web/dev/files.py absent
+  ok   tools/pm/web/dev/knowledge.py absent
+  ok   --write-ledger accepted inert
+  ok   DESIGN ## 7.8 present
+  ok   DESIGN ## 8.2 present
+  ok   DESIGN ## 11.7 present
+  ok   DESIGN ## 11.8 present
+  ok   DESIGN ## 12 present
+  ok   switch-back command present
+CASE 533
+  ok   openesql_null.rs present
+    ONI ids 85 68
+  ok   ONI-001..068 in design/cases/openesql-null.tsv
+  ok   guide has OpenESQL null section
+CASE 534
+  ok   en guide anchor/message present
+  ok   zh/ guide present
+  ok   ja/ guide present
+  ok   docs/evidence/sql.md present
+  ok   design/openesql-null.md present
+CASE 535
+  ok   precheck tables rc 0
+  ok   tests-for --check rc 0
+  ok   precheck mapped main rc 0 (batch diff)
+    mapped lines: 70
+  ok   ONI table rows
+CASE 536
+  ok   odbc/arcadedb scripts present
+  ok   oracle script present
+CASE 537
+  ok   no commit has Results-of-batch: 313
+  ok   HEAD is Results of run after batch 314 with trailer 314
+  ok   results.tsv header comment
+  ok   results.tsv has 67893 lines
+  ok   main's results.tsv is still the batch-311 list (65790 lines)
+    precheck results --batch rc 0 tail: apps/cobaltite-cli/tests/three_ways/results.tsv: 702ca0e3a makes this list anew, as that of a batch: Results of run after batch 314
+  ok   precheck.py results main --batch rc 0 on the results_of_run log
+CASES: 0 failed checks
+GO: all equal

@@ -1,0 +1,40 @@
+## T1453-1 round 2: search after the edits (2027-01-02), grep raw output
+## 1. old stand-up labels and old cron minutes in rule files, crons.md, DESIGN.md
+exit 1
+## 2. Past records / texts of the sprint in tools/pm/DESIGN.md
+543:| `estimates.md` | Kept by hand as today: history, factors, and the retrospective (History rows + `## Retrospective of batch <N>` section) appended within 1 h after each delivery push (skill `schedule`, "After a batch"); new sprint retrospectives are texts of the sprint | link; searchable through `import_file` |
+544:| `ec2.md`, `pool-*.md`, `resume-*.md` | Past records; nothing is added any more | link; searchable through `import_file` |
+2958:| Still kept by hand, as today | `found.md`, `row-ids.md`, `wbs.md`, `board.md` for decisions, retrospectives in `estimates.md` | With the slice of each |
+3014:| Retrospective and report of a sprint, report of a delivery | Texts of the issue: 收尾 of the sprint, the delivery (3.2a) | Shown in the tree as pages. Not kept a second time |
+3015:| `estimates.md` | Kept by hand as today: history, factors, and the retrospective appended within 1 h after each delivery push (skill `schedule`, "After a batch") | One node "旧记录" which shows the file; new sprint retrospectives are texts of the sprint |
+3016:| `board.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records | One node "旧记录" which shows the files. New decisions are pages |
+## 3. first-line rule sentences across the rule files
+grep exit 1 (1 = none left)
+.claude/skills/daily-scrum/SKILL.md:21:5. 回报用户：**首行**按 skill `schedule`（Every report to the user）的规则——最后一个测试绿之前写当前交付与两个时间：`当前交付 B###：<状态，剩余什么>；<最早时间>–<最晚时间>`；没有在途交付时写 `当前交付：无；下一批 <B###> <最早>–<最晚>`；最后一个测试绿之后写已推送的提交：`当前交付 B###：已推送 <commit>`（或下一批交付的同一格式 `当前交付：无；下一批 <B###> <最早>–<最晚>`）。其后一行结论 + 阻碍与处理 + 对 sprint 目标的进度（按任务数或估算工时百分比）。同一首行格式用于每次进度报告和推送报告。
+.claude/skills/daily-scrum/SKILL.md:28:- **检查（复查日 2027-01-03，daily-kpt）：** 读当天 `sprints/<date>.md`，必须有 `## Daily Scrum 13:35` 与 `## Daily Scrum 20:35` 两个标题；当天每份给用户的报告首行符合 skill `schedule`（Every report to the user）的规则：最后一个测试绿之前是当前交付与两个时间（`当前交付 B###：<状态，剩余什么>；<最早时间>–<最晚时间>`；没有在途交付时 `当前交付：无；下一批 <B###> <最早>–<最晚>`），最后一个测试绿之后是已推送的提交（`当前交付 B###：已推送 <commit>`）或下一批交付（`当前交付：无；下一批 <B###> <最早>–<最晚>`）。标题缺失或首行不符，记 Problem。
+.claude/skills/task-flow/SKILL.md:38:- The report of the push to the user begins with the first line rule of skill `schedule`, "Every report to the user": after the last test is green it names the pushed commit — `当前交付 B###：已推送 <commit>` — or, with no open delivery, the next delivery (`当前交付：无；下一批 B### <最早>–<最晚>`); before the last test is green it carries the current delivery and two times: `当前交付 B###：…；<最早>–<最晚>`.
+## 4. removed 30-minute report mentions
+.claude/skills/pm-methods/SKILL.md:98:| Daily Scrum, 15 minutes | `$PM wake` every 15 minutes, report every 30 |
+## 5. crons.md rows 8-13 and alignment note
+| `35 13 * * *` | Daily Scrum, mid-sprint (13:35) | `.claude/skills/daily-scrum/SKILL.md` | ask each member at work three lines, resolve blockers on the spot, write `## Daily Scrum 13:35` into `sprints/<date>.md` and the knowledge page, report with the first line of skill `schedule` + progress |
+| `35 20 * * *` | Daily Scrum, evening (20:35) | `.claude/skills/daily-scrum/SKILL.md` | same, write `## Daily Scrum 20:35`, after the last scrum of the day |
+| `20 8 * * *` | KPT retrospective at sprint close (~08:35, before 09:00) — dispatches process-coach (高远) | `.claude/skills/daily-kpt/SKILL.md` | check yesterday's Trys, read today's numbers, Keep/Problem/Try ≤3 each with owner, task, measurable check |
+
+The two stand-up crons fire at 13:35 and 20:35, the exact times of the mandatory stand-ups (`.claude/skills/daily-scrum/SKILL.md`): the PM holds the stand-up in that turn and writes the heading `## Daily Scrum 13:35` or `## Daily Scrum 20:35`.
+
+Removed by the user's decision (2027-01-01): the 30-minute progress report — progress is reported with the Scrum events and at each delivery push (rule `.claude/rules/workflow.md`).
+## 6. DESIGN.md edited rows and consistent rows
+| `estimates.md` | Kept by hand as today: history, factors, and the retrospective (History rows + `## Retrospective of batch <N>` section) appended within 1 h after each delivery push (skill `schedule`, "After a batch"); new sprint retrospectives are texts of the sprint | link; searchable through `import_file` |
+| `ec2.md`, `pool-*.md`, `resume-*.md` | Past records; nothing is added any more | link; searchable through `import_file` |
+| `wbs.md` | the groups A to K and below, the gaps | Not imported. The 大目标 of the open issues were taken from it into `epics.toml`; a gap becomes an issue when the PM makes one. The file stays as it is. The issue from which another was cut is imported (`parent`) |
+| Still kept by hand, as today | `found.md`, `row-ids.md`, `wbs.md`, `board.md` for decisions, retrospectives in `estimates.md` | With the slice of each |
+| `cases.md` | Page, with one heading for each area | Reviewers and the coach add to it. At the import it is only taken over; the PM has its 100 KB cut under headings, so that an agent reads the area it needs |
+| Retrospective and report of a sprint, report of a delivery | Texts of the issue: 收尾 of the sprint, the delivery (3.2a) | Shown in the tree as pages. Not kept a second time |
+| `estimates.md` | Kept by hand as today: history, factors, and the retrospective appended within 1 h after each delivery push (skill `schedule`, "After a batch") | One node "旧记录" which shows the file; new sprint retrospectives are texts of the sprint |
+| `board.md`, `ec2.md`, `pool-*.md`, `resume-*.md` | Past records | One node "旧记录" which shows the files. New decisions are pages |
+## 7. daily-scrum lines 8,21,28
+sprint 是一天（09:00 → 次日 09:00），事件压缩但不省略；sprint 缩短，站会间隔也随之缩短：**每个 sprint 两次站会**（13:35 与 20:35，间隔约 7 小时；真实 Scrum 里 10 天 sprint 每天一次即约 10%，24 小时 sprint 按比例约 2–4 小时一次，但每问一次都花成员的上下文，两次是与收益相称的上限，其余时间由 PM 的 15 分钟巡检持续对齐；进度报告随两次站会、KPT 和每次交付推送发出（`.claude/rules/workflow.md`））。
+5. 回报用户：**首行**按 skill `schedule`（Every report to the user）的规则——最后一个测试绿之前写当前交付与两个时间：`当前交付 B###：<状态，剩余什么>；<最早时间>–<最晚时间>`；没有在途交付时写 `当前交付：无；下一批 <B###> <最早>–<最晚>`；最后一个测试绿之后写已推送的提交：`当前交付 B###：已推送 <commit>`（或下一批交付的同一格式 `当前交付：无；下一批 <B###> <最早>–<最晚>`）。其后一行结论 + 阻碍与处理 + 对 sprint 目标的进度（按任务数或估算工时百分比）。同一首行格式用于每次进度报告和推送报告。
+- **检查（复查日 2027-01-03，daily-kpt）：** 读当天 `sprints/<date>.md`，必须有 `## Daily Scrum 13:35` 与 `## Daily Scrum 20:35` 两个标题；当天每份给用户的报告首行符合 skill `schedule`（Every report to the user）的规则：最后一个测试绿之前是当前交付与两个时间（`当前交付 B###：<状态，剩余什么>；<最早时间>–<最晚时间>`；没有在途交付时 `当前交付：无；下一批 <B###> <最早>–<最晚>`），最后一个测试绿之后是已推送的提交（`当前交付 B###：已推送 <commit>`）或下一批交付（`当前交付：无；下一批 <B###> <最早>–<最晚>`）。标题缺失或首行不符，记 Problem。
+## 8. task-flow line 38
+- The report of the push to the user begins with the first line rule of skill `schedule`, "Every report to the user": after the last test is green it names the pushed commit — `当前交付 B###：已推送 <commit>` — or, with no open delivery, the next delivery (`当前交付：无；下一批 B### <最早>–<最晚>`); before the last test is green it carries the current delivery and two times: `当前交付 B###：…；<最早>–<最晚>`.

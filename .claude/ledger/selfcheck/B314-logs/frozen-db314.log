@@ -1,0 +1,40 @@
+server /home/demo/Workspaces/koopa-rs-b314-it/tools/pm/target/debug/pm-server
+repository clone at ad2652a399 tasks files 1397
+copy before: user_version=6 changes=13465 max_seq=13465 chart-history setting=0
+ok   copy is form 6 (live DB)
+ok   copy has no chart-history setting before
+ok   /api/burn first status 200 bytes 100147
+ok   /api/burn second status 200
+ok   /api/health status 200 bytes 47
+ok   /api/ages status 200 bytes 85247
+ok   /api/estimates status 200 bytes 207641
+ok   /api/load status 200 bytes 20463
+ok   /api/path status 200 bytes 42894
+ok   /api/wbs status 200 bytes 143678
+ok   /api/returns status 200 bytes 364167
+ok   /api/cost status 200 bytes 18976
+ok   /api/board status 200 bytes 49593
+ok   /api/backlog status 200 bytes 152600
+ok   /api/time status 200 forecast None
+live_baseline_points=180 frozen_points=180 common=179 historical_compared=179
+all max_abs_diff 0.010000000000019327 diffs_gt_0.01 0 fields []
+ok   all historical within 0.01 (179 points)
+high max_abs_diff 107.86000000000001 diffs_gt_0.01 1026 fields ['high.count.added', 'high.count.done', 'high.count.left', 'high.hours.added', 'high.hours.done', 'high.hours.left', 'high.states.doing', 'high.states.done', 'high.states.ready', 'high.states.review', 'high.states.todo']
+high_series_note: differs by design (DB priority high, high (Japanese), 1)
+frozen_last_all {"count": {"added": 1330.0, "done": 1037.0, "dropped": 60.0, "left": 316.0}, "hours": {"added": 3005.7, "done": 2125.17, "dropped": 140.2, "left": 802.03}, "states": {"doing": 20, "done": 1057, "dropped": 63, "ready": 13, "review": 0, "todo": 283}}
+frozen_last_high {"count": {"added": 943.0, "done": 841.0, "dropped": 30.0, "left": 94.0}, "hours": {"added": 2234.38, "done": 1872.12, "dropped": 103.55, "left": 296.3}, "states": {"doing": 17, "done": 861, "dropped": 32, "ready": 12, "review": 0, "todo": 65}}
+frozen_last_high_done 861 baseline_last_high_done 766
+after: user_version=9 changes=13468 setting=[('chart-history', 1, 3622356)] chart_history_rows=[(13468, 'chart_history')]
+chart_history keys ['base', 'base_seq', 'points'] points 179 base_seq 13464 base_items 1436 without_git None
+ok   migrated to form 9
+ok   chart-history stored once (one setting row, one chart_history change row)
+ok   points 179 == 179
+ok   base items 1436 (DB issues at base_seq; 1436 with the 12:02 live copy, 1412 at T1430-3 00:42 snapshot)
+base_seq 13464 (live copy has more changes than T1430-3 00:42 snapshot 11751)
+ok   without_git /api/burn status 200
+ok   without_git /api/path status 200
+ok   without_git /api/wbs status 200
+without_git setting: {"at":1798862399,"without_git":"there is no git history of the old task files"}
+ok   without_git recorded in setting
+ok   absent files /api/burn status 500 body b'{"error":"internal","message":"The service failed, nothing was changed: The chart history was not backfilled: the old task files are no longer in the working tr'
+fails 0

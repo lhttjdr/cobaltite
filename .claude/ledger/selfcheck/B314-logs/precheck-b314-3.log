@@ -1,0 +1,24 @@
+pool-run: took i-0920d1852a6a7822b: asked for, and at most half full: load 1 of 96, 1 runs
+commit   ok        1 s
+text     ok        8 s
+check    ok       20 s
+clippy   ok       30 s
+rules    ok       60 s
+results  ok      198 s
+
+precheck of 702ca0e3a against ad2652a39: ok (350 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok
+  without the tests of the changed crates (--no-tests)
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 67892 programs, 67892 of them in the list, 0 changed, 1 vary by the list, in 178 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 2 FUJITSU, 83 GC, 5 HITACHI, 1 HITACHI64, 3954 IBM, 13 ISO:1985, 1209 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 2 MF:VC-9.0, 12 RM
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 11 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 8 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0,, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 8 MF:VC-4.0 --rules MF, 8 MF:VC-5.0 --rules MF, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE no platform, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE unix, 18 MF:VC-9.0 $SET P64 LENGTH OF RETURN-CODE windows, 1 MF:VC-9.0-PU3, 1 MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0
+  run results: left out, a dialect without rules: 716 ISO, 876 ISO:2002, 74 ISO:2014, 16 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 4 FUJITSU:13, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 5 IBM:6.3, 771 MF:COBOL-3.2, 14 MF:LEVEL-1, 713 MF:LEVEL-10, 115 MF:LEVEL-11, 328 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 126 MF:LEVEL-15, 167 MF:LEVEL-19, 8 MF:LEVEL-2, 71 MF:LEVEL-20, 64 MF:LEVEL-21, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 659 MF:LEVEL-9, 51 MF:NE-3.0, 97 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 137 MF:NE-5.1, 320 MF:OC-4.1, 239 MF:SX-2.0, 201 MF:SX-2.2, 29 MF:SX-4.0-SP1, 371 MF:SX-4.0-SP2, 211 MF:SX-5.0, 328 MF:VC-3.0, 204 MF:VC-4.0, 207 MF:VC-5.0, 93 MF:VC-6.0, 39 MF:VC-7.0
+look at again:
+  openesql-null.tsv ONI-063: an_exit_status_which_is_not_known goes only run: is what the row has from it tested for compiled?
+  tools/pm/server/tests/lsp.rs:76: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
+  tools/pm/core/tests/code.rs:829: looks for a path with /: if it is in a message, Windows has \ there, so take replace('\\', "/") of it
+  apps/cobaltite-cli/tests/three_ways/results.tsv: 702ca0e3a makes this list anew, as that of a batch: Results of run after batch 314
+pool-run: sccache: Compile requests 1190 Cache hits 602 Cache misses 0 Non-cacheable calls 571 
+PRECHECK_RC=0

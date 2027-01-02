@@ -1,0 +1,81 @@
+pool-run: took i-0644d0bf61eda303d: asked for, and at most half full: load 4 of 96, 0 runs
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling quote v1.0.47
+   Compiling num-traits v0.2.19
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling chrono v0.4.46
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 5.21s
+  Executable tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6d307a8df5dce051/out/uses-6d307a8df5dce051)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6d307a8df5dce051/out/uses-6d307a8df5dce051)
+
+running 55 tests
+test gnucobol_initializes ... ok
+test descriptor_ref_of_pro_cobol ... ok
+test incomplete ... ok
+test descriptors_of_pro_cobol ... ok
+test condition_of_filler ... ok
+test descriptor_item_of_a_host_variable_named_ref ... ok
+test initialize_replacing_by_category_hrlhlhpdf90b ... ok
+test condition_names ... ok
+test cursors ... ok
+test host_variables_without_a_colon ... ok
+test a_value_left_for_the_next_event_of_xml_parse ... ok
+test host_variables_of_a_prepared_call_opened_by_open_using ... ok
+test item_after_giving_of_call_rm ... ok
+test functions ... ok
+test corresponding_items ... ok
+test sql_statements_read_the_flags_of_the_oraca_8_18_8_19 ... ok
+test files ... ok
+test items_of_perform_hrlhlhpdfb01 ... ok
+test item_of_disk_from_is_used_hrlhlhpdf209 ... ok
+test assign_to_dynamic_reads_the_item_hrlhlhpdf209 ... ok
+test groups ... ok
+test use_sets_no_file_status_hrlhlhpdfc0c ... ok
+test the_name_of_a_file_by_file_id_hrlhlhpdf40s ... ok
+test host_variables_of_plsql_and_call ... ok
+test uses_of_an_address_in_move_are_those_of_set_hrlhlhpdfa02 ... ok
+test records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04 ... ok
+test time_out_of_accept_hrlhlhpdf801 ... ok
+test parts_of_a_split_key_hrlhlhpdf209_hrlhlhpdfc05_and_delete_file_hrlhlhpdf80c ... ok
+test items_of_files_hrlhlhpdfb02_hrlhlhpdf40i ... ok
+test items_never_given_a_value ... ok
+test same_area_of_a_file_named_record1_hrlhlhpdf20a ... ok
+test items_of_json_null_c5huvfm3_redtprn24lllig_ro5pkrtyxxpyrfrc_2cbqw ... ok
+test start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg ... ok
+test names_after_returning_hrlhlhpdf804 ... ok
+test host_variables_of_a_prepared_statement ... ok
+test remarks_beside_locators_13_5 ... ok
+test embedded ... ok
+test arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf ... ok
+test how_statements_use_names ... ok
+test what_stands_before_as_of_invoke_hrlhlhpdf90d ... ok
+test what_a_loop_evaluates_later ... ok
+test counts_behind_a_table_and_of_all_p206_hrlhlhpdf40f ... ok
+test operands_of_invoke_hrlhlhpdf90d_hrlhlhdpf602 ... ok
+test items_used_too_early ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test data_of_invoke_as_clintr0k_opfwin_18_2_2 ... ok
+test storage_given_away_hrlhlhdpf60ru031 ... ok
+test names_after_a_group_hrlhlhclanu045f001 ... ok
+test values_never_used ... ok
+test locators_which_into_fills_13_5 ... ok
+test old_contents_which_accept_does_not_show_hrlhlhpdf801_hrlhlhdmso01u909 ... ok
+test old_contents_of_accept_hrlhlhpdf801_uiadcf ... ok
+test an_sqlda_without_a_colon_sc27_8859_p1985 ... ok
+test records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 ... ok
+test operands_which_share_storage_hrlhlhdpf60ru031 ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+pool-run: sccache: Compile requests 25 Cache hits 15 Cache misses 0 Non-cacheable calls 8 
+EXIT 0

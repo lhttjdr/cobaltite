@@ -1,0 +1,25 @@
+T1453-3 live state at 2027-01-02 12:16:07 JST
+== wake (summary + warnings) ==
+1:wake 12:16: 43 lines · in work 37 · through, not pushed 13 · reviews waiting: feasibility-checker 1
+2:  ! 1 tasks wait for feasibility-checker, the first for 139 minutes: dispatch reviewers first
+3:  ! 13 issues are through and not pushed: no new study or design; open a delivery
+== delivery B314 ==
+B314 · open · hard stop 01-02 13:38
+  B314-1   itdesign  done · round 2
+  B314-2   merge     doing · round 1
+  B314-3   it        todo · round 1
+  B314-4   docscheck todo · round 1
+  B314-5   push      todo · round 1
+  T1379  merge-queue in it     OpenESQL：取到 NULL 且无指示变量时，编译程序中止
+  T1430  merge-queue in it     废除旧台账工具与旧看板
+== delivery B315 ==
+There is no B315.
+== sprint 2027-01-02 ==
+2027-01-02 · active · 01-02 09:00 to 01-03 09:00
+  goal: 把 B314（7 个任务 + 1g-1 切面）与 B315（T1450 菜单分组折叠、T1451 研发与交付系统文档）合入并推送；跨面检查接入 precheck；预算 40/45 美元红线与两次站会、推送后回顾落实
+  chosen 0 · done of them 0 (-) · added 0 · done, not chosen 0 · back 0 · dropped 0
+== last pushed deliveries ==
+B313 · pushed · pushed 01-02 07:49 33d6257cf7
+  B313-1   itdesign  done · round 3
+B311 · pushed · pushed 01-01 17:11 362ec35316
+  B311-1   itdesign  done · round 2

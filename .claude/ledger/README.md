@@ -134,6 +134,7 @@ A task taken out keeps the red, its cause and the command to reproduce it in its
 ## Machines and cost
 
 - Skill `ec2-round` and `~/.cobaltite/ec2/POOL.md`: at most 7 machines, 3 hours each, 45 USD a day without asking. Only the PM starts and ends them.
+- At 40 USD of the day's spend (`pool.sh spend`, `usd >= 40`) no new machine is started until Tokyo midnight; running machines finish and go down as idle, and work continues with the development machine's small targeted checks (`.claude/rules/build-ec2.md`, skills `ec2-round` and `schedule`).
 - Cost stands in every report and, by task, in `cost.py`.
 - Before a task moves to `done/`, every follow-up its report names is settled: corrected in the task, a line in `found.md`, or (a wrong result only) a task. A task made from an old note is checked against the present code first.
 

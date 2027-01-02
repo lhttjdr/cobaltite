@@ -1,0 +1,65 @@
+apps/cobaltite-cli/tests/file_cases.txt::FILES-1090#131629a5 (MF): files changed: 0 7cd578 - 99d850 -> 0 7cd578 - 8959f1
+apps/cobaltite-cli/tests/file_cases.txt::FILES-1091#074e49c8 (IBM): files changed: 0 7cd578 - e52fcd -> 0 7cd578 - 8959f1
+apps/cobaltite-cli/tests/graph_inclusions.rs::programs_as_with_copy#d6e55b41 (IBM) and 1 more of it: messages changed: refused - 1ed53b - -> refused - cf833a -
+apps/cobaltite-cli/tests/graph_inclusions.rs::unplaced#2cbda376 (IBM): messages changed: refused - b8dfe5 - -> refused - 2d01aa -
+apps/cobaltite-cli/tests/gui_texts.rs::units_which_do_nothing#f2233759 (IBM) and 2 more of it: messages changed: refused - 689b2f - -> refused - 0fdcd3 -
+apps/cobaltite-cli/tests/line_endings.rs::parse_and_query_decide_the_line_endings_usr001_usr002#4d819399 (GC): messages changed: refused - f3578b - -> refused - 503fcb -
+apps/cobaltite-cli/tests/source_units.rs::a_source_unit_in_a_copybook_with_an_error_stays_an_error#c285644f (MF) and 4 more of it: messages changed: refused - ce6aaf - -> refused - 990863 -
+apps/cobaltite-cli/tests/source_units.rs::other_dialects_tell_a_program_id_which_is_taken_in#87a136ab (FUJITSU): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/source_units.rs::other_dialects_tell_a_program_id_which_is_taken_in#0614d4ab (GC): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/source_units.rs::other_dialects_tell_a_program_id_which_is_taken_in#de6ba1dc (HITACHI): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/source_units.rs::other_dialects_tell_a_program_id_which_is_taken_in#60f838da (IBM): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/source_units.rs::other_dialects_tell_a_program_id_which_is_taken_in#eb7b8a90 (MF): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/source_units.rs::other_dialects_tell_a_program_id_which_is_taken_in#98596fa1 (RM): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/source_units.rs::what_is_just_outside#f94a8642 (GC): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/source_units.rs::what_is_just_outside#d6de244f (IBM): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/source_units.rs::what_is_just_outside#cf4fee9f (MF): messages changed: refused - 4323b2 - -> refused - 5903e4 -
+apps/cobaltite-cli/tests/three_ways.rs::the_program_which_nobody_calls_starts#20876e7e (IBM) and 2 more of it: messages changed: refused - 005418 - -> refused - 93c44d -
+crates/cobaltite-backend/tests/backend.rs::the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d#7e6b984e (IBM): messages changed: refused - d4eed4 - -> refused - 60f7f7 -
+crates/cobaltite-semantics/tests/understood.rs::tabs#b0ee083e (IBM): messages changed: refused - 811386 - -> refused - 3be1bf -
+28 of them are told by an earlier commit for their whole dialect only, and the results of the base are not known: a change of this branch cannot be told from theirs
+run gives another result for 28 programs. If it is meant, tell in the guide who is affected, and in a commit message in one line: Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/address_beside_parameters.rs::check_for_tells_the_refusals_and_check_and_lint_do_not_p264 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/address_beside_parameters.rs::check_for_tells_the_refusals_and_check_and_lint_do_not_p264 (IBM)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/name_letters.rs::check_names_the_point_of_the_program_which_is_found_hrcdrhcdir1r_hrlhlhdpf602 (d9c0650b4, before this branch)
+  apps/cobaltite-cli/tests/name_letters.rs::check_names_the_point_of_the_program_which_is_found_hrcdrhcdir1r_hrlhlhdpf602 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results (d9c0650b4, before this branch)
+  apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results (MF:VC-2.3-U2)
+run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/entries.rs::a_parameter_beside_the_one_it_redefines_has_its_own_argument_where_it_is_accepted_hrlhlhdpf602 (d9c0650b4, before this branch)
+  crates/cobaltite-interp/tests/entries.rs::a_parameter_beside_the_one_it_redefines_has_its_own_argument_where_it_is_accepted_hrlhlhdpf602 (MF)
+run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/entries.rs::records_of_one_area_have_the_last_argument_where_it_is_accepted_hrlhlhdpf602_hrlhlhpdfb02 (d9c0650b4, before this branch)
+  crates/cobaltite-interp/tests/entries.rs::records_of_one_area_have_the_last_argument_where_it_is_accepted_hrlhlhdpf602_hrlhlhpdfb02 (MF)
+run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/micro_focus.rs::pointer_dereferencing (a970a4dfc, before this branch)
+  crates/cobaltite-interp/tests/micro_focus.rs::pointer_dereferencing (MF:LEVEL-22)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/address_cases.txt::calls-1176-d (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/address_cases.txt::calls-1176-d (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/address_cases.txt::calls-1180-mf (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/address_cases.txt::calls-1180-mf (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-072 (d9c0650b4, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-072 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-936 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-936 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-942 (d9c0650b4, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-942 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-938 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-938 (IBM)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-939 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-939 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-941 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-941 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-945 (d9c0650b4, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-945 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-1040 (d9c0650b4, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-1040 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-1044 (d9c0650b4, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-1044 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-1125 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-1125 (IBM)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-1127 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-1127 (IBM)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-1176 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-1176 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-1273 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-1273 (MF)
+run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/call_cases.txt::calls-1180 (e4155e931, before this branch)
+  apps/cobaltite-cli/tests/call_cases.txt::calls-1180 (IBM)

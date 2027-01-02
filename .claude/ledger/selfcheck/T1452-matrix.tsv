@@ -1,0 +1,145 @@
+spend_state	action	file	row_ids
+<40 (today 13.336)	read pool.sh spend before up	.claude/rules/build-ec2.md	R6
+<40 (today 13.336)	read pool.sh spend before up	.claude/skills/ec2-round/SKILL.md	R6
+<40 (today 13.336)	read pool.sh spend before up	.claude/skills/schedule/SKILL.md	R6,R5
+<40 (today 13.336)	read pool.sh spend before up	.claude/ledger/README.md	R6,R13 (pointer: `pool.sh spend`, `usd >= 40`)
+<40 (today 13.336)	pool.sh up	.claude/rules/build-ec2.md	R6,R11 (allowed by spend rule: spend read first); pool.sh may still exit 3 at the machine-count cap (R10b)
+<40 (today 13.336)	pool.sh up	.claude/skills/ec2-round/SKILL.md	R6,R11 (allowed by spend rule: spend read first); pool.sh may still exit 3 at the machine-count cap (R10b)
+<40 (today 13.336)	pool.sh up	.claude/skills/schedule/SKILL.md	R6,R11 (allowed by spend rule: spend read first); pool.sh may still exit 3 at the machine-count cap (R10b)
+<40 (today 13.336)	pool.sh up	.claude/ledger/README.md	R13,R11 (allowed by spend rule: read spend first); pool.sh may still exit 3 at the machine-count cap (ec2-round:19)
+<40 (today 13.336)	wake MACHINE proposal / 巡检	.claude/rules/build-ec2.md	R7,R5
+<40 (today 13.336)	wake MACHINE proposal / 巡检	.claude/skills/ec2-round/SKILL.md	R7,R5
+<40 (today 13.336)	wake MACHINE proposal / 巡检	.claude/skills/schedule/SKILL.md	R7,R5
+<40 (today 13.336)	wake MACHINE proposal / 巡检	.claude/ledger/README.md	none: README states the rule only; wake checklist action is in schedule:20 (R7)
+<40 (today 13.336)	running machine	.claude/rules/build-ec2.md	R8,R8b,R8c (normal down rule unchanged)
+<40 (today 13.336)	running machine	.claude/skills/ec2-round/SKILL.md	R8,R8b,R8c (normal down rule unchanged)
+<40 (today 13.336)	running machine	.claude/skills/schedule/SKILL.md	R8,R8b,R8c (normal down rule unchanged)
+<40 (today 13.336)	running machine	.claude/ledger/README.md	R14 (normal down rule unchanged)
+<40 (today 13.336)	dev-box small checks	.claude/rules/build-ec2.md	R9 (existing rule, build-ec2.md:4,6)
+<40 (today 13.336)	dev-box small checks	.claude/skills/ec2-round/SKILL.md	R9 (existing rule, build-ec2.md:4,6)
+<40 (today 13.336)	dev-box small checks	.claude/skills/schedule/SKILL.md	R9 (existing rule, build-ec2.md:4,6)
+<40 (today 13.336)	dev-box small checks	.claude/ledger/README.md	R14,R9 (existing rule, points to build-ec2.md:4,6)
+<40 (today 13.336)	whole-workspace build on dev box	.claude/rules/build-ec2.md	R9
+<40 (today 13.336)	whole-workspace build on dev box	.claude/skills/ec2-round/SKILL.md	R9 (points to build-ec2.md)
+<40 (today 13.336)	whole-workspace build on dev box	.claude/skills/schedule/SKILL.md	R9 (points to ec2-round §1)
+<40 (today 13.336)	whole-workspace build on dev box	.claude/ledger/README.md	R14 (points to build-ec2.md:6 no whole-workspace builds)
+=40	read pool.sh spend before up	.claude/rules/build-ec2.md	R6
+=40	read pool.sh spend before up	.claude/skills/ec2-round/SKILL.md	R6
+=40	read pool.sh spend before up	.claude/skills/schedule/SKILL.md	R6
+=40	read pool.sh spend before up	.claude/ledger/README.md	R6,R13 (pointer: `pool.sh spend`, `usd >= 40`)
+=40	pool.sh up	.claude/rules/build-ec2.md	R1,R3,R4,R6 (stopped by rule; pool.sh has no 40 USD check, spend refusal at 45 USD; it still exits 3 at the machine-count cap, R10b)
+=40	pool.sh up	.claude/skills/ec2-round/SKILL.md	R1,R3,R4,R6 (stopped by rule; pool.sh has no 40 USD check, spend refusal at 45 USD; it still exits 3 at the machine-count cap, R10b)
+=40	pool.sh up	.claude/skills/schedule/SKILL.md	R4,R6 (stopped by rule; pool.sh has no 40 USD check, spend refusal at 45 USD)
+=40	pool.sh up	.claude/ledger/README.md	R13 (stopped by 40 rule; `pool.sh` has no 40 USD check, spend refusal at 45 USD)
+=40	wake MACHINE proposal / 巡检	.claude/rules/build-ec2.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+=40	wake MACHINE proposal / 巡检	.claude/skills/ec2-round/SKILL.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+=40	wake MACHINE proposal / 巡检	.claude/skills/schedule/SKILL.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+=40	wake MACHINE proposal / 巡检	.claude/ledger/README.md	none: README states the rule only; wake checklist action is in schedule:20 (R7)
+=40	running machine	.claude/rules/build-ec2.md	R8,R8b,R8c
+=40	running machine	.claude/skills/ec2-round/SKILL.md	R8,R8b,R8c
+=40	running machine	.claude/skills/schedule/SKILL.md	R8,R8b,R8c
+=40	running machine	.claude/ledger/README.md	R14 (finish and go down as idle)
+=40	dev-box small checks	.claude/rules/build-ec2.md	R9,R12
+=40	dev-box small checks	.claude/skills/ec2-round/SKILL.md	R9,R12
+=40	dev-box small checks	.claude/skills/schedule/SKILL.md	R9,R12
+=40	dev-box small checks	.claude/ledger/README.md	R14,R9 (points to build-ec2.md:10 small targeted checks)
+=40	whole-workspace build on dev box	.claude/rules/build-ec2.md	R9
+=40	whole-workspace build on dev box	.claude/skills/ec2-round/SKILL.md	R9 (points to build-ec2.md)
+=40	whole-workspace build on dev box	.claude/skills/schedule/SKILL.md	R9 (points to ec2-round §1)
+=40	whole-workspace build on dev box	.claude/ledger/README.md	R14 (points to build-ec2.md:10 no whole-workspace build)
+40-45	read pool.sh spend before up	.claude/rules/build-ec2.md	R6
+40-45	read pool.sh spend before up	.claude/skills/ec2-round/SKILL.md	R6
+40-45	read pool.sh spend before up	.claude/skills/schedule/SKILL.md	R6
+40-45	read pool.sh spend before up	.claude/ledger/README.md	R6,R13 (pointer: `pool.sh spend`, `usd >= 40`)
+40-45	pool.sh up	.claude/rules/build-ec2.md	R1,R3,R4,R6 (stopped by rule; pool.sh has no 40 USD check, spend refusal at 45 USD; it still exits 3 at the machine-count cap, R10b)
+40-45	pool.sh up	.claude/skills/ec2-round/SKILL.md	R1,R3,R4,R6 (stopped by rule; pool.sh has no 40 USD check, spend refusal at 45 USD; it still exits 3 at the machine-count cap, R10b)
+40-45	pool.sh up	.claude/skills/schedule/SKILL.md	R4,R6 (stopped by rule; pool.sh has no 40 USD check, spend refusal at 45 USD)
+40-45	pool.sh up	.claude/ledger/README.md	R13 (stopped by 40 rule; `pool.sh` has no 40 USD check, spend refusal at 45 USD)
+40-45	wake MACHINE proposal / 巡检	.claude/rules/build-ec2.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+40-45	wake MACHINE proposal / 巡检	.claude/skills/ec2-round/SKILL.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+40-45	wake MACHINE proposal / 巡检	.claude/skills/schedule/SKILL.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+40-45	wake MACHINE proposal / 巡检	.claude/ledger/README.md	none: README states the rule only; wake checklist action is in schedule:20 (R7)
+40-45	running machine	.claude/rules/build-ec2.md	R8,R8b,R8c
+40-45	running machine	.claude/skills/ec2-round/SKILL.md	R8,R8b,R8c
+40-45	running machine	.claude/skills/schedule/SKILL.md	R8,R8b,R8c
+40-45	running machine	.claude/ledger/README.md	R14 (finish and go down as idle)
+40-45	dev-box small checks	.claude/rules/build-ec2.md	R9,R12
+40-45	dev-box small checks	.claude/skills/ec2-round/SKILL.md	R9,R12
+40-45	dev-box small checks	.claude/skills/schedule/SKILL.md	R9,R12
+40-45	dev-box small checks	.claude/ledger/README.md	R14,R9 (points to build-ec2.md:10 small targeted checks)
+40-45	whole-workspace build on dev box	.claude/rules/build-ec2.md	R9
+40-45	whole-workspace build on dev box	.claude/skills/ec2-round/SKILL.md	R9 (points to build-ec2.md)
+40-45	whole-workspace build on dev box	.claude/skills/schedule/SKILL.md	R9 (points to ec2-round §1)
+40-45	whole-workspace build on dev box	.claude/ledger/README.md	R14 (points to build-ec2.md:10 no whole-workspace build)
+=45	read pool.sh spend before up	.claude/rules/build-ec2.md	R6
+=45	read pool.sh spend before up	.claude/skills/ec2-round/SKILL.md	R6
+=45	read pool.sh spend before up	.claude/skills/schedule/SKILL.md	R6
+=45	read pool.sh spend before up	.claude/ledger/README.md	R6,R13 (pointer: `pool.sh spend`, `usd >= 40`)
+=45	pool.sh up	.claude/rules/build-ec2.md	R10,R10b,R1,R3 (AWS limit 0, up exits 3; exit 3 also at machine-count cap / set-desired-capacity failure; stops by 40 rule)
+=45	pool.sh up	.claude/skills/ec2-round/SKILL.md	R10,R10b,R1,R3 (AWS limit 0, up exits 3; exit 3 also at machine-count cap / set-desired-capacity failure; stops by 40 rule)
+=45	pool.sh up	.claude/skills/schedule/SKILL.md	R10,R1,R3 (AWS limit 0, up exits 3; exit 3 also at machine-count cap / set-desired-capacity failure, R10b; stops by 40 rule)
+=45	pool.sh up	.claude/ledger/README.md	R13,R10 (stopped by 40 rule; at 45 USD AWS sets group limit 0, `up` exits 3)
+=45	wake MACHINE proposal / 巡检	.claude/rules/build-ec2.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+=45	wake MACHINE proposal / 巡检	.claude/skills/ec2-round/SKILL.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+=45	wake MACHINE proposal / 巡检	.claude/skills/schedule/SKILL.md	R7,R4,R6; none: a wake line itself is not changed here, the checklist action is in schedule:20
+=45	wake MACHINE proposal / 巡检	.claude/ledger/README.md	none: README states the rule only; wake checklist action is in schedule:20 (R7)
+=45	running machine	.claude/rules/build-ec2.md	R10 (AWS ends it mid-run; finish/idle rule R8,R8b,R8c)
+=45	running machine	.claude/skills/ec2-round/SKILL.md	R10 (AWS ends it mid-run; finish/idle rule R8,R8b,R8c)
+=45	running machine	.claude/skills/schedule/SKILL.md	R10 (AWS ends it mid-run; finish/idle rule R8,R8b,R8c)
+=45	running machine	.claude/ledger/README.md	R14 (finish and go down as idle; AWS ends them mid-run, ec2-round:11)
+=45	dev-box small checks	.claude/rules/build-ec2.md	R9,R12
+=45	dev-box small checks	.claude/skills/ec2-round/SKILL.md	R9,R12
+=45	dev-box small checks	.claude/skills/schedule/SKILL.md	R9,R12
+=45	dev-box small checks	.claude/ledger/README.md	R14,R9 (points to build-ec2.md:10 small targeted checks)
+=45	whole-workspace build on dev box	.claude/rules/build-ec2.md	R9
+=45	whole-workspace build on dev box	.claude/skills/ec2-round/SKILL.md	R9 (points to build-ec2.md)
+=45	whole-workspace build on dev box	.claude/skills/schedule/SKILL.md	R9 (points to ec2-round §1)
+=45	whole-workspace build on dev box	.claude/ledger/README.md	R14 (points to build-ec2.md:10 no whole-workspace build)
+machine-count cap reached (any spend)	read pool.sh spend before up	.claude/rules/build-ec2.md	R6
+machine-count cap reached (any spend)	read pool.sh spend before up	.claude/skills/ec2-round/SKILL.md	R6
+machine-count cap reached (any spend)	read pool.sh spend before up	.claude/skills/schedule/SKILL.md	R6
+machine-count cap reached (any spend)	read pool.sh spend before up	.claude/ledger/README.md	R6,R13 (pointer: `pool.sh spend`, `usd >= 40`)
+machine-count cap reached (any spend)	pool.sh up	.claude/rules/build-ec2.md	R6,R10b (pool.sh:28-30 exit 3 at the machine-count cap; 45 USD spend limit is one cause)
+machine-count cap reached (any spend)	pool.sh up	.claude/skills/ec2-round/SKILL.md	R6,R10b (pool.sh:28-30 exit 3 at the machine-count cap; 45 USD spend limit is one cause)
+machine-count cap reached (any spend)	pool.sh up	.claude/skills/schedule/SKILL.md	R4,R6; none: schedule points to ec2-round:19 for exit-3 causes (40 USD rule unchanged)
+machine-count cap reached (any spend)	pool.sh up	.claude/ledger/README.md	R13; none: README points to ec2-round:19 for exit-3 causes (40 USD rule still stops a start)
+machine-count cap reached (any spend)	wake MACHINE proposal / 巡检	.claude/rules/build-ec2.md	R7; none: a wake line itself is not changed here, the checklist action is in schedule:20; pool.sh exit-3 causes at ec2-round:19 (R10b)
+machine-count cap reached (any spend)	wake MACHINE proposal / 巡检	.claude/skills/ec2-round/SKILL.md	R7; none: a wake line itself is not changed here, the checklist action is in schedule:20; pool.sh exit-3 causes at ec2-round:19 (R10b)
+machine-count cap reached (any spend)	wake MACHINE proposal / 巡检	.claude/skills/schedule/SKILL.md	R7; none: a wake line itself is not changed here, the checklist action is in schedule:20; pool.sh exit-3 causes at ec2-round:19 (R10b)
+machine-count cap reached (any spend)	wake MACHINE proposal / 巡检	.claude/ledger/README.md	none: README states the rule only; wake checklist action is in schedule:20 (R7)
+machine-count cap reached (any spend)	running machine	.claude/rules/build-ec2.md	R8,R8b,R8c (normal down rule unchanged)
+machine-count cap reached (any spend)	running machine	.claude/skills/ec2-round/SKILL.md	R8,R8b,R8c (normal down rule unchanged)
+machine-count cap reached (any spend)	running machine	.claude/skills/schedule/SKILL.md	R8,R8b,R8c (normal down rule unchanged)
+machine-count cap reached (any spend)	running machine	.claude/ledger/README.md	R14 (normal down rule unchanged)
+machine-count cap reached (any spend)	dev-box small checks	.claude/rules/build-ec2.md	R9 (existing rule, build-ec2.md:4,6)
+machine-count cap reached (any spend)	dev-box small checks	.claude/skills/ec2-round/SKILL.md	R9 (existing rule, build-ec2.md:4,6)
+machine-count cap reached (any spend)	dev-box small checks	.claude/skills/schedule/SKILL.md	R9 (existing rule, build-ec2.md:4,6)
+machine-count cap reached (any spend)	dev-box small checks	.claude/ledger/README.md	R14,R9 (existing rule, points to build-ec2.md:4,6)
+machine-count cap reached (any spend)	whole-workspace build on dev box	.claude/rules/build-ec2.md	R9
+machine-count cap reached (any spend)	whole-workspace build on dev box	.claude/skills/ec2-round/SKILL.md	R9 (points to build-ec2.md)
+machine-count cap reached (any spend)	whole-workspace build on dev box	.claude/skills/schedule/SKILL.md	R9 (points to ec2-round §1)
+machine-count cap reached (any spend)	whole-workspace build on dev box	.claude/ledger/README.md	R14 (points to build-ec2.md:10 no whole-workspace build)
+next Tokyo day <40	read pool.sh spend before up	.claude/rules/build-ec2.md	R6
+next Tokyo day <40	read pool.sh spend before up	.claude/skills/ec2-round/SKILL.md	R6
+next Tokyo day <40	read pool.sh spend before up	.claude/skills/schedule/SKILL.md	R6,R5
+next Tokyo day <40	read pool.sh spend before up	.claude/ledger/README.md	R6,R13 (pointer: `pool.sh spend`, `usd >= 40`)
+next Tokyo day <40	pool.sh up	.claude/rules/build-ec2.md	R6,R11 (allowed by spend rule: spend read first); pool.sh may still exit 3 at the machine-count cap (R10b)
+next Tokyo day <40	pool.sh up	.claude/skills/ec2-round/SKILL.md	R6,R11 (allowed by spend rule: spend read first); pool.sh may still exit 3 at the machine-count cap (R10b)
+next Tokyo day <40	pool.sh up	.claude/skills/schedule/SKILL.md	R6,R11 (allowed by spend rule: spend read first); pool.sh may still exit 3 at the machine-count cap (R10b)
+next Tokyo day <40	pool.sh up	.claude/ledger/README.md	R13,R11 (allowed by spend rule: read spend first); pool.sh may still exit 3 at the machine-count cap (ec2-round:19)
+next Tokyo day <40	wake MACHINE proposal / 巡检	.claude/rules/build-ec2.md	R4,R11
+next Tokyo day <40	wake MACHINE proposal / 巡检	.claude/skills/ec2-round/SKILL.md	R4,R11
+next Tokyo day <40	wake MACHINE proposal / 巡检	.claude/skills/schedule/SKILL.md	R4,R11
+next Tokyo day <40	wake MACHINE proposal / 巡检	.claude/ledger/README.md	none: README states the rule only; wake checklist action is in schedule:20 (R7)
+next Tokyo day <40	running machine	.claude/rules/build-ec2.md	R8,R8b,R8c (normal down rule unchanged)
+next Tokyo day <40	running machine	.claude/skills/ec2-round/SKILL.md	R8,R8b,R8c (normal down rule unchanged)
+next Tokyo day <40	running machine	.claude/skills/schedule/SKILL.md	R8,R8b,R8c (normal down rule unchanged)
+next Tokyo day <40	running machine	.claude/ledger/README.md	R14 (normal down rule unchanged)
+next Tokyo day <40	dev-box small checks	.claude/rules/build-ec2.md	R9 (existing rule, build-ec2.md:4,6)
+next Tokyo day <40	dev-box small checks	.claude/skills/ec2-round/SKILL.md	R9 (existing rule, build-ec2.md:4,6)
+next Tokyo day <40	dev-box small checks	.claude/skills/schedule/SKILL.md	R9 (existing rule, build-ec2.md:4,6)
+next Tokyo day <40	dev-box small checks	.claude/ledger/README.md	R14,R9 (existing rule, points to build-ec2.md:4,6)
+next Tokyo day <40	whole-workspace build on dev box	.claude/rules/build-ec2.md	R9
+next Tokyo day <40	whole-workspace build on dev box	.claude/skills/ec2-round/SKILL.md	R9 (points to build-ec2.md)
+next Tokyo day <40	whole-workspace build on dev box	.claude/skills/schedule/SKILL.md	R9 (points to ec2-round §1)
+next Tokyo day <40	whole-workspace build on dev box	.claude/ledger/README.md	R14 (points to build-ec2.md:6 no whole-workspace builds)

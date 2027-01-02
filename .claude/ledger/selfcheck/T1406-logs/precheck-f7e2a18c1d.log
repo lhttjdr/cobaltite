@@ -1,0 +1,15 @@
+pool-run: took i-082a1cc6f26a57d95: asked for, and at most half full: load 2 of 48, 0 runs
+pool-run: t1338 starts from the build of none
+commit   ok        0 s
+text     ok        3 s
+check    ok       88 s
+clippy   ok       22 s
+rules    ok       19 s
+tests    ok      322 s
+
+precheck of f7e2a18c1 against cb8d25649: ok (456 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test call_cases --test user_function_cases: 68 passed, 0 failed, 0 ignored (2 binaries)
+pool-run: sccache: Compile requests 1184 Cache hits 602 Cache misses 0 Non-cacheable calls 565 
+EXIT 0

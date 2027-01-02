@@ -144,6 +144,8 @@ One row per finished or dropped task, appended by the PM.
 
 ## Retrospectives
 
+**Mandatory, within 1 hour of each delivery push:** after `pm delivery push B###`, write the batch retrospective here — History rows for the tasks of the batch and a `## Retrospective of batch <N> (<YYYY-MM-DD HH:MM>)` section — then recompute the factor and throughput tables. The push time is `pushed` in `pm delivery show B###`; the retrospective is due by push + 60 min (its time is the commit time of the change to this file). Each push gets its own retrospective. Check (review 2027-01-03, daily-kpt): every push of the sprint has its retrospective within 60 min.
+
 After each finished task (one line) and each batch (a short paragraph): what made estimates wrong,
 and the rule changed because of it (sizes, factors, how tasks are split, what briefs must contain).
 Newest last, dated.

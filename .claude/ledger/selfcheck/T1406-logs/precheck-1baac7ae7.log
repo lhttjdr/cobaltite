@@ -1,0 +1,24 @@
+pool-run: took i-02bb2d3df670dd040: emptiest of 2: load 69 of 96, 4 runs
+pool-run: t1338 starts from the build of none
+commit   ok        0 s
+text     ok        4 s
+check    ok       18 s
+clippy   ok       34 s
+rules    ok       24 s
+tests    ok       95 s
+
+precheck of 1baac7ae7 against 20b3e81ea: ok (179 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test graph: 135 passed, 0 failed, 2 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test graph_cases -- rows_and_lines_agree: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test graph_cases -- cases_of_the_table: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test graph_cases -- same_area_by_dialect_in_graph_check_and_run_hrlhlhpdf20a: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test graph_cases -- external_record_described_again_in_graph_and_check_hrlhlhpdf409: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- two_names_of_one_storage_as_the_guide_tells_hrlhlhpdf409: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- shared_storage_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  
+  graph_cases::same_area_by_dialect_in_graph_check_and_run_hrlhlhpdf20a: said no number of cases, so it ran whole or was skipped, for the changed ids: SHS-035
+  graph_cases::external_record_described_again_in_graph_and_check_hrlhlhpdf409: said no number of cases, so it ran whole or was skipped, for the changed ids: SHS-246
+pool-run: sccache: Compile requests 1185 Cache hits 602 Cache misses 0 Non-cacheable calls 566 

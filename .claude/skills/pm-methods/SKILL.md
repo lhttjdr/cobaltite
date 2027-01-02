@@ -95,6 +95,6 @@ The whole text is in [references/scrum-guide-2020.md](references/scrum-guide-202
 | Product Owner is one person and may delegate the work, not the accountability; only he cancels a sprint | The user. The PM orders the backlog for him by `$PM next` |
 | Scrum Master: removes impediments, sees that the events take place | The PM |
 | Developers choose the items, their plan and who does what | Differs on purpose: agents have no memory between runs, so the PM assigns |
-| Daily Scrum, 15 minutes | `$PM wake` every 15 minutes, report every 30 |
+| Daily Scrum, 15 minutes | `$PM wake` every 15 minutes; reports to the user at each Daily Scrum, the KPT and each delivery push (workflow.md) |
 | Review with stakeholders; retrospective whose best improvement is taken up at once | Report at the end of the sprint; retrospective by `process-coach`, who is not the PM |
 | Typically 10 people or fewer, else several teams with one backlog | No limit (user, 2026-12-31); what waits for review and tests is the limit |

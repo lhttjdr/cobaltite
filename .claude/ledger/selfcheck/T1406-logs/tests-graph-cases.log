@@ -1,0 +1,200 @@
+pool-run: took i-0644d0bf61eda303d: emptiest of 1: load 0 of 96, 0 runs
+pool-run: t1338 starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling autocfg v1.5.1
+   Compiling libc v0.2.191
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling memchr v2.8.4
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling iana-time-zone v0.1.65
+   Compiling zmij v1.0.23
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling tinyvec v1.13.3
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling lock_api v0.4.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling typenum v1.20.1
+   Compiling crc32fast v1.5.6
+   Compiling utf8parse v0.2.2
+   Compiling adler2 v2.0.1
+   Compiling num-traits v0.2.19
+   Compiling simd-adler32 v0.3.10
+   Compiling anstyle v1.0.15
+   Compiling generic-array v0.14.7
+   Compiling unicode-normalization v0.1.26
+   Compiling indexmap v2.14.2
+   Compiling colorchoice v1.0.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling aho-corasick v1.1.5
+   Compiling convert_case v0.10.0
+   Compiling bstr v1.14.0
+   Compiling anstyle-parse v1.0.1
+   Compiling anstyle-query v1.1.6
+   Compiling cpufeatures v0.2.17
+   Compiling document-features v0.2.12
+   Compiling same-file v1.0.6
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling miniz_oxide v0.9.1
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling digest v0.10.7
+   Compiling num-bigint v0.4.8
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling sha2 v0.10.9
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling parking_lot v0.12.5
+   Compiling signal-hook-registry v1.4.9
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 13.52s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9439d1b4d407e757/out/graph_cases-9439d1b4d407e757)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9439d1b4d407e757/out/graph_cases-9439d1b4d407e757)
+
+running 70 tests
+test cost_of_items_which_a_count_moves ... ignored, cost: run by name in release
+test handle_abend_reset_in_a_declarative_sc34_7401_p372 ... ok
+test argument_of_a_program_with_small_letters_hrcdrhcdir1r ... ok
+test files_of_a_containing_program_hrlhlhpdf40a ... ok
+test edges_of_invoke_as_server_express_2_0_opfwin_18_2_2_clintr0k ... ok
+test data_of_invoke_as_server_express_2_0_opfwin_18_2_2_hrlhlhpdf90d ... ok
+test address_in_an_argument_of_a_condition_hrlhlhclanu045f004 ... ok
+test contained_return_codes_and_names_of_an_entry_hrlhlhclanu020_hrlhlhpdf902 ... ok
+test files_and_items_of_qualified_details_hrlhlhrwri17 ... ok
+test external_record_described_again_in_graph_and_check_hrlhlhpdf409 ... ok
+test entry_with_the_name_of_its_program_in_other_letters_hrlhlhclanu005_hrlhlhpdf902 ... ok
+test calls_of_a_pointer_beside_a_contained_program_hrlhlhclanu045f012_hrlhlhclanu008 ... ok
+test functions_of_sql_are_no_user_functions ... ok
+test contained_program_of_another_file_hrlhlhclanu008 ... ok
+test a_shared_item_behind_a_variable_table_hrlhlhpdf40f ... ok
+test calls_of_the_separate_program_around_hrlhlhclanu008 ... ok
+test names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001 ... ok
+test invoke_as_on_two_lines_server_express_2_0_opfwin_18_2_2 ... ok
+test overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a ... ok
+test organization_of_a_file_hrlhlhdrmf01u904 ... ok
+test passes_of_arguments_hrlhlhpdf804 ... ok
+test letters_of_a_contained_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test rows_and_lines_agree ... ok
+test method_in_an_expression_hrlhlhclanu045f009_hrlhlhpdf402 ... ok
+test calls_by_an_item_with_two_names_hrlhlhclanu008 ... ok
+test accept_with_the_rules_of_micro_focus_standing_in_8_1_3_p_6_32 ... ok
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+test return_code_handed_on_to_another_file_hrlhlhclanu020_hrlhlhpdf804 ... ok
+test letters_which_the_graph_does_not_count_hrcdrhcdir1r ... ok
+test an_own_item_which_the_second_run_accepts_hrlhlhpdf801_hrlhlhpdf50q ... ok
+test names_of_programs_in_hexadecimal_of_other_dialects ... ok
+test set_address_of_a_redefining_item_p264 ... ok
+test an_sqlda_in_each_statement_sc27_8859_p1985 ... ok
+test cics_does_not_know_contained_programs_hrlhlhclanu008 ... ok
+test check_takes_a_program_before_an_entry_as_run ... ok
+test the_name_of_a_program_comes_from_the_move_hrlhlhclanu045f012 ... ok
+test return_code_of_a_call_3021_3_602_50 ... ok
+test routine_beside_a_program_in_other_letters_hrcdrhcdir1r_hrlhlhexam04 ... ok
+test a_name_in_an_item_which_finds_no_program_hrcdrhcdir1r ... ok
+test sqlnul_of_pro_cobol_10_2_page_11_15 ... ok
+test reports_in_copybooks_beside_other_statements_hrlhlhrwri0q_hrlhlhclanu005_hrlhlhclanu045f012 ... ok
+test two_copies_of_a_variable_table_hrlhlhpdf40f ... ok
+test address_which_is_compared_or_ended_hrlhlhpdf60e_sc34_7402_00_page_245 ... ok
+test host_variables_behind_a_variable_table_hrlhlhpdf40f_13_4_4 ... ok
+test storage_which_is_given_away_hrlhlhexam04 ... ok
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... ok
+test subscripts_outside_their_table_hrcdrhcdir1i ... ok
+test values_of_calls_behind_a_variable_table_hrlhlhpdf40f_cdz1742952471651 ... ok
+test addresses_of_move_are_those_of_set_hrlhlhpdfa02 ... ok
+test calls_of_a_program_before_an_entry_as_run ... ok
+test letters_of_a_program_and_an_entry_hrcdrhcdir1r ... ok
+test use_procedures_of_sort_and_merge_hrlhlhpdfc04 ... ok
+test scope_of_contained_programs_hrlhlhclanu008 ... ok
+test calls_with_programs_of_one_name_hrlhlhclanu008 ... ok
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... ok
+test shared_items_which_a_count_moves_sc27_8713_03_p_206 ... ok
+test ways_to_handle_abend_reset_sc34_7401_p372 ... ok
+test calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804 ... ok
+test cases_of_the_table ... ok
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... ok
+test letters_in_files_of_two_dialects_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test what_changes_the_count_of_a_table_sc27_8713_03_p_206 ... ok
+test letters_of_an_accepted_name_hrcdrhcdir1r ... ok
+test order_in_a_statement_which_changes_the_count_sc27_8713_03_p_298 ... ok
+test letters_of_separate_programs_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f_hrlhlhpdfx02 ... ok
+test items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f ... ok
+test same_area_by_dialect_in_graph_check_and_run_hrlhlhpdf20a ... ok
+test letters_of_a_name_in_an_item_hrlhlhpdf804_hrcdrhcdir1r ... ok
+
+test result: ok. 69 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 14.01s
+
+pool-run: sccache: Compile requests 160 Cache hits 119 Cache misses 0 Non-cacheable calls 35 
+EXIT 0
