@@ -1,0 +1,9 @@
+pool-run: took i-0709b08e861415e4c: emptiest of 1: load 6 of 48, 2 runs
+commit   ok        1 s
+text     FAILED    8 s
+  design/interfaces.tsv:55: surface docs.evidence: path reference/README.md matches no file of the tree
+
+precheck of edde715d2 against 6ece44d49: FAILED: text (14 s)
+  commit ok, text FAILED
+  without the tests of the changed crates (--no-tests)
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
