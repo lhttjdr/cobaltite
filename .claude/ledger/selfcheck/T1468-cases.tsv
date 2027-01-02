@@ -37,3 +37,9 @@ BR-034	internal blank line in a section	why, blank, more	rendered  ### 背景 / 
 BR-035	## line inside a code fence	``` fence with ## 备注 inside 作业内容	refused: unknown heading ## 备注 (fence not exempt)	DESIGN 5.1 rule 2
 
 BR-036	indented ## line in content	  ## indented inside 作业内容	accepted: only column-0 ## / ### are headings	DESIGN 5.1 rule 2
+BR-037	pm new without --brief, unknown template	pm new Title --template nothing -> server refusal "There is no template nothing. There are: audit, delivery, docs, ops, software, sprint, tool."; exit 1, no warning line, nothing made	DESIGN 5.1 flag (no brief: the server's answer stands); commands.txt:39
+BR-038	pm result --section Brief malformed, no --item	pm result --section Brief a (no --item): order read text -> refuse format; exit 1, no GET /api/me	DESIGN 5.1 write path order; main.rs Command::Result
+BR-039	pm result --append --section Brief, no --item	pm result --append --section Brief x (no --item): order refuse append only; exit 2, text not read, no GET /api/me	DESIGN 5.1 append refusal
+BR-040	task-work skill block names the template	DESIGN 5.1 block `## The brief`: six sections in order and `pm template brief`; today's task-work SKILL.md lacks it	DESIGN 5.1 The skills; test skills_point_at_the_brief_template (cli/tests/skills.rs)
+BR-041	pm-service skill row names the template	DESIGN 5.1 replacement for SKILL.md:46: one `| An issue |` row with `--brief -`, six sections in order and `pm template brief`; today's line 46 lacks the template	DESIGN 5.1 The skills; test skills_point_at_the_brief_template
+BR-042	task-flow skill lines name the template	DESIGN 5.1 replacements for SKILL.md:16 and :49: each names the six sections in order and `pm template brief`; today's lines 16, 49 lack the template	DESIGN 5.1 The skills; test skills_point_at_the_brief_template

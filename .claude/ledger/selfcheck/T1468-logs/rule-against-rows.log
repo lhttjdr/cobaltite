@@ -44,19 +44,26 @@ Options:
 rc=0
 -- brief today on the old brief of this issue
 $ brief
-You are 梁思 (liang-si, internal-designer), run R0636.
+You are 梁思 (liang-si, internal-designer), run R0642.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t <token>
-T1468-1 design · author · round 1 · doing · since 01-02 14:08
+T1468-1 design · author · round 2 · doing · since 01-02 14:08
 T1468 任务 brief 固定六节：背景 / 作业内容 / 参考资料·输入 / 完成·交付条件 / 成果物·输出 / 边界 · doing · 1.5 h
 ## Brief (version 1)
   User 2027-01-02: 每个task要定义背景，作业内容，参考资料/输入，完成/交付条件，成果物/输出等等？ — Make every task brief carry fixed sections: 背景 (why, user quote or finding), 作业内容 (work, slices), 参考资料/输入 (paths, page IDs, evidence already searched, ruled out), 完成/交付条件 (done checklist: tests naming page IDs, design rows, docs en/zh/ja, compat tables, no new warnings, precheck, commit trailer), 成果物/输出 (deliverables: files/paths, ledger Result + logs, selfcheck), 边界 (what is out of scope/follow-ups). Update .claude/skills/task-work (brief section) and the brief template used by pm new/dispatch (tools/pm) so new briefs render these headings and the empty ones are refused or flagged; migrate procedure: existing tasks keep their brief; PM starts using the headings at once; tests for the template rendering; small tool task.
-Next: go on. pm submit "<commit, counts, logs>" hands it over; keep where it stands current: pm stands -
+## Where it stands (version 1)
+  Done: T1468-1 design committed on main 49b2a2cbd0 (tools/pm/DESIGN.md 5.1 + 2.3/3.4/8.1/12 rows; selfcheck T1468 cases/matrix/design/logs).
+  Not done: nothing in this design task.
+  Next: design review; then T1468-2 code (brief-template.md + brief.rs, args/main/show edits, skill block, tests in cli/tests).
+  Blocked: none.
+  Open: no selfcheck/T1468-points.md exists (tool template has no study); PM skills (pm-service/task-flow) line about --brief - still true but do not name the template (outside claims).
+## Last return, by bai-lu 01-02 14:22
+  RETURN (round 1), 3 points, most severe first:
 rc=0
 -- new unknown template with brief 'a' today (nothing made)
 $ new unknown template with brief 'a'
 liang-si (internal-designer) may not create issues or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment "…".
 rc=1
-# 2. the rule model against the 34 cases of selfcheck/T1468-cases.tsv
+# 2. the rule model against the 42 cases of selfcheck/T1468-cases.tsv
 PASS BR-001 valid six sections
 PASS BR-002 valid brief, one section says 不适用
 PASS BR-003 valid brief with CRLF and trailing spaces on a heading
@@ -77,7 +84,7 @@ PASS BR-017 text before + missing + unknown together
 PASS BR-018 pm new without --brief: made, with the warning line
 PASS BR-019 pm template brief plain prints the template
 PASS BR-020 pm template brief --json names the six in order
-PASS BR-021 pm result --section Brief valid by PM
+PASS BR-021 pm result --section Brief valid by PM (no --item: GET /api/me after the check)
 PASS BR-022 pm result --section Brief malformed by PM: refused, nothing sent
 PASS BR-023 pm result --section Brief valid by an author: CLI passes, service refuses by permission
 PASS BR-024 pm result --append --section Brief: wrong use, nothing read or sent
@@ -93,7 +100,13 @@ PASS BR-033 export/import: a ## heading inside a body would be escaped and chang
 PASS BR-034 a valid brief keeps an internal blank line as two spaces; edge blanks trimmed
 PASS BR-035 a column-0 ## line inside a code fence is still refused (unknown heading)
 PASS BR-036 an indented ## line is content, not a heading
-MODEL RESULT cases=36 failed=0
+PASS BR-037 pm new without --brief, unknown template: server refusal, no warning line, nothing made
+PASS BR-038 pm result --section Brief malformed without --item: no GET /api/me before the refusal
+PASS BR-039 pm result --append --section Brief without --item: refused before text and my_issue
+PASS BR-040 task-work block of DESIGN 5.1 names the six sections and pm template brief; today's skill lacks it
+PASS BR-041 pm-service row of DESIGN 5.1 names the six sections and pm template brief; today's skill row lacks it
+PASS BR-042 task-flow lines 16 and 49 of DESIGN 5.1 name the six sections and pm template brief; today's lines lack it
+MODEL RESULT cases=42 failed=0
 # 3. every row of selfcheck/T1468-matrix.tsv against its case
 PASS matrix valid six sections | pm new --brief - | PM | <=16 lines -> BR-001 valid six sections
 PASS matrix valid, 不适用 lines | pm new --brief - | PM | <=16 lines -> BR-002 valid brief, one section says 不适用
@@ -116,13 +129,15 @@ PASS matrix several problems at once (order) | pm new --brief - | PM | <=16 line
 PASS matrix malformed brief | pm new (--json) | PM | 1 line -> BR-006 free text 'a' (no heading at all)
 PASS matrix malformed brief | pm new --brief | specialist | 1 line -> BR-006 free text 'a' (no heading at all)
 PASS matrix no --brief at all | pm new | PM | 0 lines -> BR-018 pm new without --brief: made, with the warning line
-PASS matrix no --brief, unknown template | pm new --template nothing | PM | 0 lines -> BR-018 pm new without --brief: made, with the warning line
+PASS matrix no --brief, unknown template | pm new --template nothing | PM | 0 lines -> BR-037 pm new without --brief, unknown template: server refusal, no warning line, nothing made
 PASS matrix any | pm template brief | no token / no server | 17 lines -> BR-019 pm template brief plain prints the template
 PASS matrix any | pm template brief --json | no token / no server | 17 lines -> BR-020 pm template brief --json names the six in order
-PASS matrix valid six sections | pm result --item T#### --section Brief | PM | <=16 lines -> BR-021 pm result --section Brief valid by PM
+PASS matrix valid six sections | pm result --item T#### --section Brief | PM | <=16 lines -> BR-021 pm result --section Brief valid by PM (no --item: GET /api/me after the check)
 PASS matrix malformed 'a' | pm result --item T#### --section Brief | PM | 1 line -> BR-022 pm result --section Brief malformed by PM: refused, nothing sent
+PASS matrix malformed 'a', no --item | pm result --section Brief (no --item) | PM | 1 line -> BR-038 pm result --section Brief malformed without --item: no GET /api/me before the refusal
 PASS matrix valid six sections | pm result --item T#### --section Brief | author/specialist | <=16 lines -> BR-023 pm result --section Brief valid by an author: CLI passes, service refuses by permission
 PASS matrix any | pm result --append --section Brief | PM | any -> BR-024 pm result --append --section Brief: wrong use, nothing read or sent
+PASS matrix any, no --item | pm result --append --section Brief (no --item) | PM | any -> BR-039 pm result --append --section Brief without --item: refused before text and my_issue
 READ matrix valid six sections | pm result --append --section Result | PM | any -> none: not the Brief section; unchanged path (DESIGN 5.1: --append on the other sections is unchanged)
 PASS matrix valid, <=16 lines | pm brief | author/specialist | <=16 lines -> BR-025 pm brief of a fixed brief shows headings at col 0 and content indented
 PASS matrix valid, >16 lines | pm brief / pm brief --all | author/specialist | 18 lines -> BR-026 pm brief of a fixed brief longer than 16 lines is whole
@@ -141,6 +156,9 @@ READ matrix any | pm template load | PM | any -> none: template file is not a se
 PASS matrix valid fixed brief | ledger export then import | service | any -> BR-032 export/import: a ### heading stays inside the Brief body, text unchanged
 PASS matrix a ## heading in the body | ledger export then import | service | 2 lines -> BR-033 export/import: a ## heading inside a body would be escaped and changed (why level 3)
 READ matrix valid fixed brief | web issue page | human | any -> none: no web change; the stored text is valid Markdown (DESIGN 5.1)
+PASS matrix pointer: six names + pm template brief | task-work SKILL.md ## The brief | author/specialist | section -> BR-040 task-work block of DESIGN 5.1 names the six sections and pm template brief; today's skill lacks it
+PASS matrix pointer: six names + pm template brief | pm-service SKILL.md:46 | PM | 1 row -> BR-041 pm-service row of DESIGN 5.1 names the six sections and pm template brief; today's skill row lacks it
+PASS matrix pointer: six names + pm template brief | task-flow SKILL.md:16 and :49 | PM | 1 line each -> BR-042 task-flow lines 16 and 49 of DESIGN 5.1 name the six sections and pm template brief; today's lines lack it
 PASS matrix valid with 不适用 in 完成·交付条件 | pm new --brief - | PM | <=16 lines -> BR-002 valid brief, one section says 不适用
 PASS matrix old brief written before the change | pm brief / pm show | any | any -> BR-027 pm brief of an old brief: unchanged, cut at 16 with the more line
-MATRIX RESULT rows=48 failed=0 model_cases=36 model_failed=0
+MATRIX RESULT rows=53 failed=0 model_cases=42 model_failed=0

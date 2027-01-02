@@ -1204,8 +1204,8 @@ The single source of the six names and their order is the template `tools/pm/cli
 - A brief with none of the six headings is an **old brief**: its text is stored and shown exactly as before; nothing checks it and nothing flags it.
 
 **Where a new brief is refused** (before any request is sent; nothing changes; exit 1, error `bad_request`):
-- `pm new --brief <text>` and `pm result --section Brief <text>` (not `--append`) call `brief::check`. The message is `The brief must have the six sections, in this order: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界.`; each problem is one detail line; the last detail is `Write it like this: pm template brief`. With `--json` the refusal JSON is printed on stdout and the same lines on stderr, as for a refusal of the service. `pm new` reads the text of `--brief -` first and checks before posting; `pm result` reads the issue of the command first, then checks the text.
-- `pm result --append --section Brief` is wrong use (exit 2), before the text is read: `The brief is written whole: pm result --item <issue> --section Brief -`. `--append` on the other sections is unchanged.
+- `pm new --brief <text>` and `pm result --section Brief <text>` (not `--append`) call `brief::check`. The message is `The brief must have the six sections, in this order: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界.`; each problem is one detail line; the last detail is `Write it like this: pm template brief`. With `--json` the refusal JSON is printed on stdout and the same lines on stderr, as for a refusal of the service. `pm new` reads the text of `--brief -` first and checks before posting. `pm result` (`Command::Result` in `main.rs`) checks before it reads the issue: (1) `--append` with section `Brief` is wrong use, refused before the text is read; (2) the text is read (`-` from the standard input); (3) when the section is `Brief` and not `--append`, `brief::check` runs; (4) only then `self.my_issue(item)` reads the issue — a GET `/api/me` only when `--item` is absent; (5) then the PUT or the POST append is sent. No request is sent before a refusal, with or without `--item`.
+- `pm result --append --section Brief` is wrong use (exit 2), before the text is read and before `my_issue`: `The brief is written whole: pm result --item <issue> --section Brief -`. `--append` on the other sections is unchanged.
 - The CLI checks before the service sees the request, so a malformed text by a member who may not write a Brief hears this refusal; with a well-formed text the service's refusal by permission stands (`may not create issues or change their fields, dependencies, claims or brief`, `core/src/permissions.rs:203`). Both stand in `cli/tests/commands.txt`.
 - `pm new` without `--brief` makes the issue as before (exit 0) and prints after its line `  ! no brief: pm result --item <id> --section Brief - (pm template brief)`; `--json` prints the answer of the service unchanged (the line is in the plain output only). `pm new --help` names the template in the help of `--brief`.
 - The service accepts any text it is given (API, the web page, import, old briefs): the check is the CLI's, where the PM writes briefs. A fixed-format brief that reached the service otherwise is flagged on reading, not refused.
@@ -1216,7 +1216,9 @@ The single source of the six names and their order is the template `tools/pm/cli
 - `--json` answers carry the stored text unchanged (`brief.text`, `sections`). The web and the export are unchanged.
 - `pm template brief`: a reading command without token and without a request to the service; exit 0. Plain: the lines of `brief-template.md`. `--json`: `{"sections": ["背景", "作业内容", "参考资料·输入", "完成·交付条件", "成果物·输出", "边界"], "template": "<the text of brief-template.md>"}`. It is in `WITHOUT_TOKEN` of `cli/tests/commands.rs` and in the session of `cli/tests/commands.txt`.
 
-**The skill** (the code task adds this section to `.claude/skills/task-work/SKILL.md` after `## Start`, verbatim):
+**The skills** (the code task, the single slice, edits three skill files; the test `skills_point_at_the_brief_template` in `tools/pm/cli/tests/skills.rs` reads the four fenced `markdown` blocks of this paragraph from `tools/pm/DESIGN.md`, in the order task-work section, pm-service row, task-flow line 16, task-flow line 49, and asserts each appears verbatim in its skill file):
+
+`.claude/skills/task-work/SKILL.md`, a new section after `## Start`:
 
 ```markdown
 ## The brief
@@ -1233,7 +1235,25 @@ Your brief is the `Brief` section of your issue, in six fixed sections (`pm temp
 Only the PM writes the brief (`pm new --brief`, `pm result --section Brief`); it refuses a brief without the six sections. When a section is missing, empty or wrong for your task, `comment` the PM naming the section and do not fill it yourself.
 ```
 
-**Tests** (code task, `tools/pm/cli/tests`, cases BR-001 to BR-036 of `selfcheck/T1468-cases.tsv`): a `#[test]` in `cli/tests/commands.rs` for each refusal (exit code, the message, every detail line, `--json`, nothing changed as `world.last_change()`), for `pm template brief` plain and `--json`, for `pm new` with no brief's warning line, for `pm result --append --section Brief`, and for rendering in `pm brief` and `pm show` (valid brief whole, fixed brief with an empty and an unknown heading flagged, old brief unchanged); the session `cli/tests/commands.txt` regenerated with `PM_WRITE_SESSION=1` carries `pm template brief`, a refused `new --brief a`, a good `new --brief -`, the `! no brief` line, and both the format refusal and the permission refusal of `result --section Brief`. The existing `--brief a`/`--brief Do` of `cli/tests/commands.rs:628,984`, `cli/tests/notices.rs:162,343,465,486` become a valid six-section brief (a `fn six_sections()` helper in each test file). One slice: `brief-template.md` and `brief.rs` (parse, problems, render), the edits of `args.rs`, `main.rs` and `show.rs`, the skill section, two tests in `commands.rs` and the regenerated session.
+`.claude/skills/pm-service/SKILL.md:46`, the `| An issue |` row becomes this line:
+
+```markdown
+| An issue | `new "<title>" --short <中文> --brief -` (the brief in its six fixed sections: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界; `pm template brief` prints the template; a brief without them is refused), then `set T1213 estimate_h=2 size=S priority=high claims="a/**,b.rs" depends=T1200`, `after T1213 T1200` for the same files, `mark T1213 <c> <m> <r> <g> <u> "<ground>"` |
+```
+
+`.claude/skills/task-flow/SKILL.md:16` becomes this line:
+
+```markdown
+4. `$PM dispatch <task>` (`T1213-3`) gives the task to a free member of the role and prints a line with its token; when nobody is free it waits, or you add a member with a reason (`$PM person add`): that line goes first into the brief, whose six fixed sections are 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界 (`pm template brief` prints them; `pm new --brief` and `pm result --section Brief` refuse a brief without them). Then: task id, worktree, study or design by path, range of row ids (`row-ids.md`), decisions already made. Nobody gets a second role in a task that the rule forbids; the dispatch refuses it.
+```
+
+`.claude/skills/task-flow/SKILL.md:49` becomes this line:
+
+```markdown
+- Before dispatching code or a fix of reds, the PM runs `pm wake` (its `SURFACE` lines name the pending-dispatch tasks with a matching notice; `SURFACES` names a fault of `design/interfaces.tsv`) and `pm notices <claim>` for the task's claims; `pm dispatch` prints the matching notices and the agent's brief carries them at its top; the PM writes the lines that concern this author into the 参考资料·输入 section of the brief (the six fixed sections: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界; `pm template brief` prints them) ("your change meets X (task, commit); its test/table expects Y").
+```
+
+**Tests** (code task, `tools/pm/cli/tests`, cases BR-001 to BR-042 of `selfcheck/T1468-cases.tsv`): a `#[test]` in `cli/tests/commands.rs` for each refusal (exit code, the message, every detail line, `--json`, nothing changed as `world.last_change()`), for `pm template brief` plain and `--json`, for `pm new` with no brief's warning line, for `pm result --append --section Brief`, and for rendering in `pm brief` and `pm show` (valid brief whole, fixed brief with an empty and an unknown heading flagged, old brief unchanged); a `#[test]` that `pm result --section Brief a` without `--item` and `pm result --append --section Brief` without `--item` are refused before any request (against a socket that takes connections and never answers, with `--patience 1`: exit 1 and exit 2, not exit 3); the session `cli/tests/commands.txt` regenerated with `PM_WRITE_SESSION=1` carries `pm template brief`, a refused `new --brief a`, a good `new --brief -`, the `! no brief` line, `new --template nothing` as the server's refusal, and both the format refusal and the permission refusal of `result --section Brief`; `skills_point_at_the_brief_template` in `tools/pm/cli/tests/skills.rs` pins the three skill edits above. The existing `--brief a`/`--brief Do` of `cli/tests/commands.rs:628,984`, `cli/tests/notices.rs:162,343,465,486` become a valid six-section brief (a `fn six_sections()` helper in each test file). One slice: `brief-template.md` and `brief.rs` (parse, problems, render), the edits of `args.rs`, `main.rs` and `show.rs`, the skill sections of the three skills, the tests in `commands.rs` and `skills.rs` and the regenerated session.
 
 ## 6. What the service works out itself
 

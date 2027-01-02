@@ -3,6 +3,8 @@
 selfcheck/T1468-cases.tsv and every row of selfcheck/T1468-matrix.tsv. Prints PASS/FAIL lines and a summary.
 Nothing here is product code; the code task writes the same rule in tools/pm/cli/src/brief.rs."""
 
+import os
+import re
 import sys
 
 TEMPLATE = """### 背景
@@ -26,7 +28,8 @@ TEMPLATE = """### 背景
 
 MESSAGE = "The brief must have the six sections, in this order: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界."
 REMEDY = "Write it like this: pm template brief"
-APPEND_WRONG = "The brief is written whole: pm result --item {issue} --section Brief -"
+APPEND_WRONG = "The brief is written whole: pm result --item <issue> --section Brief -"
+UNKNOWN_TEMPLATE = "There is no template {template}. There are: audit, delivery, docs, ops, software, sprint, tool."
 NO_BRIEF = "  ! no brief: pm result --item {id} --section Brief - (pm template brief)"
 PERMISSION = "a member (internal-designer) may not create issues or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment \"…\"."
 
@@ -172,26 +175,92 @@ def brief_command(text):
     return lines, 0
 
 
-def new_command(brief, issue="T0009"):
-    """(exit, lines, created)."""
+def new_command(brief, issue="T0009", template="software"):
+    """(exit, lines, created). CLI checks the brief first, then the service answers the template."""
+    if brief is not None:
+        p = check(brief)
+        if p:
+            return 1, [MESSAGE] + refusal(brief), False
+    if template != "software":
+        return 1, [UNKNOWN_TEMPLATE.format(template=template)], False
     if brief is None:
         return 0, [f"{issue} Title", NO_BRIEF.format(id=issue)], True
-    p = check(brief)
-    if p:
-        return 1, [MESSAGE] + refusal(brief), False
     return 0, [f"{issue} Title"], True
 
 
-def result_brief_brief(issue, actor, append, text):
-    """(exit, lines, changed)."""
+def result_brief_brief(issue, actor, append, text, item_named=True):
+    """(exit, lines, changed, steps). The order of DESIGN 5.1: append check, read text, brief check,
+    then my_issue (GET /api/me only when --item is absent), then the PUT."""
     if append:
-        return 2, [APPEND_WRONG.format(issue=issue)], False
+        return 2, [APPEND_WRONG], False, ["refuse append"]
+    steps = ["read text"]
     p = check(text)
     if p:
-        return 1, [MESSAGE] + refusal(text), False
+        steps.append("refuse format")
+        return 1, [MESSAGE] + refusal(text), False, steps
+    if not item_named:
+        steps.append("GET /api/me")
+    steps.append("PUT")
     if actor != "pm":
-        return 1, [PERMISSION], False
-    return 0, [f"Brief of {issue}: version 2"], True
+        return 1, [PERMISSION], False, steps
+    return 0, [f"Brief of {issue}: version 2"], True, steps
+
+
+# --- the skill pointer lines (DESIGN 5.1, The skills) ---
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
+
+
+def design_skill_blocks():
+    """The four fenced markdown blocks between **The skills** and **Tests** in tools/pm/DESIGN.md."""
+    with open(os.path.join(REPO, "tools/pm/DESIGN.md"), encoding="utf8") as f:
+        design = f.read()
+    part = design.split("**The skills**", 1)[1].split("**Tests**", 1)[0]
+    return re.findall(r"```markdown\n(.*?)\n```", part, re.S)
+
+
+def names_in_order(text):
+    """The six names appear as a subsequence, in template order."""
+    at = 0
+    for name in names():
+        i = text.find(name, at)
+        if i < 0:
+            return False
+        at = i + len(name)
+    return True
+
+
+def skill_text(rel):
+    with open(os.path.join(REPO, rel), encoding="utf8") as f:
+        return f.read()
+
+
+def skill_task_work():
+    """(blocks, first line, six names in order, template named, present in the skill today)."""
+    blocks = design_skill_blocks()
+    b = blocks[0]
+    skill = skill_text(".claude/skills/task-work/SKILL.md")
+    return (len(blocks), b.splitlines()[0], names_in_order(b), "pm template brief" in b, b in skill)
+
+
+def skill_pm_service():
+    """(blocks, one table row, --brief -, six names, template named, skill row equals it today, today names template)."""
+    blocks = design_skill_blocks()
+    b = blocks[1]
+    skill = skill_text(".claude/skills/pm-service/SKILL.md")
+    today = [l for l in skill.splitlines() if l.startswith("| An issue |")]
+    return (len(blocks), b.startswith("| An issue |") and b.endswith("|") and "\n" not in b, "--brief -" in b, names_in_order(b), "pm template brief" in b, today == [b], any("pm template brief" in l for l in today))
+
+
+def skill_task_flow():
+    """(blocks, prefixes, six names on both, template named on both, skill lines equal them today, today names template)."""
+    blocks = design_skill_blocks()
+    b16, b49 = blocks[2], blocks[3]
+    skill = skill_text(".claude/skills/task-flow/SKILL.md")
+    lines = skill.splitlines()
+    today16 = [l for l in lines if l.startswith("4. `$PM dispatch")]
+    today49 = [l for l in lines if l.startswith("- Before dispatching code")]
+    return (len(blocks), b16.startswith("4. `$PM dispatch"), b49.startswith("- Before dispatching code"), names_in_order(b16), names_in_order(b49), "pm template brief" in b16 and "pm template brief" in b49, today16 == [b16], today49 == [b49], any("pm template brief" in l for l in today16 + today49))
 
 
 def template_command(json_mode=False):
@@ -303,10 +372,10 @@ CASES = [
     ("BR-018", "pm new without --brief: made, with the warning line", lambda: new_command(None), (0, ["T0009 Title", "  ! no brief: pm result --item T0009 --section Brief - (pm template brief)"], True)),
     ("BR-019", "pm template brief plain prints the template", lambda: template_command(False), TEMPLATE.splitlines()),
     ("BR-020", "pm template brief --json names the six in order", lambda: [n for n in names()], HEADINGS),
-    ("BR-021", "pm result --section Brief valid by PM", lambda: result_brief_brief("T0001", "pm", False, VALID), (0, ["Brief of T0001: version 2"], True)),
-    ("BR-022", "pm result --section Brief malformed by PM: refused, nothing sent", lambda: result_brief_brief("T0001", "pm", False, "a"), (1, [MESSAGE, "text before 背景: line 1"] + [f"missing {n}" for n in HEADINGS] + [REMEDY], False)),
-    ("BR-023", "pm result --section Brief valid by an author: CLI passes, service refuses by permission", lambda: result_brief_brief("T0001", "designer-a", False, VALID), (1, [PERMISSION], False)),
-    ("BR-024", "pm result --append --section Brief: wrong use, nothing read or sent", lambda: result_brief_brief("T0001", "pm", True, "x"), (2, ["The brief is written whole: pm result --item T0001 --section Brief -"], False)),
+    ("BR-021", "pm result --section Brief valid by PM (no --item: GET /api/me after the check)", lambda: result_brief_brief("T0001", "pm", False, VALID, item_named=False), (0, ["Brief of T0001: version 2"], True, ["read text", "GET /api/me", "PUT"])),
+    ("BR-022", "pm result --section Brief malformed by PM: refused, nothing sent", lambda: result_brief_brief("T0001", "pm", False, "a"), (1, [MESSAGE, "text before 背景: line 1"] + [f"missing {n}" for n in HEADINGS] + [REMEDY], False, ["read text", "refuse format"])),
+    ("BR-023", "pm result --section Brief valid by an author: CLI passes, service refuses by permission", lambda: result_brief_brief("T0001", "designer-a", False, VALID), (1, [PERMISSION], False, ["read text", "PUT"])),
+    ("BR-024", "pm result --append --section Brief: wrong use, nothing read or sent", lambda: result_brief_brief("T0001", "pm", True, "x"), (2, ["The brief is written whole: pm result --item <issue> --section Brief -"], False, ["refuse append"])),
     ("BR-025", "pm brief of a fixed brief shows headings at col 0 and content indented", lambda: brief_command("### 背景\nwhy\n### 作业内容\nwork\n" + "\n".join(f"### {n}\nx" for n in HEADINGS[2:]) + "\n"), (["### 背景", "  why", "### 作业内容", "  work"] + sum(([f"### {n}", "  x"] for n in HEADINGS[2:]), []), 0)),
     ("BR-026", "pm brief of a fixed brief longer than 16 lines is whole", lambda: brief_command(MISSING.replace("x", "line one\nline two\nline three\n")), (sum(([f"### {n}", "  line one", "  line two", "  line three"] for n in HEADINGS), []), 0)),
     ("BR-027", "pm brief of an old brief: unchanged, cut at 16 with the more line", lambda: brief_command("\n".join(f"line {i}" for i in range(1, 20))), ([f"  line {i}" for i in range(1, 17)] + ["  … 3 more lines"], 3)),
@@ -319,6 +388,12 @@ CASES = [
     ("BR-034", "a valid brief keeps an internal blank line as two spaces; edge blanks trimmed", lambda: brief_command("### 背景\nwhy\n\nmore\n### 作业内容\nwork\n" + "\n".join(f"### {n}\nx" for n in HEADINGS[2:]) + "\n")[0][:4], ["### 背景", "  why", "  ", "  more"]),
     ("BR-035", "a column-0 ## line inside a code fence is still refused (unknown heading)", lambda: new_command(VALID.replace("work\n", "work\n```\n## 备注\n```\n")), (1, [MESSAGE, "unknown heading ## 备注", REMEDY], False)),
     ("BR-036", "an indented ## line is content, not a heading", lambda: new_command(VALID.replace("work\n", "work\n  ## indented\n")), (0, ["T0009 Title"], True)),
+    ("BR-037", "pm new without --brief, unknown template: server refusal, no warning line, nothing made", lambda: new_command(None, template="nothing"), (1, ["There is no template nothing. There are: audit, delivery, docs, ops, software, sprint, tool."], False)),
+    ("BR-038", "pm result --section Brief malformed without --item: no GET /api/me before the refusal", lambda: result_brief_brief("", "pm", False, "a", item_named=False), (1, [MESSAGE, "text before 背景: line 1"] + [f"missing {n}" for n in HEADINGS] + [REMEDY], False, ["read text", "refuse format"])),
+    ("BR-039", "pm result --append --section Brief without --item: refused before text and my_issue", lambda: result_brief_brief("", "pm", True, "x", item_named=False), (2, ["The brief is written whole: pm result --item <issue> --section Brief -"], False, ["refuse append"])),
+    ("BR-040", "task-work block of DESIGN 5.1 names the six sections and pm template brief; today's skill lacks it", skill_task_work, (4, "## The brief", True, True, False)),
+    ("BR-041", "pm-service row of DESIGN 5.1 names the six sections and pm template brief; today's skill row lacks it", skill_pm_service, (4, True, True, True, True, False, False)),
+    ("BR-042", "task-flow lines 16 and 49 of DESIGN 5.1 name the six sections and pm template brief; today's lines lack it", skill_task_flow, (4, True, True, True, True, True, False, False, False)),
 ]
 
 

@@ -18,12 +18,17 @@ PM = os.path.expanduser("~/.cobaltite/pm/bin/pm")
 
 
 def token():
-    try:
-        text = open("/tmp/d-T1468-1.txt", encoding="utf8").read()
-    except OSError:
-        return None
-    m = re.search(r"-t (\S+) brief", text)
-    return m.group(1) if m else None
+    for path in (os.environ.get("T1468_TOKEN_FILE", ""), "/tmp/disp-T1468c2.txt", "/tmp/d-T1468-1.txt"):
+        if not path:
+            continue
+        try:
+            text = open(path, encoding="utf8").read()
+        except OSError:
+            continue
+        m = re.search(r"-t (\S+) brief", text)
+        if m:
+            return m.group(1)
+    return None
 
 
 def probes(redact):
@@ -75,7 +80,7 @@ def main():
     sections.append("# T1468-1 rule against rows (tools/pm/DESIGN.md 5.1)")
     sections.append("# 1. today probes of the installed pm binary (read-only; token replaced by <token>)")
     sections.extend(probes(True))
-    sections.append("# 2. the rule model against the 34 cases of selfcheck/T1468-cases.tsv")
+    sections.append(f"# 2. the rule model against the {len(rule_model.CASES)} cases of selfcheck/T1468-cases.tsv")
     import io
     from contextlib import redirect_stdout
     buf = io.StringIO()

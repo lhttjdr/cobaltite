@@ -9,7 +9,8 @@ LEDGER = os.path.dirname(os.path.dirname(HERE))  # .claude/ledger
 
 DIMENSIONS = (
     "brief_form (valid / missing / empty / twice / out of order / unknown / preamble / raw template / old brief / absent / CRLF / comment-only) | "
-    "where (pm template brief, pm new, pm new --json, pm result --section Brief, pm result --append --section Brief, pm brief, pm brief --all, pm brief --json, pm show, pm show --json, human/API write, ledger export/import, pm dispatch, pm template load) | "
+    "where (pm template brief, pm new, pm new --json, pm new --template nothing, pm result --section Brief, pm result --section Brief without --item, pm result --append --section Brief without --item, pm brief, pm brief --all, pm brief --json, pm show, pm show --json, human/API write, ledger export/import, pm dispatch, pm template load) | "
+    "skill_pointer (task-work ## The brief, pm-service SKILL.md:46, task-flow SKILL.md:16 and :49) | "
     "who (PM, author/specialist, human/no token) | "
     "size (brief <=16 lines, >16 lines; old brief >16 lines) | "
     "way (today probe, rule model, read code) | "
@@ -42,15 +43,17 @@ ROWS = [
     ("malformed brief", "pm new --brief", "specialist", "1 line", "today probe: pm -t <specialist> new --template nothing --brief a -> permission; model: CLI format refusal first", "BR-006"),
     # absence of a brief
     ("no --brief at all", "pm new", "PM", "0 lines", "model BR-018; today commands.txt:37 (no warning line today)", "BR-018"),
-    ("no --brief, unknown template", "pm new --template nothing", "PM", "0 lines", "today commands.txt:39 -> There is no template nothing (server refusal, no warning line)", "BR-018"),
+    ("no --brief, unknown template", "pm new --template nothing", "PM", "0 lines", "today commands.txt:39 -> There is no template nothing (server refusal, no warning line); model BR-037", "BR-037"),
     # template command
     ("any", "pm template brief", "no token / no server", "17 lines", "today probe: exit 2 unrecognized subcommand; model BR-019", "BR-019"),
     ("any", "pm template brief --json", "no token / no server", "17 lines", "model BR-020", "BR-020"),
     # rewriting via pm result
     ("valid six sections", "pm result --item T#### --section Brief", "PM", "<=16 lines", "model BR-021", "BR-021"),
     ("malformed 'a'", "pm result --item T#### --section Brief", "PM", "1 line", "model BR-022 (nothing sent); today reachable only to server -> permission/conflict", "BR-022"),
+    ("malformed 'a', no --item", "pm result --section Brief (no --item)", "PM", "1 line", "model BR-038: read text -> refuse format, no GET /api/me; today main.rs:415 calls my_issue first", "BR-038"),
     ("valid six sections", "pm result --item T#### --section Brief", "author/specialist", "<=16 lines", "today probe: specialist refused by permission; model: CLI passes, server permission refusal stays", "BR-023"),
     ("any", "pm result --append --section Brief", "PM", "any", "model BR-024 exit 2; today code main.rs:420 has no append check", "BR-024"),
+    ("any, no --item", "pm result --append --section Brief (no --item)", "PM", "any", "model BR-039: refuse append before text read and my_issue; today main.rs:415 calls my_issue first", "BR-039"),
     ("valid six sections", "pm result --append --section Result", "PM", "any", "read main.rs:415-425: only section Brief is changed; Result append unchanged (old test commands.txt:168)", "none: not the Brief section; unchanged path (DESIGN 5.1: --append on the other sections is unchanged)"),
     # reading and rendering
     ("valid, <=16 lines", "pm brief", "author/specialist", "<=16 lines", "model BR-025", "BR-025"),
@@ -72,6 +75,10 @@ ROWS = [
     ("valid fixed brief", "ledger export then import", "service", "any", "model BR-032: ### headings stay in the Brief body, text unchanged", "BR-032"),
     ("a ## heading in the body", "ledger export then import", "service", "2 lines", "model BR-033: escaped to ### and changed -> why the headings are ###", "BR-033"),
     ("valid fixed brief", "web issue page", "human", "any", "read web/src/issue.tsx:83, markdown.tsx:99: Markdown renders ### under ## Brief; web unchanged", "none: no web change; the stored text is valid Markdown (DESIGN 5.1)"),
+    # the skills name the six sections and the template (DESIGN 5.1, The skills)
+    ("pointer: six names + pm template brief", "task-work SKILL.md ## The brief", "author/specialist", "section", "model BR-040; today read: task-work SKILL.md lacks the section; test skills_point_at_the_brief_template", "BR-040"),
+    ("pointer: six names + pm template brief", "pm-service SKILL.md:46", "PM", "1 row", "model BR-041; today read: line 46 lacks pm template brief; test skills_point_at_the_brief_template", "BR-041"),
+    ("pointer: six names + pm template brief", "task-flow SKILL.md:16 and :49", "PM", "1 line each", "model BR-042; today read: lines 16 and 49 lack pm template brief; test skills_point_at_the_brief_template", "BR-042"),
     # valid programmes that look like refused ones: analog for a tool task
     ("valid with 不适用 in 完成·交付条件", "pm new --brief -", "PM", "<=16 lines", "model BR-002 accepted (a line saying why is content)", "BR-002"),
     ("old brief written before the change", "pm brief / pm show", "any", "any", "model BR-027, BR-028: old format not refused, not migrated", "BR-027"),
