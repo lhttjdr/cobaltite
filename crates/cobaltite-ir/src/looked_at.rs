@@ -11,12 +11,11 @@ use std::ops::Range;
 use cobaltite_rules::SignOfZero;
 use cobaltite_runtime::sql::{AnsiGet, AnsiSet, LobRole, LobVerb};
 use cobaltite_runtime::{Class, Kind, ZeroSign};
-use cobaltite_semantics::ItemId;
 
 use crate::checks::{self, inside, Use};
 use crate::lower::{Lowerer, Unknown};
 use crate::syntax::position;
-use crate::{Area, BlockId, Condition, End, Error, Expression, Field, FileId, Host, HostValue, Invoked, Operand, Operation, Passing, Place, ProcedureId, Program, Query, Sql, SqlAction, SqlNumber, SqlText};
+use crate::{Area, BlockId, Condition, End, Error, Expression, Field, FileId, Host, HostValue, Invoked, ItemEntry, Operand, Operation, Passing, Place, ProcedureId, Program, Query, Sql, SqlAction, SqlNumber, SqlText};
 
 /// The places which a program reads, each with whether it takes only the number in it.
 pub(crate) struct Looks<'p> {
@@ -142,19 +141,19 @@ impl<'p> Looks<'p> {
     }
 
     /// Whether the bytes of an item are looked at, which has these with all its occurrences.
-    fn has(&self, area: Area, bytes: &Range<usize>, item: Option<ItemId>) -> bool {
+    fn has(&self, area: Area, bytes: &Range<usize>, entry: Option<ItemEntry>) -> bool {
         let overlaps = |other: &Range<usize>| other.start < bytes.end && bytes.start < other.end;
         if self.is_shared(area, bytes) {
             return true;
         }
         self.uses.iter().any(|(p, as_number)| {
-            let is_itself = item.is_some() && p.item == item && p.part.is_none();
+            let is_itself = entry.is_some() && p.item_entry() == entry && p.part.is_none();
             p.area == area && overlaps(&p.extent()) && !(is_itself && *as_number)
         })
     }
 
     pub(crate) fn is_looked_at(&self, place: &Place) -> bool {
-        self.has(place.area, &place.extent(), place.item)
+        self.has(place.area, &place.extent(), place.item_entry())
     }
 }
 
@@ -170,7 +169,7 @@ pub(crate) fn settle(program: &mut Program, unknown: &Unknown, lowerer: &Lowerer
     let mut errors = Vec::new();
     let native = if unknown.tells_no_native_form() { lowerer.native_items() } else { Vec::new() };
     for (i, name, usage, (area, bytes)) in native {
-        if looks.has(area, &bytes, Some(i)) {
+        if looks.has(area, &bytes, Some(ItemEntry::new(area, i))) {
             let text = format!(
                 "not supported: {name} has USAGE {usage}, and the program looks at its bytes, whose form no page tells (3021-3-602-50, p. 824, names only \
                  BINARY, COMP and COMP-4)"

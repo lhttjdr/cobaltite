@@ -1361,15 +1361,39 @@ impl Input {
     }
 }
 
-/// What addresses count from.
+/// A description of an EXTERNAL record, by its index in [`Program::externals`]. A contained program can describe the record of one around
+/// it again ([MF] HRLHLHPDF409): two descriptions, but one storage. So two of these are equal when they are the same record, and who
+/// needs the description itself (its size, its owner, its address in the machine) takes `own`.
+#[derive(Clone, Copy, Debug)]
+pub struct ExternalId {
+    pub own: usize,
+    /// The first description of the same record there.
+    pub first: usize,
+}
+
+impl PartialEq for ExternalId {
+    fn eq(&self, other: &ExternalId) -> bool {
+        self.first == other.first
+    }
+}
+
+impl Eq for ExternalId {}
+
+impl std::hash::Hash for ExternalId {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.first.hash(state);
+    }
+}
+
+/// What addresses count from. Two which are equal are one storage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Area {
     /// [`Program::memory`]
     Own,
     /// What the program was called with; an index into [`Program::parameters`].
     Parameter(usize),
-    /// An index into [`Program::externals`].
-    External(usize),
+    /// A record of [`Program::externals`].
+    External(ExternalId),
     /// The memory of a program around this one: so many programs further out.
     Outer(usize),
     /// What a program around this one was called with.
@@ -1393,7 +1417,56 @@ impl Operand {
     }
 }
 
+impl Area {
+    /// Whether both are one description. Two of these which are equal are one storage, but it can be described in two programs, and the
+    /// numbers, the names and the kinds of items count in one of them.
+    pub fn is_same_description(self, other: Area) -> bool {
+        match (self, other) {
+            (Area::External(a), Area::External(b)) => a.own == b.own,
+            (a, b) => a == b,
+        }
+    }
+}
+
+/// A data description entry of one program, by which two places are compared: the number of an item alone, or beside an area, does not tell it.
+#[derive(Clone, Copy, Debug)]
+pub struct ItemEntry {
+    area: Area,
+    item: cobaltite_semantics::ItemId,
+}
+
+impl PartialEq for ItemEntry {
+    fn eq(&self, other: &ItemEntry) -> bool {
+        self.item == other.item && self.area.is_same_description(other.area)
+    }
+}
+
+impl Eq for ItemEntry {}
+
+impl ItemEntry {
+    /// The entry of the item `item` of the description `area`.
+    pub(crate) fn new(area: Area, item: cobaltite_semantics::ItemId) -> ItemEntry {
+        ItemEntry { area, item }
+    }
+}
+
 impl Place {
+    /// The data description entry which it has, if it is an item of the source.
+    pub fn item_entry(&self) -> Option<ItemEntry> {
+        self.item.map(|item| ItemEntry::new(self.area, item))
+    }
+
+    /// Whether both have one data description entry.
+    pub fn is_same_item(&self, other: &Place) -> bool {
+        self.item_entry().is_some() && self.item_entry() == other.item_entry()
+    }
+
+    /// Whether both begin at one address and have one data description entry, or none: an operand which is named twice, without its subscripts
+    /// and its part.
+    pub fn is_same_start(&self, other: &Place) -> bool {
+        self.item_entry() == other.item_entry() && (self.area, self.address) == (other.area, other.address)
+    }
+
     pub fn is_float(&self) -> bool {
         matches!(&*self.kind, Kind::Floating(_))
     }

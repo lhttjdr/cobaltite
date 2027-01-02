@@ -137,7 +137,7 @@ impl<'a> Translator<'a> {
                 let base = argument.address.checked_sub(self.program.items[item].layout.map_or(0, |l| l.offset as usize));
                 base.and_then(|base| self.world.all[owner].1.records.iter().find(|r| r.contains(&base)).map(|r| (base - r.start, r.len())))
             }
-            Area::External(n) => self.ir.externals.get(n).map(|e| (0, e.size)),
+            Area::External(n) => self.ir.externals.get(n.own).map(|e| (0, e.size)),
             _ => None,
         };
         match (area, piece) {

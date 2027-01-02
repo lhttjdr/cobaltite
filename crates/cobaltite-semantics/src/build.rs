@@ -7,7 +7,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_parser::preprocessing::debugging::{self, DebuggingLines};
 
 use cobaltite_rules::of_dialect::CurrencySign;
-use cobaltite_rules::ImplicitItems;
+use cobaltite_rules::{ImplicitItems, SameArea};
 
 use crate::assigned::Part;
 use crate::options::OptionsSoFar;
@@ -509,21 +509,30 @@ impl Program {
     }
 
     /// The records of a file share their storage ([MF] HRLHLHPDFB02), and those of the files in one SAME RECORD AREA clause
-    /// too (HRLHLHPDF20A). SAME AREA without RECORD is about the space of the files, not of the records.
+    /// too (HRLHLHPDF20A). This is the one place which joins files, for the run as well ([`File::area`]). What SAME AREA without RECORD
+    /// joins is a rule of the dialect: with Micro Focus "the area being shared includes all storage areas assigned to the files"
+    /// (HRLHLHPDF20A), and so it is with RM/COBOL (p. 90 of the Language Reference of version 12); with IBM only files with keys
+    /// (PDF p. 184 of that of Enterprise COBOL 6.4). A clause with SORT is about work files, of which a program sees nothing.
     fn record_areas(&mut self, unit: &Rc<Tree>) {
         let mut areas: Vec<usize> = (0..self.files.len()).collect();
         for clause in part(unit, "environmentDivision").iter().flat_map(|d| all_below(d, "sameAreaClause")) {
-            if !clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("RECORD")) {
-                continue;
-            }
+            let says = |word: &str| clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case(word));
+            let joins = |f: &usize| match self.settings.rules.run.same_area {
+                _ if says("RECORD") => true,
+                _ if says("SORT") || says("SORT-MERGE") => false,
+                Some(SameArea::Storage) => true,
+                Some(SameArea::RecordAreaIfKeyed) => self.files[*f].is_keyed(),
+                Some(SameArea::NoEffect) | None => false,
+            };
             let names = clause.children_named("fileName");
-            let named: Vec<usize> = names.iter().filter_map(|n| self.files.iter().position(|f| f.name == name_of(n))).map(|f| areas[f]).collect();
+            let named: Vec<usize> = names.iter().filter_map(|n| self.files.iter().position(|f| f.name == name_of(n))).filter(joins).map(|f| areas[f]).collect();
             let Some(&first) = named.iter().min() else { continue };
             areas.iter_mut().filter(|a| named.contains(a)).for_each(|a| *a = first);
         }
         for f in 0..self.files.len() {
             let same = areas.iter().zip(&self.files).filter(|(a, _)| **a == areas[f]);
             self.files[f].first_record = same.filter_map(|(_, x)| x.records.first().copied()).next();
+            self.files[f].area = areas[f];
         }
     }
 
@@ -889,6 +898,7 @@ impl Program {
             global: false,
             records: Vec::new(),
             first_record: None,
+            area: self.files.len(),
         });
         let i = self.files.len() - 1;
         self.define(&name, Definition::File(i));

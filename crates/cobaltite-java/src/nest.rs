@@ -284,7 +284,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             // Each is an item of the program which has the record.
             let up = match r.record.area {
                 Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
-                Area::External(n) => around(m).skip(1).take_while(|&i| n < externals[i]).count(),
+                Area::External(n) => around(m).skip(1).take_while(|&i| n.own < externals[i]).count(),
                 _ => 0,
             };
             let owner = (0..up).fold(m, |i, _| all[i].parent.expect("there are as many"));
@@ -294,7 +294,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             let up = match p.area {
                 Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
                 // It can be of a program around this one, or of the class: each has those of the programs around it first.
-                Area::External(n) => around(m).skip(1).take_while(|&i| n < externals[i]).count(),
+                Area::External(n) => around(m).skip(1).take_while(|&i| n.own < externals[i]).count(),
                 _ => 0,
             };
             let owner = (0..up).fold(m, |i, _| all[i].parent.expect("there are as many"));

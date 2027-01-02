@@ -10,7 +10,7 @@
 
 ## 哪些程序会停止
 
-语句读取一个操作数并改变另一个，而两者有共同的字节时，程序停止：由于 `REDEFINES`、组项与其中的项、引用修饰或下标，或者由于地址。在 `CALL` 或 `INVOKE` 中给出两次的同一项，对被调用程序或方法的两个名称来说是同一存储：在 `USING` 后给出两次，或在 `USING` 和 `RETURNING` 后各给出一次。Micro Focus 告诫不要写 `INVOKE … USING X RETURNING X`（Server Express 4.0 SP2 的 `opusob`）。Micro Focus 和 IBM 称其结果未定义。仅 IBM：`INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本（identifier-4）共用字节时也会停止，即使两者都没有改变（Enterprise COBOL 6.4 Language Reference 第 387 页）；Micro Focus 对 `TALLYING` 没有这样的规则。这些语句是：
+语句读取一个操作数并改变另一个，而两者有共同的字节时，程序停止：由于 `REDEFINES`、内含程序[再次描述](other-results.md#同一存储的两个名称)的 `EXTERNAL` 记录、`SAME RECORD AREA` 或 `SAME AREA`、组项与其中的项、引用修饰或下标，或者由于地址。在 `CALL` 或 `INVOKE` 中给出两次的同一项，对被调用程序或方法的两个名称来说是同一存储：在 `USING` 后给出两次，或在 `USING` 和 `RETURNING` 后各给出一次。Micro Focus 告诫不要写 `INVOKE … USING X RETURNING X`（Server Express 4.0 SP2 的 `opusob`）。Micro Focus 和 IBM 称其结果未定义。仅 IBM：`INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本（identifier-4）共用字节时也会停止，即使两者都没有改变（Enterprise COBOL 6.4 Language Reference 第 387 页）；Micro Focus 对 `TALLYING` 没有这样的规则。这些语句是：
 
 - `MOVE`、`STRING`、`UNSTRING`、`INSPECT` 和 `INITIALIZE`；
 - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE` 和 `COMPUTE`；

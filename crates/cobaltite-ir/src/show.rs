@@ -593,7 +593,7 @@ impl Display for Place {
         match self.area {
             Area::Own => {}
             Area::Parameter(n) => write!(f, "p{n}:")?,
-            Area::External(n) => write!(f, "x{n}:")?,
+            Area::External(n) => write!(f, "x{}:", n.own)?,
             Area::Outer(up) => write!(f, "o{up}:")?,
             Area::OuterParameter(up, n) => write!(f, "o{up}p{n}:")?,
             Area::Based(n) => write!(f, "b{n}:")?,

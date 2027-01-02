@@ -485,11 +485,14 @@ fn descriptor_item_of_a_host_variable_named_ref() {
     }
 }
 
-/// [MF] Only SAME RECORD AREA makes the records of its files share their storage (HRLHLHPDF20A), not a file whose name begins
-/// with RECORD.
+/// SAME RECORD AREA makes the records of its files share their storage (HRLHLHPDF20A), and not a file whose name begins with RECORD. SAME
+/// AREA does so with Micro Focus (HRLHLHPDF20A), not with GnuCOBOL, and with IBM not for sequential files (Enterprise COBOL 6.4 Language
+/// Reference, PDF p. 184). SAME SORT AREA is about work files.
 #[test]
 fn same_area_of_a_file_named_record1_hrlhlhpdf20a() {
-    for (clause, is_shared) in [("SAME AREA FOR RECORD1 F2", false), ("SAME RECORD AREA FOR RECORD1 F2", true)] {
+    use Dialect::{GnuCobol, Ibm, MicroFocus};
+    let [plain, of_record, of_sort] = ["SAME AREA FOR RECORD1 F2", "SAME RECORD AREA FOR RECORD1 F2", "SAME SORT AREA FOR RECORD1 F2"];
+    for (dialect, clause, is_shared) in [(MicroFocus, plain, true), (MicroFocus, of_record, true), (MicroFocus, of_sort, false), (GnuCobol, plain, false), (GnuCobol, of_record, true), (Ibm, plain, false), (Ibm, of_record, true)] {
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
              SELECT RECORD1 ASSIGN TO 'A'.\nSELECT F2 ASSIGN TO 'B'.\nI-O-CONTROL.\n{clause}.\nDATA DIVISION.\nFILE SECTION.\n\
@@ -498,10 +501,10 @@ fn same_area_of_a_file_named_record1_hrlhlhpdf20a() {
         let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
         let results = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(results.valid, "{:?}\n{source}", results.errors);
-        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let m = analyze(&results.tree.unwrap(), Options::of(dialect));
         let p = &m.programs[0];
         let item = |name: &str| p.items.iter().position(|i| i.name.as_deref() == Some(name)).unwrap();
-        assert_eq!(share_storage(p, item("R1"), item("R2")), is_shared, "{clause}");
+        assert_eq!(share_storage(p, item("R1"), item("R2")), is_shared, "{dialect:?}, {clause}");
     }
 }
 

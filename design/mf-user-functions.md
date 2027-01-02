@@ -15,12 +15,13 @@ It is built in slices. Each can be coded and tested alone, in this order; the la
 | Slice | What | Rows |
 | --- | --- | --- |
 | 1 Core | Definition, names, arguments by reference and by content, result, state, end. One reference in a statement, also in `IF` with one simple condition | 97 rows: MUF-001 to 008, 010 to 013, 015, 020 to 022, 024 to 038, 040 to 042, 048, 049, 053, 058, 059, 061 to 066, 069, 070, 072 to 074, 076, 084, 085, 088 to 090, 093 to 096, 113, 129, 130, 140, 147 to 149, 241, 251, 271, 274, 277 to 285, 290, 294, 296 to 299, 301 to 311 |
-| 1b Call | `CALL` in a function: [slice 1b](#slice-1b-call-in-a-function) | 43 rows: MUF-078, 103, 104, 330 to 369 |
+| 1b Call | `CALL` in a function: [slice 1b](#slice-1b-call-in-a-function) | 44 rows: MUF-078, 103, 104, 330 to 369, and with [One storage, one answer](shared-storage.md#one-storage-one-answer) 658 |
 | 1c Numbers | A number of any binary or packed `USAGE` as parameter and result: [slice 1c](#slice-1c-numbers-of-every-usage) | 18 rows: MUF-134, 370 to 384, 400, 401; the cases NUM-720 to 724, 726 to 729 and 731 |
 | 1d Groups | A group as result: [slice 1d](#slice-1d-a-group-as-result) | 19 rows: MUF-068, 139, 237, 238, 385 to 399 |
 | 2 Order | A reference beside another one, inside another one, or beside an operand that the function can reach; `EXTERNAL`, files and `RETURN-CODE` in a function | 41 rows: MUF-075, 077, 079, 081, 082, 112, 114, 131 to 133, 143, 226 to 233, 236, 239, 240, 245 to 247, 252 to 260, 264, 275, 276, 289, 291, 292, 300 |
 | 2a Beside | Functions which only compute beside operands, receivers and each other, one which does more among them, and the links of `STICKY-LINKAGE"2"`: [slice 2a](#functions-beside-operands-and-each-other-slice-2a) | 12 rows: MUF-446 to 455, 656, 657; it narrows 277 to 279 |
 | 2b Parameters | A part of a parameter or of the returning item, a longer redefinition and an unchecked table on a parameter, and two parameters or a parameter and the returning item with one storage: [slice 2b](#parameters-which-go-beyond-themselves-and-one-storage-slice-2b) | 19 rows: MUF-290, 291, 292, 294, 295, 299, 300, 302, 353, 466 to 475 |
+| 3a Places and groups | An argument by reference from every section, `EXTERNAL`, `GLOBAL` and of a unit around; a group as parameter and as argument: [slice 3a](#where-an-argument-lies-and-groups-slice-3a) | 16 rows: MUF-044 to 047, 052, 243, 436 to 445; it narrows 281 and 393 |
 | 3 Forms | `BY VALUE`, groups, more kinds of arguments and results, the other statements, lint, graph | 68 rows: MUF-009, 014, 016 to 019, 023, 039, 043 to 047, 050 to 052, 054 to 057, 060, 067, 086, 087, 091, 092, 097 to 100, 105 to 107, 115 to 118, 120 to 128, 135 to 138, 141, 142, 144 to 146, 242 to 244, 261 to 263, 265 to 268, 286, 288, 295 |
 | 4 Conditions | `AND`, `OR`, `NOT`, abbreviated conditions, `EVALUATE`, `PERFORM UNTIL`, `SEARCH WHEN`, coverage of conditions. Built without points: one branch per simple condition with the activation in its block; `EVALUATE` subject once, a left out subject each time, WHEN conditions and ALSO objects at their WHEN ([what is used again](#used-again-or-left-out)) | 38 rows: MUF-071, 080, 083, 108 to 111, 119, 234, 235, 248 to 250, 269, 270, 287, 293, 410 to 430; built: 071, 080, 108 to 111, 119 (`SEARCH`), 234, 235, 249, 250, 269, 270; refused as not yet: 083, 287, 293 and 420 at the point where the pages differ, 414 and 417 to 419 in part, before the run, 119 (`SEARCH ALL`), 248 (coverage), 251 (a subscript and a reference modification inside a condition) |
 | 5 Receivers | A function in the subscript, position or length of a receiver, and the sender beside it | 5 rows: MUF-223 to 225, 272, 273 |
@@ -89,7 +90,7 @@ A program which is called can change more of the unit with the reference than th
 
 - The set of 3 is made once for a family, when a unit of it has a reference to a function which can call.
 - It is asked of the source with the reference alone. So it is known while that is lowered, and holds for programs of other sources too: these can keep only an address which this source gave them.
-- A function which only computes reaches nothing ([slice 2a](#functions-beside-operands-and-each-other-slice-2a)). Beside every other one an operand in `LINKAGE` counts as reached, as in slice 1. A function which cannot call has the reach of slice 1, for registers and indexes too (MUF-344, 359), but for the next point.
+- A function which only computes reaches nothing ([slice 2a](#functions-beside-operands-and-each-other-slice-2a)). Beside every other one an operand in `LINKAGE` counts as reached, as in slice 1. A function which cannot call has the reach of slice 1, for registers and indexes too (MUF-344, 359), but for the next point and for an argument which can be any storage ([slice 3a](#what-an-argument-reaches-which-can-be-any-storage), MUF-439).
 - **`STICKY-LINKAGE"2"` in the function, and fewer arguments than parameters:** a parameter which is left out is still the argument of a reference before (HRCDRHCDIR6S), whether the function can call or not. Which item that is, and who gave it, is not asked: such a reference is the only one in its unit, and stands beside no item if its function does more than compute ([rule 3 of slice 2a](#functions-beside-operands-and-each-other-slice-2a), MUF-344, 358, 431, 432, 453, 454).
 - It refuses more than what changes in the end, always before the run and with the words of MUF-278 and 279: `can change the operand E beside it`, `can change the receiver E, which is an operand too`, `can change E, which tells where the receiver T (E) is`, each with the remedy `MOVE its result to an item in a statement before, and use the item`. The comparison of slice 2 opens it. A receiver which is only stored into runs (MUF-345).
 
@@ -197,7 +198,7 @@ The cases of `CORRESPONDING` go into `apps/cobaltite-cli/tests/arithmetic_cases.
 | `OCCURS UNBOUNDED` | `a group with OCCURS UNBOUNDED` |
 | a pointer or an object reference | by the gate for the data of the function: `has the pointer PT` |
 
-`clause_refused` is not asked for a group: `SIGN` there is for the items in it. That another record redefines it stays refused. A group as a parameter stays refused (`with the group P`).
+`clause_refused` is not asked for a group: `SIGN` there is for the items in it. That another record redefines it stays refused. A group as a parameter: [slice 3a](#where-an-argument-lies-and-groups-slice-3a).
 
 **The hidden item** has the kind of characters and the greatest length, also with `OCCURS DEPENDING ON` (HRLHLHPDF620S007): `size` of the place of the record, which is that length already.
 
@@ -254,7 +255,9 @@ Each row of a later slice is refused in slice 1 by one row of the gate, or is ab
 | MUF-278 | an operand which is reached, by a function which does more than compute | 081, 232, 245, 246, 259 |
 | MUF-279 | a receiver which is reached, by a function which does more than compute | 131 to 133, 260 |
 | MUF-280 | definition and name | 009, 014, 016 to 019, 060, 086, 087, 244, 265, 266 |
-| MUF-281 | parameters and arguments | 023, 039, 043 to 047, 050 to 052, 054 to 057, 092, 105 to 107, 242, 243, 262, 263 |
+| MUF-281 | parameters and arguments | 023, 039, 043, 050, 051, 054 to 057, 092, 105 to 107, 242, 262, 263 |
+| MUF-440 | an argument which is no item, or is declared in the procedure division | none |
+| MUF-445 | a group as parameter with `OCCURS DEPENDING ON`, `NATIONAL`, `BIT`, `OCCURS UNBOUNDED` or a pointer | none |
 | MUF-282 | results | 067, 125, 135 to 138 |
 | MUF-283 | the statement and the place in it | 115 to 118, 120 to 124, 126 to 128, 240, 264, 267, 268, 288 |
 | MUF-284 | the unit with the reference | 100, 141, 142 |
@@ -295,7 +298,7 @@ MUF-108 and 109 have no function; they run already and need only their test. Row
 | Whether two places can be one storage | exists: `can_share`, `crates/cobaltite-ir/src/held.rs`, line 26, private to that file and opened for this. Not `shares`, line 176, which takes two parameters for two items | they can |
 | Whether a program can keep the address of an item | exists: `Program::gives_away`, `crates/cobaltite-semantics/src/given.rs`: what the source gives away. Not `keeps_addresses` of the IR, which needs all programs of the run, lowered | it can |
 | Whether two items are in one storage | exists: `first_there`, `crates/cobaltite-semantics/src/uses.rs`, of the record | |
-| **Whether a function can reach an operand of the caller** | `is_reached`, `reach.rs`, from the two before: the operand can share storage with an argument by reference, or with its level 01 where `can_leave_parameter` says so or the function can call; is in `LINKAGE` or where a pointer says; or, if the function can call, is `EXTERNAL`, in storage which is given away or of a unit which can be called again, registers and indexes too ([slice 1b](#what-a-function-which-can-call-reaches)) | it can: refused in slice 1b, its bytes are compared from slice 2 on |
+| **Whether a function can reach an operand of the caller** | `is_reached`, `reach.rs`, from the two before: the operand can share storage with an argument by reference, or with its level 01 where `can_leave_parameter` says so or the function can call; is in `LINKAGE` or where a pointer says; or, if the function can call or an argument can be any storage, is `EXTERNAL`, in storage which is given away or of a unit which can be called again, registers and indexes too ([slice 1b](#what-a-function-which-can-call-reaches)) | it can: refused in slice 1b, its bytes are compared from slice 2 on |
 | Holding a subscript, position or length in a hidden item | exists: `hold`, `held.rs`, line 210, private to that file | |
 | Whether a part can end behind its item | exists: `can_leave_item`, `crates/cobaltite-ir/src/operands.rs`, line 370 | it can |
 | **Whether a function can go beyond a parameter** | new: `Program::leaves_parameters` and `leaves_returning` in `user_functions.rs`, filled in `check` from `parts::use_leaves` (a part beyond the parameter, a longer item in its storage, an unchecked table there; also through a reference to a function which leaves the parameter given to it). The ONE place all ask: `computes_only` in `user_functions.rs`, `goes_beyond_linkage` in `parts.rs` (D4), and IR `can_leave_parameter` in `activations.rs` read `callee.program.leaves_parameters` ([slice 2b](#parameters-which-go-beyond-themselves-and-one-storage-slice-2b)) | it can: the widened reach refuses what stands beside the reference |
@@ -613,7 +616,7 @@ The way out is always the `MOVE`.
 
 ### Who relies on this
 
-- **Arguments from other sections, and groups as arguments:** an argument in `LINKAGE` makes every operand of the unit "reached". With rule 1 that is left for functions which do more. For links there is nothing to add: no rule asks where a kept item lies.
+- **Arguments from other sections, and groups as arguments** ([slice 3a](#where-an-argument-lies-and-groups-slice-3a)): for links there is nothing to add, as no rule asks where a kept item lies (MUF-431, 432 with an argument from `LINKAGE`, `EXTERNAL` and `GLOBAL`).
 - **A part, a longer redefinition or an unchecked table on a parameter or on the returning item:** rule 1 rests on "stores into its returning item alone", and rule 2 on "reads only its arguments" as well. A function which can go beyond its returning item, as by `R (1:N)`, has to lose `computes_only`. One which can **read** beyond a parameter may stay beside operands, but not beside a function which does more: in `RDR (A) + CHANGE (B)`, B behind A in one record, RDR reads what CHANGE changes, though only A is named. It has to lose `computes_only` too, or its whole record has to count as its argument.
 - **Recursion:** three sentences above end there. `computes_only` of a function which refers to itself is `false` now, as its own answer is not there yet: it has to be taken as true while it is found, else `N * F (N - 1)` stays refused. `links` then needs a set of the functions it has seen. And the hidden results and copies have to be of one activation, as a second activation no longer ends the run.
 - **A function in the argument of another** takes the loop of `emit_leaf`. Rules 2 and 3 are not asked of a reference and one in its own argument: the page evaluates the inner one first, as in `PUREF (PUREF (X K))`.
@@ -750,6 +753,138 @@ No other place reads a parameter's storage for functions: `uses.rs:760 is_passed
 - `crates/cobaltite-semantics/tests/given_away.rs::function_leaves_a_parameter` (new): `Program::can_leave` (through `goes_beyond_linkage`) is true for F with a longer redefinition or a free-subscript table on a parameter, false for the same-size redefinition, the literal subscript, `BOUND`, the part inside the parameter, the unused redefinition and the returning item; `passes_on`/`is_kept_from`/`told` are unchanged (the caller's `unless` words are produced by `of_functions` for every look-alike and stay).
 - `apps/cobaltite-cli/tests/user_function_cases.rs::graph_and_lint`, `::definitions_not_yet`, `::guide_on_functions` updated: rows moved; the guide's word list loses `has P (1:N), which can go beyond P`.
 - Guide tests run the examples of `docs/using/functions.md` in the three languages; `docs/using/calls.md`'s example with the point UCA067 is run by `user_function_cases.rs::two_parameters_with_one_storage` (function) and stays in `call_cases.rs` (CALL, words unchanged).
+## Where an argument lies, and groups (slice 3a)
+
+Three questions about an argument by reference. The first two do not depend on each other: where the item lies, and whether it conforms to its parameter. The third is what can stand beside the reference then.
+
+| Question | Default | Exception | Rows |
+| --- | --- | --- | --- |
+| **1. Place** | taken: every item with storage of the unit or of one around it, in `WORKING-STORAGE`, `LOCAL-STORAGE`, `LINKAGE` or the `FILE SECTION`, also `EXTERNAL`, `GLOBAL`, with an address set, and data of an object | an item of another section, or declared in the procedure division: refused by its name | 052, 436, 437, 440 |
+| **2. Conformance** | two elementary items: one description (HRLHLHPDF620S004), as before | one of the two is a group: the rule of HRLHLHPDF620S002 | 044 to 046, 243, 441, 443, 445 |
+| **3. What stands beside it** | runs unless `is_reached` | an argument which can be any storage reaches more: [below](#what-an-argument-reaches-which-can-be-any-storage) | 438, 439, 442 |
+
+**Why every place is taken.** An argument is by reference if it "is an identifier that is permitted as a receiving operand" (`vka1742953022502`), and "the formal parameter occupies the same storage area as the argument" (HRLHLHDPF602). No page names or excludes a section. `End::Activate` passes a place as `End::Call` does, so neither `run` nor a compiled program changes.
+
+- **A parameter of the unit which was not given** can be passed on. The run ends where the function uses it: `P is used, but the program was called without it` (MUF-436). So can the parameter of a function, and its returning item, which has to have a value first (UCA081).
+- **An item of `LOCAL-STORAGE`** is that of the activation which refers to the function. A unit which is entered again meanwhile has its own (MUF-437).
+- **A record of a file with `HOSTFD`** is refused as before (`hostfd.rs`, UFI039 to UFI041), and an argument with an unchecked subscript by `check_subscripts_beside` (MUF-440).
+
+### Groups
+
+**The rule:** "If either the formal parameter or the argument is a group item, the corresponding argument or formal parameter must be a group item or an elementary item of category alphanumeric, and the formal parameter must be described with the same number or a smaller number of character positions" (HRLHLHPDF620S002; `bfy1742953049783`). Whether two groups have the same items is not asked. `CALL ... AS` has this rule already; both ask one function.
+
+**The length of an argument with `OCCURS DEPENDING ON` is its greatest one,** for functions and for `CALL ... AS`. No page of Micro Focus says it of this comparison; [the search record](../docs/evidence/README.md#mf-argument-depending-length) has the reading. All its bytes are passed, whatever the count is (MUF-243).
+
+- With `ODOSLIDE` only the standard speaks. So there it conforms if its least length is enough, is an error if its greatest is too short, and is not yet between the two (MUF-443, 444).
+- An element of a table counts with the length of one element (MUF-044).
+- A parameter with `OCCURS DEPENDING ON` is refused, as `CALL ... AS` refuses it (MUF-445).
+- A `CALL` with a call prototype (`IS EXTERNAL`) has another rule (HRLHLHDPF602), and stays as it is: the least length counts.
+
+**By content** a literal, a figurative constant or an intrinsic function goes to the group as by `MOVE` (HRLHLHPDF620S005): cut or filled with spaces. An arithmetic expression is an error, as for `PIC X` (MUF-047).
+
+### What an argument reaches which can be any storage
+
+An argument in `LINKAGE`, or where a pointer says, can be the storage of an item which the statement names as well: MAIN gives K to a program, which calls the unit with it. Then `K + CHANGE (LA)` is 9 or 10 by the order (MUF-439). But not every item can be there: only what somebody gave away. So **beside such an argument an operand is reached if it**
+
+1. can be any storage itself (as before, beside every argument);
+2. is `EXTERNAL`;
+3. is in storage which the family of the unit gives away: `family_keeps`, items, registers and indexes, as for [a function which can call](#what-a-function-which-can-call-reaches).
+
+These are rules 1 and 3 of that section. A program which was called had the address of the item then, and an address comes into `LINKAGE` in no other way. Rules 2 and 4 there are about a program called by the function, and are asked only if it can call. Everything else runs: `Y + CHANGE (LA)`, with Y given to nobody, is the common form (MUF-438).
+
+**Two names of one storage are the matter of the common answer, not of this rule.** This slice stands on [One storage, one answer](shared-storage.md#one-storage-one-answer), which comes first and closes two gaps for everybody who asks:
+
+- **`SAME AREA` is one record area,** as in the run. Today a record of one file is given away, and the other file's record counts as another storage: `FX + CHC (X)`, CHC calling a program which kept the address of FR, gives 13 or 12 by the order (MUF-658, which needs only slice 1b). An argument in `LINKAGE` asks the same storage.
+- **An `EXTERNAL` record which a contained unit describes again is the same area:** `E1 + CHANGE (F1)`, both in the record E, is 9 or 10 by the order. As an argument could not be `EXTERNAL` before, its row is of this slice (MUF-439; another part of the record, and another record: 438).
+
+The registers of a program are its own: with `CALL "SUB" USING RETURN-CODE` the `RETURN-CODE` of SUB is another storage than its parameter, so `RETURN-CODE + CHIX (LA)` runs in SUB. In a program contained in the one which gives the register it is refused, as a register is known by its name in the family.
+
+### What changes in the code (slice 3a)
+
+**`crates/cobaltite-semantics/src/prototypes/called_as.rs`** (the module becomes `pub(crate)` in `prototypes.rs`)
+
+1. New, the one answer to HRLHLHPDF620S002:
+
+```rust
+/// The bytes which an argument has at least, and at most if that is known.
+pub(crate) struct Characters { pub least: Option<u64>, pub most: Option<u64> }
+pub(crate) enum AsGroup {
+    Conforms,
+    /// One of the two is neither a group nor an elementary alphanumeric item.
+    NoText,
+    /// The argument has so many bytes at most, the parameter so many.
+    Shorter(u64, u64),
+    /// Not known before the run.
+    Unknown,
+}
+/// `None` if the item is no text (`is_text`). `is_element`: it has a subscript.
+pub(crate) fn characters_of(p: &Program, item: ItemId, is_element: bool) -> Option<Characters>
+pub(crate) fn as_group(parameter: &DataItem, given: Option<Characters>) -> AsGroup
+```
+
+   - `characters_of`: `most` is `layout.size` of an element, else `greatest_length`, and `None` with `OCCURS UNBOUNDED`. `least` is `most`; with `mf_odoslide ()` of the program which has the item, or without a `most`, it is `least_length`.
+   - `as_group`, in this order: no `given`, or the parameter is no text: `NoText`. The parameter without a layout: `Unknown`. `least` at least the length of the parameter: `Conforms`. `most` below it: `Shorter`. Else `Unknown`.
+2. `argument_as` asks `as_group` where it compares the lengths of a group now. A whole item gives `characters_of`; a part or a literal gives what `given` has, `most` only if it is exact. The words stay: `NoText`, `Shorter` and `Unknown` have the three texts which are there.
+   - **JUSTIFIED by content:** the test compares the least length of `given`, as now, and refuses each which is not that of the parameter. Longer: the words of now. Shorter, which is new, as only the greatest is enough: `the parameter is JUSTIFIED, and the length of the group varies`. If the least length is just that of the parameter it runs as today.
+3. `compare`, for call prototypes, is not touched.
+
+**`crates/cobaltite-semantics/src/user_functions.rs`**
+
+4. `group_refused` is taken out of `result_refused`: national group, `BIT`, `OCCURS UNBOUNDED`. New `parameter_refused`: for a group of level 01 in `LINKAGE` `group_refused`, then `calls::varies`: `a group with OCCURS DEPENDING ON`; for everything else `kind_refused`. `header_of` and `arguments` ask it. `clause_refused` is not asked for a group, as for a result. A pointer or an object reference in a group is told by `data_of`.
+5. `argument`: where `has_same_definition` is asked, a pair with a group goes to `as_group` instead. The check of `ANY LENGTH` stays in front.
+6. `argument`, the end: the match on `place` goes. If the section of the record is one of the four, the way is `Way::Reference`. Else it is refused, with the name of the section: the first word of the nearest node above whose name ends in `Section`; for `Section::Block`, `declared in the procedure division`.
+7. `argument`, the arm for what is no data item: `Definition::Other` (a report group, a screen item) gets words of its own with its `kind`, as `SET` of an item to it is no way out. An index and a condition-name keep theirs.
+
+**`crates/cobaltite-ir`**
+
+8. `held.rs`: the closure `is_anywhere` of `can_share` becomes `pub(crate) fn is_anywhere (p: &Place) -> bool`, and `is_reached` uses it for its own list.
+9. `reach.rs`, `is_reached`, in this order:
+   1. `changes_nothing`: no.
+   2. `is_anywhere (p)`, or an argument by reference overlaps `p`: yes. **"Overlaps" is no longer `can_share`,** which says yes for each item beside an argument in `LINKAGE`: it is `overlap`, for which two descriptions of one `EXTERNAL` record are one area ([shared-storage.md](shared-storage.md#one-storage-one-answer)).
+   3. The function cannot call, and no argument `is_anywhere`: no.
+   4. `Area::External`, or `is_kept`: yes. `is_entered_again` and not in `LOCAL-STORAGE`: yes only if the function can call.
+10. `Reached` gets `goes_outside ()`, the condition of step 3, and `check_beside_in` (`activations.rs`) asks it instead of `a.can_call` where it looks at an index or a register. A switch stays with `can_call`: it has no address.
+
+It needs, and does not change, the common answer: items 1 to 4 of [One storage, one answer](shared-storage.md#one-storage-one-answer).
+
+Not touched: how `run`, compiled programs and the native library execute, `given.rs`, `links`, `areas.rs`.
+
+### In which order things happen (slice 3a)
+
+Nothing new at the run. Before it: errors of the source (`ANY LENGTH`, then conformance) go before the gate, then the gate in semantics, then lowering: subscript, operand or receiver, links.
+
+### Refusals of slice 3a
+
+| What | Words | Rows |
+| --- | --- | --- |
+| No group and no text | error: `H is described as a group, and the parameter P of NUM4 as PIC 9(4): where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that` | 046 |
+| Too short | error: `H has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that` | 044, 045, 243, 443 |
+| Length not known | `not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long as the parameter G (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that` | 443 |
+| A group as parameter | `not supported yet: the function F with G, which is a group with OCCURS DEPENDING ON; describe the parameter as a number, as PIC X or as a group in LINKAGE`; `a national group`, `a group with BIT`, `a group with OCCURS UNBOUNDED`; `has the pointer GP` | 445 |
+| Another place | `not supported yet: the function F with BL as argument, which is declared in the procedure division; MOVE it to an item of WORKING-STORAGE, and give that`; `which is in the … SECTION` | 440 |
+| No data item | `not supported yet: the function F with SC as argument, which is no data item but a report group; give an item of WORKING-STORAGE with its value`; `a screen item` | 440 |
+| An operand or a receiver | as [Refusals](#refusals) has them | 439, 442 |
+
+The remedy of `kind_refused` for every parameter gets the words "describe the parameter as a number, as PIC X or as a group in LINKAGE".
+
+### Programs which run today and change
+
+**None stops, and none gives another result.** An argument could only be in `WORKING-STORAGE` of its unit, where the new steps of `is_reached` answer as before.
+
+What changes by the common answer, `SAME AREA` beside a function which calls a program among it, is told [there](shared-storage.md#programs-which-run-today-and-change).
+
+Of the tests of today these expect what goes: six programs of MUF-281, one of MUF-393, and `USING C1 VSHORT` of `CALL ... AS`. `CALL ... AS` with an argument whose least length is too short was refused as not known; now it runs, or is an error if the greatest is too short too.
+
+A model of random programs, with units contained in each other, called again, `EXTERNAL` records described twice, addresses set and items given away, executes each statement as it is and in both orders. It finds no accepted statement whose orders differ, and finds some without the condition on the argument, on what is given away, or on the record.
+
+Which two names are one storage is not asked here but in [shared-storage.md](shared-storage.md#one-storage-one-answer), which has every way by which that can be, against everybody who asks.
+
+### Who relies on slice 3a
+
+- **An operand in `LINKAGE`** stays reached beside every function which does more than compute. The way of step 4 is open for it too: beside an argument which is given to nobody.
+- **A part as an argument, `X (2:3)`,** comes to `as_group` with `is_exact` of its length, as in `argument_as`.
+- **`ANY LENGTH`, edited items, `SIGN`:** in `parameter_refused` and in front of `as_group`; no question of place.
+- **Two arguments with one storage** (`F (LA LB)`, both the same item of the caller): the overlap is the point URR061 inside the function, as with a `CALL`.
 
 ## Conditions (slice 4)
 
@@ -888,7 +1023,7 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
 
 - **Without `REPOSITORY` the name is refused, also behind the word `FUNCTION`** (HRLHLHCLANU013, HRLHLHCLANU045F004). `DIALECT"ENTCOBOL"` takes it with the word (`qve1742953075164`).
 - **A function of the user goes before the intrinsic one of the same name** when `REPOSITORY` names it without `INTRINSIC` (HRLHLHEXAM05).
-- **An argument by reference is described as the parameter,** else the source is refused before it runs (HRLHLHPDF620S004). The remedy is a copy described alike, or an expression for a numeric item.
+- **An argument by reference is described as the parameter,** or, if one of the two is a group, is characters and as long or longer (HRLHLHPDF620S002); else the source is refused before it runs (HRLHLHPDF620S004). The remedy is a copy described alike, or an expression for a numeric item.
 - **Too many arguments are ignored; one that is missing is run-time error 203 at the look** (HRLHLHPDF620S001, HRLHLHCLANU045F004).
 - **A numeric result stands where an intrinsic numeric function can stand:** in expressions and as the source of `MOVE`, not in `DISPLAY`.
 - **The example of the chapter shows `000010`,** though the page prints `000.010`: `DISPLAY` of `PIC 999V999` has no point.
@@ -936,6 +1071,8 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
 | A reference in the `WHEN` condition of `SEARCH ALL`, as the number of its tests is not told | MUF-119 | before the run, at the reference: `not supported yet: the function NAME in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item` | the same |
 | `EVALUATE`: how often a function in its subject or object is activated | MUF-083, 287, 293, 420, 421 | at the run, as not yet (no policy setting yet): `Operation::Fail` at the second `WHEN`, at the matched block of an earlier `WHEN`, or where an object does not match and something behind it is left out; before the run where a subject is compared with a partial expression first and with a value too. `not supported yet: the function NAME in EVALUATE; MOVE its result to an item in a statement before, and use the item`; only when `computes_only` is false | the same (refused at every level) |
 | A subject of `EVALUATE`, or a left out subject, and a function beside it which can change it | MUF-278, 414, 417, 418 | before the run: `not supported yet: the function NAME can change the operand X beside it; MOVE its result to an item in a statement before, and use the item` | the same |
+| Argument or parameter is a group, and the other is no group and no alphanumeric item, or the argument is shorter | MUF-044 to 046, 243, 443 | an error of the source, `check.functions.argument` | none: a page says it |
+| Argument with `ODOSLIDE` whose length may be too short; a group as parameter which is not taken; an argument which is no item | MUF-440, 443, 445 | before the run, as not yet ([words](#refusals-of-slice-3a)) | the same |
 | A reference which leaves out an argument with `STICKY-LINKAGE"2"`, itself or inside, beside another one, or beside an item if its function does more than compute | MUF-344, 358, 431, 432, 453, 454 | before the run: `not supported yet: ``the function VIA beside CHANGE (K), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item` | the same |
 | Two functions, both doing more than compute, in one unit, in the subject and an object, or in a left out subject and its object | MUF-277, 414, 419, 450 to 452 | before the run: `not supported yet: the functions F and G in one statement; MOVE the result of the first to an item in a statement before, and use the item` | the same |
 
@@ -949,6 +1086,8 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
 - **Recursion.** A function that names itself is refused before the run; one that comes back through a `CALL`, by a literal or an item, is refused at the second activation (MUF-103, 104).
 - **Beside a function which can call,** an operand in storage which was given away once is refused, also if no program kept its address or changes it. The remedy is a `MOVE` of the result.
 - **`LOCAL-STORAGE`, a program contained in a function, `EXIT PROGRAM` in a function,** a function in a source of its own, prototypes, `AS` in `REPOSITORY`, `OPTIONAL` and `OMITTED`: each refused with its name, but the contained program: the grammar does not have it, so the message is "Incomplete parse" (MUF-021).
+- **An argument which can be any storage, beside an operand in storage which was given away once or is `EXTERNAL`,** is refused also if the two are not one storage in this run, as is every operand in `LINKAGE` beside a function which does more than compute. The remedy is the `MOVE`.
+- **A parameter which is a group with `OCCURS DEPENDING ON`,** and an argument with it under `ODOSLIDE` whose least length is shorter than the parameter: not yet. No page of Micro Focus tells which length counts there.
 - **Statements whose page neither allows nor excludes a function:** `SET`, `RETURNING` of `GOBACK` and `STOP RUN`, `SEARCH ALL`. The remedy is a `MOVE` to an item.
 - **A unit with kept items, twice in one statement:** refused by the simple rule above, also if the path which uses them is not taken.
 - **Conditions:** `SEARCH ALL` with a reference in its `WHEN` is refused as not yet, as the number of its tests is not told; a reference in a subscript or a reference modification inside a condition is refused with the place refusal (`in a subscript`, `in a reference modification`); coverage of a condition with a reference is refused (`with coverage`); two references in one simple condition or object which both do more than compute are refused by the unit rule. `EVALUATE` points (083, 287, 293, 420) are refused at the run as not yet where the pages differ; a function which `computes_only` proves writes only its result does not stop the run.
@@ -991,6 +1130,70 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
   - The section on `STICKY-LINKAGE"2"` is written anew: a reference which leaves an argument out, itself or in a function which it uses, or whose function calls a program, is the only reference in its statement, simple condition, or subject and object of `EVALUATE`; literals may stand beside it, and items if its function only computes. Its example `K + NEXT-ONE (X)` gets the new message, and both ways out: `NEXT-ONE (X K)` with every argument beside another item, and the `MOVE`.
   - `other-results.md` (en, zh, ja): the row of `STICKY-LINKAGE"2"` gets the forms of [the table](#programs-which-run-today-and-stop), with what each gave, what it does now, and the two ways out.
   - The compatibility tables stay: they say "some of their forms" by a link.
+- **The rows of slice 3a** are in `user_function_cases.rs`, run and compiled, one program for each form of a row: `places_of_arguments` (MUF-052, 436, 437, 440), `beside_an_argument_from_elsewhere` (438, 439, 442), `groups_as_arguments` (044 to 047, 243, 441, 443, 445). MUF-444 is in `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, and with one program that conforms and one that does not in `user_function_cases.rs`, for the compiled way.
+  - **Each refusal of 439 whose two orders differ has both orders beside it,** made with `MOVE`: 00010 with the function first, 00009 with the operand first. The first is the way out.
+  - MUF-431 and 432 get the argument of before from `LINKAGE` of a program called with it, as `EXTERNAL` item of another program, and as `GLOBAL` item from a contained one: refused as the rows say.
+  - MUF-281 loses six programs (a group as parameter; `LINKAGE`, `FILE SECTION`, `EXTERNAL`, `GLOBAL`, a unit around), MUF-393 one. As programs of 052 three of them need a `MOVE` to the item first, as it has no value there.
+  - In `micro_focus_prototypes.rs` `USING C1 VSHORT` leaves the list of what is not known: it runs. `C6(1:K)` stays there. The program of `VSHORT` with a call prototype stays as it is.
+  - `check` tells an error on its line with `check.functions.argument`, and nothing for a program of 052, 044 and 243; `lint` has no remark on the argument there.
+- **The guide with slice 3a** (en, zh, ja):
+  - `functions.md`, a section "Where an argument can lie, and groups" in front of "A group as a result": an item of any section by reference; a group or `PIC X` for a group if it is at least as long; what is changed is changed in the caller. Its first example is `NEXT-NO` below. Then what can stand beside an argument in `LINKAGE`, with the second example, which is refused, and the third, which runs. Then: "With `OCCURS DEPENDING ON` the greatest length of the argument counts. No page of Micro Focus tells it of this comparison; it is what they tell of a returning item. With `ODOSLIDE` the least length has to be enough." `guide_on_functions` counts three more programs.
+  - "What is not there yet": the bullet on an argument outside `WORKING-STORAGE` goes; "Parameters and results" says which groups are not taken as parameter, instead of "a group as parameter"; "What stands beside it" gets the link to the section. "The name has to stand in REPOSITORY": the sentence on an item described in another way is for two elementary items.
+  - The table of a function which calls a program: its first line and the list below it stay true.
+  - `calls.md`, "CALL ... AS which does not conform": one more point, that an argument with `OCCURS DEPENDING ON` counts with its greatest length, and with `ODOSLIDE` with its least.
+  - `other-results.md` stays: no program which runs stops or gives another result by this slice. The compatibility tables stay, as with slice 2a.
+  - The programs of the three examples, with what they show:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NEXT-NO.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SERIES.
+   05 KIND PIC X(2).
+   05 LAST-NO PIC 9(4).
+01 R PIC X(6).
+PROCEDURE DIVISION USING SERIES RETURNING R.
+    ADD 1 TO LAST-NO.
+    MOVE SERIES TO R.
+    GOBACK.
+END FUNCTION NEXT-NO.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 INVOICES PIC X(10) VALUE "IN0041 EUR".
+PROCEDURE DIVISION.
+    CALL "BOOK" USING INVOICES.
+    DISPLAY INVOICES.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BOOK.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NEXT-NO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 ORDERS.
+   05 O-KIND PIC X(2) VALUE "OR".
+   05 O-LAST PIC 9(4) VALUE 7.
+01 N PIC X(6).
+LINKAGE SECTION.
+01 L PIC X(10).
+PROCEDURE DIVISION USING L.
+    MOVE NEXT-NO (L) TO N.
+    DISPLAY N.
+    MOVE NEXT-NO (ORDERS) TO N.
+    DISPLAY N.
+    MOVE NEXT-NO ("QU0001") TO N.
+    DISPLAY N.
+    GOBACK.
+END PROGRAM BOOK.
+```
+
+    It shows `IN0042`, `OR0008`, `QU0002`, `IN0042 EUR`. The second and third have the function `TAKE`, which adds 1 to its parameter P and gives it back, and a program `SUB USING L`, called with an item of 5, with `01 E PIC 9(4) EXTERNAL` set to 20 and `01 K PIC 9(4) VALUE 10`. Second: `COMPUTE Z = E + TAKE (L)`, refused with `the function TAKE can change the operand E beside it`. Third: `COMPUTE Z = K + TAKE (L)`, then `MOVE TAKE (L) TO N` and `COMPUTE Z = E + N`, each with `DISPLAY Z`: `0016`, `0027`.
 - **The guide with slice 4** (en, zh, ja, `docs/using/functions.md`, `docs/zh/using/functions.md`, `docs/ja/using/functions.md`), with identical code and text blocks, which `guide_on_functions` runs (its program count becomes 17):
   - "What is not there yet" says that the refusals of the source are before the run, and that the `EVALUATE` cases of rows 083, 287 and 293 stop at the run where the pages differ, and that two are refused before the run: a subject compared both ways, a partial expression in the first `WHEN` and a value or `ANY` in another (MUF-421), and a subject and an object of the first `WHEN` which both do more than compute (MUF-419); its "Where the reference stands" bullet takes `IF` with any condition, `PERFORM UNTIL` and `PERFORM VARYING ... UNTIL`, `SEARCH WHEN`, and the subject, `WHEN` condition and selection object of `EVALUATE`, one reference per simple condition or selection object, and still refuses the other statements, a subscript, an argument of a function, `SEARCH ALL`, and a statement with `ON SIZE ERROR`, with the `MOVE` remedy. Add bullets: a reference in `SEARCH ALL`; two references in one simple condition or object; coverage; the receivers (`MOVE 1 TO T (next (I))`).
   - A new subsection "Conditions and `EVALUATE`" has two examples. First, a function `SHOW` which displays `ACTIVATED` and returns its argument and a program:

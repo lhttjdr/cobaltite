@@ -108,7 +108,7 @@ impl Lowerer<'_> {
                     if !matches!(&*place.kind, Kind::Number(n) if n.scale == 0) {
                         return error(&node, format!("{} is not an integer", place.name));
                     }
-                    if matches!(&table.highest, Expression::Item(p) if p.item.is_some() && (p.area, p.item) == (place.area, place.item)) {
+                    if matches!(&table.highest, Expression::Item(p) if p.is_same_item(&place)) {
                         return error(&node, format!("not supported: VARYING {}, which has the number of occurrences", place.name));
                     }
                     other = Some(place);

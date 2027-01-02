@@ -741,7 +741,7 @@ pub(crate) fn owner(programs: &[Program], of: usize, place: &Place) -> usize {
     // Those of the program which contains it are first.
     if let Area::External(n) = place.area {
         let mut at = of;
-        while let Some(up) = programs[at].parent.filter(|&up| n < programs[up].externals.len()) {
+        while let Some(up) = programs[at].parent.filter(|&up| n.own < programs[up].externals.len()) {
             at = up;
         }
         return at;

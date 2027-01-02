@@ -729,7 +729,8 @@ How the edges are made:
 - `OVERLAPS` joins two items whose storage overlaps when neither contains the other: an item and the
   one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
   - The 01 records of a file share their storage (HRLHLHPDFB02), and so do those of the files with SAME RECORD AREA
-    (HRLHLHPDF20A): each has the edge to the first of them. SAME AREA without RECORD gives none.
+    (HRLHLHPDF20A): each has the edge to the first of them. SAME AREA without RECORD does the same for
+    Micro Focus and RM/COBOL, for IBM only between files with ORGANIZATION INDEXED or RELATIVE, and gives none for the other dialects.
 - A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
   defined by the program: it is no part of the record.
 - Where an item is in its record, as `cobaltite layout` shows it, from the same analysis:

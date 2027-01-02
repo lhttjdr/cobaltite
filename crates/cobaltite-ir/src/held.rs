@@ -108,7 +108,7 @@ fn is_same(a: &Expression, b: &Expression) -> bool {
     let is_plain = |p: &Place| p.subscripts.is_empty() && p.cut.is_none() && p.slides.is_none() && p.part.is_none();
     match (a, b) {
         // An INITIALIZE can have 100000 items with the same subscript.
-        (Expression::Item(p), Expression::Item(q)) if is_plain(p) && is_plain(q) => (p.area, p.address, p.size, p.item, &p.kind) == (q.area, q.address, q.size, q.item, &q.kind),
+        (Expression::Item(p), Expression::Item(q)) if is_plain(p) && is_plain(q) => p.is_same_start(q) && (p.size, &p.kind) == (q.size, &q.kind),
         (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b) && format!("{a:?}") == format!("{b:?}"),
     }
 }
@@ -541,7 +541,7 @@ impl Lowerer<'_> {
     /// The place from which the item `p`, or another view of it, is sent to the receivers after the first one.
     pub(crate) fn sent_now(&self, p: Place) -> Place {
         match &self.sender {
-            Some(Sender { item, held }) if (item.area, item.address, item.item, item.size) == (p.area, p.address, p.item, p.size) => Place { kind: p.kind, ..held.clone() },
+            Some(Sender { item, held }) if item.is_same_start(&p) && item.size == p.size => Place { kind: p.kind, ..held.clone() },
             _ => p,
         }
     }

@@ -156,7 +156,7 @@ pub(crate) fn is_whole(p: &Program, u: &Use) -> bool {
 pub(crate) fn bytes(p: &Program, item: ItemId) -> Option<(ItemId, (u64, u64))> {
     let l = p.items[item].layout.filter(|l| !l.moves && !l.assumed && l.bits.is_none())?;
     let first = |r: ItemId| std::iter::successors(Some(r), |&i| p.items[i].redefines).last().expect("at least itself");
-    // The records of a file are in one storage, and with SAME RECORD AREA those of several.
+    // The records of a file are in one storage, and those of several can be ([`crate::File::area`]).
     let record = first(p.record_of(item));
     let storage = p.items[record].file.and_then(|f| p.files[f].first_record).unwrap_or(record);
     Some((storage, (l.offset, l.offset + l.total())))

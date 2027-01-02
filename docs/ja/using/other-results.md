@@ -39,6 +39,14 @@
 | IBM（Enterprise COBOL 6.4 の 470 ページ）、ISO 1985（ANSI X3.23-1985 VI-128）、Micro Focus（HRLHLHPDFC03）、RM/COBOL（RM/COBOL 12 の 195、423 ページ）、Hitachi（ISO/IEC FCD 1989:2001 の 549 ページ）：[複数の指標名または指標データ項目の `SET`](move-subscripts.md#set)、または `UP BY`、`DOWN BY` で、前の受取り側が送出し側またはその添字を変えるもの。例：`SET JX IX TO TI(JX)` | 後の受取り側には、変わった後の添字の値が入った | すべてに文の実行前の値が入る | 変わった後の値が必要なら、受取り側ごとに `SET` を書く |
 | IBM：[複数のポインタの `SET`](move-subscripts.md#set)。IBM と Micro Focus：複数のオブジェクト参照の `SET`。前の受取り側が、後の受取り側の添字の記憶域にあるもの | 後の受取り側は変わった後の添字で決まった | 文の実行前の添字で決まる | 同上 |
 | IBM と Micro Focus：[記憶域を共有する 2 つの項目の間の `SET`](overlapping-operands.md#set-が記憶域を共有するとき)。例：ポインタを、それを再定義するポインタに設定する | 動いた | `URR061` で実行が止まる | 一方に別の記憶域を与えるか、この点を受け入れる |
+| IBM、Micro Focus、ISO 1985：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、`INITIALIZE … REPLACING` や `UNSTRING` の最初の受取り側が、もう一方の名前で次の受取り側の添字になっている | 新しい添字の要素 `T (4)` に入った | 文の前の添字の要素 `T (1)` に入る。名前が 1 つのときと同じ | 何もしない。もう一方の要素が必要なら文を 2 つに分ける |
+| 同じプログラム、IBM と Micro Focus：[一方の名前で読み、もう一方の名前で変える](#1-つの記憶域の-2-つの名前)文。例えば `MOVE K TO N` | 動いた | `URR061` で実行が止まる | 2 つの間に別の項目を置くか、この点を受け入れる |
+| IBM、Micro Focus、ISO 1985：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、`MOVE T (K) TO N G1` の最初の受取り側が送出し側の添字 `K` を変え、2 番目の受取り側が集団項目である | 集団項目に対して送出し側を求め直した：`33` の次に `35`、または添字が 0 | 最初の受取り側の前に送出し側を 1 度だけ求める：`33` を 2 度 | 何もしない |
+| Micro Focus と `TRUNC"ACU"`（`DIALECT"ACU"` もそれを設定します）：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前)し、記録の `COMP-5` の項目とその同じレコードの別の項目への `MOVE`、例えば `MOVE 1234 TO K N` | 動いた：2 つの記述は 2 つのレコードだった | 実行前に拒否：`not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them`。記述が 1 つの同じプログラムは以前から拒否されていた | 文を 2 つに分け、`COMP-5` の項目を自分の `MOVE` にする |
+| RM/COBOL：内側のプログラムが[外側のプログラムの `EXTERNAL` レコードまたはファイルをもう一度記述](#1-つの記憶域の-2-つの名前) | `EXTERNAL` レコードは、RM/COBOL がその充填文字を入れるため以前から拒否された（User's Guide 第 2 版 205、367 ページ）。`EXTERNAL` ファイルには RM/COBOL が持たないファイルの規則が要る | 実行前に拒否、以前と同じ。`EXTERNAL` ファイルの受取り側が次の受取り側の添字でもある `UNSTRING` では、RM/COBOL が持たない規則 `run.string-subscripts` も実行が名指しする | 何もしない。RM/COBOL にはまだファイルと `run.string-subscripts` の規則がない |
+| Micro Focus：[`SAME AREA`](#1-つの記憶域の-2-つの名前) のファイルのレコードを `CALL` に渡していて、同じ句の別のファイルのレコードが、プログラムを呼ぶ関数と並んでいる | 動いた。値は評価の順序で決まった | 実行前に拒否 | 先に関数の結果を `MOVE` する |
+| `SAME AREA` の Micro Focus と、索引ファイルまたは相対ファイルに `SAME AREA` を書いた IBM：[あるファイルのレコードを読み、別のファイルのレコードを変える文](#1-つの記憶域の-2-つの名前)の `check` と `lint` | 実行はそこで止まるのに、何も知らせなかった | 警告 `check.storage.shared`。終了状態は 0 のまま | 2 つの間に別の項目を置く |
+| `SAME AREA` の Micro Focus と RM/COBOL、および索引ファイルまたは相対ファイルに `SAME AREA` を書いた IBM：どの文も使わない項目で、そのバイトが[別のファイルのレコード](#1-つの記憶域の-2-つの名前)の使われている項目と重なるものの `lint` | `DAT010`（参照されていない） | 知らせない。`SAME RECORD AREA` と同じ | 何もしない |
 | GnuCOBOL：添字を持ち、符号が正しくない（`12A` など）`USAGE DISPLAY` の数字を複数の項目に移す `MOVE P(I) TO N G` | `P(I)` の符号も直した | cobc 3.2 と同じく `P(I)` は変わらない。`G` には以前と同じく正しい数字が入る | `P(I)` を直したいときは、`MOVE P(I) TO N` の後に `MOVE P(I) TO G` と書く |
 | `URR061=unguaranteed` の IBM：[複数の項目への `MOVE`](overlapping-operands.md#手順の順に続ける) で、受取り側の 1 つが送出し側を変え、後の 1 つがその中から始まるもの | 後の受取り側には、文がそこに入れたものが入った | 文の実行前の送出し側が入る | 不要。または、送出し側を別の項目に移しておく |
 | GnuCOBOL：[小数のある数や除算で求める位置](strings-functions.md)、たとえば `A(W + W:1)` | 合計の小数を切り捨て | cobc 3.2 と同じく、各作用対象と各商の小数を切り捨て | 先に位置を整数の項目に計算する |
@@ -2434,135 +2442,6 @@ goback.
 
 **まだそうならないもの：** `GC` では、`STRING` や `UNSTRING` のオペランドの添字が正しくないと、文がそこに達しなくても、`run` とコンパイルしたプログラムは止まります。文の前に `IF` で添字を調べてください。
 
-## Java での FROM が式の AFTER
-
-**Java では、`FROM` が演算子のある式でも、`AFTER` の項目は自分の `BY` だけ増えます。** 以前の Cobaltite は `FROM` の値をもう一度項目に入れていたため、中の文がループを抜けるか `FROM` の項目を変えない限り、ループは終わりませんでした。
-
-- 影響あり：すべての方言の Java。`WITH TEST BEFORE` と `AFTER` の両方で、`BY` が何であっても同じです。
-- 影響なし：`FROM` が定数、項目、表の要素、関数のどれか一つだけの場合、`VARYING` 自体の項目、`run` とコンパイルしたプログラム。
-
-`M` と `O` が 1 で、段落 `P` が `I`、`J`、`K` を表示する場合：
-
-```cobol
-PERFORM P VARYING I FROM M + 1 BY O + 1 UNTIL I > 4
-AFTER J FROM M + O BY O + 1 UNTIL J > 3
-AFTER K FROM J + 1 BY O + 2 UNTIL K > 6
-```
-
-```text
-223 226 423 426
-```
-
-以前の Java は `223` を繰り返し表示しました。マニュアルでは、`AFTER` の項目は `FROM` の値を得て、条件が真になるまで `BY` だけ増えます（HRLHLHPDFB01）。
-
-## Java でのファイル名の末尾の空白
-
-**`ASSIGN TO "o.dat "` は Java でも `o.dat` を開きます。`run` やコンパイルしたプログラムと同じで、名前の末尾の空白と `X"00"` は数えません。** 以前の Java への変換では、Hitachi を除いて、これらも名前の一部でした。
-
-影響を受けるのは、`ASSIGN` または `VALUE OF FILE-ID` にこのような定数があり、Java に変換したプログラムです。`HITACHI` と `HITACHI64` 以外のどの方言でも同じです。Hitachi は変わりません。名前は Java でも[最初の空白または `X'00'`](hitachi.md) で終わり、空白だけの名前は `its name is empty` で止まります。データ項目にある名前には、この違いはありませんでした。
-
-| 定数 | 以前の Cobaltite | 現在 |
-| --- | --- | --- |
-| `"o.dat "` | 空白の付いた名前のファイル `o.dat ` | `o.dat` |
-| `"o.dat" & X"00"`、Micro Focus では `Z"o.dat"` も | `OPEN` で状態 30 | `o.dat` |
-| Micro Focus：`"stdout "` | その名前のファイル | 標準出力 |
-| `"myf "` で、変数 `DD_myf` がある | ファイル `myf ` | 変数が示すファイル |
-| 空白だけ | 名前が空白のファイル。それがなければ `OPEN INPUT` で状態 35 | Micro Focus、IBM、ISO 1985：実行が `its name is only spaces` で止まる。GnuCOBOL では状態 31 |
-
-以前の変換が書いたファイルの名前には、空白が付いたままです。変換し直した後の `OPEN INPUT` は、状態 35 になるか、そこにある別の `o.dat` を開きます。古いファイルの名前を一度変えてください。
-
-```sh
-mv -n 'o.dat ' o.dat
-```
-
-`-n` は、すでにある `o.dat` を上書きしません。実行後も `o.dat ` がフォルダーに残っていれば、ファイルが二つあります。プログラムに必要なデータがどちらにあるかを確かめ、もう一方を先に移してください。
-
-一つの EXTERNAL ファイルを使う二つのプログラムでは、名前を同じに書く必要があります。一方が `"o.dat"`、もう一方が `"o.dat "` だと拒否されます。
-
-## EXEC SQL INCLUDE が取り込むファイル
-
-**`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキストは、それ自身の文の位置を持ちます。同じファイルを 2 回取り込むときも同じです**（「Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement」、Pro\*COBOL Programmer's Guide 26、p. 54）。次のプログラムは二つのファイルを 2 回ずつ取り込みます：
-
-```cobol
-       IDENTIFICATION DIVISION.
-       PROGRAM-ID. CHOICES.
-       DATA DIVISION.
-       WORKING-STORAGE SECTION.
-       01 W PIC X VALUE "A".
-       01 V PIC X VALUE "B".
-       PROCEDURE DIVISION.
-           EXEC SQL INCLUDE LINE1 END-EXEC.
-           EXEC SQL INCLUDE LINE1 END-EXEC.
-           EVALUATE W
-           EXEC SQL INCLUDE ISA END-EXEC
-               DISPLAY "W IS A"
-           END-EVALUATE
-           EVALUATE V
-           EXEC SQL INCLUDE ISA END-EXEC
-               DISPLAY "V IS A"
-           END-EVALUATE
-           EXEC SQL INCLUDE LAST1 END-EXEC.
-           STOP RUN.
-```
-
-`LINE1.cpy`:
-
-```cobol
-           DISPLAY "-----".
-```
-
-`ISA.cpy`:
-
-```cobol
-               WHEN "A"
-```
-
-`LAST1.cpy`:
-
-```cobol
-           CALL "NOWHERE".
-```
-
-`cobaltite.toml`：
-
-```toml
-[project]
-name = "twice"
-sources = ["."]
-[source]
-format = "fixed"
-dialect = "mf"
-sql = "oracle"
-[copybooks]
-paths = ["."]
-```
-
-Java に変換して起動します：
-
-```sh
-cobaltite java --project . --classes -o out CHOICES.cbl
-java -cp out Choices
-```
-
-`run` と同じく次のように表示し、プログラム `NOWHERE` がないので `CALL` で止まります：
-
-```text
------
------
-W IS A
-```
-
-- 以前の Java への変換は、`LINE1` を `two statements at the same place of the source` というメッセージで拒否しました。`LINE1` がなければ変換できましたが、2 番目の `WHEN` が `W` を調べたため、`V IS A` も表示しました。このようなプログラムは変換し直してください。
-- `cobaltite run --json --project . CHOICES.cbl` は `CALL` のメッセージに次の `copy` を付けます。以前は空でした：
-
-```json
-[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
-```
-
-- `run --coverage` の `copy` も同じです。以前の版がこのようなプログラムについて書いたファイルの数はそのまま残り、新しい数はその横に並びます（[カバレッジのファイル](../execution/coverage.md#ファイル)）。
-- グラフ：いつもどおり `analyze` を実行してください。版が変わると、上の層（`--base`）にはすべての単位が改めて入るので、新しい `copy` も入ります。`kept` に挙がったプログラム、つまりソースを今は読めないものだけは、下の層の `copy` のままです。ソースを直してから、もう一度 `analyze` を実行してください（[単位](../ai/graph-export/units.md#単位キーマニフェスト)）。
-- 全体を `REPLACE` が書き、一つのテキストに 2 回現れる文は、Java では今も拒否されます。その文を直接書くか、`COPY` を使ってください。
-- **二つの `EVALUATE` の中で全体を `REPLACE` が書く `WHEN` は、Java では今も誤った分岐に進みます**。メッセージは出ません。その `WHEN` を直接書いてください。
 
 ## 引数を省略した関数
 
@@ -2582,6 +2461,209 @@ W IS A
 **対処：** メッセージのとおりに文を直してください。`STICKY-LINKAGE"2"` を指定していないプログラムには影響しません。
 
 <a id="undefined-bytes-after-sort-cancel-initialize-and-other-statements"></a>
+## 1 つの記憶域の 2 つの名前
+
+**内側のプログラムがもう一度記述した `EXTERNAL` レコードは、どちらの名前でも同じ記憶域です（HRLHLHPDF409）。Micro Focus では `SAME AREA` のファイルのレコードも同じです（HRLHLHPDF20A）。** 以前の Cobaltite は、いくつかの文で 2 つの名前を 2 つの記憶域とみなしていました。`run`、コンパイルしたプログラム、Java のどれも同じでした。
+
+ここでは `K` と `N` は同じ 1 桁です。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC 9.
+01 TBL VALUE "0000".
+   05 T PIC 9 OCCURS 4.
+01 S PIC X(3) VALUE "3,4".
+PROCEDURE DIVISION.
+    UNSTRING S DELIMITED BY "," INTO N T (K).
+    DISPLAY TBL.
+    MOVE "0000" TO TBL.
+    MOVE 1 TO N.
+    INITIALIZE N T (K) REPLACING NUMERIC DATA BY 4.
+    DISPLAY TBL.
+    MOVE K TO N.
+    DISPLAY "END".
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+- Micro Focus、IBM、ISO 1985 では `4000` を 2 度表示します。両方に同じ名前を書いたときと同じで、添字は文の前のものです。以前の Cobaltite は `0040` と `0004` を表示しました。GnuCOBOL は `0040` と `0004` のままです。
+- 次に Micro Focus と IBM は `MOVE` で実行が止まります。点は `URR061` です。ISO 1985 と GnuCOBOL は続けて `END` を表示します。以前の版はすべての方言でそうでした。
+
+```text
+MOVE with K and N, which share storage
+```
+
+`INNER` に `01 W PIC 9.` を加え、この `MOVE` の代わりに次のように書くと `END` を表示します。
+
+```cobol
+    MOVE K TO W.
+    MOVE W TO N.
+```
+
+`MOVE` は最初の受取り側の前に送出し側を 1 度だけ求めます。受取り側が送出し側の添字を変える集団項目の場合も同じです（HRLHLHPDFA02）。ここでは `K` と `N` が同じ 1 バイトで、`G1` は集団項目です。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+P1.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC 9.
+01 TBL VALUE "3456".
+   05 T PIC 9 OCCURS 4.
+01 X1 PIC 9.
+01 G1.
+   05 G2 PIC X.
+PROCEDURE DIVISION.
+P1.
+    MOVE T (K) TO N X1.
+    DISPLAY N X1.
+    MOVE 1 TO N.
+    MOVE T (K) TO N G1.
+    DISPLAY N G1.
+    EXIT PROGRAM.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+- Micro Focus、IBM、ISO 1985 では `33` を 2 度表示します。両方に同じ名前を書いたときと同じです。以前の Cobaltite は `33` の次に `35` を表示しました。
+- GnuCOBOL は以前も今も `33` を 2 度表示します。
+
+`SAME AREA` は、Micro Focus と RM/COBOL ではすべてのファイルで、IBM では `ORGANIZATION INDEXED` または `RELATIVE` のファイルで 1 つの記憶域です。ほかの方言（GnuCOBOL と ISO 1985）では何も変えません。次の Micro Focus のプログラムでは、`ORDER-FEE` のアドレスを受け取った `TARIFF` が `BILL-FEE` を変えることができます。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 AMOUNT PIC 9(4).
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    CALL "TARIFF" USING AMOUNT.
+    COMPUTE R = QTY * AMOUNT.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT ORDERS ASSIGN TO "orders.dat".
+    SELECT BILLS ASSIGN TO "bills.dat".
+I-O-CONTROL.
+    SAME AREA FOR ORDERS BILLS.
+DATA DIVISION.
+FILE SECTION.
+FD ORDERS.
+01 ORDER-FEE PIC 9(4).
+FD BILLS.
+01 BILL-FEE PIC 9(4).
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    CALL "TARIFF" USING ORDER-FEE.
+    COMPUTE Z = BILL-FEE + PRICE (QTY).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING AMOUNT.
+    MOVE 100 TO AMOUNT.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+これは拒否されます。以前の Cobaltite は `000400` を表示しました。
+
+```text
+not supported yet: the function PRICE can change the operand BILL-FEE beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+`COMPUTE` の代わりに次の 2 つの文を書くと `000400` を表示します。
+
+```cobol
+    MOVE PRICE (QTY) TO Z.
+    COMPUTE Z = BILL-FEE + Z.
+```
+
+Micro Focus と `TRUNC"ACU"`（`DIALECT"ACU"` もそれを設定します）では、`EXTERNAL` レコードの `COMP-5` の項目とその同じレコードの別の項目への `MOVE` は実行前に拒否されます。内側のプログラムがそのレコードをもう一度記述し、2 つの名前を使う場合も同じです。記述が 1 つの同じプログラムは以前から拒否されていました。
+
+```cobol
+$SET TRUNC"ACU"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PAD PIC X.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9(4) COMP-5.
+   05 FILLER PIC X(2).
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 FILLER PIC X(2).
+   05 N PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE 1234 TO K N.
+    DISPLAY N K.
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+```text
+not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them
+```
+
+文を 2 つに分け、`COMP-5` の項目を自分の `MOVE` にすると、`0501234` を表示します。
+
+```cobol
+    MOVE 1234 TO K.
+    MOVE 5 TO N.
+```
+
 ## SORT、CANCEL、INITIALIZE などの文の後の未定義のバイト
 
 **文が定義済みにするのは、その文が値を入れるバイトだけです。** 短いレコードや `ACCEPT` が未定義のまま残したバイトは、何かが入れられるまで未定義のままで、使うと実行が止まります。以前の Cobaltite は、一部の文の後でプログラムのすべてのバイトに値があるものとみなし、その中身のまま続きました。

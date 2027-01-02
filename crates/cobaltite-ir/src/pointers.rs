@@ -64,7 +64,7 @@ impl Program {
     /// Which of [`Program::numbers_of_records`] the record of this place has, whose address is taken.
     pub fn numbers_with(&self, place: &Place) -> Option<usize> {
         let item = place.item?;
-        self.numbers_of_records.iter().position(|r| r.record.area == place.area && r.named.contains(&item))
+        self.numbers_of_records.iter().position(|r| r.record.area.is_same_description(place.area) && r.named.contains(&item))
     }
 }
 
@@ -281,7 +281,7 @@ impl Lowerer<'_> {
         let Some(own) = owner.program.items[id].layout else { return };
         let Some(address) = place.address.checked_sub(own.offset as usize) else { return };
         let mut all = self.numbers_of_records.borrow_mut();
-        if let Some(r) = all.iter_mut().find(|r| r.record.area == place.area && r.record.address == address) {
+        if let Some(r) = all.iter_mut().find(|r| r.record.area.is_same_description(place.area) && r.record.address == address) {
             if !r.named.contains(&id) {
                 r.named.push(id);
             }

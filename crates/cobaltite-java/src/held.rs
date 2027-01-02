@@ -337,13 +337,13 @@ impl<'a> Translator<'a> {
             return out;
         }
         let at = |o: &'a Operation| match o {
-            Operation::Move { from: Operand::Item(p), .. } if !is_mark(o) => Some((p.area, p.address, p.item)),
+            Operation::Move { from: Operand::Item(p), .. } if !is_mark(o) => Some(p),
             _ => None,
         };
         for part in self.statement_parts(s) {
             let mut all = part.into_iter().skip_while(|o| !is_sender_copy(o)).filter(|o| at(o).is_some());
             let Some(first) = all.next() else { continue };
-            out.extend(all.filter(|o| at(o) == at(first)));
+            out.extend(all.filter(|o| at(o).zip(at(first)).is_some_and(|(p, q)| p.is_same_start(q))));
         }
         out
     }
@@ -357,7 +357,7 @@ impl<'a> Translator<'a> {
                 kept.from = Some(from);
                 false
             }
-            Some(first) => !std::ptr::eq(first, from) && matches!(first, Operand::Item(q) if (q.area, q.address, q.item) == (p.area, p.address, p.item)),
+            Some(first) => !std::ptr::eq(first, from) && matches!(first, Operand::Item(q) if q.is_same_start(p)),
         }
     }
 }

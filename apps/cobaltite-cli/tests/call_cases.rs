@@ -23,7 +23,7 @@
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
 //! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then; `behind 1`
-//! is the number of lines which the program shows before it stops so. `--- today` at the end has the lines which a defect shows now, with status 0, in each way which is `wrong`. A line `*>file <name>` starts another file, given to the command after the first.
+//! is the number of lines which the program shows before it stops so. `--- today` at the end has the lines which a defect shows now, with status 0, in each way which is `wrong`. `--- not-told` with a line of words says that the messages do not hold them. A line `*>file <name>` starts another file, given to the command after the first.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -62,6 +62,8 @@ struct Case {
     others: Vec<(String, String)>,
     out: String,
     told: Option<String>,
+    /// Words which the messages must not hold.
+    not_told: Option<String>,
     /// The codes of points, of which the first one stops the program by default: the case is what it does where all are accepted.
     unspecified: Vec<String>,
     /// How many lines of `out` are shown before that point stops the program.
@@ -80,8 +82,14 @@ fn cases(file: &str) -> Vec<Case> {
         let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
         assert!(!facts.contains(&"today"), "{title}: what a defect shows now stands in lines of its own, behind `--- today` at the end");
         let (source, rest) = rest.split_once("--- out\n").unwrap();
-        let (rest, today) = rest.split_once("--- today\n").map_or((rest, None), |(rest, today)| (rest, Some(today.trim_end_matches('\n').to_string())));
-        let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
+        let (rest, today) = rest.split_once("\n--- today\n").map_or((rest, None), |(rest, today)| (rest, Some(today.trim_end_matches('\n').to_string())));
+        let (out, told, not_told) = match rest.split_once("\n--- told\n") {
+            Some((out, told)) => {
+                let (told, not_told) = told.split_once("\n--- not-told\n").map_or((told, None), |(told, not_told)| (told, Some(not_told.trim_end().to_string())));
+                (out, Some(told.trim_end().to_string()), not_told)
+            }
+            None => (rest, None, None),
+        };
         let mut files = source.split("*>file ");
         let source = files.next().unwrap();
         let others = files.map(|f| f.split_once('\n').unwrap()).map(|(name, text)| (name.to_string(), text.to_string())).collect();
@@ -104,6 +112,7 @@ fn cases(file: &str) -> Vec<Case> {
             others,
             out: out.trim_end_matches('\n').to_string(),
             told,
+            not_told,
             unspecified: facts.iter().position(|f| *f == "unspecified").map_or(Vec::new(), |at| facts[at + 1].split(',').map(str::to_string).collect()),
             behind: if facts.contains(&"behind") { fact("behind").parse().unwrap() } else { 0 },
             today,
@@ -199,7 +208,7 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     // Nor which of the items of a line with several subscripts it is.
     let is_one_of = |t: &String| way == "java" && t.strip_prefix("a subscript of ").and_then(|t| t.split_once(" is ")).is_some_and(|(name, why)| errors.lines().filter_map(|l| l.split_once("a subscript of ")).filter_map(|(_, l)| l.split_once(" is ")).any(|(names, w)| w == why && names.split(" or ").any(|n| n == name)));
     let is_told = |t: &String| is_told(t) || is_one_of(t);
-    is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told)
+    is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told) && case.not_told.as_ref().is_none_or(|t| !errors.contains(t.as_str()))
 }
 
 /// The class of the first program, which starts the run where none is called M: `Sub` for `PROGRAM-ID. "sub"`.
@@ -242,6 +251,47 @@ fn shared_storage_cases() {
     let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
     assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
     all_ways("shared_storage_cases.txt", 400);
+}
+
+/// docs/using/other-results.md, "Two names of one storage", the same in the three languages (HRLHLHPDF409, HRLHLHPDF20A): its first program, also with the
+/// remedy, is that of the cases `shs-243-mf-guide`, `shs-243-ibm-guide` and those with `-remedy`. The second one is in `user_function_cases.rs`.
+#[test]
+fn two_names_of_one_storage_as_the_guide_tells_hrlhlhpdf409() {
+    let pages = [
+        (include_str!("../../../docs/using/other-results.md"), "\n## Two names of one storage\n"),
+        (include_str!("../../../docs/zh/using/other-results.md"), "\n## 同一存储的两个名称\n"),
+        (include_str!("../../../docs/ja/using/other-results.md"), "\n## 1 つの記憶域の 2 つの名前\n"),
+    ];
+    let blocks = pages.map(|(page, title)| {
+        let page = page.replace("\r\n", "\n");
+        let section = page.split_once(title).unwrap().1.split("\n## ").next().unwrap().to_string();
+        section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
+    });
+    assert!(blocks.iter().all(|b| *b == blocks[0]) && blocks[0].len() == 10, "{} blocks", blocks[0].len());
+    let (counts, stop, between, moves) = (&blocks[0][0], blocks[0][1].trim(), &blocks[0][2], &blocks[0][3]);
+    let (trunc, trunc_told, trunc_fix) = (&blocks[0][7], blocks[0][8].trim(), &blocks[0][9]);
+    let all = cases("shared_storage_cases.txt");
+    let remedy = counts.replacen("    MOVE K TO N.\n", between, 1).replacen("01 S PIC X(3)", "01 W PIC 9.\n01 S PIC X(3)", 1);
+    for dialect in ["mf", "ibm"] {
+        let of = |id: String| all.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
+        let (guide, right) = (of(format!("shs-243-{dialect}-guide")), of(format!("shs-243-{dialect}-remedy")));
+        assert_eq!((guide.source.trim(), guide.told.as_deref()), (counts.trim(), Some(stop)));
+        assert_eq!(right.source.trim(), remedy.trim());
+    }
+    let of = |id: &str| all.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
+    let (iso, gc) = (of("shs-243-iso-guide"), of("shs-243-gc-guide"));
+    assert_eq!((iso.source.trim(), iso.told.as_deref(), iso.out.as_str(), iso.status), (counts.trim(), None, "4000\n4000\nEND", Some(0)));
+    assert_eq!((gc.source.trim(), gc.told.as_deref(), gc.out.as_str(), gc.status), (counts.trim(), None, "0040\n0004\nEND", Some(0)));
+    for dialect in ["mf", "ibm", "iso", "gc"] {
+        let case = of(&format!("shs-252-{dialect}"));
+        assert_eq!((case.source.trim(), case.out.as_str()), (moves.trim(), "33\n33"));
+    }
+    let two = of("shs-253-mf");
+    assert_eq!((two.source.trim(), two.told.as_deref(), two.out.as_str()), (trunc.trim(), Some(trunc_told), ""));
+    let one = of("shs-253-mf-one");
+    assert_eq!(one.told.as_deref(), Some(trunc_told));
+    let fix = of("shs-253-mf-remedy");
+    assert_eq!(fix.source.trim(), trunc.replacen("    MOVE 1234 TO K N.\n", trunc_fix, 1).trim());
 }
 
 /// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,

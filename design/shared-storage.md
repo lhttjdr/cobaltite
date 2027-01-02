@@ -2,7 +2,7 @@
 
 One question, asked by `run`, compiled programs, Java, `check`, `lint` and the graph, and the one place which answers it. Cases: [cases/shared-storage.tsv](cases/shared-storage.tsv). For users: [when two operands of a statement share storage](../docs/using/overlapping-operands.md).
 
-State: slices 1a, 1b, 2a and 2b1 of section 12 are in the code, the others are not. Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
+State: slices 1a, 1b, 2a, 2b1 and 4a ([one storage, one answer](#one-storage-one-answer)) of section 12 are in the code, the others are not. Arguments of functions from every section ([mf-user-functions.md](mf-user-functions.md#where-an-argument-lies-and-groups-slice-3a)) stand on it. Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
 
 ## 1. Purpose and limits
 
@@ -133,6 +133,7 @@ Each level asks the one below first and can only make `Maybe` narrower.
 | Areas of the two | Answer |
 | --- | --- |
 | The same area | by bytes: both known and meeting `Always`; ranges apart `Never`; else `Maybe` |
+| Two descriptions of one EXTERNAL record, in a unit and one around it | the same area ([one answer](#one-storage-one-answer)) |
 | Own and own of another container, two different EXTERNAL names, own and EXTERNAL | `Never` |
 | LOCAL-STORAGE and a parameter | `Maybe` here. The run tells them apart: the parameter has the storage of the call before (SHS-007) |
 | Parameter and parameter | `Maybe` |
@@ -174,6 +175,211 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 - `can_be(program, place)`: the storages, each with its bytes, and `anything` where a program which is called is not known.
 - `share(program, a, b)`: `Always` only if both have exactly one storage and known bytes. What one CALL out of several gives is `Maybe` (SHS-043).
 - A place without an item, as the record of a file with several descriptions, has the storage of its area (SHS-021).
+
+### One storage, one answer
+
+**"Are these two names one storage?" is asked of two things only: the root of an item (level 0) and the area of a place (level 1).** Whoever compares names, clauses or numbers of descriptions by himself is wrong for the next way. So these two ways are in the answers themselves:
+
+| Way | The run | The answer | Without it wrong |
+| --- | --- | --- | --- |
+| `SAME AREA` | one record area: Micro Focus and RM/COBOL always (`files.same-area = "storage"`; `run` has no rules yet for files of RM/COBOL), IBM for files with keys (`record-area-if-keyed`); two for GnuCOBOL and ISO 1985 (`no-effect`) | `File::first_record` and `File::area` join its files too | an operand beside a function (MUF-658); the graph (SHS-033, 248) and `check` (SHS-034, 249, 250) |
+| An `EXTERNAL` record or file which a contained unit describes again | one storage, found by its name | `ExternalId`: two descriptions, one area | `INITIALIZE`, `UNSTRING` and a `MOVE` whose sender has a subscript for Micro Focus, IBM and ISO 1985; no URR061 (SHS-241 to 244, 252). RM/COBOL has `EXTERNAL` too: no program runs (the EXTERNAL record is refused by its fill character, an EXTERNAL file needs the rules `run.files.*`), and `UNSTRING` names one missing rule more (`run.string-subscripts`) |
+
+**In the code:**
+
+1. **`build.rs`, `record_areas`:** the one place which joins files. A clause with RECORD joins all its files; one with SORT or SORT-MERGE none; else `settings.rules.run.same_area` decides: `Storage` all, `RecordAreaIfKeyed` those with ORGANIZATION INDEXED or RELATIVE, `NoEffect` or no value none. `File` gets `area: usize`, the first file of its area, beside `first_record`.
+   - `record_areas` of `environment.rs` keeps its refusals (APPLY, a name twice, EXTERNAL, `needs`) and takes the areas from `File::area`. So the run and the analysis cannot differ.
+   - `clears` (`uses.rs`, FDCLEAR) asks the clause, not the storage: named with another file in a clause with RECORD: not cleared; in one without: not told, as today; else cleared (DFL-433).
+2. **`Area::External` gets an identity.** `ExternalId { own, first }`: `own` is the index of the description in `Program::externals`, `first` that of the first description of the same record there. **Equality and hash are those of `first`**, so every `a.area == b.area` of the lowering, of the passes behind it and of Java is right without being visited. Whoever needs the description (its size, its owner, its address in the machine) takes `own`; the compiler names these places, 17 of them.
+   - Made at one place, `last_external` of `lower.rs`, behind each `externals.push`: the first in the list which `is_same_record` takes for it. The list begins with those of the units around. `is_same_record` takes `&Rules`, as the lowerer has no program yet. The index of a table with `EXTINDEX` gets it the same way.
+   - Ruled out: to give the second description the number of the first. `owner` finds the program of an item by the number, and would take the item of the wrong one.
+3. **`ItemEntry`, `Place::is_same_item` and `Place::is_same_start`,** for "is this the same data description entry" and "is this the same operand named twice". A number of an item counts in its own program, so with one area for two programs `a.item == b.item` can be true for two entries: `COMPUTE E1 = F1 + 1` would pass for an item with itself. `ItemEntry` (area and item number) compares equal only where `Area::is_same_description` takes one description (the same `own` for `External`) and the item number is equal; `is_same_start` asks `ItemEntry` beside the area (one storage) and the address. Every comparison which joins an area with an item number, a name or a number asks one of them: `searching.rs` (`SEARCH … VARYING`), `shared.rs` (`add`, `goes_one_by_one`, `itself`, `is_one_place`), `held.rs` (`is_same`, `sent_now`), `when.rs` (`of_receiver`), `looked_at.rs` (`has`), `pointers.rs` (`numbers_of_records`), and in Java `held.rs`, `statements.rs` (`element_of`), `numbers.rs` (`rule_value`), `sent.rs` (`is_taken`), `texts.rs` (`named`). Comparisons of an area with an address, and with a size, are about storage, and keep the equality of `Area`. `statements.rs::cut_comp_5` asks which record a receiver is in, not which item: `(area, record_of(item))`, and for an `External` area its record part is `None`, so all descriptions of one EXTERNAL record are one record by the equality of `Area`, without `ItemEntry`.
+4. `undefined.rs`, `taking.rs`, `hostfd.rs`, `reach.rs`, `given.rs`, the graph: no line changes for the two ways. `held.rs`, `when.rs` and `statements.rs::cut_comp_5` change only to ask `is_same_start` or the area's record, as items 2 and 3 say.
+
+### Programs which run today and change
+
+| Who is affected | Before | Now | What to write |
+| --- | --- | --- | --- |
+| Micro Focus, IBM and ISO 1985: a contained program which describes an `EXTERNAL` record or file of the program around it again, and `INITIALIZE … REPLACING` or `UNSTRING` with one name which changes a subscript with the other: `INITIALIZE N T (K) REPLACING NUMERIC DATA BY 4`, `UNSTRING S DELIMITED BY "," INTO N T (K)`, K and N the same byte | T (4), T (3): the subscript as it is after the change | T (1): the subscript of before the statement, as with one name (HRLHLHPDFC0B; [string-subscripts.md](string-subscripts.md)) | nothing, or two statements for the element of before |
+| The same programs, Micro Focus and IBM: a statement which reads one name and changes the other, `MOVE K TO N`, `COMPUTE N = K + 1` | ran | stops with URR061, as with `REDEFINES` (HRLHLHDPF60RU031) | an item of its own between the two, or the level of URR061 |
+| The same programs, Micro Focus, IBM and ISO 1985: a `MOVE` whose sender has a subscript which an earlier receiver changes, as `MOVE T (K) TO N G1` with `K` and `N` one byte and `G1` a group | the sender was found again for the group (`33` then `35`), or its subscript was 0 and the run stopped (HRLHLHPDFA02) | the sender is found once, before the first receiver: `33` twice, as with one name | nothing |
+| Micro Focus with `TRUNC"ACU"` (`DIALECT"ACU"`): a contained program which describes an `EXTERNAL` record or file of the program around it again, and a `MOVE` to a `COMP-5` item of the record and to another item of the same record, as `MOVE 1234 TO K N` | ran: the two descriptions were two records | refused before the run: `not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them`; the same program with one description was refused before too | two statements, the `COMP-5` item in a `MOVE` of its own (SHS-253) |
+| Micro Focus: a function of the user which calls a program, beside the record of a file with `SAME AREA`, of which another file's record was given to a `CALL` | ran, with a value which the order decides | refused before the run | `MOVE` the result first |
+| `check` and `lint`, Micro Focus with `SAME AREA` for any files, IBM for files with keys: a statement which reads the record of one file and changes that of another | nothing; the run stopped with URR061 | the warning `check.storage.shared` (`uncertain`), as with `SAME RECORD AREA`; the exit status stays 0 | as for `MOVE K TO N` |
+| `lint`, the same clauses, RM/COBOL too: an item which no statement names, over bytes of a used item of another file's record | DAT010, `data item XA is never referenced` | nothing, as with `SAME RECORD AREA` | nothing |
+| The graph, Micro Focus and RM/COBOL with `SAME AREA` for any files, IBM for files with keys | the records are apart: no `OVERLAPS`, and a read is reached by the write to its own name | `OVERLAPS` and `REACHES` as with `SAME RECORD AREA` | read the graph anew |
+
+**RM/COBOL has `EXTERNAL` too, and no result of a program which runs changes:** an `EXTERNAL` record is refused before the run, as RM/COBOL fills it with its fill character (User's Guide, second edition, pp. 205, 367), and an `EXTERNAL` file needs the rules `run.files.*`, which RM/COBOL has not; a program which was refused before stays refused. One line is new: in `UNSTRING` whose receiver is also the subscript of the next on an `EXTERNAL` file, the shared subscript asks `run.string-subscripts`, which RM/COBOL has not, and the run names it too (SHS-242 with RM/COBOL: `shs-242-rm-file` and `shs-242-rm-record`; sweep `unstring__12`).
+
+**These stay as they are,** tried with one name for both, with these two ways and with the other twelve of SHS-245, `run`, compiled and Java (but for SHS-247): `MOVE 3 TO N T (K)`, `ADD`, `MULTIPLY`, `COMPUTE N T (K) = 5`, `DIVIDE … GIVING N REMAINDER T (K)`, `STRING … WITH POINTER`, `INSPECT TALLYING`, a part with K, `FUNCTION MAX (K 0)` (SHS-245). For GnuCOBOL nothing changes: it finds these subscripts again, and `SAME AREA` has no effect for it and for ISO 1985. ISO 1985 changes as the table says for an `EXTERNAL` record: it finds the subscripts once, and has no point for a statement which reads one storage and changes it, so the program of the guide goes on to `END`. IBM with sequential files, or with only one file with keys in the clause, has no change by `SAME AREA` either (SHS-248, 249). Fujitsu and Hitachi have no value for the rule, so their files stay apart in the graph, and the run refuses the clause.
+
+**Tests of slice 4a:**
+
+- SHS-241 to 245 and 251 to 253 are programs of `shared_storage_cases.txt` (`shared_storage_cases` of `call_cases.rs`: run, compiled, Java). SHS-241, 242 and 252 have a program for each dialect they name (Micro Focus, IBM, ISO 1985; also GnuCOBOL for SHS-251 and SHS-252), SHS-242 also has RM/COBOL with the EXTERNAL record refused by its fill character and the EXTERNAL file naming `run.string-subscripts` (`shs-242-rm-record`, `shs-242-rm-file`), and SHS-243 has the program of the guide for Micro Focus, IBM, ISO 1985 and GnuCOBOL. SHS-251 is the `SEARCH T VARYING N2` program of a contained program, which an item number of another program does not refuse; SHS-252 is `MOVE T (K) TO N G1`; SHS-253 is `MOVE 1234 TO K N` with `TRUNC"ACU"` in two descriptions, in one description, and with two `MOVE`s. SHS-245 has one program for each way, with all its statements, and one expected output for all: that of the way "one name". A way which is added later is one more program. SHS-246, 033 to 035 and 248 to 250 are in `graph_cases.rs` and with `check`, which ends with status 0. MUF-658 is in `user_function_cases.rs`, `what_a_called_program_can_change`: its function calls a program, and it needs nothing of the arguments from other sections. SHS-247 stays `defect`: the error of Java is loud and has a cause of its own, how the object of the contained program finds the record of a GLOBAL file.
+- Tests which follow the rule: `same_area_of_a_file_named_record1_hrlhlhpdf20a` (`crates/cobaltite-semantics/tests/uses.rs`) expects both clauses to share; for GnuCOBOL `SAME AREA` alone does not. `overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a` (`graph_cases.rs`) gets `R4>R3`. DFL-279 as its row says. DFL-433 stays.
+
+**The guide of slice 4a** (en, zh, ja):
+
+- `other-results.md`: one row for each line of the table above but the graph, whose place is `docs/ai/graph-export/README.md`. There "SAME AREA without RECORD gives none" becomes "SAME AREA without RECORD does the same for Micro Focus and RM/COBOL, for IBM only between files with ORGANIZATION INDEXED or RELATIVE, and gives none for the other dialects". The row of `check` calls it a warning, with status 0. The rows link to a section "Two names of one storage", which has the four programs below (with the `TRUNC"ACU"` refusal and its way out) with what they gave, what they give, and the way out. It names RM/COBOL with the table: its `EXTERNAL` record is refused by the fill character and its `EXTERNAL` file by the rules of files which it has not, and only `UNSTRING` names one more rule.
+- `overlapping-operands.md`, "Which programs stop": behind `REDEFINES` also "by an `EXTERNAL` record which a contained program describes again, and by `SAME AREA` or `SAME RECORD AREA`".
+
+First program. For Micro Focus and IBM it showed `0040`, `0004` and `END`; it shows `4000`, `4000`, and stops at the `MOVE` with URR061, `MOVE with K and N, which share storage`. ISO 1985 shows `4000`, `4000` and goes on to `END`, as it has no point; GnuCOBOL keeps `0040`, `0004` and `END`. With `MOVE K TO W. MOVE W TO N.`, W an item of its own, it shows `END`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC 9.
+01 TBL VALUE "0000".
+   05 T PIC 9 OCCURS 4.
+01 S PIC X(3) VALUE "3,4".
+PROCEDURE DIVISION.
+    UNSTRING S DELIMITED BY "," INTO N T (K).
+    DISPLAY TBL.
+    MOVE "0000" TO TBL.
+    MOVE 1 TO N.
+    INITIALIZE N T (K) REPLACING NUMERIC DATA BY 4.
+    DISPLAY TBL.
+    MOVE K TO N.
+    DISPLAY "END".
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+Third program. With Micro Focus, IBM and ISO 1985 it showed `33` and then `35`: the sender was found again for the group `G1`, after `N` changed `K`. It shows `33` twice, as with one name for both; GnuCOBOL showed `33` twice before and shows it now:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+P1.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC 9.
+01 TBL VALUE "3456".
+   05 T PIC 9 OCCURS 4.
+01 X1 PIC 9.
+01 G1.
+   05 G2 PIC X.
+PROCEDURE DIVISION.
+P1.
+    MOVE T (K) TO N X1.
+    DISPLAY N X1.
+    MOVE 1 TO N.
+    MOVE T (K) TO N G1.
+    DISPLAY N G1.
+    EXIT PROGRAM.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+Second program. It showed `000400`, and is refused with `not supported yet: the function PRICE can change the operand BILL-FEE beside it`. With `MOVE PRICE (QTY) TO Z. COMPUTE Z = BILL-FEE + Z.` it shows `000400`:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 AMOUNT PIC 9(4).
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    CALL "TARIFF" USING AMOUNT.
+    COMPUTE R = QTY * AMOUNT.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT ORDERS ASSIGN TO "orders.dat".
+    SELECT BILLS ASSIGN TO "bills.dat".
+I-O-CONTROL.
+    SAME AREA FOR ORDERS BILLS.
+DATA DIVISION.
+FILE SECTION.
+FD ORDERS.
+01 ORDER-FEE PIC 9(4).
+FD BILLS.
+01 BILL-FEE PIC 9(4).
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    CALL "TARIFF" USING ORDER-FEE.
+    COMPUTE Z = BILL-FEE + PRICE (QTY).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING AMOUNT.
+    MOVE 100 TO AMOUNT.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+Fourth program. With Micro Focus and `TRUNC"ACU"` it ran, as the two descriptions were two records; it is refused before the run with `not supported: moving to K and to what is in the same record, as with TRUNC"ACU" it gets its number after them`, as the same program with one description was refused before. With `MOVE 1234 TO K. MOVE 5 TO N.` it shows `0501234`:
+
+```cobol
+$SET TRUNC"ACU"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PAD PIC X.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9(4) COMP-5.
+   05 FILLER PIC X(2).
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 FILLER PIC X(2).
+   05 N PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE 1234 TO K N.
+    DISPLAY N K.
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
 
 ### When a pair is asked
 
@@ -432,12 +638,26 @@ Each cell has the rows which hold it. SHS rows are in the table of this page, th
 | Subscripts and parts known only at run time | NUM-441, 442; SHS-191, 192, 203 to 207, 215 to 219 | SHS-044, 045 | never certain, not told | possibly, so not told | DFL-556, 557 | CALLS-579 | SHS-037, 038, 039 |
 | Records of one FD | SHS-050, 051; FILES-520, 521 | as REDEFINES | SHS-024 | SHS-030 | as SAME RECORD AREA | CALLS-1042, 1043 | SHS-052, 054 |
 | SAME RECORD AREA | SHS-028, 050; FILES-523 | as REDEFINES | SHS-025, 026, 028 | SHS-030 | DFL-016 | SHS-027; CALLS-405 | SHS-052 |
-| SAME AREA | SHS-034, 035 | as REDEFINES | SHS-034 | as SAME RECORD AREA, with slice 4 | SHS-033 | SHS-031, 032, 036 | as SAME RECORD AREA |
+| SAME AREA | SHS-031, 034, 035, 245 | as REDEFINES; SHS-245 | SHS-034, 249, 250 | as SAME RECORD AREA | SHS-033, 248 | SHS-031, 032, 036 | as SAME RECORD AREA |
+| EXTERNAL described again in a contained unit | SHS-243, 244 | SHS-241, 242, 245, 252 | only the run knows (SHS-246) | possibly, so not told | SHS-246 | SHS-241 to 245, 251, 252; a file: SHS-247 | as REDEFINES |
 | GLOBAL, EXTERNAL and a parameter | SHS-010, 011, 013, 021 to 023 | as two parameters | only the run knows | possibly, so not told | DFL-402, 015, 261 | SHS-021 | as two parameters |
 | Two parameters | SHS-015, 047, 048, 079, 194; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049, 097 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
 | An own item which is given away | SHS-001, 002, 008, 066 to 070, 091, 195 | SHS-006 | only the run knows | the CALL is a use | SHS-056 | SHS-001 | SHS-052 |
 | An address, SET ADDRESS OF | SHS-003 to 005, 012, 105, 196, 197, 208 to 210; CALLS-580 to 596 | SHS-006 | only the run knows | ADDRESS OF is a use | SHS-055; DFL-362 to 370 | CALLS-497 | SHS-053 |
 | Storage of another call, a copy | SHS-007, 009 | never the same | never the same | never the same | DFL-491 | CALLS-138 | never the same |
+
+**What a function of the user can change** ([mf-user-functions.md](mf-user-functions.md#what-an-argument-reaches-which-can-be-any-storage)) is one more asker. What it does for each relation was tried with `B + CHANGE (A)`, `ADD CHANGE (A) TO B` and `MOVE CHANGE (A) TO T (B)`; each is refused, by the root, the area, or as an item of LINKAGE:
+
+| Relation | Rows |
+| --- | --- |
+| The same name, REDEFINES, a group and its item, RENAMES | MUF-278, 279, 442 |
+| Records of one FD, SAME RECORD AREA, SAME AREA | MUF-439; given away: MUF-658 |
+| EXTERNAL described again, a record or a file | MUF-439 |
+| GLOBAL and its redefinition, EXTERNAL or GLOBAL and a parameter, two parameters, a parameter and its redefinition, an address | MUF-439 |
+| A level 88: its item is asked | MUF-278 |
+| A special register and an index | by name and number in the family: MUF-361, 369, 439; a register is a storage of each program, so a parameter which got it from the caller is another one (MUF-438) |
+| FILE STATUS, a key, the item of DEPENDING ON | items as others: asked by their root; what a READ sets, `gets` of `shared.rs` |
+| Records of an SD | as those of an FD (SHS-245); a program with SORT takes no function (MUF-284) |
 
 Beside this stand partly overlapping pointers (SHS-019), bits (NUM-581, 582), LEADING without shared storage (SHS-098, 099), operands which control does not come to (SHS-058 to 065, 092, 093), and the point accepted (SHS-086 to 090). "Same start" has CALLS-1040 to 1046.
 
@@ -465,8 +685,8 @@ Each can be coded and tested alone. Wrong results come first.
 | 2c2 | INSPECT TALLYING of GnuCOBOL phrase by phrase | SHS-014, 017, 018, 072 to 078, 096, 097 | GnuCOBOL shows what cobc shows, or refuses |
 | 5a | ACCEPT FROM ENVIRONMENT by the bytes, at run time | SHS-037 to 039 | programs which were refused run |
 | 6a | The zoned MOVE of GnuCOBOL between items of one storage | SHS-040 to 042 | valid programs which were refused run |
-| 4a | Level 0, with SAME AREA: `count_items`, `room`, `overlaps.rs` | SHS-024 to 026, 028, 031, 032, 034 to 036 | `check` only |
-| 4b | The graph on level 0; DFL-279 | SHS-033 | the graph only |
+| 4a | The root with SAME AREA, and one area for two descriptions of an EXTERNAL record; DFL-279 | SHS-031 to 036, 241 to 253; MUF-658 | [the table](#programs-which-run-today-and-change) |
+| 4 | The rest of level 0: `count_items`, `room`, `overlaps.rs` | SHS-024 to 026, 028 | `check` and graph only |
 | 5b | The pointer to the EIB, by the root of level 0 | SHS-054 | one more refusal for CICS |
 | 6b | `held.rs`, `undefined.rs`, `hostfd.rs`, `taking.rs` on level 1, and the test which lists such functions | SHS-046 to 053, 057 | none |
 | 7a | Level 2 in cobaltite-ir: the analysis of `sharing.rs` moves, with the same answers | SHS-043 | none |
@@ -476,7 +696,7 @@ Each can be coded and tested alone. Wrong results come first.
 
 - **Each line is one rule, a commit and a review of its own, in this order.** 1a comes before 1b: with more pairs, a program which passes an item to a CALL and has an operand without an address would stop, though it runs today (SHS-059, 064, 092). 2a, 2b1, 2c1, 3, 5a and 6a need no other line; 2b2 comes after 2b1; 2c2 comes after 2c1, as its rows show what LEADING counts.
 - **Slices 1, 2 and 6 are written on a tree which has the operands that are evaluated once** (`held.rs`, the checks of Java by operation) **and the parts of LINKAGE items** (`given.rs`). 
-- 4a needs nothing of the lines above it. 4b, 5b, 6b and 8 need 4a, 7a needs 6b, 7b needs 7a.
+- 4a needs nothing of the lines above it. 4, 5b, 6b and 8 need 4a, 7a needs 6b, 7b needs 7a.
 - **What the lines before 4a leave as it is:** `given.rs` (`find`, `collect`, `reachable`, `gives_away`), `first_there`, `share_storage` and `of_storage` of `uses.rs`, and the graph. An analysis which follows storage that is given away can be built on them. It asks for the root of a storage by `first_there` alone, and gets SAME AREA with 4a.
 - **Slice 2b1, in the same commit:**
   - Code, all by section 8: `crates/cobaltite-ir/src/statements.rs` (`set`, `set_to`), `pointers.rs` (`set_pointers`, `move_pointer`), `objects.rs` (`set_objects`), `held.rs`, `shared.rs` and `when.rs`; `pointers.rs` of the interpreter; `emit.rs` of cobaltite-llvm; `pointers.rs`, `sent.rs`, `held.rs` and `statements.rs` of cobaltite-java; `overlaps.rs` of cobaltite-semantics. It can be two commits: what is found once (SHS-215, 218, 220, 221), then the pairs.

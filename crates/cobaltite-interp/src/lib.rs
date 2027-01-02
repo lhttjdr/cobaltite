@@ -950,7 +950,7 @@ impl<'a> Machine<'a> {
         if e.name == cobaltite_ir::EIB {
             return self.eib();
         }
-        let Some((first, base)) = self.externals.iter().find(|x| cobaltite_ir::externals::is_same_record(program, e, x.0)) else {
+        let Some((first, base)) = self.externals.iter().find(|x| cobaltite_ir::externals::is_same_record(&program.rules, e, x.0)) else {
             let base = self.memory.len();
             self.memory.resize(base + e.size, e.first);
             for &(at, size) in &e.nulls {
@@ -977,7 +977,7 @@ impl<'a> Machine<'a> {
                 return Ok((self.object_data(self.outer(up))?, None));
             }
             Area::Outer(up) => return Ok((loaded(self.outer(up)).base, None)),
-            Area::External(n) => return Ok((loaded(self.current.program).externals[n], None)),
+            Area::External(n) => return Ok((loaded(self.current.program).externals[n.own], None)),
             Area::Parameter(n) => (self.current.program, n),
             Area::OuterParameter(up, n) => (self.outer(up), n),
             Area::Based(n) => {

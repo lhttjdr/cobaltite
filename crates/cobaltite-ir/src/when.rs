@@ -800,7 +800,7 @@ impl Moments<'_> {
     fn of_receiver(&self, operation: usize, n: usize, place: &Place, look: Look) -> Known {
         let turn = Known::Turn { operation, receiver: n };
         let uses = &self.uses[operation];
-        let is_same = |p: &Place| (p.area, p.address, p.item) == (place.area, place.address, place.item);
+        let is_same = |p: &Place| p.is_same_start(place);
         // The next reading of a plain sender: that of the first one, if none of these receivers changes it.
         if matches!(uses.from[..], [Operand::Item(p)] if is_plain(p) && is_same(p)) && !uses.changed.get(n).is_some_and(|p| is_same(p)) {
             return if Self::uses_any(place, look, uses.changed.iter().take(n).copied()) { turn } else { self.of_sent(operation, place, look) };

@@ -1255,7 +1255,7 @@ impl Translator<'_> {
             return Ok(None);
         }
         let Expression::Item(l) = &**left else { return Ok(None) };
-        if l.item != to.item || l.address != to.address || l.part.is_some() {
+        if l.item_entry() != to.item_entry() || l.address != to.address || l.part.is_some() {
             return Ok(None);
         }
         let present = self.number(left)?;

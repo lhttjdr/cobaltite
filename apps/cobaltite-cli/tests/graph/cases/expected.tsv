@@ -559,7 +559,7 @@ ok	DFL277	reach 4:A<1
 ok	DFL278	uses 1=ia:A ia:B ia:C ia:D
 ok	DFL278	uses 2=ir:A ir:B ir:C ir:D
 ok	DFL278	uses 3=ia:A ia:B ia:C ia:D
-ok	DFL279	reach 2:RB<
+ok	DFL279	reach 2:RB<1
 ok	DFL280	reach 3:RB<1,2
 ok	DFL281	rw 1=
 ok	DFL281	rw 2=
@@ -2027,3 +2027,4 @@ ok	DFL989	uses 2=u:N u:A
 ok	DFL990	uses 1=r:X
 ok	DFL990	uses 2=u:A
 ok	DFL992	uses 1=u:A r:B r:N
+ok	DFL1135	reach 3:RB<2
