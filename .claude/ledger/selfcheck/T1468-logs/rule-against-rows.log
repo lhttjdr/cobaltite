@@ -1,0 +1,146 @@
+# T1468-1 rule against rows (tools/pm/DESIGN.md 5.1)
+# 1. today probes of the installed pm binary (read-only; token replaced by <token>)
+-- template brief today (no token)
+$ template brief
+error: unrecognized subcommand 'brief'
+
+Usage: pm template [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+rc=2
+-- template --help today
+$ template --help
+Files of the service
+
+Usage: pm template [OPTIONS] <COMMAND>
+
+Commands:
+  load  Takes up roles, words and templates as they are committed on main
+  help  Print this message or the help of the given subcommand(s)
+
+Options:
+  -t <TOKEN>                The token of your run, as the PM gave it. It is read from nowhere else
+      --json                The answer of the service as JSON
+      --all                 All lines, not only the first 40
+      --server <HOST:PORT>  Another service than the one of this machine, for a trial [default: 127.0.0.1:8766]
+  -h, --help                Print help
+rc=0
+-- new --help today
+$ new --help
+A new issue
+
+Usage: pm new [OPTIONS] <TITLE>
+
+Arguments:
+  <TITLE>  
+
+Options:
+  -t <TOKEN>                 The token of your run, as the PM gave it. It is read from nowhere else
+      --template <TEMPLATE>  [default: software]
+      --json                 The answer of the service as JSON
+      --short <SHORT>        Chinese, for the screens
+      --all                  All lines, not only the first 40
+      --parent <PARENT>      
+rc=0
+-- brief today on the old brief of this issue
+$ brief
+You are 梁思 (liang-si, internal-designer), run R0636.
+Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t <token>
+T1468-1 design · author · round 1 · doing · since 01-02 14:08
+T1468 任务 brief 固定六节：背景 / 作业内容 / 参考资料·输入 / 完成·交付条件 / 成果物·输出 / 边界 · doing · 1.5 h
+## Brief (version 1)
+  User 2027-01-02: 每个task要定义背景，作业内容，参考资料/输入，完成/交付条件，成果物/输出等等？ — Make every task brief carry fixed sections: 背景 (why, user quote or finding), 作业内容 (work, slices), 参考资料/输入 (paths, page IDs, evidence already searched, ruled out), 完成/交付条件 (done checklist: tests naming page IDs, design rows, docs en/zh/ja, compat tables, no new warnings, precheck, commit trailer), 成果物/输出 (deliverables: files/paths, ledger Result + logs, selfcheck), 边界 (what is out of scope/follow-ups). Update .claude/skills/task-work (brief section) and the brief template used by pm new/dispatch (tools/pm) so new briefs render these headings and the empty ones are refused or flagged; migrate procedure: existing tasks keep their brief; PM starts using the headings at once; tests for the template rendering; small tool task.
+Next: go on. pm submit "<commit, counts, logs>" hands it over; keep where it stands current: pm stands -
+rc=0
+-- new unknown template with brief 'a' today (nothing made)
+$ new unknown template with brief 'a'
+liang-si (internal-designer) may not create issues or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment "…".
+rc=1
+# 2. the rule model against the 34 cases of selfcheck/T1468-cases.tsv
+PASS BR-001 valid six sections
+PASS BR-002 valid brief, one section says 不适用
+PASS BR-003 valid brief with CRLF and trailing spaces on a heading
+PASS BR-004 valid with a ###-deeper content heading
+PASS BR-005 raw template, comments unfilled
+PASS BR-006 free text 'a' (no heading at all)
+PASS BR-007 empty text
+PASS BR-008 one section missing (边界)
+PASS BR-009 one section empty (作业内容)
+PASS BR-010 section with only a comment is empty
+PASS BR-011 one heading twice
+PASS BR-012 two headings swapped (作业内容 before 背景)
+PASS BR-013 unknown ### heading
+PASS BR-014 unknown ## heading inside content
+PASS BR-015 文字 before the first heading
+PASS BR-016 blank lines before the first heading are fine
+PASS BR-017 text before + missing + unknown together
+PASS BR-018 pm new without --brief: made, with the warning line
+PASS BR-019 pm template brief plain prints the template
+PASS BR-020 pm template brief --json names the six in order
+PASS BR-021 pm result --section Brief valid by PM
+PASS BR-022 pm result --section Brief malformed by PM: refused, nothing sent
+PASS BR-023 pm result --section Brief valid by an author: CLI passes, service refuses by permission
+PASS BR-024 pm result --append --section Brief: wrong use, nothing read or sent
+PASS BR-025 pm brief of a fixed brief shows headings at col 0 and content indented
+PASS BR-026 pm brief of a fixed brief longer than 16 lines is whole
+PASS BR-027 pm brief of an old brief: unchanged, cut at 16 with the more line
+PASS BR-028 pm brief of an old brief that has a ## Notes heading only: old, unchanged, no flag
+PASS BR-029 pm brief flags a fixed brief with an empty section (written by the page)
+PASS BR-030 pm brief flags and shows an unknown heading of a fixed brief
+PASS BR-031 pm show renders the same lines as pm brief (whole)
+PASS BR-032 export/import: a ### heading stays inside the Brief body, text unchanged
+PASS BR-033 export/import: a ## heading inside a body would be escaped and changed (why level 3)
+PASS BR-034 a valid brief keeps an internal blank line as two spaces; edge blanks trimmed
+PASS BR-035 a column-0 ## line inside a code fence is still refused (unknown heading)
+PASS BR-036 an indented ## line is content, not a heading
+MODEL RESULT cases=36 failed=0
+# 3. every row of selfcheck/T1468-matrix.tsv against its case
+PASS matrix valid six sections | pm new --brief - | PM | <=16 lines -> BR-001 valid six sections
+PASS matrix valid, 不适用 lines | pm new --brief - | PM | <=16 lines -> BR-002 valid brief, one section says 不适用
+PASS matrix valid, CRLF + trailing spaces | pm new --brief - | PM | <=16 lines -> BR-003 valid brief with CRLF and trailing spaces on a heading
+PASS matrix valid, #### inside content | pm new --brief - | PM | <=16 lines -> BR-004 valid with a ###-deeper content heading
+PASS matrix valid, blank lines before first heading | pm new --brief - | PM | <=16 lines -> BR-016 blank lines before the first heading are fine
+PASS matrix valid brief | pm new (JSON answer) | PM | <=16 lines -> BR-001 valid six sections
+PASS matrix raw template unfilled | pm new --brief - | PM | 17 lines -> BR-005 raw template, comments unfilled
+PASS matrix free text (old style) | pm new --brief a | PM | 1 line -> BR-006 free text 'a' (no heading at all)
+PASS matrix empty text | pm new --brief '' | PM | 0 lines -> BR-007 empty text
+PASS matrix missing 边界 | pm new --brief - | PM | <=16 lines -> BR-008 one section missing (边界)
+PASS matrix empty 作业内容 | pm new --brief - | PM | <=16 lines -> BR-009 one section empty (作业内容)
+PASS matrix comment-only section | pm new --brief - | PM | <=16 lines -> BR-010 section with only a comment is empty
+PASS matrix heading twice | pm new --brief - | PM | <=16 lines -> BR-011 one heading twice
+PASS matrix out of order (swapped pair) | pm new --brief - | PM | <=16 lines -> BR-012 two headings swapped (作业内容 before 背景)
+PASS matrix unknown ### heading | pm new --brief - | PM | <=16 lines -> BR-013 unknown ### heading
+PASS matrix unknown ## heading in content | pm new --brief - | PM | <=16 lines -> BR-014 unknown ## heading inside content
+PASS matrix text before 背景 | pm new --brief - | PM | <=16 lines -> BR-015 文字 before the first heading
+PASS matrix several problems at once (order) | pm new --brief - | PM | <=16 lines -> BR-017 text before + missing + unknown together
+PASS matrix malformed brief | pm new (--json) | PM | 1 line -> BR-006 free text 'a' (no heading at all)
+PASS matrix malformed brief | pm new --brief | specialist | 1 line -> BR-006 free text 'a' (no heading at all)
+PASS matrix no --brief at all | pm new | PM | 0 lines -> BR-018 pm new without --brief: made, with the warning line
+PASS matrix no --brief, unknown template | pm new --template nothing | PM | 0 lines -> BR-018 pm new without --brief: made, with the warning line
+PASS matrix any | pm template brief | no token / no server | 17 lines -> BR-019 pm template brief plain prints the template
+PASS matrix any | pm template brief --json | no token / no server | 17 lines -> BR-020 pm template brief --json names the six in order
+PASS matrix valid six sections | pm result --item T#### --section Brief | PM | <=16 lines -> BR-021 pm result --section Brief valid by PM
+PASS matrix malformed 'a' | pm result --item T#### --section Brief | PM | 1 line -> BR-022 pm result --section Brief malformed by PM: refused, nothing sent
+PASS matrix valid six sections | pm result --item T#### --section Brief | author/specialist | <=16 lines -> BR-023 pm result --section Brief valid by an author: CLI passes, service refuses by permission
+PASS matrix any | pm result --append --section Brief | PM | any -> BR-024 pm result --append --section Brief: wrong use, nothing read or sent
+READ matrix valid six sections | pm result --append --section Result | PM | any -> none: not the Brief section; unchanged path (DESIGN 5.1: --append on the other sections is unchanged)
+PASS matrix valid, <=16 lines | pm brief | author/specialist | <=16 lines -> BR-025 pm brief of a fixed brief shows headings at col 0 and content indented
+PASS matrix valid, >16 lines | pm brief / pm brief --all | author/specialist | 18 lines -> BR-026 pm brief of a fixed brief longer than 16 lines is whole
+PASS matrix valid, internal blank line | pm brief | author/specialist | <=16 lines -> BR-034 a valid brief keeps an internal blank line as two spaces; edge blanks trimmed
+READ matrix valid | pm brief --json | author/specialist | any -> none: JSON carries the stored text; no parsing or truncation (DESIGN 5.1 --json unchanged)
+PASS matrix valid | pm show / pm show --json | any | any -> BR-031 pm show renders the same lines as pm brief (whole)
+PASS matrix empty section, written by the page | pm brief and pm show | author/specialist | <=16 lines -> BR-029 pm brief flags a fixed brief with an empty section (written by the page)
+PASS matrix unknown heading, written by the page | pm brief and pm show | author/specialist | <=16 lines -> BR-030 pm brief flags and shows an unknown heading of a fixed brief
+PASS matrix old brief, >16 lines | pm brief | author/specialist | 19 lines -> BR-027 pm brief of an old brief: unchanged, cut at 16 with the more line
+PASS matrix old brief with only ## Notes | pm brief | author/specialist | 3 lines -> BR-028 pm brief of an old brief that has a ## Notes heading only: old, unchanged, no flag
+PASS matrix existing briefs (all issues on main) | pm brief / pm show | any | any -> BR-027 pm brief of an old brief: unchanged, cut at 16 with the more line
+READ matrix no Brief section at all | pm brief / pm show | author/specialist | 0 lines -> none: no Brief section stored; part() prints nothing (DESIGN 5.1 old path unchanged)
+READ matrix any text | human/API POST /api/items or PUT section Brief | human | any -> none: the service accepts any text by design (DESIGN 5.1, boundary); flagged on reading only
+READ matrix valid fixed brief | pm dispatch | PM | any -> none: dispatch carries no brief text; the agent reads it with pm brief (BR-025)
+READ matrix any | pm template load | PM | any -> none: template file is not a service template; no load change
+PASS matrix valid fixed brief | ledger export then import | service | any -> BR-032 export/import: a ### heading stays inside the Brief body, text unchanged
+PASS matrix a ## heading in the body | ledger export then import | service | 2 lines -> BR-033 export/import: a ## heading inside a body would be escaped and changed (why level 3)
+READ matrix valid fixed brief | web issue page | human | any -> none: no web change; the stored text is valid Markdown (DESIGN 5.1)
+PASS matrix valid with 不适用 in 完成·交付条件 | pm new --brief - | PM | <=16 lines -> BR-002 valid brief, one section says 不适用
+PASS matrix old brief written before the change | pm brief / pm show | any | any -> BR-027 pm brief of an old brief: unchanged, cut at 16 with the more line
+MATRIX RESULT rows=48 failed=0 model_cases=36 model_failed=0

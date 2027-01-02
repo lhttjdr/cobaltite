@@ -151,10 +151,10 @@ So an ended agent does not end the run: the run stays open while the assignment 
 
 **Taking up again**: `pm resume su-cheng` prints the agent id of the open run, for a message. `pm resume su-cheng --new` ends that run and prints a token for a new one, for a new agent: **the same member goes on**, with the same name, assignment and record.
 
-A new run has no memory. Its first command, `pm brief`, tells all it needs, in this order. Points 4 and 7 stand whole, however long; the others have their share of about 80 lines, and `--all` gives them whole:
+A new run has no memory. Its first command, `pm brief`, tells all it needs, in this order. Points 4 and 7 and the brief of an issue in its six fixed sections (5.1) stand whole, however long; the others have their share of about 80 lines, and `--all` gives them whole:
 
 1. Who it is: user, role, duty; issue, task, round.
-2. The brief of the issue and the decisions of the PM.
+2. The brief of the issue and the decisions of the PM. A brief in the six fixed sections (5.1) is shown whole in its sections; an older brief keeps the lines it had, 16 at most until `--all`.
 3. "Where it stands": what is committed, what is not, what comes next. Every author keeps this section current.
 4. The points of the last return and the common cause, if there is one, whole.
 5. Worktree, branch, last commit, number of uncommitted files (read from git now).
@@ -524,7 +524,7 @@ Every change goes through one function: it checks permission and rules, changes 
 
 ### 3.4 Long texts
 
-- A text is kept as Markdown in **sections**, one for each `## ` heading of the issue: Brief, Result, Cases, "Where it stands" and any other name. Each has its own version, so the PM can change the brief while the engineer writes the result.
+- A text is kept as Markdown in **sections**, one for each `## ` heading of the issue: Brief, Result, Cases, "Where it stands" and any other name. Each has its own version, so the PM can change the brief while the engineer writes the result. A brief in its six fixed sections has `### ` headings inside the Brief body (5.1), so its sections stay inside that one text on export and import.
 - Log, time and reviews are not sections but dated rows (`entry`, `session`, `review`). Many can append at once without a conflict.
 - From slice 7a on all texts are searchable, also Chinese and Japanese words of two characters (15.5). "Was this met before?" becomes `pm find <words>`.
 - Words that must not reach the public repository (a list in the settings, today in `review.py`), tokens, and **the patterns of keys and passwords of 4.9** are refused when a text is entered: in sections, comments, logs, points of a review and pages, since all of these are exported. **An old text which has one is shown with ▇▇▇ in its place**, in every answer which only reads and in the search, which does not find it either; a text with this sign is refused, since the word would be lost. The export looks once more, for what came in before a pattern was known: such a text is not written, and `FOREIGN` in `pm wake` names it by item and line.
@@ -1151,6 +1151,89 @@ marks_pushed = true                   # this issue and all it carries
 - `review` in `docs` and `verify` in `ops` have a reviewer and no author; the pass closes them. `research`, `write`, `plan` and `do` are done when they are submitted.
 - Submitting a task again opens every later task, because these rest on it.
 - The exceptions which `gate.py` has in its code (issue ids, dates of a rule) become rows of `waiver`.
+
+### 5.1 The brief of an issue: six fixed sections
+
+Every **new brief** is Markdown in six sections, in this order and no other: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界. The user asked (2027-01-02) that every task define its background, work, references and inputs, done conditions, deliverables and borders.
+
+The single source of the six names and their order is the template `tools/pm/cli/brief-template.md`: six `### <name>` heading lines, each followed by one HTML comment line as its guide, with a blank line between sections and a newline at the end:
+
+```
+### 背景
+<!-- 为什么做：用户的话，或发现的缺陷（页面 ID、现象） -->
+
+### 作业内容
+<!-- 做什么：分片（slice），每片能单独交付 -->
+
+### 参考资料·输入
+<!-- 路径、页面 ID、已查过的证据、已经排除的做法 -->
+
+### 完成·交付条件
+<!-- 完成的清单：每行的测试名写页面 ID；设计页与用例行；docs en/zh/ja；兼容表；无新警告；precheck；commit trailer；不适用的写“不适用：原因” -->
+
+### 成果物·输出
+<!-- 文件与路径、Result 与日志、selfcheck -->
+
+### 边界
+<!-- 不做什么、留作后续的点 -->
+```
+
+`tools/pm/cli/src/brief.rs` embeds this file (`include_str!("../brief-template.md")`) and parses the six names and their order from its `### ` lines, so the template, the check and the rendering cannot disagree. `show.rs` renders through `brief.rs`; `main.rs` checks through it.
+
+| Section | Holds |
+| --- | --- |
+| 背景 | why: the words of the user, or the finding (page ID, what is wrong) |
+| 作业内容 | what to do: the slices, each deliverable alone |
+| 参考资料·输入 | paths, page IDs, evidence already searched, what is ruled out |
+| 完成·交付条件 | the checklist that says done: the test of each row naming its page ID, design and case rows, docs en/zh/ja, compatibility tables, no new warnings, precheck, commit trailer; a line that does not apply says why |
+| 成果物·输出 | files and paths, the Result and logs, selfcheck |
+| 边界 | what is not done, follow-ups |
+
+**The headings are level 3 (`### `), not `## `**: the sections of an issue are its `## ` headings (3.4), and the ledger files split on `## ` (`core/src/ledger/parse.rs:86`, `core/src/ledger/export.rs:142`, which escapes a `## ` line in a body to `### ` on export). A `### ` heading stays inside the Brief body on export and import, so the round trip of 11.1 keeps the text unchanged, and the issue page (`web/src/issue.tsx`, Markdown) shows it as a subsection of `## Brief`.
+
+**The rules** (`brief::problems`, one function for the refusal and the flags):
+- A fixed heading is a line which, after `trim_end()` (trailing spaces and `\r` are dropped), equals `### <name>` for one of the six names. It is a plain line compare.
+- Any other line at column 0 that starts with `## ` or `### ` is an unknown heading (`unknown heading <trimmed end of line>`), also inside a code fence. `#### ` and deeper, and indented lines, are content.
+- Content of a section is the lines between its first heading and the next heading line of any kind (`## ` or `### ` at column 0). A section is **empty** when it has no content line: a line is content when it is neither blank nor a comment line (`trim_start().starts_with("<!--")`). Thus the template with its comments unfilled is refused.
+- `brief::check(text)` refuses (in this order, each once per name unless said):
+  1. `text before 背景: line <n>` — the first non-blank line before the first fixed heading (the first non-blank line of the text when there is no fixed heading), 1-based, at most once;
+  2. `unknown heading <line>` — in order of appearance;
+  3. `twice <name>` — a fixed heading after its first occurrence, in order of appearance;
+  4. `out of order <name>` — a fixed heading whose first occurrence comes after a fixed heading of a higher template index, in order of appearance;
+  5. `empty <name>` and `missing <name>` — in template order.
+- A brief with none of the six headings is an **old brief**: its text is stored and shown exactly as before; nothing checks it and nothing flags it.
+
+**Where a new brief is refused** (before any request is sent; nothing changes; exit 1, error `bad_request`):
+- `pm new --brief <text>` and `pm result --section Brief <text>` (not `--append`) call `brief::check`. The message is `The brief must have the six sections, in this order: 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界.`; each problem is one detail line; the last detail is `Write it like this: pm template brief`. With `--json` the refusal JSON is printed on stdout and the same lines on stderr, as for a refusal of the service. `pm new` reads the text of `--brief -` first and checks before posting; `pm result` reads the issue of the command first, then checks the text.
+- `pm result --append --section Brief` is wrong use (exit 2), before the text is read: `The brief is written whole: pm result --item <issue> --section Brief -`. `--append` on the other sections is unchanged.
+- The CLI checks before the service sees the request, so a malformed text by a member who may not write a Brief hears this refusal; with a well-formed text the service's refusal by permission stands (`may not create issues or change their fields, dependencies, claims or brief`, `core/src/permissions.rs:203`). Both stand in `cli/tests/commands.txt`.
+- `pm new` without `--brief` makes the issue as before (exit 0) and prints after its line `  ! no brief: pm result --item <id> --section Brief - (pm template brief)`; `--json` prints the answer of the service unchanged (the line is in the plain output only). `pm new --help` names the template in the help of `--brief`.
+- The service accepts any text it is given (API, the web page, import, old briefs): the check is the CLI's, where the PM writes briefs. A fixed-format brief that reached the service otherwise is flagged on reading, not refused.
+
+**Rendering** (`show::brief_lines`, used by `pm brief` and `pm show`):
+- A brief with at least one fixed heading is a **fixed-format brief**, also when it is incomplete or has an unknown heading. Right after the heading of its section (`## Brief (version N)`), print `  ! brief: <problem>` for each problem of `brief::problems` (the detail lines of the refusal above, without the remedy line); then every `## ` or `### ` heading line of the text at column 0 as written, and each content line indented two spaces as `inside` does today (the content trimmed of leading and trailing blank lines; an internal blank line is `  `). A fixed-format brief is shown whole by `pm brief`: no 16-line cut and no `… N more lines`, also with `--all`.
+- An old brief (no fixed heading): `pm brief` shows its lines indented, cut to 16 lines with `… N more lines` as today (`--all` whole); `pm show` shows it as today; no flags. Existing briefs are not migrated.
+- `--json` answers carry the stored text unchanged (`brief.text`, `sections`). The web and the export are unchanged.
+- `pm template brief`: a reading command without token and without a request to the service; exit 0. Plain: the lines of `brief-template.md`. `--json`: `{"sections": ["背景", "作业内容", "参考资料·输入", "完成·交付条件", "成果物·输出", "边界"], "template": "<the text of brief-template.md>"}`. It is in `WITHOUT_TOKEN` of `cli/tests/commands.rs` and in the session of `cli/tests/commands.txt`.
+
+**The skill** (the code task adds this section to `.claude/skills/task-work/SKILL.md` after `## Start`, verbatim):
+
+```markdown
+## The brief
+
+Your brief is the `Brief` section of your issue, in six fixed sections (`pm template brief` prints them): 背景, 作业内容, 参考资料·输入, 完成·交付条件, 成果物·输出, 边界. A brief in these sections is shown whole by `pm brief`.
+
+- 背景: why, from the words of the user or the finding.
+- 作业内容: what to do, in slices.
+- 参考资料·输入: paths, page IDs, evidence already searched, what is ruled out.
+- 完成·交付条件: the checklist that says done (tests with page IDs, design and case rows, docs in en/zh/ja, compatibility tables, no new warnings, precheck, commit trailer); a line that does not apply says why.
+- 成果物·输出: the files and paths, the Result and logs, the selfcheck.
+- 边界: what is not done, follow-ups.
+
+Only the PM writes the brief (`pm new --brief`, `pm result --section Brief`); it refuses a brief without the six sections. When a section is missing, empty or wrong for your task, `comment` the PM naming the section and do not fill it yourself.
+```
+
+**Tests** (code task, `tools/pm/cli/tests`, cases BR-001 to BR-036 of `selfcheck/T1468-cases.tsv`): a `#[test]` in `cli/tests/commands.rs` for each refusal (exit code, the message, every detail line, `--json`, nothing changed as `world.last_change()`), for `pm template brief` plain and `--json`, for `pm new` with no brief's warning line, for `pm result --append --section Brief`, and for rendering in `pm brief` and `pm show` (valid brief whole, fixed brief with an empty and an unknown heading flagged, old brief unchanged); the session `cli/tests/commands.txt` regenerated with `PM_WRITE_SESSION=1` carries `pm template brief`, a refused `new --brief a`, a good `new --brief -`, the `! no brief` line, and both the format refusal and the permission refusal of `result --section Brief`. The existing `--brief a`/`--brief Do` of `cli/tests/commands.rs:628,984`, `cli/tests/notices.rs:162,343,465,486` become a valid six-section brief (a `fn six_sections()` helper in each test file). One slice: `brief-template.md` and `brief.rs` (parse, problems, render), the edits of `args.rs`, `main.rs` and `show.rs`, the skill section, two tests in `commands.rs` and the regenerated session.
 
 ## 6. What the service works out itself
 
@@ -1850,8 +1933,8 @@ $ pm tests
 | Every specialist; the token knows user, issue and task | `brief`, `start`, `log <text>`, `block <reason> --for <whom or what>`, `submit <what> --summary "<要点>" [--commit … --confirm … --try]`, `stop`, `ask --for pm/user "<question>"` |
 | | `result - [--version n or --append] [--section <name>]`, `stands -`, `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `propose "<title>"`, `link <file or commit>`, `file add <path>… [--at <id>] [--kind …]`, `file withdraw <D####>` |
 | Reviewer | `pass <what was read>`, `return <points> [--fault <task>]` |
-| Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by issue,task,sprint,day]`, `load`, `notices [<term>…] [--state …] [--task …] [--issue …] [--after …] [--limit …] [--json]` (without token, 18.5) |
-| PM: work | `new`, `set <id> field=value …`, `link <id> <kind> <id>`, `block`, `unblock`, `drop --why`, `move <task> <transition>`, `new --from #n`, `refuse #n --why`, `dispatch [--agent <id>]`, `withdraw <user>`, `resume <user> [--new]`, `cause`, `reopen`, `leave-out`, `waive`, `mark`, `first`, `joined <id> <commit>`; `submit --for <user> --task <task>` for a user whose agent ended |
+| Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by issue,task,sprint,day]`, `load`, `notices [<term>…] [--state …] [--task …] [--issue …] [--after …] [--limit …] [--json]` (without token, 18.5), `template brief` (prints the six sections of a task brief, 5.1; without token and without the service) |
+| PM: work | `new "<title>" --short <中文> --brief -` (the brief in its six sections, 5.1), `set <id> field=value …`, `link <id> <kind> <id>`, `block`, `unblock`, `drop --why`, `move <task> <transition>`, `new --from #n`, `refuse #n --why`, `dispatch [--agent <id>]`, `withdraw <user>`, `resume <user> [--new]`, `cause`, `reopen`, `leave-out`, `waive`, `mark`, `first`, `joined <id> <commit>`; `submit --for <user> --task <task>` for a user whose agent ended |
 | PM: team | `person add/set/retire/activate --why`, `person show`, `give #n <member>`, `run link` |
 | PM: overview | `wake`, `next`, `check <delivery>`, `report [B###]`, `path`, `tree [id]`, `stats burn/flow/returns/cost [day]` |
 | PM: sprint | `sprint goal/choose/remove/reached/show`; `sprint cancel --told` |
@@ -2857,6 +2940,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Charts | A small database whose history is in `change`: two changes in one hour, changes of the hour of now, another estimate, another priority, left out, opened again, no estimate; a sprint named after its begin, with a goal in both forms, before and after 09:00, one of the service; no history; the old task-file history kept once in `chart-history`, read after the files and git are gone, with a change after it replayed on top; the whole point at the takeover, all and high, the same from the git history and the database, with old file priorities `high (Japanese)` and `1` counted high as the database did; no git history of old task files recorded as `without_git` and the database history alone used; a change after the last export and a new issue replayed by the backfill; a task passed after the backfill worked out again from its template; missing old files or git refused and recorded as not backfilled; `switch-back` refused by the program when the service rules, opening the files of a switch stopped on its way, and the wake line naming `pm-server switch-back` | screens |
 | Warnings | The three counts of `pm wake`; each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
 | Commands | A session with each command and what it prints (`cli/tests/commands.txt`), with the refusal and the version of a text; the server away; `TZ=Asia/Tokyo` and `CLAUDE_CODE_SESSION_ID=commands-test-session` fixed and the two sprint channels of today and tomorrow written `Sprint <today>` and `Sprint <tomorrow>` (12.1). A command which is not in the session fails the test. `pm check --push` refuses in each case in which `pm delivery push` would, and only then. The commands for the skills: `pm report [B###]`, `stats burn`, `stats flow`, `stats returns`, `stats cost`, `path`, `tree [id]` | 1d |
+| The brief's six sections | `pm template brief` plain and `--json`, without token and server; `pm new --brief` and `pm result --section Brief` refuse each problem alone (text before the first heading, unknown heading, twice, out of order, empty, missing), the raw template with its comments unfilled, and a brief without any heading, with exit 1, the message and details, nothing sent or changed; `pm new` without `--brief` prints the `! no brief` line; `pm result --append --section Brief` exit 2; a valid brief by a member refused by permission; `pm brief` and `pm show` render a valid fixed brief whole with its headings, flag a fixed brief with an empty or unknown heading written by the page, and show an old brief as before; a `### ` heading survives export and import in the ledger file | cli, 1d |
 | Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |
 | Switch | On a copy of the repository, with three programs that go on writing, in `tasks/` and in the top folder: one appends, one replaces files (`os.replace`, `sed -i`), one gives itself the permission first. Each of their lines is in the database, was refused to the program, or is shown as `FOREIGN` within a minute. Killed at each place of the way there and back | 1e |
 | Export after the import | A ledger with one issue each of: `todo` with a task done, `merge-queue` without all passes, `doing` without a task on record, `planned`, `review`, `ready-to-merge`: the export is the same byte for byte, also after the switch. Then `start` at one of them: only its file changes, and its `state:` with it | 1e |
