@@ -595,7 +595,7 @@ class RealTable(unittest.TestCase):
         en = self.needed("docs/using/other-results.md")
         zh = self.needed("docs/zh/using/other-results.md")
         gui = self.needed("docs/using/gui-features.md")
-        self.assertEqual(len(self.reading_tests(en)), 37)
+        self.assertEqual(len(self.reading_tests(en)), 39)
         self.assertEqual(self.reading_tests(zh), self.reading_tests(en))
         self.assertEqual(self.surfaces(en), ["docs.three_languages"])
         self.assertEqual(self.surfaces(zh), ["docs.three_languages"])
