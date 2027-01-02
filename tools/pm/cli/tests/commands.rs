@@ -254,8 +254,8 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
-const GROUPS: [&str; 7] = [
-    "file", "person", "run", "sprint", "delivery", "template", "machine",
+const GROUPS: [&str; 8] = [
+    "person", "run", "sprint", "delivery", "template", "machine", "stats", "file",
 ];
 
 /// Every command of the program, as its help names them: `start`, `person add`.
@@ -283,7 +283,7 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 23] = [
+const WITHOUT_TOKEN: [&str; 30] = [
     "files",
     "file get",
     "named",
@@ -307,6 +307,42 @@ const WITHOUT_TOKEN: [&str; 23] = [
     "wake",
     "brief",
     "resume",
+    "report",
+    "path",
+    "tree",
+    "stats burn",
+    "stats flow",
+    "stats returns",
+    "stats cost",
+];
+    "named",
+    "page",
+    "tests",
+    "machines",
+    "machine watch",
+    "machine problems",
+    "check",
+    "comments",
+    "delivery show",
+    "find",
+    "hello",
+    "history",
+    "list",
+    "next",
+    "show",
+    "sprint show",
+    "team",
+    "person show",
+    "wake",
+    "brief",
+    "resume",
+    "report",
+    "path",
+    "tree",
+    "stats burn",
+    "stats flow",
+    "stats returns",
+    "stats cost",
 ];
 
 /// Times, tokens and folders are different each time.
@@ -348,7 +384,9 @@ fn same_each_time(text: &str, folder: &Path) -> String {
     };
     let (mut out, mut at) = (String::new(), 0);
     while at < chars.len() {
-        let (length, words) = if form(at, "00-00 00:00") {
+        let (length, words) = if form(at, "0000-00-00") {
+            (10, "<date>".to_owned())
+        } else if form(at, "00-00 00:00") {
             (11, "<day>".to_owned())
         } else if form(at, "00:00") {
             (5, "<time>".into())

@@ -9,6 +9,7 @@ only=; case ${1:-} in --service) only=1 ;; "") ;; *) sed -n '2,6p' "$0" >&2; exi
 suffix=${PM_SUFFIX:-}
 [[ $suffix =~ ^(-[a-z0-9]+)?$ ]] || { echo "uninstall: PM_SUFFIX is - and small letters, such as -try" >&2; exit 2; }
 home=$HOME/.cobaltite$suffix server_unit=pm$suffix-server reporter=pm$suffix-pool-report
+units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 watch=$home/pool-watch.sh
 state() { # <unit>: active, inactive, failed ...; fails when the systemd of this user does not answer, which says nothing of the unit
   systemctl --user show --property ActiveState --value "$1" 2>/dev/null | grep .
@@ -44,7 +45,7 @@ away() { # <unit>: ended, and not begun again
   now=$(state "$1") || { echo "uninstall: the systemd of this user does not answer any more: whether $1 runs is not known" >&2; exit 1; }
   case $now in inactive|failed) ;; *) echo "uninstall: $1 still runs ($now)" >&2; exit 1 ;; esac
 }
-away "$server_unit"; [ -n "$suffix" ] || away pm-compare.timer
+away "$server_unit"
 if [ -n "$only" ]; then echo "the service is ended; the reporter goes on"; exit 0; fi
 away "$reporter"
 if [ -e "$watch.before-pm" ]; then
@@ -55,4 +56,9 @@ if [ -e "$watch.before-pm" ]; then
   setsid nohup bash "$watch" 45 >> "$home/logs/pool-watch.log" 2>&1 < /dev/null &
 fi
 if [ -n "$suffix" ]; then echo "the service and the reporter of the rehearsal are ended"; exit 0; fi
+# Left from the comparison with the files before the switch; no longer run by anything.
+leftover=; for unit in pm-compare.service pm-compare.timer; do
+  if [ -e "$units/$unit" ]; then rm -f "$units/$unit"; leftover=1; fi
+done
+[ -z "$leftover" ] || systemctl --user daemon-reload
 echo "the service and the reporter are ended; pool-watch.sh measures and tidies again"

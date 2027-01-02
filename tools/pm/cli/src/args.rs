@@ -199,6 +199,15 @@ pub enum Command {
         #[arg(long)]
         retired: bool,
     },
+    /// Figures for a progress report: issues and hours left, in work, through, waiting
+    Report { delivery: Option<String> },
+    /// Charts and statistics: burn, flow, returns, cost
+    #[command(subcommand)]
+    Stats(Stats),
+    /// The critical path of the high issues and those they wait for
+    Path,
+    /// The tree of wbs.md, with the open issues and the hours left
+    Tree { id: Option<String> },
     /// What waits for the PM now
     Wake,
     /// What comes next: at the issues in work, and which can be begun
@@ -362,6 +371,21 @@ pub enum Command {
     /// Files of the service
     #[command(subcommand)]
     Template(Template),
+}
+
+#[derive(Subcommand)]
+pub enum Stats {
+    /// Issues and hours left over time
+    Burn,
+    /// Ages, waits and load: how the work flows
+    Flow,
+    /// Reviews, first passes, returns and what they speak of
+    Returns,
+    /// Machines and tokens of a day
+    Cost {
+        /// YYYY-MM-DD; today when left out
+        day: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]

@@ -1,10 +1,11 @@
-//! The switch from the files of the ledger to this service, and the way back (DESIGN.md, 11.5, 11.8): what is done to the files.
+//! The switch from the files of the ledger to this service, and the recovery of a switch killed on its way; the way back is
+//! closed (DESIGN.md, 11.5, 11.8): what is done to the files.
 //! No server works with the database meanwhile.
 
 use crate::{Service, bad};
-use pm_api::{Code, Mode, Refusal, Request};
+use pm_api::Refusal;
 use pm_core::board::{Around, Epics};
-use pm_core::{Given, Kept, MARK, Reader, Result, send};
+use pm_core::{Given, Kept, MARK, Reader, Result};
 use serde_json::json;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -74,7 +75,7 @@ fn guard(ledger: &Path, on: bool, at: At) -> Result<()> {
     Ok(())
 }
 
-/// The newest comparison of the service with the files (`compare.py --live`), a line of `compare.tsv` beside the database, has
+/// The newest comparison of the service with the files, a line of `compare.tsv` beside the database, has
 /// nothing unexplained and is of the last hour; or the PM says why not.
 pub fn compared(database: &Path, now: i64, explained: Option<&str>) -> Result<String> {
     let path = database.with_file_name("compare.tsv");
@@ -98,7 +99,7 @@ pub fn compared(database: &Path, now: i64, explained: Option<&str>) -> Result<St
             "the comparison with the files: {problem}. The PM: {words}"
         )),
         None => Err(bad(format!(
-            "The comparison with the files ({}): {problem}. Run tools/pm/compare.py --live; when you know the cause, say it: --explained \"…\". Nothing was switched.",
+            "The comparison with the files ({}): {problem}. When you know the cause, say it: --explained \"…\". Nothing was switched.",
             path.display()
         ))),
     }
@@ -267,45 +268,25 @@ impl Service {
         }
     }
 
-    /// The way back: the files have everything, may be written, and rule. What they have no place for stays in the database
-    /// and in `pm/`.
-    /// Gives false when only a switch was undone which had been killed.
-    pub fn switch_back(&self) -> Result<bool> {
+    /// A switch killed on its way is put right: the files open again, rule, and are followed. Otherwise the way back
+    /// to the old ledger is closed (DESIGN.md, 11.8): only a half-switched switch can be undone, never the switch itself.
+    pub fn switch_back(&self) -> Result<()> {
         self.switch_back_by_tasks(&|_| {})
     }
 
     #[doc(hidden)]
-    pub fn switch_back_by_tasks(&self, at: At) -> Result<bool> {
+    pub fn switch_back_by_tasks(&self, at: At) -> Result<()> {
         if self.is_half_switched()? {
             self.unguard(&self.ledger(), at)?;
             self.follow_the_files(false)?;
-            return Ok(false);
+            return Ok(());
         }
         if self.lock().mirrors()? {
             return Err(bad("The files rule already."));
         }
-        self.write_the_files()?;
-        let foreign = self.lock().foreign()?;
-        if !foreign.is_empty() {
-            return Err(Refusal {
-                details: foreign,
-                ..Refusal::new(
-                    Code::BadRequest,
-                    "Changed by hand, and not written over: take these over or throw them away first. Nothing was switched back:",
-                )
-            });
-        }
-        let who = crate::server();
-        send(
-            &self.store,
-            &who,
-            None,
-            &Request::SetMode { mode: Mode::Mirror },
-        )?;
-        at("the files rule");
-        self.unguard(&self.ledger(), at)?;
-        self.follow_the_files(false)?;
-        Ok(true)
+        Err(bad(
+            "The way back to the old ledger is closed: the old files and tools are retired (tools/pm/DESIGN.md, 11.8).",
+        ))
     }
 
     /// The agents get these with the first message after the switch.

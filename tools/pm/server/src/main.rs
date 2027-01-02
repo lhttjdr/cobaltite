@@ -10,9 +10,10 @@
 //!   switch    takes over from the files, with the table `--from`; `--next`: the branch in which joined issues are;
 //!             `--explained "<words>"`: why the last comparison with the files (`compare.tsv`) is not clean
 //!   index     builds the index of the search, and with `--new` all of it anew
-//!   switch-back   gives the ledger back to the files
+//!   switch-back   a switch killed on its way: opens the files and lets them rule; the way back to the old ledger
+//!                 is closed (DESIGN.md, 11.8)
 //!
-//! `--write-ledger yes`: a server which has taken over from the files also writes them, and commits them each hour.
+//! `--write-ledger yes`: accepted and inert; the old export of the files is no longer written or committed (DESIGN.md, 11.7).
 //! `--copy-command "<words>"`: gets each day the newest backup as its last word (copy-to-s3.sh).
 
 use actix_web::{App, HttpServer};
@@ -28,24 +29,6 @@ const PER_HOUR: u64 = 240;
 fn all_of_it(refusal: pm_api::Refusal) -> Error {
     let details: String = refusal.details.iter().map(|d| format!("\n  {d}")).collect();
     Error::other(format!("{}{details}", refusal.message))
-}
-
-/// The hourly comparison with the files (`pm-compare.timer`) has a sense only while these rule. `own`: this is the database of
-/// this machine; a trial with another one leaves the timer alone. The switch stands, whatever comes of this.
-fn compares(own: bool, verb: &str) {
-    let words = ["--user", verb, "--now", "pm-compare.timer"];
-    if !own {
-        return;
-    }
-    let done = std::process::Command::new("systemctl").args(words).output();
-    if done.is_ok_and(|d| d.status.success()) {
-        println!("pm-compare.timer: {verb}d");
-    } else {
-        println!(
-            "pm-compare.timer was not {verb}d; do it by hand: systemctl {}",
-            words.join(" ")
-        );
-    }
 }
 
 fn refused(refusal: pm_api::Refusal) -> Error {
@@ -73,13 +56,12 @@ async fn run() -> Result<()> {
         revision: "main".into(),
         pool: home.join(".cobaltite"),
     };
-    let own_database = paths.database.clone();
     let mut explained = None;
     let mut port = 8766;
     let mut every_notice = false;
     let mut next = "next".to_owned();
     let mut anew = false;
-    let (mut to, mut from, mut writes, mut away) = (None, None, false, Vec::new());
+    let (mut to, mut from, mut away) = (None, None, Vec::new());
     let mut words = std::env::args().skip(1).peekable();
     let command = words
         .next_if(|w| !w.starts_with("--"))
@@ -103,7 +85,7 @@ async fn run() -> Result<()> {
             "--from" => from = Some(PathBuf::from(value)),
             "--next" => next = value,
             "--explained" => explained = Some(value),
-            "--write-ledger" => writes = value == "yes",
+            "--write-ledger" => drop(value), // inert since the old export is no longer written
             "--copy-command" => {
                 away = value
                     .split_whitespace()
@@ -141,7 +123,7 @@ async fn run() -> Result<()> {
                 .map_or("nothing".into(), |p| p.display().to_string())
         );
         println!(
-            "issues whose file is newer: {}",
+            "issues changed since the backup: {}",
             if done.newer.is_empty() {
                 "none".into()
             } else {
@@ -157,7 +139,6 @@ async fn run() -> Result<()> {
         return Ok(());
     }
     let database = paths.database.clone();
-    let own = database == own_database;
     let service = Service::start(paths).map_err(refused)?;
     // With a fault in a file on main the service goes on with what it has.
     match service.load(&server()) {
@@ -216,20 +197,13 @@ async fn run() -> Result<()> {
             let given = service
                 .switch(&std::fs::read_to_string(&from)?, &next)
                 .map_err(all_of_it)?;
-            println!("the service rules the ledger now: start the server with --write-ledger yes");
+            println!("the service rules the ledger now");
             Service::told(&given).iter().for_each(|l| println!("{l}"));
-            compares(own, "disable");
             return Ok(());
         }
         "switch-back" => {
-            if service.switch_back().map_err(all_of_it)? {
-                compares(own, "enable");
-                println!("the files rule again: start the server without --write-ledger");
-            } else {
-                println!(
-                    "a switch had been stopped on its way: the files are open again, and rule as before"
-                );
-            }
+            service.switch_back().map_err(refused)?;
+            println!("the switch was stopped on its way; the files rule again, and may be written");
             return Ok(());
         }
         "index" => {
@@ -264,9 +238,6 @@ async fn run() -> Result<()> {
     let warming = service.clone();
     std::thread::spawn(move || warming.warm());
     service.keep_the_index();
-    if writes {
-        service.writes_the_ledger();
-    }
     let reading = service.clone();
     std::thread::spawn(move || {
         if let Err(refusal) = reading.read_the_history() {
@@ -284,12 +255,6 @@ async fn run() -> Result<()> {
         loop {
             // Of each hour and day the first round; a backup waits a little, so that the start is not held up.
             let (hourly, daily) = (round % PER_HOUR == 1, round % (24 * PER_HOUR) == 1);
-            if writes && round.is_multiple_of(4) {
-                say("export", looking.write_the_files().map(drop));
-            }
-            if writes && hourly {
-                say("commit", looking.commit_the_files().map(drop));
-            }
             if daily {
                 say("measurements", looking.tidy_the_measurements());
             }

@@ -6,10 +6,8 @@ use crate::templates::Kind;
 use crate::work::text;
 use crate::{Reader, Result, internal};
 use pm_api::board::{Category, TaskRow};
-use pm_api::reports::{Bar, Coming, Forecast, Past, PastTask, Times, What};
+use pm_api::reports::{Bar, Past, PastTask, Times, What};
 use std::collections::{BTreeMap, HashMap};
-
-const NETWORK: &str = "network.md";
 
 impl Reader {
     pub fn times(&self, around: &Around<'_>) -> Result<Times> {
@@ -60,13 +58,11 @@ impl Reader {
         issues.sort_by(|a, b| {
             (a.over, !a.at_work, a.begin, &a.id).cmp(&(b.over, !b.at_work, b.begin, &b.id))
         });
-        let network = std::fs::read_to_string(around.ledger.join(NETWORK)).unwrap_or_default();
-        let titles = open.iter().map(|w| (w.id.as_str(), w.title.as_str()));
-        let forecast = forecast(&network, &titles.collect(), &|local| self.utc(local));
+        // The forecast from the old network.md is gone with that file; it is null until slice 4 brings it from the database.
         Ok(Times {
             head: desk.head(&open)?,
             issues,
-            forecast,
+            forecast: None,
         })
     }
 }
@@ -234,74 +230,4 @@ fn past(desk: &Desk<'_>, whole: &Whole, lines: &[Line], worked: &[Stretch]) -> O
         over: whole.category == Category::Done,
         tasks: found,
     })
-}
-
-/// The tables of `network.md`: hours from the time in its first line on. None: there is no such file, or it has no time.
-fn forecast(
-    file: &str,
-    titles: &HashMap<&str, &str>,
-    clock: &dyn Fn(&str) -> i64,
-) -> Option<Forecast> {
-    let first = file.lines().next()?;
-    let at = first.char_indices().find_map(|(n, _)| {
-        let time = first.get(n..n + 16)?;
-        let form = time.bytes().enumerate().all(|(n, b)| match n {
-            4 | 7 => b == b'-',
-            10 => b == b' ',
-            13 => b == b':',
-            _ => b.is_ascii_digit(),
-        });
-        form.then(|| clock(time))
-    })?;
-    let mut names: Vec<&str> = Vec::new();
-    let mut items: BTreeMap<String, Coming> = BTreeMap::new();
-    for line in file.lines() {
-        let Some(row) = line.strip_prefix('|') else {
-            names.clear();
-            continue;
-        };
-        let cells: Vec<&str> = row
-            .trim_end()
-            .trim_end_matches('|')
-            .split('|')
-            .map(|c| c.trim().trim_matches('*'))
-            .collect();
-        if cells.contains(&"最早开始") {
-            names = cells;
-            continue;
-        }
-        let cell = |name: &str| Some(*cells.get(names.iter().position(|n| *n == name)?)?);
-        let hours = |name: &str| cell(name)?.split(' ').next()?.parse::<f64>().ok();
-        let item = || {
-            let id = cells[0].strip_prefix('[')?.split_once(']')?.0;
-            Some(Coming {
-                id: id.into(),
-                title: titles.get(id).copied().or_else(|| cell("名称"))?.into(),
-                state: cell("状态")?.into(),
-                hours: hours("剩余")?,
-                begin: hours("最早开始")?,
-                end: hours("最早完成")?,
-                slack: hours("余量")?,
-                waits: cell("等待")
-                    .unwrap_or_default()
-                    .split(|c: char| !c.is_ascii_alphanumeric())
-                    .filter(|w| crate::ledger::is_issue(w))
-                    .map(str::to_owned)
-                    .collect(),
-            })
-        };
-        if let Some(item) = item() {
-            items.insert(item.id.clone(), item);
-        }
-    }
-    let mut items: Vec<Coming> = items.into_values().collect();
-    items.sort_by(|a, b| {
-        let critical = |i: &Coming| i.slack > 0.0;
-        critical(a)
-            .cmp(&critical(b))
-            .then(a.begin.total_cmp(&b.begin))
-            .then(a.end.total_cmp(&b.end))
-            .then_with(|| a.id.cmp(&b.id))
-    });
-    Some(Forecast { at, items })
 }

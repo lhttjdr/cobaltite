@@ -1,6 +1,6 @@
 //! What the charts of the PM read: `GET /api/burn` (燃尽图, 新增与完成, 累积流量图), `/api/ages` (停留过久),
 //! `/api/returns` (退回分析), `/api/estimates` (估算准不准), `/api/load` (负荷与瓶颈),
-//! `/api/path` (关键路径) and `/api/wbs` (工作分解), from the history of the ledger and the reviews (DESIGN.md, 7.8). `cargo test -p pm-api` writes these types
+//! `/api/path` (关键路径) and `/api/wbs` (工作分解), from the history of the database (`change`) and the reviews (DESIGN.md, 7.8). `cargo test -p pm-api` writes these types
 //! for the screens, into `web/src/api/charts.ts`.
 //!
 //! Times are UTC seconds. What is not recorded is null or counted apart, never 0.
@@ -40,7 +40,7 @@ types! {
         /// From its begin on.
         points: Vec<SprintPoint>,
     }
-    /// `GET /api/burn`: a point for each hour in which the ledger was committed, and one for now.
+    /// `GET /api/burn`: a point for each hour in which an issue or a task changed, and one for now.
     Burn { head: Head, points: Vec<BurnPoint>, without_estimate: WithoutEstimate, sprint: SprintBurn }
 
     WaitingTask {
