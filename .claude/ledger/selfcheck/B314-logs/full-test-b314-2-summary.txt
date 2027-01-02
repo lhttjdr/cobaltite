@@ -1,0 +1,232 @@
+[9] gate: text ok
+worktree=koopa-rs-merge-20270102 tree=c50e82ab187260b048900232b549a29e5da49015 started=2027-01-02T11:38:23+0900
+[15] spent today before: {"day": "2027-01-02", "usd": 11.671}
+[66] machine 1 i-0373730c71280f70d (m6a.8xlarge): debug:1/2
+[71] machine 1: started
+[91] check: ok
+[182] build: ok, 379 test binaries
+[243] clippy: ended; precheck.py clippy judges it
+[246] tests: ok, 741 passed in 154 binaries
+[246] ended
+join_check=ok
+gate_exit=0 gate_secs=252
+[324] gate: green
+[370] machine 3 i-067c2a5061e9b2266 (c7i.8xlarge): oracle:1/3 three_ways
+[380] machine 4 i-0c347c61b6f61039f (c7i.8xlarge): debug:2/2
+[383] machine 3: started
+[384] machine 4: started
+[388] machine 2 i-01cfccddfd8ab8a48 (c6i.8xlarge): release mq oracle:2,3/3 coverage_java
+[394] machine 2: started
+[1369] machine 3: ok after 999 s
+[1396] machine 4: ok after 1016 s
+[1488] machine 1: ok after 1422 s
+[2126] machine 2: ok after 1738 s
+check_exit=0 check_warnings=0 check_secs=253
+oldest_rust_exit=0 oldest_rust_secs=949
+test_list_exit=0
+test_build_exit=0 binaries_built=379 test_build_secs=253
+part=1/2 binaries_here=122
+binaries 158 passed 3181 failed 0
+test_exit=0
+test_secs=1412
+test_list_exit=0
+test_build_exit=0 binaries_built=379 test_build_secs=111
+part=2/2 binaries_here=256
+binaries 264 passed 5169 failed 0
+test_exit=0
+test_secs=1011
+three_ways_build_exit=0 three_ways_build_secs=59
+test results::a_program_varies_only_by_hand ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::a_slow_machine_is_no_change ... ok
+test results::changed_results_are_told ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results_of_run has been running for over 60 seconds
+test results_of_run ... ok
+test result: ok. 34 passed; 0 failed; 1 ignored; 0 measured; 1 filtered out; finished in 918.02s
+three_ways_exit=0 three_ways_secs=977
+coverage_java_build_exit=0 coverage_java_build_secs=55
+coverage_java_begins=175
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 1553.19s
+coverage_java_exit=0 coverage_java_secs=1729
+release_build_exit=0 release_build_secs=65
+koopa.tsv: 1 of 1 files checked, 0 differ
+koopa_free.tsv: 1 of 1 files checked, 0 differ
+test koopa_samples ... ok
+cobol85.tsv: 510 of 510 files checked, 0 differ
+test cobol85 ... ok
+cobol85_pp.tsv: 459 of 459 files checked, 0 differ
+test cobol85_preprocessing ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+golden_exit=0
+golden_secs=69
+GC in Java: 403 programs, 387 translated, 387 the same, 16 refused, 0 different, 0 not compiled by javac
+IBM in Java: 392 programs, 384 translated, 384 the same, 8 refused, 0 different, 0 not compiled by javac
+ISO1985 in Java: 403 programs, 386 translated, 386 the same, 17 refused, 0 different, 0 not compiled by javac
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 109.29s
+nist_java_exit=0
+nist_java_secs=175
+oracle_build_exit=0 oracle_build_secs=69
+oracle_ready_files=used
+cobaltite-oracle-ja16sjis ready
+cobaltite-oracle ready
+oracle_ready_secs=50
+oracle al32utf8 //localhost:1521/CBL_R7BC_C35_ORACLE
+oracle ja16sjis //localhost:1522/CBL_R7BC_C35_ORACLE
+oracle_databases_secs=59
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 664.06s
+listener of cobaltite-oracle: 0 refusals during the run
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+oracle_secs=733
+oracle_exit=0 oracle_secs=737
+oracle_check_exit=0 oracle_check_warnings=0 oracle_check_secs=64
+oracle_build_exit=0 oracle_build_secs=109
+oracle_ready_files=used
+cobaltite-oracle-ja16sjis ready
+cobaltite-oracle ready
+oracle_ready_secs=60
+oracle al32utf8 //localhost:1521/CBL_R6F6_10E0_ORACLE
+plsql al32utf8 //localhost:1521/CBL_R6F6_10E0_PLSQL
+settings al32utf8 //localhost:1521/CBL_R6F6_10E0_SETTINGS
+oracle ja16sjis //localhost:1522/CBL_R6F6_10E0_ORACLE
+plsql ja16sjis //localhost:1522/CBL_R6F6_10E0_PLSQL
+sjis ja16sjis //localhost:1522/CBL_R6F6_10E0_SJIS
+oracle_databases_secs=84
+test result: ok. 146 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 523.92s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 63.14s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 314.45s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 129.03s
+listener of cobaltite-oracle: 0 refusals during the run
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+oracle_pdb_test: left out, as tools/oracle-*.sh are those of main
+settings_secs=173
+sjis_secs=239
+oracle_secs=424
+plsql_secs=636
+oracle_exit=0 oracle_secs=642
+mq_check_exit=0 mq_check_warnings=0 mq_check_secs=46
+mq_build_exit=0 mq_build_secs=63
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.38s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+mq_exit=0 mq_secs=204
+diagrams of Micro Focus, level 12 transcribed: 9/9 (100.0%), 0 of the older versions only; 11 specs, 172 sentences
+diagrams of OpenESQL transcribed: 65/65 (100.0%), 0 of the older versions only; 87 specs, 598 sentences
+diagrams of Hitachi COBOL2002 transcribed: 348/348 (100.0%), 0 of the older versions only; 348 specs, 2282 sentences
+diagrams of RM/COBOL transcribed: 335/335 (100.0%), 0 of the older versions only; 328 specs, 2654 sentences
+diagrams of ACUCOBOL-GT transcribed: 275/275 (100.0%), 0 of the older versions only; 275 specs, 4250 sentences
+diagrams of IBM Enterprise COBOL transcribed: 298/300 (99.3%), 0 of the older versions only; 315 specs, 2585 sentences
+diagrams of Fujitsu NetCOBOL transcribed: 575/575 (100.0%), 0 of the older versions only; 598 specs, 4075 sentences
+diagrams of Micro Focus transcribed: 654/654 (100.0%), 28 of the older versions only; 852 specs, 8245 sentences
+GC: 403 programs compiled; messages.tsv in /home/ubuntu/t-release/tmp/nist-compiled/GC tells why the others were not
+ISO1985: 403 programs compiled; messages.tsv in /home/ubuntu/t-release/tmp/nist-compiled/ISO1985 tells why the others were not
+IBM: 392 programs compiled; messages.tsv in /home/ubuntu/t-release/tmp/nist-compiled/IBM tells why the others were not
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.21s
+nist_compile_exit=0
+nist_compile_secs=138
+debug in all: binaries 430 passed 8384 failed 0
+skipped:
+      2 a_failed_run_rolls_back_through_odbc_ibk1742952485065: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 application_of_connect_through_odbc_zao1742952516965: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 a_run_which_ends_in_a_transaction_through_odbc_usq055: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 autocommit_through_odbc_hrdbrhsqlo06: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 binary_columns_through_odbc_guid_54084bf1: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 binary_parameters_through_odbc_tvg1742952540748_guid_4c913416: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 calls_in_dynamic_sql_through_odbc_cdz1742952471651: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 calls_of_postgresql_through_odbc_iaq1742951816041: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 calls_through_odbc_iaq1742951816041: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 calls_with_host_tables_through_odbc_yiw1742952217328: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 changes_of_procedures_through_odbc_hrdbrhsqlo06: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 connect_reset_with_changes_through_odbc_usq058: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 connect_through_odbc_bcj1764777205979: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 cursors_through_odbc_by_behavior_hrdbrhsqlo08: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 definitions_commit_with_mysql_through_odbc_usq055: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 describe_bind_variables_through_odbc_hrdbrhesql0c: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 describe_through_odbc_hrdbrhesql0c: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 describe_through_odbc_usq074_usq075: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 detectdate_server_through_odbc_xcz1742952523748: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 disconnect_through_odbc_iij1742952484981_hqm1742952528237: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 dynamic_sql_through_odbc_jmt1742952515913: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 dynamic_sql_through_odbc_usq064: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 execute_immediate_discards_parameters_through_odbc_ezh1742952515167: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 execute_of_a_query_through_odbc_usq063: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 execute_with_host_tables_through_odbc_xhp1742952515067: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 fetch_into_host_tables_through_odbc_hrdbrhesql0i: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 fetch_without_into_through_odbc_hrdbrhesql0i: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 floating_point_through_odbc_uie1742952528511: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 fraction_of_a_record_through_odbc_usq135_rkz1742952528124: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 get_diagnostics_through_odbc_ykl1742952515265: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 guide_of_calls_in_dynamic_sql_through_odbc_cdz1742952471651: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 hexadecimal_floating_point_through_odbc_uie1742952528511: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 host_tables_through_odbc_hrdbrhesql0k: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 init_through_odbc_hqm1742952528237: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 level_49_group_through_odbc_tvg1742952540748: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 level_49_text_into_binary_columns_through_odbc_tvg1742952540748: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 not_done_through_odbc_yet_hrdbrhsqlo0b: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz1742952471651_hrdbrhesql0l: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 operands_of_disconnect_through_odbc_iij1742952484981: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 options_and_information_through_odbc_zao1742952516965_dvh1742952516867: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 picxbinding_through_odbc_ski1742952487030: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 positioned_update_through_odbc_bmh1742952517431: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 prepared_at_another_connection_through_odbc_usq065: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 prepared_before_disconnect_through_odbc_usq131_iij1742952484981: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 prepared_cursor_for_read_only_through_odbc_vrs1742952484075: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 routines_not_known_before_the_call_through_odbc_iaq1742951816041: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 scrollable_cursors_through_odbc_wyi1742952484157: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 select_into_and_cursors_through_odbc_hrdbrhsqlo0b: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 set_connection_through_odbc_yfj1742952516683: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      7 Skipped: apps/cobaltite-gui has no node_modules (npm ci).
+      1 skipped: COBALTITE_NIST_JAVA is not 1
+      2 sqlcode_of_the_driver_through_odbc_fne1742952527671: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 storage_of_a_call_in_dynamic_sql_which_is_gone_through_odbc_hrdbrhesql0l: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 texts_cut_through_odbc_iaf1742952518103: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 texts_of_minus_19701_and_19702_through_odbc_usq059: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 varbinary_through_odbc_tvg1742952540748: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 warnings_of_select_into_through_odbc_fne1742952527671: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 what_a_run_changed_through_odbc_usq055: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+      2 what_a_run_may_have_changed_through_odbc_usq055: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)
+worktree=koopa-rs-merge-20270102 tree=c50e82ab187260b048900232b549a29e5da49015 started=2027-01-02T11:38:23+0900
+machines now: i-0920d1852a6a7822b running; 
+spent today after: {"day": "2027-01-02", "usd": 13.536}
+KEPT UP: machine 3 i-067c2a5061e9b2266; when done: /home/demo/.cobaltite/ec2/pool.sh down i-067c2a5061e9b2266
+logs=/home/demo/.cobaltite/logs/pm-20270102-113813
+total_secs=2134
+pm_green=yes

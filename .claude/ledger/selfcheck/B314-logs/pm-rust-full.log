@@ -1,0 +1,827 @@
+   Compiling pm-server v0.1.0 (/home/demo/Workspaces/koopa-rs-merge-20270102/tools/pm/server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.47s
+     Running unittests src/lib.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-api/1455440cbaf78318/out/pm_api-1455440cbaf78318)
+
+running 3 tests
+test reports::tests::the_types_of_the_reports ... ok
+test board::tests::the_types_of_the_screens ... ok
+test charts::tests::the_types_of_the_charts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-cli/86252a33503f8794/out/pm-86252a33503f8794)
+
+running 6 tests
+test show::tests::long_texts_are_cut_with_a_sign ... ok
+test show::chat_tests::history_prints_the_words_of_the_user_from_chat ... ok
+test client::tests::parts_and_answers ... ok
+test show::tests::no_text_is_cut_without_the_way_to_the_rest ... ok
+test show::tests::times_of_the_machine ... ok
+test show::tests::what_can_be_begun_is_not_pushed_out_by_what_is_in_work ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/commands.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-cli/f080131d601ec3b7/out/commands-f080131d601ec3b7)
+
+running 11 tests
+test a_check_refuses_what_a_push_would_and_only_that ... ok
+test a_lost_answer_is_told_and_nothing_is_done_twice ... ok
+test chat_inbox_read_marked_and_brief_json ... ok
+test a_service_which_says_nothing_is_away ... ok
+test person_show_prints_the_agent_type ... ok
+test few_lines_of_many_hits ... ok
+test a_file_there_and_back ... ok
+test template_load_prints_a_roles_drift_and_succeeds_after ... ok
+test wrong_use_ends_with_2 ... ok
+test without_an_answer_it_ends_with_3 ... ok
+test a_session_of_each_command ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.21s
+
+     Running tests/notices.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-cli/ec9bf5c0dd3ab76c/out/notices-ec9bf5c0dd3ab76c)
+
+running 7 tests
+test brief_no_task ... ok
+test empty_messages_of_notices ... ok
+test dispatch_lines ... ok
+test empty_messages_and_fields ... ok
+test notices_paging_keeps_after_in_place ... ok
+test notices_lines_show_brief_dispatch_and_paging ... ok
+test show_delivery_block ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running unittests src/lib.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/933b7f4633854bc1/out/pm_core-933b7f4633854bc1)
+
+running 67 tests
+test agents::tests::each_line_of_the_table_of_ended_agents ... ok
+test backup::tests::numbers_are_found_in_names ... ok
+test agents::tests::times ... ok
+test claims::tests::claims_with_a_path_in_common ... ok
+test facts::tests::hours_which_name_their_kind ... ok
+test agents::tests::agents_are_found_by_a_token_in_a_message_to_them ... ok
+test facts::tests::the_number_of_a_delivery ... ok
+test agents::tests::each_kind_of_line_of_a_transcript ... ok
+test facts::tests::why_a_file_waits ... ok
+test files::tests::parts_of_a_text ... ok
+test files::tests::what_the_comment_takes_from_a_report ... ok
+test hidden::tests::words_and_keys_are_hidden_and_lines_stay ... ok
+test leads::tests::words_and_their_lines ... ok
+test hidden::tests::a_word_over_the_lines_of_a_difference ... ok
+test facts::tests::the_lines_of_the_pm_about_a_delivery ... ok
+test ledger::parse::tests::an_issue_file_with_everything_that_is_unusual ... ok
+test ledger::parse::tests::what_is_just_being_written_is_no_issue ... ok
+test leads::tree::tests::a_word_finds_its_files ... ok
+test ledger::side::tests::each_table_of_an_item_is_written ... ok
+test leads::tree::tests::secrets_have_names ... ok
+test machines::tests::names ... ok
+test names::tests::ids_of_tasks ... ok
+test points::tests::floors_and_factors ... ok
+test machines::tests::limits_of_the_file ... ok
+test reports::tests::a_file_which_is_not_whole_gives_nothing ... ok
+test reports::tests::whose_run_it_is ... ok
+test reports::tests::what_a_run_does ... ok
+test rows::tests::a_question_cannot_write_and_versions_cannot_be_passed_by ... ok
+test rows::tests::a_row_written_past_the_history_is_not_kept ... ok
+test backup::tests::of_old_ones_the_last_of_each_day_stays ... ok
+test rows::tests::bytes_and_fractions_come_back_as_they_were ... ok
+test schema::tests::a_new_form_is_taken_after_a_copy ... ok
+test rows::tests::rows_of_the_old_files_have_a_place ... ok
+test search::names::tests::each_kind_of_name ... ok
+test search::names::tests::fenced_code_names_nothing ... ok
+test search::names::tests::links_lead_from_the_place_of_the_text ... ok
+test search::sources::tests::the_state_of_an_issue_is_that_of_its_tasks ... ok
+test search::sources::tests::what_a_path_says ... ok
+test search::texts::tests::a_text_is_divided ... ok
+test search::texts::tests::pieces_do_not_disturb_each_other ... ok
+test search::texts::tests::titles_have_no_marks ... ok
+test search::tree::tests::patterns ... ok
+test search::tree::tests::the_files_of_this_folder_can_be_read ... ok
+test search::words::tests::nothing_in_a_question_is_an_operator ... ok
+test search::words::tests::texts_and_questions_have_one_form ... ok
+test search::words::tests::the_line_with_the_words_is_shown ... ok
+test secrets::tests::a_key_without_an_end_takes_the_rest_and_several_are_counted ... ok
+test secrets::tests::a_phrase_on_two_lines_is_one ... ok
+test secrets::tests::a_text_of_two_bytes_a_letter ... ok
+test rows::tests::the_history_itself_cannot_be_changed ... ok
+test secrets::tests::each_kind_is_found_with_its_line_and_masked ... ok
+test secrets::tests::each_form_is_found ... ok
+test schema::tests::the_files_come_to_a_database_in_use ... ok
+test surface::tests::a_block_reads_none_or_items_and_the_last_counts ... ok
+test secrets::tests::what_only_looks_like_one_stays ... ok
+test surface::tests::a_catalog_reads_its_columns_and_names_the_bad_line ... ok
+test workflow::tests::a_state_in_use_needs_a_successor ... ok
+test workflow::tests::a_kind_of_work_has_one_workflow ... ok
+test workflow::tests::a_transition_is_refused_with_what_is_missing ... ok
+test secrets::tests::nothing_in_between_hides_one ... ok
+test workflow::tests::each_kind_of_a_workflow_is_one_of_a_type ... ok
+test workflow::tests::the_columns_stand_in_the_order_of_the_states ... ok
+test workflow::tests::the_other_workflows ... ok
+test workflow::tests::who_may_do_what ... ok
+test workflow::tests::what_a_state_and_a_transition_may_have ... ok
+test workflow::tests::each_fault_is_told_with_its_line ... ok
+test programs::tests::a_program_has_its_time ... ok
+
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/board.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/d7474a5ada2f3d90/out/board-d7474a5ada2f3d90)
+
+running 14 tests
+test an_epic_which_is_none ... ok
+test an_issue_which_is_done_and_not_pushed ... ok
+test one_issue_with_its_events_and_what_can_be_done ... ok
+test a_blocked_issue_shows_it_on_its_open_tasks ... ok
+test a_delivery_is_an_issue ... ok
+test the_backlog ... ok
+test the_labels_and_the_file_in_force ... ok
+test issues_of_other_types ... ok
+test what_cannot_be_read_is_told ... ok
+test the_word_of_the_pm_holds_when_this_service_rules ... ok
+test what_stands_on_the_board ... ok
+test who_is_at_it_and_since_when ... ok
+test what_waits_for_its_push_stays ... ok
+test the_state_of_each_task ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+
+     Running tests/carry.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/a76dda9f9c51200f/out/carry-a76dda9f9c51200f)
+
+running 3 tests
+test what_is_not_renewed ... ok
+test killed_on_the_way ... ok
+test what_only_the_service_has_goes_with_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/change.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/eba4e9490ad4370d/out/change-eba4e9490ad4370d)
+
+running 28 tests
+test a_flag_which_waited_for_an_issue_is_told_and_stays ... ok
+test a_delivery_without_its_push_is_given_up ... ok
+test a_blocked_issue_makes_the_integration_test_due_again ... ok
+test a_return_has_its_reason_and_the_author_goes_on ... ok
+test a_sprint_which_was_ended_meanwhile_takes_nothing ... ok
+test a_blocked_task_and_a_blocked_issue_stop_the_work ... ok
+test a_push_needs_its_confirmations_and_no_blocked_issue ... ok
+test a_sprint_is_started_and_ended_by_hand ... ok
+test a_task_keeps_its_exact_state ... ok
+test a_task_is_given_only_to_who_is_free_and_does_such_work ... ok
+test a_verb_does_not_jump_over_a_state ... ok
+test a_verdict_is_that_of_the_reviewer_who_was_given_it ... ok
+test a_task_taken_back_puts_its_issue_into_work_again ... ok
+test an_agent_does_what_its_role_may_with_its_own_task ... ok
+test an_issue_which_somebody_moved_meanwhile_stays_there ... ok
+test an_issue_stands_in_one_sprint_and_a_running_one_asks_why ... ok
+test the_first_sprint_begun_and_ended_before_its_day_brings_no_other ... ok
+test only_the_transitions_of_the_file_and_only_from_their_state ... ok
+test the_page_says_what_stops_each_button ... ok
+test back_to_the_beginning_left_out_and_opened_again ... ok
+test the_later_of_two_changes_is_refused ... ok
+test a_whole_delivery_by_the_numbers_of_the_board ... ok
+test the_user_brings_a_task_from_one_column_to_the_next ... ok
+test the_parts_of_what_is_pushed ... ok
+test what_the_ledger_called_blocked_can_be_taken_away ... ok
+test what_is_done_and_not_pushed_stays_in_the_sprint_which_ends ... ok
+test the_tasks_of_a_pushed_delivery_stay_as_they_are ... ok
+test the_push_takes_the_commit_or_the_tip_of_main ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.60s
+
+     Running tests/changes.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/f2be605ea5033da1/out/changes-f2be605ea5033da1)
+
+running 18 tests
+test a_key_is_for_one_request_of_one_user_and_for_a_day ... ok
+test a_change_tells_what_was_before_and_why ... ok
+test a_reader_cannot_write ... ok
+test a_refusal_is_not_kept_for_its_key ... ok
+test a_field_conflicts_only_with_itself ... ok
+test a_repeated_request_which_changed_nothing_still_changes_nothing ... ok
+test a_text_is_changed_with_its_version_and_added_to_without ... ok
+test issues_and_tasks_have_numbers_and_places ... ok
+test many_at_once_lose_nothing ... ok
+test a_long_history_says_that_there_is_more ... ok
+test opened_again_it_is_the_same ... ok
+test the_history_of_an_issue_has_that_of_its_tasks_and_no_other ... ok
+test the_list_of_tables_is_that_of_the_database ... ok
+test a_long_list_comes_in_parts ... ok
+test what_is_so_already_is_no_change ... ok
+test what_is_not_well_formed_changes_nothing ... ok
+test no_change_is_without_history ... ok
+test a_request_sent_twice_is_done_once ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.51s
+
+     Running tests/charts.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/c6395c8d137d58d0/out/charts-c6395c8d137d58d0)
+
+running 19 tests
+test a_history_which_cannot_be_read_is_told ... ok
+test an_issue_which_has_passed_waits_for_the_push_on_the_path ... ok
+test another_priority_is_added_or_goes_and_what_is_opened_again_is_new ... ok
+test changes_after_the_last_export_are_replayed_by_the_backfill ... ok
+test a_sprint_begins_at_nine_with_what_was_chosen_for_it ... ok
+test estimates_need_both_figures ... ok
+test no_git_history_of_old_task_files_records_without_git ... ok
+test left_is_what_was_added_less_what_is_over ... ok
+test missing_old_files_or_git_refuse_rather_than_change_the_figures ... ok
+test how_long_an_issue_stands_and_what_the_finished_ones_took ... ok
+test the_frozen_takeover_point_is_the_same_for_all_and_high ... ok
+test the_issues_of_a_sprint_of_the_service_go_before_those_of_the_files ... ok
+test the_critical_path ... ok
+test the_tree_of_the_work ... ok
+test the_history_of_the_old_files_is_kept_once ... ok
+test too_few_finished_issues_say_nothing ... ok
+test verdicts_and_what_the_returns_speak_of ... ok
+test where_the_issues_wait_and_for_whom ... ok
+test without_a_history_the_path_and_the_tree_are_there ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/chat.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/275b659e84169ad8/out/chat-275b659e84169ad8)
+
+running 49 tests
+test a_mirror_names_loosely ... ok
+test a_mirror_is_not_a_message_of_chat ... ok
+test a_message_is_posted_and_threads ... ok
+test a_message_is_posted ... ok
+test a_role_mention_goes_through_the_pm ... ok
+test an_ask_waits_for_the_pm ... ok
+test after_poll_stops_at_the_last_returned ... ok
+test an_ask_and_a_decision_and_give ... ok
+test channels_start_at_a_fence ... ok
+test an_ask_and_a_decision ... ok
+test chat_never_leaves_the_database ... ok
+test chat_settings_absent_null_and_value ... ok
+test conductor_user_and_old_hello ... ok
+test channels_and_their_ids ... ok
+test changing_and_withdrawing_a_message ... ok
+test mentions_give_deliveries ... ok
+test direct_channels_and_their_two_people ... ok
+test entries_are_shown_and_not_copied ... ok
+test notices_of_changes ... ok
+test mentions_name_as_in_a_comment ... ok
+test outbox_digest_and_wake ... ok
+test flood_of_each_kind_and_mirrors ... ok
+test permissions_and_directs ... ok
+test pm_skips_entries_in_a_channel_owed_a_delivery ... ok
+test notice_inputs_and_no_notice ... ok
+test retire_and_deliveries ... ok
+test take_hook_mirror_and_move ... ok
+test private_words_and_secrets ... ok
+test the_conductor_delivery_acts_in_process ... ok
+test the_length_and_the_limits_of_text ... ok
+test reads_work_in_mirror_mode_and_writes_do_not ... ok
+test notices_of_every_kind_and_no_notice ... ok
+test the_outbox_and_its_delivery ... ok
+test the_rows_look_alike ... ok
+test the_tables_and_their_migration ... ok
+test the_user_word_in_wake ... ok
+test the_limits_of_delivery_and_task_and_the_wait_formula ... ok
+test thread_only_channels ... ok
+test the_permissions_of_chat ... ok
+test thread_view_and_withdraw_edit ... ok
+test threads_and_their_roots ... ok
+test too_fast_and_slow_seconds ... ok
+test told_from_a_message_of_the_user ... ok
+test who_an_agent_reaches ... ok
+test unread_and_read_and_fence ... ok
+test who_the_user_reaches ... ok
+test words_for_the_user_through_the_pm ... ok
+test unread_and_read ... ok
+test the_channel_list_orders_filters_and_caps ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.51s
+
+     Running tests/code.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/99b1e091fb389609/out/code-99b1e091fb389609)
+
+running 38 tests
+test diff_list ... ok
+test diff_many_files ... ok
+test diff_ids ... ok
+test diff_binary ... ok
+test diff_merge ... ok
+test diff_same ... ok
+test diff_path_beyond_cap ... ok
+test file_notes ... ok
+test file_of_order ... ok
+test diff_path_match ... ok
+test file_unknown_place ... ok
+test file_working ... ok
+test diff_text ... ok
+test file_parts ... ok
+test file_working_alias ... ok
+test file_worktree ... ok
+test graph_masked ... ok
+test graph_missing_tool ... ok
+test graph_no_graph ... ok
+test graph_order_and_program_refusal ... ok
+test graph_program_rule ... ok
+test graph_project ... ok
+test graph_refused ... ok
+test graph_runs ... ok
+test manual_in_place ... ok
+test masked_flag ... ok
+test paths_not_opened_as_asked ... ok
+test graph_timeout ... ok
+test places_issue_of_worktree ... ok
+test places_without_worktrees ... ok
+test graph_caps ... ok
+test places_main_and_worktrees ... ok
+test refs ... ok
+test secrets_never_shown ... ok
+test tree_dir ... ok
+test tree_lists_real_files_only ... ok
+test tree_main_root ... ok
+test tree_worktree ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.79s
+
+     Running tests/files.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/027496eabc9ed0f2/out/files-027496eabc9ed0f2)
+
+running 17 tests
+test a_report_which_fails_holds_up_no_other ... ok
+test a_log_is_looked_through ... ok
+test a_report_of_a_helper_finds_the_helper ... ok
+test a_content_is_there_once_and_the_newest_is_that_which_was_made_last ... ok
+test a_report_which_is_moved_stays_the_word_of_an_agent ... ok
+test agents_which_report_to_nobody_here ... ok
+test an_agent_without_a_report_is_told ... ok
+test secrets_are_refused_with_their_line_and_taken_out_of_a_report ... ok
+test no_report_is_the_word_of_the_pm ... ok
+test the_comment_of_a_report ... ok
+test an_agent_goes_on_with_a_second_task ... ok
+test the_logs_of_a_hand_over ... ok
+test the_last_message_says_whose_a_report_is ... ok
+test there_is_room_for_so_much ... ok
+test the_order_of_the_events_says_what_is_a_report ... ok
+test who_gives_and_who_takes_away ... ok
+test each_kind_has_its_limits_and_its_form ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.19s
+
+     Running tests/leads.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/8e8f07d2e6ae62ed/out/leads-8e8f07d2e6ae62ed)
+
+running 6 tests
+test a_private_word_on_two_lines_is_hidden_everywhere ... ok
+test each_form_of_a_word ... ok
+test a_commit_with_its_files_and_its_difference ... ok
+test what_only_the_branch_of_the_issue_has ... ok
+test files_are_shown_and_never_those_which_no_list_has ... ok
+test what_the_branch_has_instead_stands_first ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.27s
+
+     Running tests/ledger.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/424ff467daf38e8d/out/ledger-424ff467daf38e8d)
+
+running 24 tests
+test a_backup_of_another_form ... ok
+test a_damaged_copy_is_no_backup ... ok
+test a_ledger_is_taken_over_only_into_an_empty_database ... ok
+test a_file_which_is_just_being_written_is_left_for_the_next_pass ... ok
+test a_file_which_somebody_else_changed_is_not_written_over ... ok
+test a_move_on_the_board_stands_in_the_files ... ok
+test a_number_which_is_taken_is_given_anew ... ok
+test a_restore_finds_ids_of_deleted_task_files_in_git_history ... ok
+test an_export_into_the_ledger_itself_is_refused ... ok
+test a_pass_writes_only_what_differs ... ok
+test everything_is_taken_over ... ok
+test files_which_were_changed_after_the_way_back_rule ... ok
+test files_which_change_all_the_time ... ok
+test headings_and_lists_within_a_text_stay_within_it ... ok
+test the_export_is_committed_on_main_and_not_during_a_delivery ... ok
+test the_progress_follows_each_pass ... ok
+test every_column_comes_back_from_the_files ... ok
+test the_versions_of_the_templates_come_back ... ok
+test a_backup_and_the_way_back_to_it ... ok
+test what_was_done_here_stands_in_the_files ... ok
+test what_was_not_changed_is_written_back_byte_for_byte ... ok
+test who_stands_in_the_old_files ... ok
+test while_the_files_rule_only_the_team_and_the_goals_are_changed_here ... ok
+test what_would_break_the_form_of_a_file_is_refused ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.59s
+
+     Running tests/machines.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/b122dac6a9d02552/out/machines-b122dac6a9d02552)
+
+running 17 tests
+test a_full_test_keeps_its_machines ... ok
+test a_delivery_is_first_and_nobody_waits_behind_one_who_cannot_go ... ok
+test a_held_machine_is_given_back ... ok
+test a_command_seen_before_gives_its_minutes ... ok
+test a_killed_script_frees_its_place ... ok
+test a_script_whose_machine_has_no_place_or_which_is_gone ... ok
+test a_new_machine_with_its_tools_is_ready ... ok
+test an_old_report_is_not_known_while_the_service_answers ... ok
+test one_more_machine_within_the_limits ... ok
+test a_problem_which_was_taken_up_wakes_nobody_until_it_stays ... ok
+test a_wish_and_the_last_machine_are_taken_when_half_full ... ok
+test the_state_and_the_files_of_the_pool ... ok
+test what_is_no_problem ... ok
+test the_machine_which_a_run_takes ... ok
+test what_was_given_counts_at_once_and_for_a_minute ... ok
+test what_asks_for_one_more_machine ... ok
+test each_problem_at_its_limit ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/mentions.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/9a9c26cc1e618bcb/out/mentions-9a9c26cc1e618bcb)
+
+running 4 tests
+test code_and_quotes_are_silent ... ok
+test longest_word_and_boundaries ... ok
+test loose_keeps_unknown ... ok
+test strict_names_and_refusals ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/notices.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/85c69348b03b5158/out/notices-85c69348b03b5158)
+
+running 57 tests
+test sn_001_none_hand_over_makes_no_notice_but_one_submit ... ok
+test set_item_of_another_field_keeps_the_pending_submit ... ok
+test sn_002_missing_block_is_refused_with_nothing_written ... ok
+test fault_order_is_that_of_the_design_table ... ok
+test sn_003_surface_catalog_files_consumers_and_fields ... ok
+test sn_004_files_only_all_fronts_all_dialects ... ok
+test sn_005_sn_046_surface_and_explicit_files_union_without_repeat ... ok
+test sn_006_sn_007_sn_008_sn_009_sn_013_normalisation_and_order ... ok
+test sn_010_none_pair_codes_none_and_ir_place_size ... ok
+test sn_018_to_sn_020_no_catalog_and_catalog_in_force ... ok
+test sn_026_path_norm ... ok
+test sn_028_sn_032_sn_044_all_faults_listed_in_item_order ... ok
+test sn_045_no_result_is_refused_missing ... ok
+test sn_047_dialect_version ... ok
+test sn_051_sn_062_sn_063_return_supersedes_and_new_block_accepted ... ok
+test sn_033_sn_034_sn_154_sn_155_sn_156_limits ... ok
+test sn_052_sn_070_no_reviewer_accepts_at_once_and_still_checks_the_block ... ok
+test sn_056_to_sn_058_non_written_tasks_are_never_read ... ok
+test sn_035_to_sn_043_block_boundaries_and_top_level ... ok
+test sn_059_sn_060_sn_153_reuse_of_another_tasks_block ... ok
+test sn_061_resubmit_same ... ok
+test sn_064_pass_own_only ... ok
+test sn_062_sn_068_sn_069_skip_drop_reopen_and_accept ... ok
+test sn_065_sn_066_author_and_commits ... ok
+test sn_070_sn_119_a_notice_never_refuses ... ok
+test sn_071_to_sn_085_sn_123_to_sn_125_sn_148_to_sn_150_query ... ok
+test sn_082_sn_148_order_by_number_and_paging ... ok
+test sn_087_to_sn_092_sn_095_relevance_and_cap ... ok
+test sn_091_no_claims ... ok
+test sn_095_duty ... ok
+test sn_096_sn_146_dispatch_cap_and_term ... ok
+test sn_090_not_accepted_excluded ... ok
+test sn_097_to_sn_105_wake_lines_and_kinds ... ok
+test sn_098_not_pending ... ok
+test sn_099_no_match ... ok
+test sn_101_pending_not_woken ... ok
+test sn_102_own_not_woken ... ok
+test sn_100_wake_many ... ok
+test sn_108_catalog_id ... ok
+test sn_109_catalog_all_faults ... ok
+test sn_117_migration_and_counts ... ok
+test sn_115_no_work_export ... ok
+test sn_103_wake_order ... ok
+test sn_128_move_handover_done ... ok
+test sn_132_skip_supersedes ... ok
+test sn_133_open_after ... ok
+test sn_135_blocked_keeps ... ok
+test sn_136_setmode_done ... ok
+test sn_138_same_round_resubmit ... ok
+test sn_137_give_up ... ok
+test sn_141_sn_142_catalog_load_and_removal_keeps_the_one_before ... ok
+test sn_162_catalog_extra_columns ... ok
+test sn_144_wake_returned_not_told ... ok
+test sn_166_expected_field ... ok
+test sn_145_wake_returned_nobody ... ok
+test sn_167_bad_dialect ... ok
+test sn_011_to_sn_050_each_fault_line_with_its_remedy ... ok
+
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.19s
+
+     Running tests/people.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/c0c85c5fd4ff1e1c/out/people-c0c85c5fd4ff1e1c)
+
+running 11 tests
+test a_database_of_form_4 ... ok
+test a_load_changes_only_what_the_file_changed ... ok
+test a_file_which_cannot_be_written_takes_no_change ... ok
+test killed_while_the_file_is_written ... ok
+test names_change_hands ... ok
+test no_load_of_the_roles_makes_a_member ... ok
+test a_dispatch_makes_nobody ... ok
+test what_the_page_changed_comes_into_the_file ... ok
+test one_agent_is_one_member ... ok
+test each_fault_of_the_file_with_its_line ... ok
+test a_member_is_changed_on_the_page_with_a_reason ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/planning.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/a5eb74a66e009dca/out/planning-a5eb74a66e009dca)
+
+running 25 tests
+test a_claim_which_stands_in_the_way_is_named ... ok
+test a_paused_issue_waits_for_a_delivery_too ... ok
+test a_dispatch_tells_how_much_is_in_work ... ok
+test a_change_after_the_integration_test_makes_it_due_again ... ok
+test a_push_sets_the_priorities_which_follow_from_the_points ... ok
+test a_session_in_the_place_of_the_pm_is_told ... ok
+test a_delivery_from_its_opening_to_its_push ... ok
+test a_red_integration_test_goes_back_to_the_issues_at_fault ... ok
+test a_red_issue_leaves_the_delivery_and_keeps_its_red ... ok
+test a_sprint_without_a_goal_and_a_service_that_was_away ... ok
+test a_sprint_goes_from_nine_to_nine ... ok
+test after_a_sprint_come_its_report_and_the_retrospective ... ok
+test agents_which_are_gone_quiet_or_wait_for_a_dead_run ... ok
+test only_the_user_cancels_a_sprint ... ok
+test a_test_under_way_begins_again_when_an_issue_changes ... ok
+test the_human_may_write_the_brief ... ok
+test an_issue_pushed_after_nine_counts_where_its_tasks_were_done ... ok
+test the_plan_of_a_day_is_made_in_the_day ... ok
+test the_order_of_work ... ok
+test what_is_proposed_for_the_next_sprint ... ok
+test the_pm_leaves_out_nothing_of_a_delivery ... ok
+test several_deliveries_are_under_way ... ok
+test the_pm_takes_an_issue_of_a_delivery_back ... ok
+test who_wrote_an_issue_of_a_delivery_does_not_review_its_test ... ok
+test what_the_pm_sees_when_it_wakes ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.55s
+
+     Running tests/reports.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/0026da8d1031b468/out/reports-0026da8d1031b468)
+
+running 10 tests
+test a_database_without_the_money_gets_it_from_its_reports ... ok
+test no_report_is_told ... ok
+test a_day_is_shared_out ... ok
+test cost_by_role_reads_the_role_of_the_loaded_roles ... ok
+test hours_of_the_service ... ok
+test the_forecast_is_null_until_slice_4 ... ok
+test the_machines_with_their_runs ... ok
+test the_money_belongs_to_the_day_it_names ... ok
+test the_session_of_the_pm_stands_by_itself ... ok
+test what_is_recorded_of_an_issue ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/roles.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/80eafe18b1df3426/out/roles-80eafe18b1df3426)
+
+running 14 tests
+test a_database_before_the_agent_table ... ok
+test a_role_without_an_agent_row_is_shown_from_its_role ... ok
+test agent_rows_of_types_no_longer_there_are_removed ... ok
+test a_good_set_after_a_refused_one ... ok
+test a_role_left_out_and_former ... ok
+test load_roles_with_no_agent_files ... ok
+test all_faults_at_once_and_roles_parse_first ... ok
+test role_of_agent_reads_the_loaded_roles ... ok
+test load_roles_without_agents ... ok
+test each_agent_file_fault_has_its_exact_line ... ok
+test the_repositorys_own_roles_and_agents_fit ... ok
+test two_roles_with_one_agent_type ... ok
+test frontmatter_forms_and_edge_values ... ok
+test the_builtin_rules_and_a_bad_agent ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.35s
+
+     Running tests/rules.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/801f35f9c956fc43/out/rules-801f35f9c956fc43)
+
+running 5 tests
+test an_exemption_is_for_one_rule_and_one_issue ... ok
+test a_check_counts_only_for_the_task_as_it_was ... ok
+test duties_which_the_template_keeps_apart ... ok
+test nobody_reviews_the_own_work ... ok
+test each_rule_refuses_and_does_not_beside_it ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.12s
+
+     Running tests/search.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/0aedb636309c19d1/out/search-0aedb636309c19d1)
+
+running 15 tests
+test a_question_is_never_an_order ... ok
+test an_answer_has_groups ... ok
+test an_index_which_does_not_follow_says_so ... ok
+test chat_is_not_searched_or_named ... ok
+test each_text_has_one_source ... ok
+test docs_follow_main ... ok
+test a_page_gives_what_is_asked_for ... ok
+test an_index_which_is_deleted_is_built_anew ... ok
+test it_is_asked_within_a_place ... ok
+test private_words_and_keys_are_hidden ... ok
+test the_database_is_followed ... ok
+test the_table_of_the_design ... ok
+test the_page_and_the_tree_of_the_screens ... ok
+test three_languages_are_one_hit ... ok
+test what_is_named_where ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+
+     Running tests/steps.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-core/90e429fa84c86338/out/steps-90e429fa84c86338)
+
+running 30 tests
+test a_pm_who_is_quiet_is_replaced ... ok
+test a_blocked_issue_frees_its_users_and_goes_on ... ok
+test a_faulty_workflow_leaves_the_one_before_in_force ... ok
+test a_return_brings_a_waiting_issue_back_to_work ... ok
+test a_session_which_nobody_ended_is_over_with_the_last_sign_of_life ... ok
+test a_task_which_is_submitted_again_opens_the_later_ones ... ok
+test a_return_goes_to_the_task_at_fault ... ok
+test a_token_is_void_when_its_run_is_over_and_stands_nowhere ... ok
+test a_template_with_a_fault_is_refused_with_its_line ... ok
+test an_issue_keeps_the_template_with_which_it_began ... ok
+test an_issue_from_the_first_task_to_the_last ... ok
+test each_template_goes_from_start_to_end ... ok
+test only_the_human_leaves_out_what_was_begun ... ok
+test many_at_once_with_random_requests_break_no_rule ... ok
+test roles_which_cannot_be_read_lock_nobody_out ... ok
+test roles_which_do_not_fit_are_refused ... ok
+test the_brief_is_the_brief_with_a_space_too ... ok
+test the_history_of_a_task_has_all_that_was_done_with_it ... ok
+test the_human_hands_over_what_an_author_has ... ok
+test the_permissions_are_those_of_the_design ... ok
+test the_pm_hands_over_for_an_agent_which_has_ended ... ok
+test random_requests_get_far_and_break_no_rule ... ok
+test the_pm_leaves_out_only_the_study_of_a_small_issue ... ok
+test the_user_who_knows_it_is_taken_first ... ok
+test what_has_no_template_says_so ... ok
+test the_pm_opens_a_passed_task_again ... ok
+test withdrawing_asks_whom_when_there_are_two ... ok
+test what_may_not_be_returned ... ok
+test each_state_of_an_issue_and_what_follows ... ok
+test each_state_of_a_task_and_what_follows ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.81s
+
+     Running unittests src/lib.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/f45c09cd9118d57e/out/pm_server-f45c09cd9118d57e)
+
+running 1 test
+test tests::once_a_day_from_nine_to_ten ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/2755645fe5b5884d/out/pm_server-2755645fe5b5884d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/change.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/7acd17131dbc442f/out/change-7acd17131dbc442f)
+
+running 4 tests
+test a_body_with_another_word_is_refused_and_a_refusal_has_its_status ... ok
+test while_the_files_rule_each_is_refused_with_the_reason ... ok
+test what_the_page_writes_is_done_and_done_once ... ok
+test without_the_types_the_old_database_stays ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/chat.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/bd98247bc2b57951/out/chat-bd98247bc2b57951)
+
+running 11 tests
+test show_messages_and_hook ... ok
+test taking_up_the_mirror_files ... ok
+test send_to_a_member_and_the_outbox ... ok
+test privacy_and_unread_are_consistent ... ok
+test the_conductor_path ... ok
+test the_pm_delivers_by_hand ... ok
+test too_fast_says_wait_and_the_header ... ok
+test unplaced_thread_and_wake_and_next_chat_unread ... ok
+test who_asks ... ok
+test the_addresses_and_the_order ... ok
+test whose_mirror_and_to_whom ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+
+     Running tests/code.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/7f57248b344fe58d/out/code-7f57248b344fe58d)
+
+running 17 tests
+test file_masked ... ok
+test file_in_place ... ok
+test diff_refusals ... ok
+test diff_beyond_cap ... ok
+test file_refusals ... ok
+test graph_order ... ok
+test graph_program ... ok
+test methods ... ok
+test missing_fields ... ok
+test places ... ok
+test places_refusals ... ok
+test graph ... ok
+test tree ... ok
+test refs_and_diff ... ok
+test tree_refusals ... ok
+test graph_two_at_once ... ok
+test tree_refusals_order ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+
+     Running tests/http.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/ef65281e06630292/out/http-ef65281e06630292)
+
+running 34 tests
+test a_git_fault_in_agent_files_is_the_answer_before_any_item ... ok
+test a_design_is_handed_over_only_with_its_proof ... ok
+test a_git_fault_in_load_from_is_the_answer_before_any_item ... ok
+test a_repeated_request_gets_the_first_answer ... ok
+test a_faulty_workflow_on_main ... ok
+test a_bad_machines_file_and_item_order_on_load ... ok
+test a_report_of_the_hook_is_read_and_found ... ok
+test a_sprint_and_a_delivery_by_their_addresses ... ok
+test agents_are_linked_to_their_runs ... ok
+test a_git_fault_of_a_later_file_keeps_the_items_before ... ok
+test agent_files_on_main_reload_and_a_branch_does_not ... ok
+test a_roles_drift_is_told_until_a_good_load ... ok
+test an_absent_agents_folder_refuses_as_an_empty_list ... ok
+test an_answer_which_is_there_already ... ok
+test an_old_private_word_leaves_the_service_nowhere ... ok
+test an_issue_by_its_pm_an_author_and_a_reviewer ... ok
+test checks_run_as_they_are_on_main ... ok
+test each_address_changes_and_reads ... ok
+test files_come_and_go_and_are_never_a_page ... ok
+test other_names_of_this_machine_are_not_answered ... ok
+test refusals_have_their_status_and_say_what_is_wrong ... ok
+test roles_and_their_agents_by_their_addresses ... ok
+test main_moves ... ok
+test files_count_only_as_they_are_committed_on_main ... ok
+test the_ledger_is_followed_and_then_written ... ok
+test the_members_by_their_addresses ... ok
+test the_role_page_while_the_files_rule ... ok
+test the_screens_read ... ok
+test token_counts_are_kept_beside_the_database ... ok
+test test_machines_by_their_addresses ... ok
+test the_words_of_a_text_lead_somewhere ... ok
+test what_the_search_lacks_and_what_the_machines_run_is_told ... ok
+test without_a_user_everything_is_only_read ... ok
+test the_search_and_the_pages_by_their_addresses ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.49s
+
+     Running tests/lsp.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/17416c4462115ddd/out/lsp-17416c4462115ddd)
+
+running 7 tests
+test lsp_full ... ok
+test lsp_ends ... ok
+test lsp_refusals ... ok
+test lsp_relays ... ok
+test lsp_two_sessions ... ok
+test lsp_bad_frames ... ok
+test lsp_missing ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+     Running tests/notices.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/8976ca5fe752e970/out/notices-8976ca5fe752e970)
+
+running 8 tests
+test brief_dispatch_and_relevance ... ok
+test item_notices_kinds ... ok
+test move_submit_refused_and_pass ... ok
+test test_data_serves_health ... ok
+test notices_query_filters_and_errors ... ok
+test try_invalid ... ok
+test catalog_rides_main_and_surfaces_line ... ok
+test try_submit_and_submit_lines ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/reports.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/d263964f3f03cdd0/out/reports-d263964f3f03cdd0)
+
+running 1 test
+test the_answers_of_the_reports ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/switch.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/dbe34c58154d9a3b/out/switch-dbe34c58154d9a3b)
+
+running 15 tests
+test a_table_which_does_not_fit_changes_nothing ... ok
+test a_delivery_goes_on_where_the_pm_said_it_is ... ok
+test a_mark_on_the_board_reaches_the_files ... ok
+test one_agent_is_one_member_in_the_table ... ok
+test merges_go_through_after_the_switch ... ok
+test the_past_counts_whatever_line_it_is_in ... ok
+test the_program_opens_the_files_of_a_switch_stopped_on_its_way ... ok
+test the_program_refuses_the_way_back ... ok
+test killed_on_the_way ... ok
+test the_switch_loses_nothing_of_the_files ... ok
+test the_table_has_a_line_for_each_duty ... ok
+test others_go_on_writing ... ok
+test there_and_back ... ok
+test the_program_says_what_does_not_fit ... ok
+test a_writer_which_never_stops_is_told ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.67s
+
+   Doc-tests pm_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pm_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pm_server
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+RC=0

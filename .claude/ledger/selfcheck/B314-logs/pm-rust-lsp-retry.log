@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running tests/lsp.rs (/home/demo/.cobaltite/local-targets/tools-pm-b314/debug/build/pm-server/37ec565fb9919563/out/lsp-37ec565fb9919563)
+
+running 1 test
+test lsp_bad_frames ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.21s
+
