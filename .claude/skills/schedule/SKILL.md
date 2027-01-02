@@ -73,3 +73,10 @@ The summary line `wake …: … through, not pushed N …`: **N > 0 is a due rem
 ## Generic flow, skill sub-tasks (user, 2026-12-31)
 
 The PM's vocabulary is generic for every kind of task: todo, doing, blocked, merge-queue, done; the kanban shows only these. Software-development sub-tasks (调查/设计/实装/测试 + reviews) are the task-work skill's WBS, tracked in gates.tsv and shown in the WBS/gantt views, never as kanban columns or PM states.
+
+## Pipeline: stages overlap across batches (user 2027-01-02)
+
+- The write-back stage (merge, full test, it, docs check, push) is the bottleneck: keep it busy. While batch B_n is in merge/full test/it/docs, batch B_{n+1}'s it-design, code and reviews already run on other files; at most two batches in the write-back stage at once.
+- B_{n+1}'s merge and full test may run on their own pool machine while B_n is in it/docs; push order stays B_n then B_{n+1}, and after B_n's push merge the new main into B_{n+1}'s branch before its push.
+- Inside the write-back stage run the docs check beside the it cases (docs does not wait for it); use 5-6 pool machines for the full test when wall time matters (pool-merge splits the suites; the longest single suite sets the floor).
+- Measure: batch interval = max over stages, not sum; report the write-back queue time (wait for machine, wait for review) at every push retrospect.
