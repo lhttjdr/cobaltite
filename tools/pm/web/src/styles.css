@@ -141,7 +141,7 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
   .frame, .frame.folded, .two { grid-template-columns: minmax(0, 1fr); }
   .frame > aside { position: static; height: auto; }
   .frame.folded > aside .side-head { flex-direction: row; padding: 2px 8px 14px; }
-  .frame.folded #main-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+  .frame.folded #main-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
   .frame.folded #main-menu a, .frame.folded #main-menu a.under, .frame.folded #main-menu .menu-parent { padding: 7px; }
   .frame.folded #main-menu .menu-children:not([hidden]) { display: contents; }
 }
