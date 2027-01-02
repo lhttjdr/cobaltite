@@ -57,3 +57,23 @@ open_assignments|12
 401:          {channels.data && channels.data.issues.length > 0 && <p className="chat-group">事项</p>}
 ## code has no public channel kind, no i<issue> thread key, no threads endpoint
 ## end
+## migration 0010 on a copy of the live form-9 database (2027-01-02 18:52; sqlite3 .backup to ~/.cobaltite/scratch-moved/t1473/pm-form9.db; foreign_keys OFF; BEGIN; the statements of DESIGN 16.16.3 one by one; PRAGMA user_version = 10; pragma_foreign_key_check; ROLLBACK)
+user_version before: 9
+chat_channel before: delivery 1, direct 3, issue 14, sprint 1, task 35; total 54
+chat_message before: 251; chat_read before: 99; chat_delivery before: 3; chat_thread_read before: 0
+inside transaction: chat_channel total 54 (same kinds and counts); chat_channel columns: id, kind, a, b, created, first_chat, first_entry, thread_only, slow_seconds
+inside transaction: chat_message 251; chat_read 99; chat_delivery 3
+inside transaction: chat_thread_read columns: root, user, last_chat, last_entry, following, muted; rows with muted = 0: 0 (no rows)
+inside transaction: chat_issue columns: issue, root, thread_only, created; rows 0
+inside transaction: pragma_foreign_key_check rows: 0
+inside transaction: user_version: 10
+after rollback: user_version 9; chat_channel 54; chat_issue absent (sqlite_master 0)
+## legacy rows and carriers in the live copy (2027-01-02 18:52)
+chat_channel issue/task rows with thread_only IS NOT NULL: 0; with slow_seconds IS NOT NULL: 0
+chat_read rows on issue/task channels: 84; of them muted = 1: 0
+issue_link contains with planned = 1: 1 (B312 -> T1390, until NULL, B312 state open)
+issue_link contains until NULL total: 1060; of those from an open delivery with planned = 0: 0
+open deliveries: B312 (state open)
+tasks with parent: 2476; open assignments: 11
+issue/task chat rows: issue notice 3; task notice 241 (total 244)
+entries of issue/task: issue 9575; task 1732
