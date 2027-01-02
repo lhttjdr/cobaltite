@@ -79,8 +79,8 @@ ROWS = [
      "mapped has the compile test line; executable_case_file is true for the file", P + "test_a_case_table_is_in_the_mapped_plan"),
     ("PCK-036", "A change of one design/cases row with no case program file",
      "mapped has the `case` line for the row's ids in the test named by the row", P + "test_a_case_table_is_in_the_mapped_plan"),
-    ("PCK-037", "Whole-tree scan of every *_cases.txt block with R1",
-     "0 structure errors on the tree at the commit: 441 blocks with no facts line are skipped (16 debugging_lines blocks, 20 not-yet lines), 203 plain_write blocks read from `--- dialect`", P + "test_the_real_case_tables_are_clean"),
+    ("PCK-037", "Whole-tree scan of every *_cases.txt block with R1, over all 13,580 blocks (counted as blocks in file order, repeated ids kept)",
+     "0 structure errors on the tree at the commit: 638 blocks with no facts line are skipped (204 host_variable, 117 debugging_lines, 245 program_headers = 245 blocks / 48 ids, 72 screen; 16 debugging_lines blocks, 20 not-yet lines), 203 plain_write blocks read from `--- dialect`", P + "test_the_real_case_tables_are_clean"),
     ("PCK-038", "A design change changes the body of an existing source_cases.json row that stays holds",
      "one error: its program or expectation changed", P + "test_json_and_mark_vocabulary"),
     ("PCK-039", "A design change upgrades a source_cases.json row from wrong to holds with the same body",
@@ -99,6 +99,12 @@ ROWS = [
      "marks are {run n/a, compiled n/a, java n/a} read from `--- dialect`: 0 errors; ways_of_case keeps its answer for all 203 plain_write blocks", P + "test_a_dialect_facts_line; tools/dev/ways_test.py::test_case_parts"),
     ("PCK-046", "A design change upgrades `run n/a` to `run yes` in a plain_write `--- dialect` facts line (body unchanged)",
      "one error: tree-today, the base tree has it n/a (R3 reads plain_write_cases.txt)", P + "test_a_dialect_facts_line"),
+    ("PCK-047", "A design change changes the first of two strings-family blocks that share id X-1 (two occurrences of X-1 in file order), body changed, marks stay right/right/right",
+     "three errors, one per right way: tree-today `its program or expectation changed` on the first occurrence; the second occurrence is unchanged (the earlier block is paired with its parent occurrence, not dropped and not compared with the later block of that id)", P + "test_duplicate_ids_are_paired_by_occurrence"),
+    ("PCK-048", "A design change changes the first of two yes-family blocks that share id DAT-001, marks run no compiled no java no with `--- not yet`",
+     "no error: the duplicate-id look-alike; both occurrences are paired by id and occurrence index, and `no` marks are excluded from R3", P + "test_duplicate_ids_are_paired_by_occurrence"),
+    ("PCK-049", "A design change adds an extra occurrence of an existing id X-1 marked right/right/right with the same text as the base block; a design change removes the trailing duplicate of X-1",
+     "extra occurrence: three errors `the case is new` (an occurrence with no parent counterpart is a new block); removed trailing occurrence: no error (a missing occurrence is a removed block with nothing to check)", P + "test_duplicate_ids_are_paired_by_occurrence"),
 ]
 
 

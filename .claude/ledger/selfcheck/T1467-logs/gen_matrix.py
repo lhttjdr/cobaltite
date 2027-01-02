@@ -2,7 +2,7 @@
 """Writes selfcheck/T1467-matrix.tsv: the combinations of the case-state gate and the PCK row which answers each."""
 import os
 DIM = ("# dimensions: change kind (design | code+case | unit-fix | row-only-tools | range | docs-only | raw-test-doc | n/a) | "
-       "case family (right-txt | yes-txt | dialect-txt | no-facts | json | row+program | row only | program folder | all tables | markdown | none) | "
+       "case family (right-txt | yes-txt | dialect-txt | no-facts | duplicate-id | json | row+program | row only | program folder | all tables | markdown | none) | "
        "mark | base state (absent | right | refused | no | holds | wrong | n/a | run=n/a | n/a) | way (run/compiled/java | state | n/a) | "
        "command checked (text | case-state | mapped | precheck.sh | predicate)")
 ROWS = [
@@ -54,6 +54,9 @@ ROWS = [
     ("design", "no-facts", "new yes-family block with only `--- status 0` and `--- not yet (java)` (marks {})", "absent", "n/a", "text", "PCK-044"),
     ("design", "dialect-txt", "new plain_write block with `--- dialect MF run n/a compiled n/a java n/a`", "absent", "run/compiled/java", "text", "PCK-045"),
     ("design", "dialect-txt", "`--- dialect` facts line upgraded run n/a -> run yes, body unchanged", "run=n/a", "run", "text", "PCK-046"),
+    ("design", "duplicate-id", "two blocks share id X-1; the first block's body changes, marks stay right/right/right", "right", "run/compiled/java", "text", "PCK-047"),
+    ("design", "duplicate-id", "two yes-family blocks share DAT-001; the first block's body changes, marks no + not-yet", "no", "run/compiled/java", "text", "PCK-048"),
+    ("design", "duplicate-id", "extra occurrence of X-1 claiming right is new; trailing duplicate removed has nothing to check", "right", "run/compiled/java", "text", "PCK-049"),
 ]
 
 def main():
