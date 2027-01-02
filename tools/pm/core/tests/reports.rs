@@ -72,6 +72,7 @@ impl World {
         let (clock, agents) = (test.now.clone(), Agents(folder.join("projects")));
         let config = Config {
             places: Places {
+                files: Default::default(),
                 ledger,
                 repository: repository.clone(),
                 programs: folder.join("checks"),

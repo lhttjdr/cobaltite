@@ -148,6 +148,12 @@ async fn run() -> Result<()> {
                 done.newer.join(" ")
             }
         );
+        if !done.without_content.is_empty() {
+            println!(
+                "files whose content is not here: {}",
+                done.without_content.join(" ")
+            );
+        }
         return Ok(());
     }
     let database = paths.database.clone();
@@ -310,6 +316,17 @@ async fn run() -> Result<()> {
             }
             round += 1;
             std::thread::sleep(LOOK_EVERY);
+        }
+    });
+    // The reports of the agents come at once, not with the next look at everything else.
+    let taking = service.clone();
+    std::thread::spawn(move || {
+        loop {
+            if let Err(refusal) = taking.take_reports() {
+                eprintln!("pm-server: reports: {}", refusal.message);
+                std::thread::sleep(LOOK_EVERY);
+            }
+            std::thread::sleep(Duration::from_secs(1));
         }
     });
     let server = HttpServer::new(move || App::new().configure(routes(service.clone())))

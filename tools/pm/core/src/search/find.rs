@@ -3,6 +3,7 @@
 use super::texts::without_marks;
 use super::words::{Term, best_line, language, phrase, terms};
 use super::{Search, name_in_title, sources, texts::Text, tree};
+use crate::files::Contents;
 use crate::rows::query;
 use crate::{Hidden, Result, bad, internal};
 use pm_api::{Code, Refusal};
@@ -14,7 +15,8 @@ use std::sync::atomic::Ordering;
 /// Characters of a line which are shown.
 const LINE: usize = 160;
 /// What a text or a part of it is.
-const WHAT: [&str; 16] = [
+const WHAT: [&str; 17] = [
+    "report",
     "log",
     "comment",
     "review",
@@ -641,7 +643,7 @@ impl Reading<'_> {
             let hidden = &self.search.settings().hidden;
             let text = match doc.source.as_str() {
                 "disk" => self.search.disk().text(&doc.key, hidden),
-                _ => of_database(&self.database, &doc.key, hidden)?,
+                _ => of_database(&self.database, &doc.key, hidden, &self.search.places.files)?,
             };
             self.texts.insert(doc.key.clone(), text);
         }
@@ -654,13 +656,14 @@ pub(super) fn of_database(
     database: &Connection,
     key: &str,
     hidden: &Hidden,
+    files: &Contents,
 ) -> Result<Option<Text>> {
     let issue = if sources::kind_of_item(key) == "task" {
         key.split('-').next().unwrap_or(key)
     } else {
         key
     };
-    let texts = sources::item(database, issue, hidden)?;
+    let texts = sources::item(database, issue, hidden, files)?;
     Ok(texts.into_iter().find(|t| t.key == key))
 }
 

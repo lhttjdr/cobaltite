@@ -116,6 +116,7 @@ pub(crate) fn pass(
         notices: Vec::new(),
         highest: highest_entry(&side),
         usage: usage.to_owned(),
+        highest_file: highest_file(&side),
     };
     run.team(&side, first)?;
     run.templates(&side, first)?;
@@ -185,6 +186,8 @@ struct Run<'t> {
     highest: i64,
     /// `~/.cobaltite/pm/usage`: the role of an agent.
     usage: PathBuf,
+    /// And of a file.
+    highest_file: i64,
 }
 
 fn highest_entry(side: &Side) -> i64 {
@@ -192,6 +195,29 @@ fn highest_entry(side: &Side) -> i64 {
     rows.filter_map(|r| r.get("number")?.as_i64())
         .max()
         .unwrap_or(0)
+}
+
+fn highest_file(side: &Side) -> i64 {
+    let rows = side.dumps.values().flat_map(|d| d.list("files"));
+    rows.chain(side.files.iter().cloned())
+        .filter_map(|r| r["number"].as_i64())
+        .max()
+        .unwrap_or(0)
+}
+
+/// The rows with the numbers which their files have here.
+fn with_files(rows: &Rows, anew: &BTreeMap<i64, i64>) -> Rows {
+    let mut rows = rows.clone();
+    for row in &mut rows {
+        if let Some(new) = row
+            .get("file")
+            .and_then(Value::as_i64)
+            .and_then(|f| anew.get(&f))
+        {
+            row.insert("file".into(), json!(new));
+        }
+    }
+    rows
 }
 
 impl Run<'_> {
@@ -236,6 +262,7 @@ impl Run<'_> {
             let row = json!({ "id": "pm", "kind": "old", "name": "pm", "role": "pm", "active": 0, "created": self.now });
             self.tx.insert("user", row)?;
         }
+        self.reports_and_files(&side.files, &Rows::new())?;
         self.tx.end_change(change("import", None, None, "server"))
     }
 
@@ -322,12 +349,71 @@ impl Run<'_> {
         Ok(())
     }
 
+    /// Files, before the comments which name them. One is known by its sum, its time and its place; none is taken away. Gives the
+    /// new number of each whose own one has another file here.
+    fn reports_and_files(&mut self, files: &Rows, counted: &Rows) -> Result<BTreeMap<i64, i64>> {
+        let mut anew = BTreeMap::new();
+        for file in files {
+            let number = file["number"].as_i64().unwrap_or(0);
+            let sum = file["sha256"].as_str().unwrap_or_default();
+            if sum.len() != 64 || !sum.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(crate::bad(format!(
+                    "pm/: the file {number} has no sum of a content."
+                )));
+            }
+            let same = |old: &Fields| {
+                ["name", "sha256", "at", "agent", "told_at"]
+                    .iter()
+                    .all(|n| old[*n] == file[*n])
+            };
+            match self.tx.row("file", json!({ "number": number }))? {
+                Some(old) if same(&old) => {
+                    self.tx
+                        .update("file", json!({ "number": number }), file.clone().into())?;
+                    continue;
+                }
+                None => {
+                    self.tx.insert("file", file.clone().into())?;
+                    continue;
+                }
+                Some(_) => {}
+            }
+            let there = self.tx.query(
+                "SELECT number FROM file WHERE item = ?1 AND name = ?2 AND sha256 = ?3 AND at = ?4",
+                &[
+                    &file["item"].as_str(),
+                    &file["name"].as_str(),
+                    &file["sha256"].as_str(),
+                    &file["at"].as_i64(),
+                ],
+            )?;
+            let new = match there.first().and_then(|r| r["number"].as_i64()) {
+                Some(new) => new,
+                None => {
+                    let new = self.tx.next_number("file")?.max(self.highest_file + 1);
+                    let mut row = file.clone();
+                    row.insert("number".into(), json!(new));
+                    self.tx.insert("file", row.into())?;
+                    new
+                }
+            };
+            anew.insert(number, new);
+        }
+        for row in &with_files(counted, &anew) {
+            if self.tx.row("file_counted", row.clone().into())?.is_none() {
+                self.tx.insert("file_counted", row.clone().into())?;
+            }
+        }
+        Ok(anew)
+    }
+
     /// Texts, log, comments and links of sprints and deliveries, which only this service has.
     fn of_sprints_and_deliveries(&mut self, model: &Model) -> Result<()> {
         for (id, dump) in model.side.dumps.iter().filter(|d| d.1.kind != "issue") {
             let Some(item) = self.tx.row("item", json!({ "id": id }))? else {
                 continue;
             };
+            let (files, counted) = (dump.list("files"), dump.list("counted"));
             if dump.kind == "sprint" {
                 let mut own = dump.own.clone();
                 own.remove("item");
@@ -337,6 +423,7 @@ impl Run<'_> {
                 }
                 self.tx.set_item(id, own.into())?;
                 self.tasks(id, &super::side::tasks_of(dump))?;
+                let anew = self.reports_and_files(&files, &counted)?;
                 self.list(
                     "assignment",
                     "task IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')",
@@ -347,13 +434,17 @@ impl Run<'_> {
                     "entry",
                     "item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')",
                     id,
-                    &dump
-                        .list("entries")
-                        .into_iter()
-                        .filter(|e| text(e, "item") != id)
-                        .collect(),
+                    &with_files(
+                        &dump
+                            .list("entries")
+                            .into_iter()
+                            .filter(|e| text(e, "item") != id)
+                            .collect(),
+                        &anew,
+                    ),
                 )?;
             }
+            let anew = self.reports_and_files(&files, &counted)?;
             self.tx.set_item(id, json!({ "title": dump.item["title"], "short": dump.item["short"], "position": dump.item.get("position").unwrap_or(&item["position"]) }))?;
             let texts: Vec<_> = dump
                 .sections
@@ -361,16 +452,12 @@ impl Run<'_> {
                 .map(|s| (text(s, "name").to_owned(), text(s, "text").to_owned()))
                 .collect();
             self.sections(id, &texts)?;
-            self.list(
-                "entry",
-                "item = ?1",
-                id,
-                &dump
-                    .list("entries")
-                    .into_iter()
-                    .filter(|e| text(e, "item") == id)
-                    .collect(),
-            )?;
+            let of_it = dump
+                .list("entries")
+                .into_iter()
+                .filter(|e| text(e, "item") == id)
+                .collect();
+            self.list("entry", "item = ?1", id, &with_files(&of_it, &anew))?;
             self.list("session", OF_TASKS_TOO, id, &dump.list("sessions"))?;
             self.list(
                 "waiver",
@@ -789,11 +876,13 @@ impl Run<'_> {
         self.tx.set_item(id, new.into())?;
 
         self.list("review", "(item = ?1 AND kind = 'first' OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task'))", id, &issue.reviews)?;
+        let anew = self.reports_and_files(&issue.files, &issue.counted)?;
+        let named = |rows: &Rows| with_files(rows, &anew);
         self.list(
             "entry",
             "item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')",
             id,
-            &issue.handed,
+            &named(&issue.handed),
         )?;
         self.list(
             "assignment",
@@ -806,7 +895,7 @@ impl Run<'_> {
             "entry",
             "item = ?1 AND kind = 'comment'",
             id,
-            &issue.comments,
+            &named(&issue.comments),
         )?;
         self.list("session", OF_TASKS_TOO, id, &issue.sessions)?;
         self.list("waiver", ITEM_OR_TASKS, id, &issue.waivers)?;
@@ -1006,12 +1095,13 @@ impl Run<'_> {
         }
         self.tx.set_item(id, new.into())?;
         self.tasks(id, &delivery.tasks)?;
+        let anew = self.reports_and_files(&delivery.files, &delivery.counted)?;
         self.list("review", "(item = ?1 AND kind = 'first' OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task'))", id, &delivery.reviews)?;
         self.list(
             "entry",
             "item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')",
             id,
-            &delivery.handed,
+            &with_files(&delivery.handed, &anew),
         )?;
         self.list(
             "assignment",

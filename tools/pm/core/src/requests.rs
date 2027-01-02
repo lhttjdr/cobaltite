@@ -4,7 +4,7 @@ use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
 use crate::workflow::Workflows;
-use crate::{Result, bad, change, delivery, people, points, sprint, work};
+use crate::{Result, bad, change, delivery, files, people, points, sprint, work};
 use pm_api::{Actor, Code, MachineAct, Mode, NewIssue, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
 
@@ -121,7 +121,9 @@ pub(crate) fn apply(
             why,
         } => people::set_active(tx, roles, person, true, *version, why),
         Request::NewRun { user } => work::resume(tx, roles, user),
-        Request::LinkRun { run, agent } => work::link_run(tx, run, agent),
+        Request::LinkRun { run, agent } => {
+            work::link_run(tx, run, agent, user["kind"] != json!("system"))
+        }
         Request::NewIssue { issue } => new_issue(tx, issue),
         Request::SetFields { item, set } => set_fields(tx, who, item, set),
         Request::SetState {
@@ -226,10 +228,10 @@ pub(crate) fn apply(
         }
         Request::Stop { task } => work::stop(tx, who, task),
         Request::Block { task, why } => work::block(tx, who, task, why),
-        Request::Submit { task, submit } => {
+        Request::Submit { task, submit, logs } => {
             change::is_free(tx, task)?;
             let scope = roles.scope(set_of(roles, user), Permission::Submit);
-            work::submit(tx, roles, who, task, submit, scope)
+            work::submit(tx, roles, who, task, submit, logs, scope)
         }
         Request::Pass { task, what } => {
             change::is_free(tx, task)?;
@@ -249,6 +251,19 @@ pub(crate) fn apply(
         Request::AppendSection { item, name, text } => append_section(tx, item, name.trim(), text),
         Request::Log { item, text } => entry(tx, who, item, "log", text),
         Request::Comment { item, text } => entry(tx, who, item, "comment", text),
+        Request::AddFile { item, file } => files::add(tx, who, item, file),
+        Request::AddReport { .. } if user["kind"] != json!("system") => Err(Refusal::new(
+            Code::NotAllowed,
+            "A report comes from the hook alone.",
+        )),
+        Request::AddReport { file, heard, run } => {
+            files::add_report(tx, file, heard, run.as_deref())
+        }
+        Request::WithdrawFile { file } => {
+            let scope = roles.scope(set_of(roles, user), Permission::File);
+            files::withdraw(tx, who, *file, scope == Some(permissions::Scope::All))
+        }
+        Request::MoveFile { file, item } => files::place(tx, *file, item),
         Request::AddLink { item, link } => {
             the_item(tx, item)?;
             not_empty("target", &link.target)?;

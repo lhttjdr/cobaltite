@@ -24,12 +24,12 @@ pub struct AgentFile {
 }
 
 macro_rules! requests {
-    ($($(#[$doc:meta])* $name:ident $verb:literal { $($field:ident: $type:ty),* $(,)? })*) => {
+    ($($(#[$doc:meta])* $name:ident $verb:literal { $($(#[$of_field:meta])* $field:ident: $type:ty),* $(,)? })*) => {
         /// Each request that changes something. There is no other way to change anything.
         #[derive(Clone, Debug, PartialEq, Serialize)]
         #[serde(tag = "verb")]
         pub enum Request {
-            $($(#[$doc])* #[serde(rename = $verb)] $name { $($field: $type),* },)*
+            $($(#[$doc])* #[serde(rename = $verb)] $name { $($(#[$of_field])* $field: $type),* },)*
         }
 
         impl Request {
@@ -94,7 +94,8 @@ requests! {
     Start "start" { task: String }
     Stop "stop" { task: String }
     Block "block" { task: String, why: String }
-    Submit "submit" { task: String, submit: Submit }
+    /// `logs`: those of the self-check which the service took in (4.9). What the disk has is no part of what was asked.
+    Submit "submit" { task: String, submit: Submit, #[serde(skip)] logs: Vec<NewFile> }
     Pass "pass" { task: String, what: String }
     Return "return" { task: String, points: String, fault: Option<String> }
     Skip "skip" { task: String, why: String }
@@ -137,6 +138,12 @@ requests! {
     AppendSection "append_section" { item: String, name: String, text: String }
     Log "log" { item: String, text: String }
     Comment "comment" { item: String, text: String }
+    /// Its content is in the folder of the files already (4.9).
+    AddFile "add_file" { item: String, file: NewFile }
+    /// The report of an agent, which a hook laid down. Only the service itself. Without `run`: nobody knows whose it is.
+    AddReport "add_report" { file: NewFile, heard: Heard, run: Option<String> }
+    WithdrawFile "withdraw_file" { file: i64 }
+    MoveFile "move_file" { file: i64, item: String }
     AddLink "add_link" { item: String, link: Link }
     RemoveLink "remove_link" { item: String, link: LinkKey }
 }
@@ -171,6 +178,37 @@ pub struct Dispatch {
     pub duty: Option<Duty>,
     #[serde(default)]
     pub user: Option<String>,
+    /// An agent which goes on with this as a second issue: its user gets the task, and the new run is linked at once.
+    #[serde(default)]
+    pub agent: Option<String>,
+}
+
+/// A file at a issue, a task or a delivery (DESIGN.md, 4.9), without its content.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct NewFile {
+    pub kind: FileKind,
+    pub name: String,
+    pub size: i64,
+    pub sha256: String,
+    /// `text/plain`, or that of the picture.
+    #[serde(rename = "type")]
+    pub media: String,
+    pub utf8: bool,
+    /// When it was last written where it came from.
+    pub made: i64,
+    pub commit: Option<String>,
+    /// Places in which something was taken out.
+    pub masked: i64,
+}
+
+/// What a hook wrote of an agent.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Heard {
+    pub by: HeardBy,
+    pub agent: String,
+    pub agent_type: String,
+    /// In thousandths of a second, as the transcripts have it.
+    pub at: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -269,6 +307,23 @@ words!(
     /// What is done about a test machine. Nobody starts or ends one here: `propose` tells the PM that one more is needed.
     MachineAct { Hold "hold", Free "free", Drain "drain", Undrain "undrain", Tidy "tidy", Propose "propose", Take "take" }
 );
+words!(FileKind { Report "report", Log "log", Patch "patch", Picture "picture" });
+words!(
+    /// `handback`: the report as it was delivered. `stop`: the last words of an agent.
+    HeardBy { Handback "handback", Stop "stop" }
+);
+
+impl FileKind {
+    /// The largest, in bytes.
+    pub fn most(self) -> usize {
+        match self {
+            FileKind::Report => 1 << 20,
+            FileKind::Log | FileKind::Patch => 8 << 20,
+            FileKind::Picture => 4 << 20,
+        }
+    }
+}
+
 words!(Mode { Mirror "mirror", Service "service" });
 words!(Duty { Author "author", Reviewer "reviewer" });
 words!(
@@ -346,6 +401,7 @@ words!(
         DeliveryOpen "delivery_open", CarriedAlready "carried_already", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
         ConfirmMissing "confirm_missing", RedMissing "red_missing", VersionMissing "version_missing",
         VersionConflict "version_conflict", PrivateText "private_text", Mirror "mirror",
+        TooLarge "too_large", WrongKind "wrong_kind", FilesFull "files_full",
     }
 );
 
@@ -367,6 +423,8 @@ impl Code {
             | Code::SprintScope
             | Code::CheckFailed
             | Code::PrivateText => 422,
+            Code::TooLarge => 413,
+            Code::WrongKind => 415,
             Code::Mirror => 423,
             Code::Internal => 500,
             _ => 409,

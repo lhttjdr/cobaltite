@@ -138,6 +138,7 @@ impl World {
         std::os::unix::fs::symlink("../secret.log", logs.join("b2-link.log")).unwrap();
 
         let places = Places {
+            files: Default::default(),
             ledger: repository.join(".claude/ledger"),
             repository,
             programs: root.join("checks"),

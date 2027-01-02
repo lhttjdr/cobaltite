@@ -97,7 +97,7 @@ impl Reader {
             .map_err(internal)
     }
 
-    /// An item with the parts asked for: `sections`, `log`, `comments`, `tasks`, `links`, `reviews`,
+    /// An item with the parts asked for: `sections`, `log`, `comments`, `tasks`, `files`, `links`, `reviews`,
     /// `users`, `sessions`, `depends`, `claims`, `waivers`, `changes`.
     pub fn item(&self, id: &str, with: &[&str]) -> Result<Value> {
         // One moment for all parts, also while others write.
@@ -116,8 +116,9 @@ impl Reader {
                     "SELECT number, at, user, run, text FROM entry WHERE item = ?1 AND kind = 'log' ORDER BY number"
                 )?),
                 "comments" => json!(rows(
-                    "SELECT * FROM entry WHERE item = ?1 AND kind = 'comment' ORDER BY number"
+                    "SELECT * FROM entry WHERE item = ?1 AND kind = 'comment' AND withdrawn IS NULL ORDER BY number"
                 )?),
+                "files" => self.files_of(id, &Default::default())?["files"].take(),
                 "links" => json!(rows(
                     "SELECT kind, target, label FROM link WHERE item = ?1 ORDER BY kind, target"
                 )?),
@@ -153,7 +154,7 @@ impl Reader {
                 )?),
                 other => {
                     return Err(bad(format!(
-                        "with={other} is not known. These are: sections, log, comments, tasks, links, reviews, users, sessions, depends, claims, waivers, changes."
+                        "with={other} is not known. These are: sections, log, comments, tasks, files, links, reviews, users, sessions, depends, claims, waivers, changes."
                     )));
                 }
             };
@@ -268,10 +269,12 @@ impl Reader {
             (
                 "comments",
                 json!(rows(
-                    "SELECT * FROM entry WHERE kind = 'comment' AND user IS NOT NULL AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')) ORDER BY number",
+                    "SELECT * FROM entry WHERE kind = 'comment' AND file IS NULL AND withdrawn IS NULL AND user IS NOT NULL AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')) ORDER BY number",
                     &issue
                 )?),
             ),
+            ("reports", self.newest_reports(&issue)?),
+            ("counted", self.last_counted(&issue)?),
             (
                 "log",
                 json!(rows(

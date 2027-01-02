@@ -5,11 +5,12 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// A new one adds tables and columns. A table can be made anew with more columns; none gets another name or goes: the history names them, and is played again from the start.
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("../migrations/0003.sql"),
     include_str!("../migrations/0004.sql"),
     include_str!("../migrations/0005.sql"),
     include_str!("../migrations/0006.sql"),
+    include_str!("../migrations/0007.sql"),
 ];
 /// The number of the first of them. The forms before it had steps in the place of tasks: such a database is not converted but filled
 /// anew (DESIGN.md, 11.4).
@@ -32,7 +33,7 @@ const fn table(
 }
 
 /// All tables but `change`, which is the history itself. A test compares this list with the database.
-pub const TABLES: [Table; 26] = [
+pub const TABLES: [Table; 28] = [
     table("role", &["name"], None),
     table("agent", &["name"], None),
     table("user", &["id"], None),
@@ -59,6 +60,8 @@ pub const TABLES: [Table; 26] = [
     table("import_key", &["source", "key"], None),
     table("machine_action", &["number"], None),
     table("flag", &["number"], Some("item")),
+    table("file", &["number"], Some("item")),
+    table("file_counted", &["file", "task", "round"], Some("task")),
 ];
 
 pub(crate) fn find(name: &str) -> Result<&'static Table> {
@@ -188,6 +191,33 @@ pub(crate) fn naming_users(connection: &Connection, table: &str) -> Result<Vec<S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A database with an issue and what was said of it takes the tables of the files, and keeps all.
+    #[test]
+    fn the_files_come_to_a_database_in_use() {
+        let mut c = Connection::open_in_memory().unwrap();
+        let before = MIGRATIONS
+            .iter()
+            .position(|m| m.contains("CREATE TABLE file ("))
+            .unwrap();
+        migrate_with(&mut c, None, &MIGRATIONS[..before], FIRST).unwrap();
+        c.execute_batch(
+            "INSERT INTO item (id, kind, position, title, state) VALUES ('T0001', 'issue', 1, 'a', 'todo');
+             INSERT INTO entry (number, item, at, kind, text) VALUES (7, 'T0001', 5, 'comment', 'before');",
+        )
+        .unwrap();
+        migrate(&mut c, None).unwrap();
+        let row = |r: &rusqlite::Row<'_>| Ok((r.get(0)?, r.get(1)?, r.get(2)?));
+        let kept: (i64, String, Option<i64>) = c
+            .query_row("SELECT number, text, file FROM entry", [], row)
+            .unwrap();
+        assert_eq!(kept, (7, "before".into(), None));
+        c.execute_batch(
+            "INSERT INTO file (number, item, kind, name, size, sha256, type, utf8, at, made) VALUES (1, 'T0001', 'log', 'a.log', 1, 'a', 'text/plain', 1, 6, 6);
+             UPDATE entry SET file = 1;",
+        )
+        .unwrap();
+    }
 
     #[test]
     fn a_new_form_is_taken_after_a_copy() {

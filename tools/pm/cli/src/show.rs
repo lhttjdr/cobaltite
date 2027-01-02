@@ -996,6 +996,19 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
             lines.push(format!("{head}: {}", cut.text(&words, 600)));
         }
     }
+    for (name, head) in [
+        (
+            "reports",
+            "## Reports, the newest of each task: pm file get <id>",
+        ),
+        ("counted", "## Logs of the last hand-over"),
+    ] {
+        let files = array(b, name);
+        if !files.is_empty() {
+            lines.push(head.into());
+            lines.extend(files.iter().map(|f| format!("  {}", file(f, clock))));
+        }
+    }
     let left_out = b["comments_left_out"].as_i64().unwrap_or(0);
     if left_out > 0 {
         cut.used.set(true);
@@ -1228,6 +1241,51 @@ pub fn page(p: &Value, clock: Clock) -> Vec<String> {
             id("first"),
             id("last")
         ));
+    }
+    lines
+}
+
+/// `D0412 log     tests.log  12.3 KB  12-31 14:50  T1213-3  java-a  newest, counted: T1213-3 round 2`
+fn file(f: &Value, clock: Clock) -> String {
+    let size = f["size"].as_f64().unwrap_or(0.0);
+    let size = if size < 1024.0 {
+        format!("{size:.0} B")
+    } else if size < 1024.0 * 1024.0 {
+        format!("{:.1} KB", size / 1024.0)
+    } else {
+        format!("{:.1} MB", size / 1024.0 / 1024.0)
+    };
+    let mut facts = Vec::new();
+    if f["newest"] == false {
+        facts.push("an older one".to_owned());
+    }
+    if let Some(counted) = f["counted"].as_str() {
+        facts.push(format!("counted at {counted}"));
+    }
+    if f["utf8"] == false && f["kind"] != "picture" {
+        facts.push("not UTF-8".into());
+    }
+    if let Some(n) = f["masked"].as_i64().filter(|n| *n > 0) {
+        facts.push(format!("{n} taken out"));
+    }
+    format!(
+        "{} {:<8} {}  {size}  {}  {}  {}  {}",
+        word(f, "id"),
+        word(f, "kind"),
+        word(f, "name"),
+        clock.day(&f["made"]),
+        word(f, "item"),
+        word(f, "user"),
+        facts.join(", ")
+    )
+    .trim_end()
+    .to_owned()
+}
+
+pub fn files(f: &Value, clock: Clock) -> Vec<String> {
+    let lines: Vec<_> = array(f, "files").iter().map(|f| file(f, clock)).collect();
+    if lines.is_empty() {
+        return vec!["no files".into()];
     }
     lines
 }

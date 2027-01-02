@@ -875,6 +875,11 @@ impl Writer<'_> {
             ),
             // `main` has only the last text of each, and the rows of an issue name the version it began with.
             ("templates", "SELECT * FROM template ORDER BY name, version"),
+            // Those with a place stand with their issue.
+            (
+                "files",
+                "SELECT * FROM file WHERE item IS NULL ORDER BY number",
+            ),
         ] {
             let words: String = self
                 .tx
@@ -882,7 +887,10 @@ impl Writer<'_> {
                 .into_iter()
                 .map(|r| format!("{}\n", Value::Object(r)))
                 .collect();
-            self.put(&format!("pm/{name}.jsonl"), words);
+            let path = format!("pm/{name}.jsonl");
+            if !words.is_empty() || self.snapshot.files.contains_key(&path) {
+                self.put(&path, words);
+            }
         }
         let owners = touched
             .iter()

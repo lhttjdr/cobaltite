@@ -866,6 +866,7 @@ fn the_pm_hands_over_for_an_agent_which_has_ended() {
         (&json!("LOST"), &json!(true))
     );
     let submit = |for_user: Option<&str>| Request::Submit {
+        logs: vec![],
         task: "T0001-1".into(),
         submit: Submit {
             what: "found its commit".into(),
@@ -894,6 +895,7 @@ fn the_pm_hands_over_for_an_agent_which_has_ended() {
     test.add_issue(json!({}));
     test.done("pm", dispatch("T0002-1"));
     let other = Request::Submit {
+        logs: vec![],
         task: "T0002-1".into(),
         submit: Submit {
             what: "a".into(),

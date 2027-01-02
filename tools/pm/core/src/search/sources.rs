@@ -2,6 +2,7 @@
 
 use super::names;
 use super::texts::{Division, Text};
+use crate::files::Contents;
 use crate::rows::{Fields, query};
 use crate::{Hidden, Places, Result, bad, internal, programs};
 use rusqlite::Connection;
@@ -448,7 +449,12 @@ pub fn is_issue(id: &str) -> bool {
 }
 
 /// An issue with its texts, and each of its tasks with what was handed over and said of it. Or a sprint. Nothing: it is not there.
-pub fn item(database: &Connection, id: &str, hidden: &Hidden) -> Result<Vec<Text>> {
+pub fn item(
+    database: &Connection,
+    id: &str,
+    hidden: &Hidden,
+    files: &Contents,
+) -> Result<Vec<Text>> {
     let sql = "SELECT * FROM item WHERE id = ?1 AND kind <> 'task'";
     let Some(row) = query(database, sql, &[&id])?.pop() else {
         return Ok(Vec::new());
@@ -473,7 +479,7 @@ pub fn item(database: &Connection, id: &str, hidden: &Hidden) -> Result<Vec<Text
     {
         whole.add_text(&format!("## Goal\n{}", clean(text(&sprint, "goal"))));
     }
-    texts_of(database, id, &mut whole, &clean)?;
+    texts_of(database, id, &mut whole, &clean, files)?;
     let mut found = vec![whole];
     for step in &steps {
         let of = text(step, "id");
@@ -486,7 +492,7 @@ pub fn item(database: &Connection, id: &str, hidden: &Hidden) -> Result<Vec<Text
         };
         task.add_text(&format!("# {} {}", task.key, task.title));
         task.names.clear(); // what the title names, its issue names
-        texts_of(database, of, &mut task, &clean)?;
+        texts_of(database, of, &mut task, &clean, files)?;
         found.push(task);
     }
     Ok(found)
@@ -498,6 +504,7 @@ fn texts_of(
     id: &str,
     to: &mut Text,
     clean: &impl Fn(&str) -> String,
+    files: &Contents,
 ) -> Result<()> {
     let time = "strftime('%Y-%m-%d %H:%M', at, 'unixepoch', 'localtime') AS time";
     let sql = "SELECT name, text FROM section WHERE item = ?1 ORDER BY position";
@@ -522,9 +529,31 @@ fn texts_of(
         let piece = clean(&format!("- {heading}, {}: {words}", text(review, "time")));
         to.add_part("review", &heading, review["at"].as_i64(), &piece);
     }
+    let sql = format!(
+        "SELECT number, at, sha256, agent_type, {time} FROM file WHERE item = ?1 AND kind = 'report' AND withdrawn IS NULL ORDER BY number"
+    );
+    for report in query(database, &sql, &[&id])? {
+        // After a restore a content can be missing: its row and its comment are there.
+        let Ok(content) = files.read(text(&report, "sha256")) else {
+            continue;
+        };
+        let heading = format!("Report D{:04}", report["number"].as_i64().unwrap_or(0));
+        let head = format!(
+            "## {heading}, {} {}",
+            text(&report, "agent_type"),
+            text(&report, "time")
+        );
+        to.add(&head);
+        to.add_part(
+            "report",
+            &heading,
+            report["at"].as_i64(),
+            &clean(&String::from_utf8_lossy(&content)),
+        );
+    }
     for (kind, heading) in [("comment", "Comments"), ("log", "Log")] {
         let sql = format!(
-            "SELECT at, user, text, {time} FROM entry WHERE item = ?1 AND kind = ?2 AND withdrawn IS NULL ORDER BY number"
+            "SELECT at, user, text, {time} FROM entry WHERE item = ?1 AND kind = ?2 AND withdrawn IS NULL AND file IS NULL ORDER BY number"
         );
         let entries = query(database, &sql, &[&id, &kind])?;
         if !entries.is_empty() {

@@ -26,6 +26,8 @@ pub enum Permission {
     First,
     Waive,
     Load,
+    /// Upload a file.
+    File,
     /// Hold, drain and tidy test machines.
     Machines,
 }
@@ -208,6 +210,10 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::Log { .. }
         | Request::AddLink { .. }
         | Request::RemoveLink { .. } => Permission::Write,
+        Request::AddFile { .. } => Permission::File,
+        Request::MoveFile { .. } => Permission::Assign,
+        // The own one: looked at where the file is known. A report comes from the service itself.
+        Request::WithdrawFile { .. } | Request::AddReport { .. } => return None,
         Request::Comment { .. } => Permission::Comment,
         Request::SetMark { .. } => Permission::Mark,
         Request::SetFirst { .. } => Permission::First,
@@ -253,6 +259,7 @@ fn words(permission: Permission) -> (&'static str, &'static str) {
             "the author or reviewer of a later task does",
         ),
         Permission::Write => ("write here", "use: pm comment \"…\""),
+        Permission::File => ("upload a file here", "ask the PM"),
         Permission::Comment => ("comment", "ask the PM"),
         Permission::Mark => ("set marks", "the PM does"),
         Permission::Waive => ("exempt from a rule", "ask the PM"),
@@ -331,6 +338,7 @@ fn item_of(request: &Request) -> Option<&str> {
         Request::WriteSection { item, .. }
         | Request::AppendSection { item, .. }
         | Request::Log { item, .. }
+        | Request::AddFile { item, .. }
         | Request::AddLink { item, .. }
         | Request::RemoveLink { item, .. } => Some(item),
         _ => None,

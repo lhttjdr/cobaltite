@@ -1,6 +1,7 @@
 //! Rows as JSON, and the transaction through which all of them are written.
 
 use crate::agents::Agents;
+use crate::files::Contents;
 use crate::schema::{self, Table};
 use crate::{Result, internal};
 use rusqlite::types::{Value as Sql, ValueRef};
@@ -197,6 +198,7 @@ pub(crate) struct Outside {
     pub agents: Agents,
     /// The main checkout.
     pub repository: std::path::PathBuf,
+    pub contents: Contents,
 }
 
 /// Where a change is written, or only looked at.
@@ -310,6 +312,10 @@ impl<'a> Tx<'a> {
         let out = crate::programs::output(&mut git, b"", longest).ok()?;
         let commit = String::from_utf8(out.stdout).ok()?.trim().to_owned();
         (out.status.success() && !commit.is_empty()).then_some(commit)
+    }
+
+    pub fn contents(&self) -> &Contents {
+        &self.outside.contents
     }
 
     pub fn agent_ended(&self, agent: &str) -> bool {

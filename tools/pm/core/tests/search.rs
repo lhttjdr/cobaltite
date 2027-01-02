@@ -34,6 +34,10 @@ fn write(at: &Path, text: &str) {
 
 fn open(test: &Test) -> Search {
     let places = Places {
+        files: pm_core::files::Contents {
+            folder: test.folder.path().join("files"),
+            most: None,
+        },
         ledger: test.folder.path().join("repository/.claude/ledger"),
         repository: test.folder.path().join("repository"),
         programs: test.folder.path().join("checks"),

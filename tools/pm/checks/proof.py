@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """proof.py design|code: is the self-check of the author whole? For issues about COBOL (templates/software.toml).
 
-The issue comes as JSON on the standard input: issue, ledger (folder), repository, branch, branch_shared, returns (of this task).
+The issue comes as JSON on the standard input: issue, ledger (folder), repository, branch, branch_shared, returns (of this task), files
+(the logs which the service has, with those of selfcheck/T####-logs which this hand-over brings: number, name, made, path).
 Ends with 1 and one line for each thing that is missing."""
 import glob
 import json
@@ -58,21 +59,26 @@ def missing(task, given):
             bad.append("no evidence: " + " ".join(row)[:80])
         elif row[0] in PROVED and not row[2].startswith("none"):
             named = [re.sub(r":\d+(-\d+)?$", "", word.strip("`,;()")) for word in row[2].split() if "/" in word]
-            if not any(exists(path, ledger, repository) for path in named):
+            numbers = set(re.findall(r"\bD\d{4,}\b", row[2])) & {file["number"] for file in given.get("files") or []}
+            if not numbers and not any(exists(path, ledger, repository) for path in named):
                 bad.append(f"{row[0]}: names no file or log that exists: {row[1][:60]}")
 
     # A log which is red, or older than the code it stands for, proves nothing.
-    logs = [p for name in ("tests", "suites", "unit", "precheck") for p in glob.glob(glob.escape(at("logs")) + f"/{name}.log")]
-    for log in logs:  # a test which is red and green later in the same log counts as green
-        last = dict(re.findall(r"^\s*test (\S+) .*?(ok|FAILED)$", read(log), re.M))
+    # Of each name the one made last counts, wherever it is.
+    logs = {}
+    for file in given.get("files") or []:
+        if file["name"] in ("tests.log", "suites.log", "unit.log", "precheck.log") and file["made"] >= logs.get(file["name"], file)["made"]:
+            logs[file["name"]] = file
+    for log in logs.values():  # a test which is red and green later in the same log counts as green
+        last = dict(re.findall(r"^\s*test (\S+) .*?(ok|FAILED)$", read(log["path"]), re.M))
         red = [name for name, result in last.items() if result == "FAILED"]
         if red:
-            bad.append(f"{short(log)} has a red test ({red[0]}): run it again on the commit, or name the log otherwise if it is of a control")
+            bad.append(f"{log['number'] or f'selfcheck/{issue}-logs'}/{log['name']} has a red test ({red[0]}): run it again on the commit, or name the log otherwise if it is of a control")
     branch = given.get("branch")
     if branch and logs and not given.get("branch_shared"):
         asked = subprocess.run(["git", "-C", repository, "log", "-1", "--no-merges", "--format=%ct", branch, "--", "crates", "apps"], capture_output=True, text=True)
         when = asked.stdout.strip()
-        if when and max(map(os.path.getmtime, logs)) < int(when):
+        if when and max(log["made"] for log in logs.values()) < int(when):
             bad.append(f"the logs of selfcheck/{issue}-logs are older than the last commit of code in {branch}: run the tests on the commit")
 
     told = {p for row in rows if len(row) > 2 and row[2].strip() for p in re.findall(r"\bP\d+\b", row[1])}

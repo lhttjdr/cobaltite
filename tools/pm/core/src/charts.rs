@@ -145,6 +145,12 @@ impl History {
         )))
     }
 
+    /// The files as they are now. It neither waits for the history nor needs one.
+    fn present(&self) -> Result<Issues> {
+        let words = ["grep", "--untracked", "-E", "-e", FIELDS, "--", "tasks"];
+        Ok(issues_of(&self.git(&words, true)?, 0))
+    }
+
     /// The last commit of each hour, and the files as they are now.
     fn points(&self, kept: &mut Kept, now: i64) -> Result<Points> {
         let since = format!("--since={SINCE}");
@@ -172,9 +178,7 @@ impl History {
             };
             points.push((at, issues));
         }
-        let words = ["grep", "--untracked", "-E", "-e", FIELDS, "--", "tasks"];
-        let present = issues_of(&self.git(&words, true)?, 0);
-        points.push((now, Arc::new(present)));
+        points.push((now, Arc::new(self.present()?)));
         Ok(points)
     }
 
@@ -823,8 +827,7 @@ impl Reader {
         let desk = Desk::new(self, around)?;
         let open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
         let head = desk.head(&open)?;
-        let points = history.seen(around.now)?;
-        let present = points.last().map(|p| p.1.clone()).unwrap_or_default();
+        let present = history.present()?;
         let known = |id: &str| present.get(id).filter(|i| !i.state.is_over());
         let open: HashMap<&str, (&Whole, &One)> = open
             .iter()
@@ -941,8 +944,7 @@ impl Reader {
         let (mut groups, of) = tree_of(&file);
         let desk = Desk::new(self, around)?;
         let open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
-        let points = history.seen(around.now)?;
-        let present = points.last().map(|p| p.1.clone()).unwrap_or_default();
+        let present = history.present()?;
         for (id, group) in &of {
             if let Some(group) = groups.iter_mut().find(|g| g.id == *group) {
                 let over = present.get(id).is_some_and(|i| i.state.is_over());
