@@ -163,3 +163,85 @@ D 9.8639999999999999999999999999999999
 -1E-7 | -0.0000001
 0.000000 | 0.000000
 86400.00
+# probes of T1460 study round 3 (binary /home/demo/Workspaces/koopa-rs/target/debug/cobaltite, Dec 31): rerun of p_bigday2/p_negday/p_bothbad from /tmp/T1460-1 (round 2 gave wrong /tmp/T1460-1-rev paths), the six T1288 rows of section 4 extracted from t1288 apps/cobaltite-cli/tests/strings_cases.txt and wrapped as the harness does, and the IBM/GnuCOBOL/Micro Focus COMP-1 argument probes (p_comp1)
+### run --dialect mf --free-format /tmp/T1460-1/p_bigday2.cbl
+/tmp/T1460-1/p_bigday2.cbl:9:12: an argument of the function is not valid
+[exit 3]
+### run --dialect mf --free-format /tmp/T1460-1/p_negday.cbl
+/tmp/T1460-1/p_negday.cbl:8:12: -1 is not a valid argument of the function
+[exit 3]
+### run --dialect mf --free-format /tmp/T1460-1/p_bothbad.cbl
+/tmp/T1460-1/p_bothbad.cbl:7:12: -1 is not a valid argument of the function
+[exit 3]
+### run --dialect gc --free-format /tmp/T1460-1/p_bigday2.cbl
+/tmp/T1460-1/p_bigday2.cbl:8:28: A is a number, which cannot receive this constant
+[exit 1]
+### run --dialect gc --free-format /tmp/T1460-1/p_negday.cbl
+/tmp/T1460-1/p_negday.cbl:8:12: -1 is not a valid argument of the function
+[exit 3]
+### run --dialect gc --free-format /tmp/T1460-1/p_bothbad.cbl
+/tmp/T1460-1/p_bothbad.cbl:7:12: -1 is not a valid argument of the function
+[exit 3]
+### run --dialect ibm --free-format /tmp/T1460-1/p_bigday2.cbl
+/tmp/T1460-1/p_bigday2.cbl:5:8: not supported: A has more than 18 digits
+[exit 1]
+### run --dialect ibm --free-format /tmp/T1460-1/p_negday.cbl
+/tmp/T1460-1/p_negday.cbl:8:12: -1 is not a valid argument of the function
+[exit 3]
+### run --dialect ibm --free-format /tmp/T1460-1/p_bothbad.cbl
+/tmp/T1460-1/p_bothbad.cbl:7:12: -1 is not a valid argument of the function
+[exit 3]
+### run --dialect mf --free-format /tmp/T1460-1/r3/w_STF-425.cbl
+99999999999999999999999999999999999999
+[exit 0]
+### run --dialect mf --free-format /tmp/T1460-1/r3/w_STF-426.cbl
+SUM 99999999999999999999999999999999999999
+RNG 99999999999999999999999999999999999999
+[exit 0]
+### run --dialect mf --free-format /tmp/T1460-1/r3/w_STF-432.cbl
+08639999999999999999999999999999999
+[exit 0]
+### run --dialect mf --free-format /tmp/T1460-1/r3/w_STF-433.cbl
+04320000000000000000000000000000000
+[exit 0]
+### run --dialect mf --free-format /tmp/T1460-1/r3/w_STF-437.cbl
+0007
+[exit 0]
+### run --dialect mf --free-format /tmp/T1460-1/r3/w_STF-438.cbl
+0007
+[exit 0]
+### run --dialect ibm --free-format /tmp/T1460-1/r3/p_comp1.cbl
+What the program does may depend on rules which are only assumed: run.moved-floats
+00015106943200
+[exit 0]
+### check --dialect ibm --free-format --json --for run,compile,java /tmp/T1460-1/r3/p_comp1.cbl
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":1,"copy":[],"file":"/tmp/T1460-1/r3/p_comp1.cbl","line":8},"refused_by":["java"],"severity":"error","text":"not supported in Java: this function of a number in floating point"}],"exit":1,"files":["/tmp/T1460-1/r3/p_comp1.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+[exit 1]
+### java --dialect ibm --free-format /tmp/T1460-1/r3/p_comp1.cbl -o /tmp/T1460-1/r3/jibm
+/tmp/T1460-1/r3/p_comp1.cbl:8:1: not supported in Java: this function of a number in floating point
+[exit 1]
+### run --dialect gc --free-format /tmp/T1460-1/r3/p_comp1.cbl
+000151069.43200
+[exit 0]
+### check --dialect gc --free-format --json --for run,compile,java /tmp/T1460-1/r3/p_comp1.cbl
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":1,"copy":[],"file":"/tmp/T1460-1/r3/p_comp1.cbl","line":8},"refused_by":["java"],"severity":"error","text":"not supported in Java: FUNCTION COMBINED-DATETIME"}],"exit":1,"files":["/tmp/T1460-1/r3/p_comp1.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+[exit 1]
+### java --dialect gc --free-format /tmp/T1460-1/r3/p_comp1.cbl -o /tmp/T1460-1/r3/jgc
+/tmp/T1460-1/r3/p_comp1.cbl:8:1: not supported in Java: FUNCTION COMBINED-DATETIME
+[exit 1]
+### run --dialect mf --free-format /tmp/T1460-1/r3/p_comp1.cbl
+/tmp/T1460-1/r3/p_comp1.cbl:8:48: not supported: computing with S, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one) is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results), HRLHLHCLANU941, HRLHLHDPF60R, HRCDRHCDIR8R, HRCDRHCDIRBD of ED 2.1 and 2.3 Update 2, lrpdf6 of Net Express 4.0 and Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-floating-items)); [unspecified] in cobaltite.toml or --unspecified UAR001=<level> accepts it with unguaranteed)
+[exit 1]
+### run --dialect mf --free-format --unspecified UAR001=unguaranteed /tmp/T1460-1/r3/p_comp1.cbl
+/tmp/T1460-1/r3/p_comp1.cbl: warning: UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one): 40-digits is used, which no manual guarantees (the register of 40 decimal digits of ARITHMETIC"MF" (HRLHLPDF603S005), which an item enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as "the result of a floating-point operation is always rounded" (HRLHLHDPF60R); the other reading of HRLHLPDF603S005, evaluation in IEEE floating point as with an operation that causes it, is not taken)
+/tmp/T1460-1/r3/p_comp1.cbl:8:48: not supported: a function of COMBINED-DATETIME with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038), a format which point UAR001 does not choose, and the other functions with such an argument are not taken with that point yet
+[exit 1]
+### check --dialect mf --free-format --json --for run,compile,java /tmp/T1460-1/r3/p_comp1.cbl
+{"command":"check","diagnostics":[{"class":"unknown","id":"UAR001","kind":"unspecified","level":"refuse","name":"unspecified.arithmetic.floating-items-mf","position":{"column":48,"copy":[],"file":"/tmp/T1460-1/r3/p_comp1.cbl","line":8},"refused_by":["run","compile","java"],"severity":"error","source":null,"text":"not supported: computing with S, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC\"MF\" (the digits an item gives the register of 40 digits, and how a result is stored into one) is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results), HRLHLHCLANU941, HRLHLHDPF60R, HRCDRHCDIR8R, HRCDRHCDIRBD of ED 2.1 and 2.3 Update 2, lrpdf6 of Net Express 4.0 and Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-floating-items)); [unspecified] in cobaltite.toml or --unspecified UAR001=<level> accepts it with unguaranteed)"}],"exit":1,"files":["/tmp/T1460-1/r3/p_comp1.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+[exit 1]
+### check --dialect mf --free-format --unspecified UAR001=unguaranteed --json --for run,compile,java /tmp/T1460-1/r3/p_comp1.cbl
+{"command":"check","diagnostics":[{"class":"unknown","id":"UAR001","kind":"unspecified","level":"unguaranteed","name":"unspecified.arithmetic.floating-items-mf","position":{"file":"/tmp/T1460-1/r3/p_comp1.cbl"},"severity":"warning","source":null,"text":"UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC\"MF\" (the digits an item gives the register of 40 digits, and how a result is stored into one): 40-digits is used, which no manual guarantees (the register of 40 decimal digits of ARITHMETIC\"MF\" (HRLHLPDF603S005), which an item enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as \"the result of a floating-point operation is always rounded\" (HRLHLHDPF60R); the other reading of HRLHLPDF603S005, evaluation in IEEE floating point as with an operation that causes it, is not taken)"},{"id":"run.program.not-executable","kind":"not-executable","position":{"column":48,"copy":[],"file":"/tmp/T1460-1/r3/p_comp1.cbl","line":8},"refused_by":["run","compile","java"],"severity":"error","text":"not supported: a function of COMBINED-DATETIME with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038), a format which point UAR001 does not choose, and the other functions with such an argument are not taken with that point yet"}],"exit":1,"files":["/tmp/T1460-1/r3/p_comp1.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":1},"version":1}
+[exit 1]
+### java --dialect mf --free-format --unspecified UAR001=unguaranteed /tmp/T1460-1/r3/p_comp1.cbl -o /tmp/T1460-1/r3/jmf
+/tmp/T1460-1/r3/p_comp1.cbl:8:48: not supported: a function of COMBINED-DATETIME with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038), a format which point UAR001 does not choose, and the other functions with such an argument are not taken with that point yet
+[exit 1]
