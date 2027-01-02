@@ -1,0 +1,119 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 18 of 96, 1 runs
+   Compiling pm-core v0.1.0 (/home/ubuntu/src/tools/pm/core)
+    Finished `test` profile [unoptimized] target(s) in 0.84s
+  Executable tests/jobs.rs (/home/ubuntu/t/debug/build/pm-cli/dfe1a5822989a5df/out/jobs-dfe1a5822989a5df)
+  Executable tests/jobs.rs (/home/ubuntu/t/debug/build/pm-core/e96886ec08244870/out/jobs-e96886ec08244870)
+  Executable tests/machines.rs (/home/ubuntu/t/debug/build/pm-core/85b84b8f6b4d56f9/out/machines-85b84b8f6b4d56f9)
+  Executable tests/reports.rs (/home/ubuntu/t/debug/build/pm-core/30174ce7d7f200a7/out/reports-30174ce7d7f200a7)
+  Executable tests/jobs.rs (/home/ubuntu/t/debug/build/pm-server/e13ab2a3ccb670d4/out/jobs-e13ab2a3ccb670d4)
+  Executable tests/reports.rs (/home/ubuntu/t/debug/build/pm-server/84de6924f550c826/out/reports-84de6924f550c826)
+    Finished `test` profile [unoptimized] target(s) in 0.10s
+     Running tests/jobs.rs (/home/ubuntu/t/debug/build/pm-cli/dfe1a5822989a5df/out/jobs-dfe1a5822989a5df)
+
+running 3 tests
+test machines_queue_lines ... ok
+test jobs_token_from_env_and_missing ... ok
+test jobs_table ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/jobs.rs (/home/ubuntu/t/debug/build/pm-core/e96886ec08244870/out/jobs-e96886ec08244870)
+
+running 21 tests
+test same_request_returns_same_job ... ok
+test class_separation ... ok
+test idempotency_ignores_resolved_owner ... ok
+test owner_resolution ... ok
+test lifecycle_done ... ok
+test default_logs ... ok
+test kind_default_and_attempts ... ok
+test failed_exit_code ... ok
+test delivery_exclusive ... ok
+test seed_job ... ok
+test one_open_job_per_worktree ... ok
+test worker_failed_to_start ... ok
+test timeout_124 ... ok
+test worker_gone_sweep ... ok
+test three_losses_lost ... ok
+test submit_valid_variants ... ok
+test spot_loss_requeued ... ok
+test submit_refusals ... ok
+test submit_check_order ... ok
+test job_owner_conditions ... ok
+test state_jobs_and_since ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+
+     Running tests/machines.rs (/home/ubuntu/t/debug/build/pm-core/85b84b8f6b4d56f9/out/machines-85b84b8f6b4d56f9)
+
+running 17 tests
+test a_script_whose_machine_has_no_place_or_which_is_gone ... ok
+test a_killed_script_frees_its_place ... ok
+test an_old_report_is_not_known_while_the_service_answers ... ok
+test the_state_and_the_files_of_the_pool ... ok
+test one_more_machine_within_the_limits ... ok
+test a_command_seen_before_gives_its_minutes ... ok
+test a_delivery_is_first_and_nobody_waits_behind_one_who_cannot_go ... ok
+test what_was_given_counts_at_once_and_for_a_minute ... ok
+test a_full_test_keeps_its_machines ... ok
+test a_new_machine_with_its_tools_is_ready ... ok
+test a_held_machine_is_given_back ... ok
+test a_problem_which_was_taken_up_wakes_nobody_until_it_stays ... ok
+test a_wish_and_the_last_machine_are_taken_when_half_full ... ok
+test what_is_no_problem ... ok
+test what_asks_for_one_more_machine ... ok
+test the_machine_which_a_run_takes ... ok
+test each_problem_at_its_limit ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.96s
+
+     Running tests/reports.rs (/home/ubuntu/t/debug/build/pm-core/30174ce7d7f200a7/out/reports-30174ce7d7f200a7)
+
+running 10 tests
+test a_database_without_the_money_gets_it_from_its_reports ... ok
+test the_session_of_the_pm_stands_by_itself ... ok
+test a_day_is_shared_out ... ok
+test no_report_is_told ... ok
+test cost_by_role_reads_the_role_of_the_loaded_roles ... ok
+test the_forecast_is_null_until_slice_4 ... ok
+test hours_of_the_service ... ok
+test what_is_recorded_of_an_issue ... ok
+test the_money_belongs_to_the_day_it_names ... ok
+test the_machines_with_their_runs ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running tests/jobs.rs (/home/ubuntu/t/debug/build/pm-server/e13ab2a3ccb670d4/out/jobs-e13ab2a3ccb670d4)
+
+running 14 tests
+test submit_refusals_http ... ok
+test pool_token_is_required ... ok
+test unknown_job_is_404 ... ok
+test tick_comes_from_machines_toml ... ok
+test submit_without_machine_waits_in_its_class_queue ... ok
+test lifecycle_with_fake_runner ... ok
+test state_carries_jobs_and_since ... ok
+test worker_gone_is_swept_by_the_tick ... ok
+test owner_resolution_http ... ok
+test old_tests_path_counts_jobs ... ok
+test report_and_ended_wake_the_tick ... ok
+test long_poll_returns_when_the_job_changes ... ok
+test spawn_failure_loses_the_attempt ... ok
+test lost_is_requeued_before_the_tick_and_not_on_its_stale_machine ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.93s
+
+     Running tests/reports.rs (/home/ubuntu/t/debug/build/pm-server/84de6924f550c826/out/reports-84de6924f550c826)
+
+running 1 test
+test the_answers_of_the_reports ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+CORE_MACHINES_REPORTS_RC=0
+......................s..
+----------------------------------------------------------------------
+Ran 25 tests in 20.367s
+
+OK (skipped=1)
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

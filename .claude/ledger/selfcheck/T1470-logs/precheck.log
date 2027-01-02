@@ -1,0 +1,13 @@
+pool-run: took i-0024f4935cd1e5666: it ran there last, and it is at most half full: load 28 of 96, 1 runs
+commit   ok        0 s
+text     ok        3 s
+check    ok        1 s
+clippy   ok       25 s
+rules    ok       55 s
+tests    ok       27 s
+
+precheck of 1a1283566 against e1fdc93f2: ok (114 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  python3 tools/dev/pool_run_test.py: passed
+pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
