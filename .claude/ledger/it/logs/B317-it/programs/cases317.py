@@ -240,8 +240,12 @@ def c586():
     na = sum(1 for r in sub if r[4:7] == ['n/a', 'n/a', 'n/a'])
     check(len(sub) == 138 and (yes, rd, na) == (83, 49, 6),
           f'rows 307-444: 138 rows, 83 yes/yes/no, 49 yes/read/no, 6 n/a (got {len(sub)}: {yes}/{rd}/{na})')
-    check(next((r[4:7] for r in rows if r[0] == 'SCR-445'), None) == ['yes', 'read', 'no'],
-          'SCR-445 is the 50th yes/read/no row')
+    rr = [r[0] for r in rows if r[4:7] == ['yes', 'read', 'no']]
+    rr_mid = [i for i in rr if 307 <= int(i.split('-')[1]) <= 445]
+    check(rr[-1] == 'SCR-445' and len(rr) == 57,
+          f'SCR-445 is the 57th yes/read/no row of the file ({len(rr)}, last {rr[-1]})')
+    check(rr_mid[-1] == 'SCR-445' and len(rr_mid) == 50,
+          f'SCR-445 is the 50th yes/read/no row in rows 307-445 ({len(rr_mid)}, last {rr_mid[-1]})')
     rc2, mtext = git('show', f'{BASE}:design/cases/screens.tsv')
     main_rows = {p[0]: p for p in (l.split('\t') for l in mtext.replace('\r\n', '\n').splitlines() if l.startswith('SCR-'))}
     updated = ['SCR-314', 'SCR-316', 'SCR-317', 'SCR-318', 'SCR-319', 'SCR-320', 'SCR-330', 'SCR-331',
@@ -307,7 +311,12 @@ def c587():
 @case(588)
 def c588():
     ms = read('crates/cobaltite-java/tests/micro_focus.rs')
-    check('J864000' in ms and 'J864001' in ms, 'micro_focus.rs has J864000/J864001 programs')
+    check('fn combined_datetime_in_java_pbd1742952181635_trl1742953050894' in ms,
+          'micro_focus.rs has combined_datetime_in_java_pbd1742952181635_trl1742953050894')
+    check('format!("J86400{}", n)' in ms and
+          '("86400", "86400 is not a valid argument of the function")' in ms and
+          '("86400.00", "86400.00 is not a valid argument of the function")' in ms,
+          'micro_focus.rs writes the two 86400 programs through format!("J86400{}", n) with 86400/86400.00')
     calls = read('crates/cobaltite-runtime/src/calls.rs')
     rules = read('crates/cobaltite-java/src/rules.rs')
     check('rules.is_exact()' in calls and 'CombinedDateTime' in calls, 'runtime calls.rs CombinedDateTime uses rules.is_exact()')
@@ -724,11 +733,14 @@ def c605():
 
 
 def bin_results(text, needle):
+    """Pair each `Running ...` line matching needle with the first `test result` line after it, before the next `Running ` line."""
     out = []
     lines = text.splitlines()
     for i, l in enumerate(lines):
-        if 'Running ' in l and needle in l:
-            for j in range(i + 1, min(i + 4, len(lines))):
+        if re.match(r'^\s*Running ', l) and needle in l:
+            for j in range(i + 1, len(lines)):
+                if re.match(r'^\s*Running ', lines[j]):
+                    break
                 m = re.search(r'test result: ok\. (\d+) passed; (\d+) failed', lines[j])
                 if m:
                     out.append((int(m.group(1)), int(m.group(2))))
