@@ -1,0 +1,27 @@
+CONTROL PASS  C1 standup 13:35 only rejected: got (False, ['20:35']), want (False, ['20:35'])
+CONTROL PASS  C1 standup 20:35 only rejected: got (False, ['13:35']), want (False, ['13:35'])
+CONTROL PASS  C1 both headings accepted: got (True, []), want (True, [])
+CONTROL PASS  C1 20:50 heading not counted: got {'20:50'}, want {'20:50'}
+CONTROL PASS  C2 push+60 pass: got True, want True
+CONTROL PASS  C2 push+61 fail: got False, want False
+CONTROL PASS  C2 push+0 pass: got True, want True
+CONTROL PASS  C2 before push pass: got True, want True
+CONTROL PASS  C3 push1 own retro pass: got True, want True
+CONTROL PASS  C3 push2 own retro pass: got True, want True
+CONTROL PASS  C3 one shared retro late for push1: got False, want False
+CONTROL PASS  C3 one shared retro late for push2: got False, want False
+CONTROL PASS  C4 N=0 not due: got False, want False
+CONTROL PASS  C4 N=1 due: got True, want True
+CONTROL PASS  C4 N=5 due, no warning: got (True, None), want (True, None)
+CONTROL PASS  C4 N=6 due and warning: got (True, True), want (True, True)
+CONTROL PASS  C4 N=13 warning words: got '13 issues are through and not pushed: no new study or design; open a delivery', want '13 issues are through and not pushed: no new study or design; open a delivery'
+CONTROL PASS  C5 current+two times pass: got True, want True
+CONTROL PASS  C5 ASCII dash accepted: got True, want True
+CONTROL PASS  C5 no delivery + next pass: got True, want True
+CONTROL PASS  C5 pushed commit pass: got True, want True
+CONTROL PASS  C5 one time fail: got False, want False
+CONTROL PASS  C5 no times fail: got False, want False
+CONTROL PASS  C5 bare none fail: got False, want False
+CONTROL PASS  C5 pushed without commit fail: got False, want False
+CONTROL PASS  C5 other lead fail: got False, want False
+RESULT PASS  (controls failing: 0)
