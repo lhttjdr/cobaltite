@@ -1,0 +1,8 @@
+CONTENT-OF matrix ok list: phrase_present=True rows_kind_ok=17
+comma matrix ok list: phrase_present=True rows_kind_ok=8
+Java matrix ok list: phrase_present=True rows_kind_ok=2
+design CONTENT-OF ok list: phrase_present=True rows_kind_ok=17
+CONTENT-OF refused: STF-509,STF-519,STF-520,STF-521,STF-523,STF-527,STF-538,STF-539,STF-540,STF-541,STF-542,STF-543,STF-544,STF-545,STF-546
+comma refused: STF-533,STF-534,STF-535,STF-536,STF-537,STF-550,STF-551,STF-552
+Java refused: MDR-749,MDR-751,MDR-752,MDR-753,MDR-754,MDR-755,MDR-756,MDR-757,MDR-758,MDR-759,MDR-760
+PASS: all four ok-row lists equal the rows whose kind is ok
