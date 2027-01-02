@@ -122,7 +122,7 @@ def assignee_of(w, item):
         t = w["tasks"][item]
         if in_review(t) and t.get("reviewer"):
             return t["reviewer"]
-        return t.get("author") or t.get("reviewer") or ""
+        return t.get("author") or ""
     return ""
 
 
@@ -1412,7 +1412,7 @@ CASES = [
     ("WF-096", "owner default PM issue line", c096, ['STALE-BLOCK T0002 owner=PM assignee=-: waits for T0001 (done): the block is stale; pm state T0002 doing --why "…"']),
     ("WF-097", "owner set to member issue line", c097, ['STALE-BLOCK T0002 owner=wen-ru assignee=-: waits for T0001 (done): the block is stale; pm state T0002 doing --why "…"']),
     ("WF-098", "task line owner PM assignee author alice", c098, ["RETURNED T0001-1 owner=PM assignee=alice: returned 10 min ago, 1 returns, alice has not begun: pm resume alice"]),
-    ("WF-099", "task line owner PM assignee reviewer bob", c099, ["STALE-BLOCK T0001-1 owner=PM assignee=bob: blocked for 61 min: nobody: no manual; pm dispatch T0001-1"]),
+    ("WF-099", "task line owner PM assignee none (reviewer bob bound, not in review, no author)", c099, ["STALE-BLOCK T0001-1 owner=PM assignee=-: blocked for 61 min: nobody: no manual; pm dispatch T0001-1"]),
     ("WF-100", "todo high owner wen-ru", c100, ["TODO-HIGH T0002 owner=wen-ru assignee=-: high priority, todo for 25 h, not dispatched; owner: wen-ru — dispatch T0002-1"]),
     ("WF-101", "todo high next task has assignee", c101, []),
     ("WF-102", "owner set pm, member and refusals", c102, [None, "wen-ru", "There is no member ghost.", "ghost is retired."]),

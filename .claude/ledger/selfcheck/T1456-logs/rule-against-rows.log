@@ -2,7 +2,7 @@
 # model cases: 111 (selfcheck/T1456-cases.tsv); design read back: /home/demo/Workspaces/koopa-rs/.claude/ledger
 # 1. today probes of the installed pm binary (read-only, no token) and the live database
 -- pm wake --all --json (read-only, no token): rc=0
-lines=58 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 5, 'MACHINE': 2, 'NO-REPORT': 10, 'NOBODY': 12, 'PAUSED': 4, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 3, 'TAKEOVER': 1}
+lines=58 kinds={'BLOCKED': 12, 'CHAT': 1, 'JOIN': 2, 'LOST': 4, 'MACHINE': 1, 'NO-REPORT': 10, 'NOBODY': 12, 'PAUSED': 4, 'RESUME': 5, 'RETURNED': 1, 'SURFACE': 5, 'TAKEOVER': 1}
 new kinds present today: none
   BLOCKED T0918 []: 暂停：先做更急的，按优先级轮到时接着做
   RESUME T1139 []: T1262 is done, T1268 is done: pm state T1139 doing (309 已推送；排在 T1285、T1262 之后，由同一人写代码)
@@ -13,7 +13,7 @@ new kinds present today: none
   RESUME T1395 []: T1306 is done, T1390 is done: pm state T1395 doing (改法已验证可行；设计等 T1390 的代码（改同一处语法）)
 -- pm wake (default cut): rc=0
 printed 41 lines; last: … 20 more lines: pm wake --all
--- read-only queries at 2027-01-02 17:05:05 (unix 1798877105)
+-- read-only queries at 2027-01-02 17:12:56 (unix 1798877576)
 -- tasks in review with no open reviewer assignment: 0 rows
 -- returned tasks with open author assignment: 3 rows
   T1168-2 | {"round":[3,4775],"state":[3,4775],"submitted_by":[2,4774]} | None
@@ -175,7 +175,7 @@ PASS WF-095 joined 3601s
 PASS WF-096 owner default PM issue line
 PASS WF-097 owner set to member issue line
 PASS WF-098 task line owner PM assignee author alice
-PASS WF-099 task line owner PM assignee reviewer bob
+PASS WF-099 task line owner PM assignee none (reviewer bob bound, not in review, no author)
 PASS WF-100 todo high owner wen-ru
 PASS WF-101 todo high next task has assignee
 PASS WF-102 owner set pm, member and refusals
@@ -288,7 +288,7 @@ PASS matrix WF-095 e merge | issue | merge-queue joined, no open delivery | abov
 PASS matrix WF-096 g owner | issue | blocked waits_for done, owner default PM | n/a -> WF-096 owner default PM issue line
 PASS matrix WF-097 g owner | issue | blocked waits_for done, owner wen-ru | n/a -> WF-097 owner set to member issue line
 PASS matrix WF-098 g owner | task | returned, author alice, owner PM | n/a -> WF-098 task line owner PM assignee author alice
-PASS matrix WF-099 g owner | task | task blocked no author, reviewer bob, owner PM | n/a -> WF-099 task line owner PM assignee reviewer bob
+PASS matrix WF-099 g owner | task | task blocked, no author, reviewer bob bound (not in_review) -> assignee -; owner PM | n/a -> WF-099 task line owner PM assignee none (reviewer bob bound, not in review, no author)
 PASS matrix WF-100 f todo | issue | high todo, owner wen-ru, no assignee | above 25 h -> WF-100 todo high owner wen-ru
 PASS matrix WF-101 f todo | issue | high todo, next task has author assignee | above 25 h -> WF-101 todo high next task has assignee
 PASS matrix WF-102 g owner | design | owner set pm/member and refusals | n/a -> WF-102 owner set pm, member and refusals

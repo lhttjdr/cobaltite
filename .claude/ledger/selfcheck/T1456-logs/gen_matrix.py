@@ -17,7 +17,7 @@ DIMENSIONS = (
     "design | owner) | condition (per rule) | age (below | at | above | unknown | n/a) | way (rule model | "
     "today probe | read code | none) | answer (WF-id or none: why). Every age rule has its below, at and above "
     "cell (a: 299/300/301, b: 599/600/601, c lost: 599/600/601, c stale: 119 min/120 min/121 min, d task: "
-    "59 min/3600/3601, d flag pm/member/words: 59 min/3600/3601, e joined: 59 min/3600/3601, BOX: 61 min/"
+    "59 min/3600/3601, d flag pm/member: 59 min/3600/3601, d flag words: 61 min/3600/3601 (no 59-min cell), e joined: 59 min/3600/3601, BOX: 61 min/"
     "60 min/passed, f: 23 h 59 min/24 h/24 h 1 s). "
     "COBOL dimensions (dialect, level, redefined, LINKAGE, table, group, elementary, run, compiled, Java, check, "
     "graph, lint) are not applicable: this is the Rust PM service and CLI, no COBOL program is read or run (rows at "
@@ -124,7 +124,7 @@ META = [
     ("WF-096", "g owner", "issue", "blocked waits_for done, owner default PM", "n/a"),
     ("WF-097", "g owner", "issue", "blocked waits_for done, owner wen-ru", "n/a"),
     ("WF-098", "g owner", "task", "returned, author alice, owner PM", "n/a"),
-    ("WF-099", "g owner", "task", "task blocked no author, reviewer bob, owner PM", "n/a"),
+    ("WF-099", "g owner", "task", "task blocked, no author, reviewer bob bound (not in_review) -> assignee -; owner PM", "n/a"),
     ("WF-100", "f todo", "issue", "high todo, owner wen-ru, no assignee", "above 25 h"),
     ("WF-101", "f todo", "issue", "high todo, next task has author assignee", "above 25 h"),
     ("WF-102", "g owner", "design", "owner set pm/member and refusals", "n/a"),
