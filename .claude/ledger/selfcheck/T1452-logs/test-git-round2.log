@@ -1,0 +1,21 @@
+== main state at map-log regeneration 2027-01-02 12:21 JST ==
+93a23396c0570a54ae319098ae5052b9b7ccef0f
+93a23396c0 Ledger: T1453-2 fix Result checkpoint wording; full test-checkpoint.log
+473951bad5 Ledger: B314-2 merge and full merge test results (green pm-20270102-113813, e2184badb3 / 702ca0e3a6)
+c2a4c66ecf Ledger: T1453-3 test verification on main bd5b54527c (rule_model 36/36, controls 42/42; checkpoint 01-02 12:16: rules/crons/wake live, stand-ups 0/2 and reports 0/2 due at 13:35/20:35, no push today yet)
+bd5b54527c Ledger: T1452-3 test verification on main 06146f5d77 (check3.sh rc=0 R1-R14, matrix 144 cells, today spend 13.536 USD)
+-- status of the four claimed files (empty = clean) --
+-- diff of the four files since design commit 578a9cac90 (empty = unchanged) --
+-- git log of the four files since 578a9cac90 (empty = no commit touched them) --
+-- regenerate map: python3 -I /tmp/T1452-3/matrix_verify.py (writes T1452-logs/test-matrix-verify.log) --
+rc=0
+# cells=144 ok_log_lines=29 checked_at=146 bad=0
+map log reproducible: identical
+-- assertion control: same generator with old kw [down, finish] --
+rc=1
+12
+# BAD cell 13 R8c checked at .claude/skills/schedule/SKILL.md:14 has no line carrying pattern 'running ones end as idle'
+# BAD cell 14 R8c checked at .claude/skills/schedule/SKILL.md:14 has no line carrying pattern 'running ones end as idle'
+# cells=144 ok_log_lines=29 checked_at=146 bad=12
+-- grep schedule/SKILL.md:14 in regenerated map log --
+0
