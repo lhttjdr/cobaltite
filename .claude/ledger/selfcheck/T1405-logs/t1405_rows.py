@@ -3,7 +3,7 @@ ROWS = []
 def tf(**k):
     k.setdefault("note", "")
     k.setdefault("dialect", "MF:VC-9.0")
-    k.setdefault("rules", "MF")
+    k.setdefault("rules", "")
     ROWS.append(k)
 
 MDR_TEST = "apps/cobaltite-cli/tests/directive_cases.rs::directive_cases"
@@ -103,16 +103,16 @@ tf(id="MDR-748", table="mf-directives.tsv", situation='>>JAVA-CALLABLE at MF:VC-
    expected="status 0, shown: x", source="GUID-33E808B1 (VC 9.0 ja)", ways=MDR_OK, test=MDR_TEST, state="ok",
    program=jx(">>JAVA-CALLABLE", "", "jd748"), kind="ok", new="OUT:x\n", today="OUT:x\n", note="runs today silently")
 tf(id="MDR-749", table="mf-directives.tsv", situation='>>JAVA-CALLABLE at MF:VC-8.0: not a directive of 8.0',
-   expected='refused with "not supported: the directive JAVA-CALLABLE", nothing shown', source="GUID-33E808B1 (VC 9.0 ja); 8.0-ja toc lacks it", ways=MDR_OK, test=MDR_TEST, state="refused",
-   program=jx(">>JAVA-CALLABLE", "", "jd749"), dialect="MF:VC-8.0", kind="refused", new="REFUSED:not supported: the directive JAVA-CALLABLE",
-   today="OUT:x\n", note="runs today at 8.0; stops after the guard")
+   expected='refused with "not supported: the directive JAVA-CALLABLE, ' + JAVA_WHY + '", nothing shown', source="GUID-33E808B1 (VC 9.0 ja); 8.0-ja toc lacks it", ways=MDR_OK, test=MDR_TEST, state="refused",
+   program=jx(">>JAVA-CALLABLE", "", "jd749"), dialect="MF:VC-8.0", kind="refused", new="REFUSED:the directive JAVA-CALLABLE, " + JAVA_WHY,
+   today="OUT:x\n", note="runs today at 8.0; options line()/Line::Other refuses it after the guard")
 tf(id="MDR-750", table="mf-directives.tsv", situation='>>JAVA-SHAREABLE ON at MF:VC-9.0: accepted, nothing changes',
    expected="status 0, shown: ab", source="GUID-BF6C95FF (VC 9.0 ja)", ways=MDR_OK, test=MDR_TEST, state="ok",
    program=jd2("jd750"), kind="ok", new="OUT:ab\n", today="OUT:ab\n", note="runs today silently")
 tf(id="MDR-751", table="mf-directives.tsv", situation='>>JAVA-SHAREABLE ON at MF:VC-8.0: not a directive of 8.0',
-   expected='refused with "not supported: the directive JAVA-SHAREABLE", nothing shown', source="GUID-BF6C95FF (VC 9.0 ja); 8.0-ja toc lacks it", ways=MDR_OK, test=MDR_TEST, state="refused",
-   program=jd2("jd751"), dialect="MF:VC-8.0", kind="refused", new="REFUSED:not supported: the directive JAVA-SHAREABLE",
-   today="OUT:ab\n", note="runs today at 8.0; stops after the guard")
+   expected='refused with "not supported: the directive JAVA-SHAREABLE, ' + JAVA_WHY + '", nothing shown', source="GUID-BF6C95FF (VC 9.0 ja); 8.0-ja toc lacks it", ways=MDR_OK, test=MDR_TEST, state="refused",
+   program=jd2("jd751"), dialect="MF:VC-8.0", kind="refused", new="REFUSED:the directive JAVA-SHAREABLE, " + JAVA_WHY,
+   today="OUT:ab\n", note="runs today at 8.0; options line()/Line::Other refuses it after the guard")
 def jset(cmd, name):
     return f'$set {cmd}\nidentification division.\nprogram-id. {name}.\nprocedure division.\ndisplay "x"\ngoback.\n'
 tf(id="MDR-752", table="mf-directives.tsv", situation='$SET JAVA-CALLABLE at MF:VC-8.0: came with 9.0',
@@ -150,14 +150,14 @@ tf(id="MDR-760", table="mf-directives.tsv", situation='$SET JAVAPACKAGENAME"com.
 
 STF_TEST = "apps/cobaltite-cli/tests/strings_cases.rs::strings_cases"
 SD_TEST = "apps/cobaltite-cli/tests/strings_dialects.rs::"
-S_OK = "run right compiled right java right"
+S_OK = "run yes compiled yes java yes"
 def mfp(data, stmts, name):
     return f"identification division.\nprogram-id. {name}.\ndata division.\nworking-storage section.\n{data}procedure division.\n{stmts}\ngoback.\n"
 UUID4_PROG = '01 a pic x(36).\n01 b pic x(36).\n01 n pic 99.\nprocedure division.\nmove function uuid4 to a move function uuid4 to b\ncompute n = function length(function uuid4) display n\nif a not = b and a(15:1) = "4" and a(9:1) = "-" and a(24:1) = "-" display "ok" end-if\ngoback.\n'
 UUID4_FULL = "identification division.\nprogram-id. uuid4.\ndata division.\nworking-storage section.\n" + UUID4_PROG
-tf(id="STF-499", table="strings-functions.tsv", situation='UUID4: 36 characters of version 4, another one each time (STF-175 updated: runs)',
-   expected="shown: 36 / ok", source="GUID-75552065 (VC 9.0 ja)", ways=S_OK, test=STF_TEST, state="ok",
-   program=UUID4_FULL, kind="ok", new="OUT:36\nok\n", today='REFUSED:not supported: function uuid4', note="existing STF-175 becomes ok")
+tf(id="STF-175", table="strings-functions.tsv", situation='UUID4: 36 characters of version 4, another one each time (updated in place: runs)',
+   expected="shown: 36 / ok", source="GUID-75552065 (VC 11.0 ja)", ways=S_OK, test=STF_TEST, state="ok",
+   program=UUID4_FULL, kind="ok", new="OUT:36\nok\n", today='REFUSED:not supported: function uuid4', note="existing STF-175 updated in place; STF-499 not used")
 UUID4_X = "identification division.\nprogram-id. uuid4.\nprocedure division.\ndisplay function uuid4\ngoback.\n"
 tf(id="STF-500", table="strings-functions.tsv", situation='UUID4 at MF:VC-8.0, the first Micro Focus book with its page',
    expected="shown: " + digits(0).replace("1", "36") if False else "shown: 36 / ok", source="GUID-75552065 (VC 8.0 ja)", ways=S_OK, test=STF_TEST, state="ok",
@@ -167,7 +167,7 @@ tf(id="STF-501", table="strings-functions.tsv", situation='UUID4 at MF:VC-12.0 (
    program=UUID4_FULL, dialect="MF:VC-12.0", kind="ok", new="OUT:36\nok\n", today='REFUSED:not supported: function uuid4', note="12.0 page")
 tf(id="STF-502", table="strings-dialects.tsv", situation='UUID4 at IBM:6.4: a 36-character alphanumeric version 4 identifier, another one each call',
    expected="shown: 36 / ok", source="SC27-8713-03 p. 669 (IBM 6.4)", ways=S_OK, test=SD_TEST + "uuid4_in_ibm_sc27_8713_p464_p669", state="ok",
-   program=UUID4_FULL, dialect="IBM:6.4", rules="IBM", kind="ok", new="OUT:36\nok\n", today='REFUSED:not supported: function uuid4', note="IBM 6.4 reach")
+   program=UUID4_FULL, dialect="IBM:6.4", kind="ok", new="OUT:36\nok\n", today='REFUSED:not supported: function uuid4', note="IBM 6.4 reach")
 tf(id="STF-503", table="strings-dialects.tsv", situation='UUID4 at IBM:6.1 (introduced with PTF APAR PH20081): the same properties',
    expected="shown: 36 / ok", source="SC27-8713-00 p. 464 (IBM 6.1)", ways=S_OK, test=SD_TEST + "uuid4_in_ibm_sc27_8713_p464_p669", state="ok",
    program=UUID4_FULL, dialect="IBM:6.1", rules="IBM", kind="ok", new="OUT:36\nok\n", today='REFUSED:not supported: function uuid4', note="IBM 6.1 with --rules IBM")
@@ -261,15 +261,15 @@ tf(id="STF-523", table="strings-functions.tsv", situation='FUNCTION CONTENT-OF o
 # IBM CONTENT-OF rows in strings-dialects.tsv
 tf(id="STF-524", table="strings-dialects.tsv", situation='IBM:6.4 FUNCTION CONTENT-OF of PIC X(5) "abcde": its content',
    expected="shown: abcde", source="SC27-8713-03 p. 537 (IBM 6.4)", ways=S_OK, test=SD_TEST + "content_of_in_ibm_sc27_8713_p537", state="ok",
-   program=cont("cf524"), dialect="IBM:6.4", rules="IBM", kind="ok", new="OUT:abcde\n", today='REFUSED:not supported: function content-of(x)', note="IBM 6.4 reach")
+   program=cont("cf524"), dialect="IBM:6.4", kind="ok", new="OUT:abcde\n", today='REFUSED:not supported: function content-of(x)', note="IBM 6.4 reach")
 tf(id="STF-525", table="strings-dialects.tsv", situation='IBM:6.4 FUNCTION CONTENT-OF of PIC 9(4) 123 + 1: 0124',
    expected="shown: 0124", source="SC27-8713-03 p. 537 (IBM 6.4)", ways=S_OK, test=SD_TEST + "content_of_in_ibm_sc27_8713_p537", state="ok",
    program=con_prog('01 x pic 9(4) value 123.\n01 n pic 9(4).\n', "compute n = function content-of(x) + 1\ndisplay n", "cf525"),
-   dialect="IBM:6.4", rules="IBM", kind="ok", new="OUT:0124\n", today='REFUSED:not supported: function content-of(x)', note="IBM numeric")
+   dialect="IBM:6.4", kind="ok", new="OUT:0124\n", today='REFUSED:not supported: function content-of(x)', note="IBM numeric")
 tf(id="STF-526", table="strings-dialects.tsv", situation='IBM:6.4 FUNCTION CONTENT-OF of a national item PIC N(3) n"abc": same content, LENGTH 3',
    expected="shown: same / 3", source="SC27-8713-03 p. 537, Table 60 (IBM 6.4)", ways=S_OK, test=SD_TEST + "content_of_in_ibm_sc27_8713_p537", state="ok",
    program=con_prog('01 x pic n(3) value n"abc".\n01 n pic 9.\n', 'if function content-of(x) = x\ndisplay "same"\nend-if\ncompute n = function length(function content-of(x))\ndisplay n', "cf526"),
-   dialect="IBM:6.4", rules="IBM", kind="ok", new="OUT:same\n3\n", today='REFUSED:not supported: function content-of(x)', note="IBM national")
+   dialect="IBM:6.4", kind="ok", new="OUT:same\n3\n", today='REFUSED:not supported: function content-of(x)', note="IBM national")
 tf(id="STF-527", table="strings-dialects.tsv", situation='IBM:6.3 FUNCTION CONTENT-OF: not in the books before 6.4',
    expected='refused with "not supported: FUNCTION CONTENT-OF, which IBM 6.3 does not have, as a function of the user", nothing shown',
    source="SC27-8713-03 p. 537 (IBM 6.4)", ways=S_OK, test=SD_TEST + "content_of_in_ibm_sc27_8713_p537", state="ok",
@@ -371,10 +371,10 @@ docalc = """identification division.
 function-id. docalc.
 data division.
 linkage section.
-01 a1 pic x(5).
+01 a1 pic x(7).
 01 a2 pic x(2).
 01 a3 pic x(2).
-01 rr pic x(5).
+01 rr pic x(7).
 procedure division using a1 a2 a3 returning rr.
     move "changed" to a1
     move a1 to rr
@@ -391,7 +391,7 @@ working-storage section.
 01 arg-1 pic x(5) value "abcde".
 01 arg-2 pic x(2) value "xy".
 01 arg-3 pic x(2) value "zw".
-01 result pic x(5).
+01 result pic x(7).
 procedure division.
 compute result = docalc(content-of(arg-1) arg-2 arg-3)
 display result
@@ -406,9 +406,9 @@ mffcn = """identification division.
 function-id. mffcn.
 data division.
 linkage section.
-01 a1 pic x(5).
+01 a1 pic x(7).
 01 a2 pic x(2).
-01 rr pic x(5).
+01 rr pic x(7).
 procedure division using a1 a2 returning rr.
     move "changed" to a1
     move a1 to rr
@@ -424,7 +424,7 @@ data division.
 working-storage section.
 01 arg-1 pic x(5) value "abcde".
 01 arg-2 pic x(2) value "xy".
-01 result pic x(5).
+01 result pic x(7).
 procedure division.
 compute result = mffcn(content-of(arg-1) arg-2)
 display result
@@ -488,3 +488,186 @@ tf(id="MUF-668", table="mf-user-functions.tsv", situation='bare content-of of a 
    expected="shown: 00060005", source="GUID-75E60AA5 (VC 9.0 ja)", ways=MUF_OK, test=MUF_TEST, state="ok",
    program=muf_f(F_ADD, "01 t pic 9(4) occurs 2.\n01 z pic 9(4) value 0.\n", "    move 1 to t(1)\n    move 5 to t(2)\n    move f (content-of (t(2))) to z\n    display z t(2)", "m668"),
    kind="ok", new="OUT:00060005\n", today="REFUSED:not supported yet: the function F with CONTENT-OF", note="subscripted inner")
+
+
+# --- added after review round 2: CONTENT-OF classes, GC, bare IBM/GC, comma argument places ---
+def display_prog(data, stmt, name):
+    return mfp(data, stmt, name)
+
+tf(id="STF-538", table="strings-dialects.tsv", situation='GnuCOBOL FUNCTION CONTENT-OF(X): no GnuCOBOL page, only Micro Focus 9.0-12.0 and IBM 6.4',
+   expected='refused with "not supported: FUNCTION CONTENT-OF in GnuCOBOL: only Micro Focus VC-9.0 to VC-12.0 and IBM 6.4 have it (GUID-75E60AA5; SC27-8713-03 p. 537)", nothing shown',
+   source="GUID-75E60AA5 (VC 9.0 ja); SC27-8713-03 p. 537 (IBM 6.4)", ways=S_OK, test=SD_TEST + "content_of_in_gnucobol_refused_guid_75e60aa5", state="ok",
+   program=cont("cf538"), dialect="GC", rules="GC", kind="refused",
+   new="REFUSED:FUNCTION CONTENT-OF in GnuCOBOL: only Micro Focus VC-9.0 to VC-12.0 and IBM 6.4 have it (GUID-75E60AA5; SC27-8713-03 p. 537)",
+   today='REFUSED:not supported: function content-of(x)', note="GC gate in function_with_arguments; other dialects follow their table")
+tf(id="STF-539", table="strings-functions.tsv", situation='FUNCTION CONTENT-OF of a bit item B (PIC 1(4) USAGE BIT): a class its page does not name',
+   expected='refused with "not supported: FUNCTION CONTENT-OF of B, which is a bit item; argument-1 of CONTENT-OF has to be alphabetic, alphanumeric, integer, numeric, national or UTF-8 (GUID-75E60AA5; Enterprise COBOL 6.4 Language Reference, p. 537)", nothing shown',
+   source="GUID-75E60AA5 (VC 9.0 ja); SC27-8713-03 p. 537", ways=S_OK, test=STF_TEST, state="ok",
+   program=display_prog('01 b pic 1(4) usage bit value b"1010".\n', "display function content-of(b)", "cf539"),
+   kind="refused", new="REFUSED:FUNCTION CONTENT-OF of B, which is a bit item", today='REFUSED:not supported: function content-of(b)', note="class refusal: bit")
+tf(id="STF-540", table="strings-functions.tsv", situation='FUNCTION CONTENT-OF of a POINTER item P: a class its page does not name',
+   expected='refused with "not supported: FUNCTION CONTENT-OF of P, which is a pointer; argument-1 of CONTENT-OF has to be alphabetic, alphanumeric, integer, numeric, national or UTF-8 (GUID-75E60AA5; Enterprise COBOL 6.4 Language Reference, p. 537)", nothing shown',
+   source="GUID-75E60AA5 (VC 9.0 ja); SC27-8713-03 p. 537", ways=S_OK, test=STF_TEST, state="ok",
+   program=display_prog('01 p usage pointer.\n', "display function content-of(p)", "cf540"),
+   kind="refused", new="REFUSED:FUNCTION CONTENT-OF of P, which is a pointer", today='REFUSED:not supported: function content-of(p)', note="pointer is Value::Address(Address::In)")
+tf(id="STF-541", table="strings-functions.tsv", situation='FUNCTION CONTENT-OF of an USAGE OBJECT REFERENCE item O: a class its page does not name',
+   expected='refused with "not supported: FUNCTION CONTENT-OF of O, which is an object reference; argument-1 of CONTENT-OF has to be alphabetic, alphanumeric, integer, numeric, national or UTF-8 (GUID-75E60AA5; Enterprise COBOL 6.4 Language Reference, p. 537)", nothing shown',
+   source="GUID-75E60AA5 (VC 9.0 ja); SC27-8713-03 p. 537", ways=S_OK, test=STF_TEST, state="ok",
+   program=display_prog('01 o usage object reference.\n', "display function content-of(o)", "cf541"),
+   kind="refused", new="REFUSED:FUNCTION CONTENT-OF of O, which is an object reference", today='REFUSED:not supported: function content-of(o)', note="class refusal: object")
+tf(id="STF-542", table="strings-functions.tsv", situation='FUNCTION CONTENT-OF of ADDRESS OF X: an address, a class its page does not name',
+   expected='refused with "not supported: FUNCTION CONTENT-OF of ADDRESS OF X, which is an address; argument-1 of CONTENT-OF has to be alphabetic, alphanumeric, integer, numeric, national or UTF-8 (GUID-75E60AA5; Enterprise COBOL 6.4 Language Reference, p. 537)", nothing shown',
+   source="GUID-75E60AA5 (VC 9.0 ja); SC27-8713-03 p. 537", ways=S_OK, test=STF_TEST, state="ok",
+   program=display_prog('01 x pic x(4) value "ab".\n', "display function content-of(address of x)", "cf542"),
+   kind="refused", new="REFUSED:FUNCTION CONTENT-OF of ADDRESS OF X, which is an address", today='REFUSED:not supported: function content-of(address of x)', note="Address::Of is an address")
+tf(id="STF-543", table="strings-functions.tsv", situation='FUNCTION CONTENT-OF of a DBCS item X (PIC G(2) USAGE DISPLAY-1): a class its page does not name',
+   expected='refused with "not supported: FUNCTION CONTENT-OF of X, which is a DBCS item; argument-1 of CONTENT-OF has to be alphabetic, alphanumeric, integer, numeric, national or UTF-8 (GUID-75E60AA5; Enterprise COBOL 6.4 Language Reference, p. 537)", nothing shown',
+   source="GUID-75E60AA5 (VC 9.0 ja); SC27-8713-03 p. 537", ways=S_OK, test=STF_TEST, state="ok",
+   program=display_prog('01 x pic g(2) usage display-1.\n', "display function content-of(x)", "cf543"),
+   kind="refused", new="REFUSED:FUNCTION CONTENT-OF of X, which is a DBCS item", today='REFUSED:not supported: function content-of(x)', note="Kind::Dbcs arm")
+tf(id="STF-544", table="strings-dialects.tsv", situation='IBM:6.4 FUNCTION CONTENT-OF of a national-edited item X (PIC $$ZZ9.99 USAGE NATIONAL): a class its page does not name',
+   expected='refused with "not supported: FUNCTION CONTENT-OF of X, which is a national-edited item; argument-1 of CONTENT-OF has to be alphabetic, alphanumeric, integer, numeric, national or UTF-8 (GUID-75E60AA5; Enterprise COBOL 6.4 Language Reference, p. 537)", nothing shown',
+   source="GUID-75E60AA5 (VC 9.0 ja); SC27-8713-03 p. 537", ways=S_OK, test=SD_TEST + "content_of_in_ibm_sc27_8713_p537", state="ok",
+   program=display_prog('01 x pic $$zz9.99 usage national.\n', "display function content-of(x)", "cf544"),
+   dialect="IBM:6.4", kind="refused", new="REFUSED:FUNCTION CONTENT-OF of X, which is a national-edited item", today='REFUSED:not supported: function content-of(x)', note="Kind::NationalEdited arm")
+tf(id="STF-545", table="strings-functions.tsv", situation='FUNCTION CONTENT-OF of an external floating-point item X: the generic not-yet check, not a class message',
+   expected='refused with "not yet: FUNCTION CONTENT-OF with the external floating-point item X", nothing shown',
+   source="HRLHLHPDF40G (ED 2.1 en); GUID-75E60AA5 (VC 9.0 ja)", ways=S_OK, test=STF_TEST, state="ok",
+   program=display_prog('01 x pic +9.9(5)e+99.\n', "display function content-of(x)", "cf545"),
+   kind="refused", new="REFUSED:not yet: FUNCTION CONTENT-OF with the external floating-point item X", today='REFUSED:not yet: FUNCTION CONTENT-OF with the external floating-point item X', note="check at ir/functions.rs:288; same sentence in classifier for bare")
+tf(id="STF-546", table="strings-functions.tsv", situation='FUNCTION CONTENT-OF(N)(1:2) on a numeric result: a reference modifier refused by unsupported(node)',
+   expected='refused with "not supported: FUNCTION CONTENT-OF(N)(1:2)", nothing shown',
+   source="HRLHLHPDF40G (ED 2.1 en); GUID-75E60AA5 (VC 9.0 ja)", ways=S_OK, test=STF_TEST, state="ok",
+   program=display_prog('01 n pic 9(4) value 123.\n', "display function content-of(n)(1:2)", "cf546"),
+   kind="refused", new="REFUSED:FUNCTION CONTENT-OF(N)(1:2)", today='REFUSED:not supported: function content-of(n)(1:2)', note="numeric reference modifier at :439")
+
+tf(id="STF-547", table="strings-dialects.tsv", situation='user function F2(8,9) without FUNCTION: a comma between digits separates the two arguments',
+   expected="shown: 0017", source="GUID-B798A606 (VC 9.0 ja); HRLHLHCLANU904 (VC 11.0 ja)", ways=S_OK, test=COMMA_TEST, state="ok",
+   program='''identification division.
+function-id. f2.
+data division.
+linkage section.
+01 a pic 9(4).
+01 b pic 9(4).
+01 r pic 9(4).
+procedure division using a b returning r.
+    compute r = a + b
+    goback.
+end function f2.
+identification division.
+program-id. p547.
+environment division.
+configuration section.
+repository.
+    function f2.
+data division.
+working-storage section.
+01 z pic 9(4).
+procedure division.
+    compute z = f2(8,9)
+    display z
+    stop run.
+end program p547.
+''', kind="ok", new="OUT:0017\n", today="OUT:0017\n", note="user function argument place")
+tf(id="STF-548", table="strings-dialects.tsv", situation='MAX(8,9) without FUNCTION with FUNCTION MAX in REPOSITORY (functionWithoutKeyword): a comma between digits separates the two arguments',
+   expected="shown: 9", source="GUID-B798A606 (VC 9.0 ja); HRLHLHCLANU904 (VC 11.0 ja)", ways=S_OK, test=COMMA_TEST, state="ok",
+   program='''identification division.
+program-id. p548.
+environment division.
+configuration section.
+repository.
+    function max.
+data division.
+working-storage section.
+01 n pic 9.
+procedure division.
+    compute n = max(8,9)
+    display n
+    goback.
+''', kind="ok", new="OUT:9\n", today="OUT:9\n", note="functionWithoutKeyword argument place")
+tf(id="STF-549", table="strings-dialects.tsv", situation='managed method argument INVOKE OO "m1" USING 8,9: a comma between digits separates the two arguments',
+   expected="shown: SEEN / END", source="GUID-B798A606 (VC 9.0 ja); HRLHLHCLANU904 (VC 11.0 ja)", ways="run yes compiled yes java yes", test=COMMA_TEST, state="ok",
+   program='''$SET OOCTRL(+W)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+CLASS-CONTROL.
+ K IS CLASS "K".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 OO OBJECT REFERENCE.
+PROCEDURE DIVISION.
+INVOKE K "new" RETURNING OO
+INVOKE OO "m1" USING 8,9
+DISPLAY "END" STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+CLASS-ID. K INHERITS FROM Base.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+CLASS-CONTROL.
+ K IS CLASS "K"
+ Base IS CLASS "base".
+IDENTIFICATION DIVISION.
+OBJECT.
+DATA DIVISION.
+OBJECT-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+IDENTIFICATION DIVISION.
+METHOD-ID. "m1".
+PROCEDURE DIVISION.
+DISPLAY "SEEN"
+GOBACK.
+END METHOD "m1".
+END OBJECT.
+END CLASS K.
+''', kind="ok", new="OUT:SEEN\nEND\n", today="REFUSED:not supported: 8,9", note="managed argument place; control is the spaced form (CTL-379 shape)")
+tf(id="STF-550", table="strings-dialects.tsv", situation='tableContents: SET T TO TABLE OF (1,2): a comma between digits separates the two arguments',
+   expected='refused with "is not an object reference, NULL or SELF", nothing shown', source="GUID-B798A606 (VC 9.0 ja); HRLHLHCLANU904 (VC 11.0 ja)", ways=S_OK, test=COMMA_TEST, state="ok",
+   program='''identification division.
+program-id. p550.
+data division.
+working-storage section.
+01 t usage object reference.
+procedure division.
+    set t to table of (1,2)
+    goback.
+''', kind="refused", new="REFUSED:is not an object reference, NULL or SELF", today="REFUSED:not understood: of (1,2)", note="tableContents argument place; spaced control gives the same refusal")
+tf(id="STF-551", table="strings-dialects.tsv", situation='index: SET N TO LENGTH OF L[1,2]: a comma between digits separates the two arguments',
+   expected='refused with "not supported: L[", nothing shown', source="GUID-B798A606 (VC 9.0 ja); HRLHLHCLANU904 (VC 11.0 ja)", ways=S_OK, test=COMMA_TEST, state="ok",
+   program='''identification division.
+program-id. p551.
+data division.
+working-storage section.
+01 l usage object reference.
+01 n pic 9.
+procedure division.
+    set n to length of l[1,2]
+    goback.
+''', kind="refused", new="REFUSED:not supported: L[", today="REFUSED:not understood: n to length of l[1,2]", note="index argument place; spaced control gives not supported: L[1, 2]")
+tf(id="STF-552", table="strings-dialects.tsv", situation='contentValues: SET CONTENT OF L TO (8,9): a comma between digits separates the two arguments',
+   expected='refused with "is not an object reference, NULL or SELF", nothing shown', source="GUID-B798A606 (VC 9.0 ja); HRLHLHCLANU904 (VC 11.0 ja)", ways=S_OK, test=COMMA_TEST, state="ok",
+   program='''identification division.
+program-id. p552.
+data division.
+working-storage section.
+01 l usage object reference.
+procedure division.
+    set content of l to (8,9)
+    goback.
+''', kind="refused", new="REFUSED:is not an object reference, NULL or SELF", today="REFUSED:not understood: content of l to (8,9)", note="contentValues argument place; spaced control gives the same refusal")
+
+tf(id="MUF-669", table="mf-user-functions.tsv", situation='bare content-of(x) as argument of F at IBM:6.4: no functions of the user here, so it is a subscripted name',
+   expected='refused with "CONTENT-OF is not defined", nothing shown',
+   source="SC27-8713-03 p. 537 (IBM 6.4)", ways=MUF_OK, test=MUF_TEST, state="ok",
+   program=muf_f(F_ADD, ITEMS_9, "    move f (content-of (x)) to z\n    display z x", "m669"), dialect="IBM:6.4", kind="refused",
+   new="REFUSED:CONTENT-OF is not defined",
+   today="REFUSED:CONTENT-OF is not defined", note="IBM 6.4 has FUNCTION CONTENT-OF (STF-524), not the bare form; functions of the user are Micro Focus only")
+tf(id="MUF-670", table="mf-user-functions.tsv", situation='bare content-of(x) as argument of F in GnuCOBOL: no functions of the user here, so it is a subscripted name',
+   expected='refused with "CONTENT-OF is not defined", nothing shown',
+   source="GUID-75E60AA5 (VC 9.0 ja)", ways=MUF_OK, test=MUF_TEST, state="ok",
+   program=muf_f(F_ADD, ITEMS_9, "    move f (content-of (x)) to z\n    display z x", "m670"), dialect="GC", rules="GC", kind="refused",
+   new="REFUSED:CONTENT-OF is not defined",
+   today="REFUSED:CONTENT-OF is not defined", note="GnuCOBOL refuses FUNCTION CONTENT-OF (STF-538) and reads the bare form as a name")
