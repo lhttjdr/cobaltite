@@ -17,7 +17,7 @@ Rules: ledger `README.md`, "Convergence". Commands run in `.claude/ledger`.
 | Where does work wait? | `python3 -I flow.py 3` (time in work, age, waits, passed the first time) | skill `pm-methods`: the method for the sign, one change |
 | What was forgotten? | `python3 -I batch-check.py <batch>` | each line gets a batch, an owner or an end |
 | What decides the end? | `node rebuild-board.js "$(date '+%F %H:%M')" </dev/null` (board, `network-aoe.svg`, `network-aov.svg`) | the critical path goes first; a long activity on it is cut |
-| Machines | `~/.cobaltite/pool-watch.sh`, `pool.sh list`, `pool.sh spend` | idle: end it or give it work; overloaded: move work |
+| Machines | `~/.cobaltite/pool-watch.sh`, `pool.sh list`, `pool.sh spend` | `pool.sh spend` `usd >= 40` (Tokyo day): no new machine (no `pool.sh up`, decline the `MACHINE` proposal of `wake`), running ones end as idle, authors keep to the development machine's small targeted checks (`ec2-round` §1), say it in the report; idle: end it or give it work; overloaded: move work |
 | Agents | last write of their transcript against the commands they wait for | silent and waiting for nothing: ask, then take over |
 
 ## Plan a batch
@@ -25,7 +25,7 @@ Rules: ledger `README.md`, "Convergence". Commands run in `.claude/ledger`.
 Batches are dynamic (user, 2026-12-31): there is no fixed list to plan. At each merge window the batch is the set of tasks already through loops 0 to 3 (ledger README, "Dynamic batches"); work is chosen in the order of `$PM next` among the open tasks, roots before what they cause. A window of about 5 to 25 tasks is the usual size.
 
 1. At most about 25 tasks, in the order of `$PM next`, roots before what they cause.
-2. The bottleneck is the pool (hours and dollars of the day): design, reading reviews and research are done without it; code that waits is collected so that machines run full. Skill `ec2-round`.
+2. The bottleneck is the pool (hours and dollars of the day): design, reading reviews and research are done without it; code that waits is collected so that machines run full. Skill `ec2-round`. At 40 USD of the day's spend (`pool.sh spend`) no machine is started until Tokyo midnight: the pooled builds wait their turn and the work goes on with the development machine's small targeted checks; the PM reads `pool.sh spend` before every `pool.sh up` and before answering a `MACHINE` line of `wake`.
 3. Hours of each batch from `estimate_h` × the factor of its kind (`estimates.md`). Tasks above 12 hours are cut.
 4. Two tasks that change the same files follow each other; row ids are given out in `row-ids.md`.
 5. While a batch is tested, the next one is studied and designed, within the limit.
